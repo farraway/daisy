@@ -453,3 +453,44 @@ func TestSwarmMergeCheckSkippedOnAPassedTree(t *testing.T) {
 		t.Errorf("a main check after the merge: %q\n%s", ms, a.stdout.String())
 	}
 }
+
+// A merge check recorded passed by its tree takes no member slot and
+// holds no other head (section 12.1, rule 3; decision 186): with every
+// slot taken, the pass records both approved heads passed, each by its
+// worker run's check, starting no container; the merge gate off, the
+// next pass merges the first, as it would with a slot free.
+func TestSwarmMergeCheckSkipNeedsNoSlot(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.edit(func(c *declare.Config) { c.MaxMembers = 4 })
+	for _, n := range []int{1, 2} {
+		a.forge.CreateIssue("Queue "+strconv.Itoa(n), "Check the queue.", []string{"swarm:proposal-accepted"})
+		a.runner.Script(n, "architect", runner.Canned{Out: oneSlice})
+		a.runner.Script(n, "worker", work("v"+strconv.Itoa(n)))
+		a.runner.Script(n, "adversary", runner.Canned{Out: approve})
+		a.runner.Script(n, "sympathetic", runner.Canned{Out: approve})
+	}
+	a.pass() // the architects
+	for _, n := range []int{1, 2} {
+		a.forge.SetLabel(a.ref(n), "swarm:plan-1-accepted")
+	}
+	a.pass() // the workers
+	a.pass() // the adversaries, approving
+	a.pass() // the sympathetic reviewers: T9
+	a.edit(func(c *declare.Config) { c.MaxMembers = 1 })
+	a.runner.Others = []runner.Running{{Name: "daisy-swarm.acme.swarm-app.9.architect.9", Swarm: "acme/swarm-app#9/architect"}}
+	a.pass() // every slot taken
+	for _, n := range []int{1, 2} {
+		if res := a.result(strconv.Itoa(n) + "-merge-1"); !strings.Contains(res, "\npassed\nalready "+strconv.Itoa(n)+"-worker-1\ncollected\n") {
+			t.Fatalf("#%d not recorded passed with every slot taken:\n%s\n%s", n, res, a.stdout.String())
+		}
+	}
+	if ms := a.merges(); len(ms) != 0 {
+		t.Fatalf("a merge check launched: %+v", ms)
+	}
+	a.edit(func(c *declare.Config) { c.Gates.Merge = false; c.Budget = &declare.Budget{PerDay: 10, Total: 100} })
+	a.pass()
+	if !a.pulls(1)[0].Merged || len(a.merges()) != 0 {
+		t.Errorf("not merged with every slot taken:\n%s", a.stdout.String())
+	}
+}

@@ -9896,6 +9896,19 @@ with it (Step T3 lifts both). Tests:
 a merge check land a commit on `base` first, so that the merge's tree
 is new.
 
+*The record's slot built at Step T3 of that plan*: `mergeQueue` runs
+whenever the swarm is not paused, a member slot free or not, and takes
+each repository's heads in the queue's order; a head recorded passed by
+its tree (`mergeRecorded`) passes the turn to the next, and the first
+that is not takes it, its check started when a slot is free
+(`mergeStarted`) or the head sent back or blocked (`mergeEnded`); with
+no slot free it waits, nothing written (no T25 and no block), and the
+heads after it are still recorded. As built, and where it differs from
+the words below: a repository with a merge check running records no
+head until it is collected, as it started none before, and the queue reads the
+forge for an approved head its records do not show passed or running
+with no slot free too. Tests: `TestSwarmMergeCheckSkipNeedsNoSlot`.
+
 **The rulings.** The maintainer's, of 2026-11-19 (Step 1 of that plan):
 machine-read `Depends:` and `Touches:`, several blockers per issue, the
 architect marking an overlap safe (R2b, reversing section 1's "depends

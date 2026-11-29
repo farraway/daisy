@@ -90,3 +90,12 @@ from the words above: the record still waits for a member slot and for
 a repository with no merge check running, and ends the queue's turn for
 the repository (Step T3). Tests: `TestSwarmMergeCheckSkippedOnAPassedTree`,
 `TestSwarmMergeCheckRunsOnBasePlusHead` (`base` moved: the check runs).
+
+**As built (Step T3, no slot).** `mergeQueue` runs unless the swarm is
+paused or stopping; `startMerge` takes `launch` (a slot free and the
+repository's turn not taken) and returns what it did, a record passing
+the turn to the next head. With no slot free a conflict, a head the
+mirror cannot read and a tree no check passed wait, nothing written.
+A repository with a merge check running still records nothing until it
+is collected, as it started nothing before. Test:
+`TestSwarmMergeCheckSkipNeedsNoSlot`.

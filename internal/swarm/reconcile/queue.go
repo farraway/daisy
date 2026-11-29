@@ -148,14 +148,15 @@ func pairCompleted(reviews []forge.Review, head, swarmLogin string) time.Time {
 // (section 11, apply, step 6): for each repository with a check that the
 // merge step merged nothing into and with no merge check running, the
 // first queued head without a passed merge check on base as it is now,
-// checked on the merge commit. It reads the forge only when a check can
-// start (a member slot free, the swarm not paused), and only for the
-// heads its own records do not show checked or running: with the merge
-// gate off the merge step's reads are its own (s.awaiting); with it on,
-// the approved issues step (5) read, then each one's reviews and
-// dependencies. It returns the checks started.
+// checked on the merge commit, and before it every head whose merge's
+// tree a check has passed, recorded passed with no container (passedBy),
+// which needs no member slot. It reads the forge only when the swarm is
+// not paused, and only for the heads its own records do not show checked
+// or running: with the merge gate off the merge step's reads are its own
+// (s.awaiting); with it on, the approved issues step (5) read, then each
+// one's reviews and dependencies. It returns the checks started.
 func (s *Swarm) mergeQueue(merged map[string]bool) (int, error) {
-	if s.launchesNothing() || len(s.Cfg.Repos) == 0 {
+	if s.paused() != "" || s.stopping() || len(s.Cfg.Repos) == 0 {
 		return 0, nil
 	}
 	checked := slices.ContainsFunc(s.Cfg.Repos, func(r declare.Repo) bool { return len(r.Check) > 0 && !merged[r.Name] })
@@ -204,22 +205,42 @@ func (s *Swarm) mergeQueue(merged map[string]bool) (int, error) {
 	}
 	started := 0
 	for _, name := range slices.Sorted(maps.Keys(by)) {
-		if s.launchesNothing() {
-			break
-		}
-		q := slices.MinFunc(by[name], func(a, b queued) int {
+		qs := by[name]
+		slices.SortFunc(qs, func(a, b queued) int {
 			return cmp.Or(a.at.Compare(b.at), a.is.Number-b.is.Number)
 		})
-		ok, err := s.startMerge(q, runs)
-		if err != nil {
-			return started, err
-		}
-		if ok {
-			started++
+		// The first head a record cannot pass takes the repository's
+		// turn, a check started (a slot free) or the head sent back; the
+		// heads after it are only recorded.
+		turn := true
+		for _, q := range qs {
+			got, err := s.startMerge(q, runs, turn && !s.launchesNothing())
+			if err != nil {
+				return started, err
+			}
+			switch got {
+			case mergeStarted:
+				started++
+				turn = false
+			case mergeEnded:
+				turn = false
+			}
 		}
 	}
 	return started, nil
 }
+
+// mergeStart is what startMerge did with a head: recorded it passed by
+// its tree, started its check, ended its turn without a check (sent
+// back, blocked, or a fault), or, not let launch, nothing.
+type mergeStart int
+
+const (
+	mergeWaits mergeStart = iota
+	mergeRecorded
+	mergeStarted
+	mergeEnded
+)
 
 // queuedHeads is, with the merge gate on, the approved heads step (5)
 // read that may be checked: open, neither blocked nor paused, the current
@@ -298,45 +319,49 @@ func (s *Swarm) queuedHeads(open func(forge.Issue, string) bool) ([]queued, erro
 // into base on the mirror (MergeCommit); a conflict is T25 at once,
 // whichever the merge gate (backToWorker); a head the mirror cannot read
 // is blocked with a note, never merged unchecked (the maintainer's ruling
-// 5 of 2026-11-21); else the run `<n>-merge-<k>` records the merge and
-// its first step starts on the merge commit as a worker's check does.
-// ok is whether a container started.
-func (s *Swarm) startMerge(q queued, runs []Run) (bool, error) {
+// 5 of 2026-11-21); else the run `<n>-merge-<k>` records the merge and,
+// its tree one a check passed (passedBy), that it passed, or its first
+// step starts on the merge commit as a worker's check does. Unless
+// launch, it only records: a conflict, a head the mirror cannot read and
+// a tree no check passed wait for a pass that may launch.
+func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error) {
 	n, name := q.is.Number, q.cur.Repo
 	base := s.mergeBase(name)
 	branch := fmt.Sprintf("swarm/%d-%d", n, sliceOf(q.cur, n))
 	sha, files, err := s.git().MergeCommit(name, base, q.head, mergeRef(branch), s.Cfg.Forge.CommitEmail)
 	var u UnreadableHead
 	switch {
+	case !launch && (errors.As(err, &u) || err == nil && sha == ""):
+		return mergeWaits, nil
 	case errors.As(err, &u):
 		fmt.Fprintf(s.Err, "⚠ #%d: pull %s#%d's head %s not merged on the mirror (%s); blocked\n", n, name, q.cur.Number, short(q.head), oneLine.Replace(err.Error()))
-		return false, s.block(q.is, max(q.k, 1), fmt.Sprintf("The merge check of pull request %s cannot run: the mirror of %s cannot merge its approved head %s into %s at %s (at %s), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then remove %s to resume.",
+		return mergeEnded, s.block(q.is, max(q.k, 1), fmt.Sprintf("The merge check of pull request %s cannot run: the mirror of %s cannot merge its approved head %s into %s at %s (at %s), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then remove %s to resume.",
 			pullLink(s.owner(), q.cur), name, short(q.head), s.Cfg.Base, short(base), forge.ReviewApproved, forge.Blocked))
 	case err != nil:
-		return false, err
+		return mergeWaits, err
 	case sha == "":
-		return false, s.backToWorker(q.is, q.cur, q.head, q.k, files)
+		return mergeEnded, s.backToWorker(q.is, q.cur, q.head, q.k, files)
 	}
 	g := s.git()
 	tree, err := g.run(g.Mirror(name), "rev-parse", sha+"^{tree}")
 	if err != nil {
-		return false, err
+		return mergeWaits, err
 	}
 	by, err := s.passedBy(name, tree, n, q.head, runs)
-	if err != nil {
-		return false, err
+	if err != nil || by == "" && !launch {
+		return mergeWaits, err
 	}
 	k := NextK(runs, n, "merge", nil)
 	r := Run{Dir: filepath.Join(s.state(), "runs", fmt.Sprintf("%d-merge-%d", n, k)), N: n, K: k, Role: "merge"}
 	fs := s.O.FS()
 	if err := fs.MkdirAll(r.Dir, 0o755); err != nil {
-		return false, err
+		return mergeWaits, err
 	}
 	// The merge's tree, green once the check passes, and `red` when base
 	// is red, its head the fix's (section 12.1, rule 4).
 	lines := []string{mergeLine{name, q.head, base, sha}.String(), "branch " + branch + " in " + name, "fetched " + sha, "tree " + tree}
 	if st, err := s.mainState(name); err != nil {
-		return false, err
+		return mergeWaits, err
 	} else if st.Red {
 		lines = append(lines, "red")
 	}
@@ -344,22 +369,22 @@ func (s *Swarm) startMerge(q queued, runs []Run) (bool, error) {
 		lines = append(lines, "passed", "already "+by, "collected")
 	}
 	if err := r.Append(fs, lines...); err != nil {
-		return false, err
+		return mergeWaits, err
 	}
 	s.mainsChanged()
 	if by != "" {
 		fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s: tree %s already passed at %s\n", n, name, q.cur.Number, short(q.head), s.Cfg.Base, short(base), short(tree), by)
-		return false, s.QueueJournal(filepath.Base(r.Dir), fmt.Sprintf("tree %s already passed at %s; merging", short(tree), by))
+		return mergeRecorded, s.QueueJournal(filepath.Base(r.Dir), fmt.Sprintf("tree %s already passed at %s; merging", short(tree), by))
 	}
 	fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s\n", n, name, q.cur.Number, short(q.head), s.Cfg.Base, short(base))
 	repo, _ := s.repo(name)
 	if err := s.startStep(r, lines, nextStep(repo, lines)); err != nil {
-		return false, err
+		return mergeEnded, err
 	}
 	if s.live[r.Dir] == nil {
-		return false, s.collect(r) // the step could not start: a fault
+		return mergeEnded, s.collect(r) // the step could not start: a fault
 	}
-	return true, nil
+	return mergeStarted, nil
 }
 
 // passedBy is the run whose check passed tree in repository name, so

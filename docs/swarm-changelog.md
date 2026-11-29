@@ -1867,3 +1867,11 @@ they write.
   Section 12.1. Decision
   [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md), As
   built.
+- 2026-11-29, Step T3 of the plan implementing the 2026-11-19 swarm
+  roadmap: a merge check recorded passed by its tree needs no member
+  slot and holds no other head of its repository: the queue records
+  every such head in a pass, a full `max_members` notwithstanding, the
+  first head it cannot record taking the repository's turn. Section
+  12.1. Decision
+  [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md), As
+  built.
