@@ -563,7 +563,9 @@ func TestRenderOwner(t *testing.T) {
 	b := job(f, 0, "owner", "")
 	b.Batch = &Batch{Briefs: briefs, Propose: 3}
 	sys, prompt = Render(b)
-	has(t, "batch system.md", sys, []string{`Propose up to 3 new jobs for acme/app, most important first, toward the first milestone`})
+	has(t, "batch system.md", sys, []string{`Propose up to 3 new jobs for acme/app, most important first, toward the first milestone`,
+		// The title's limit (section 7.5), which Daisy's reading enforces.
+		`Start each with a line "## <title>", its title 1 to 200 characters, then a line "Brief: <path> — <milestone>"`})
 	has(t, "batch prompt.md", prompt, []string{"# Briefs\n\n## docs/briefs/a.md (Status: active; mounted at /job/resources/swarm-app/docs/briefs/a.md)\n\n### A\nStatus: active\nFirst.\n\n#### M1\n",
 		"# Open swarm issues\n\nNone.\n\n# Follow-ups\n\nNone.\n\n# Recently closed\n\nNone.\n"}, "b.md", "notes.md", "# Issue", "# Thread")
 }

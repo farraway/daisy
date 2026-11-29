@@ -1916,3 +1916,8 @@ they write.
   under it are left out of rule 2's test. Section 12.1, rule 2 and The
   overlap. Decision
   [189](swarm/decisions/0189-an-overlap-in-docs-holds-nothing.md).
+- 2026-11-29, Step T10 of the plan implementing the 2026-11-19 swarm
+  roadmap: the owner's batch Task text names the title's limit, a
+  proposal's `## <title>` 1 to 200 characters, as Daisy reads it
+  (7.5). Section 7.4, the owner's batch text. No decision: the limit is
+  unchanged.
