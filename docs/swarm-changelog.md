@@ -1921,3 +1921,9 @@ they write.
   proposal's `## <title>` 1 to 200 characters, as Daisy reads it
   (7.5). Section 7.4, the owner's batch text. No decision: the limit is
   unchanged.
+- 2026-11-29, Step T11 of the plan implementing the 2026-11-19 swarm
+  roadmap: a batch run that proposes nothing because each `## ` line's
+  title is over 200 characters fails with the reason `title over 200
+  characters: <the title's first eight words>…` instead of *proposed
+  nothing*, held as before. Sections 7.5 and 7.7. No decision: the
+  failure's path is unchanged, only its reason.

@@ -830,3 +830,32 @@ func TestSwarmBlockingLineWithoutAKindFails(t *testing.T) {
 		}
 	})
 }
+
+// A batch whose proposals all fail only the title rule (a `## ` line's
+// title over 200 characters, section 7.5) fails with the reason naming
+// it and the title's first words, not "proposed nothing": the batch held
+// as for any failure, nothing created and nothing run again.
+func TestOwnerBatchTitleTooLong(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.release()
+	long := "Make the grid render each cell's caption with its escaped apostrophe " + strings.Repeat("and every other quoted character ", 5)
+	if n := len(strings.TrimSpace(long)); n <= 200 {
+		t.Fatalf("the title is %d characters", n)
+	}
+	a.runner.Script(0, "owner", runner.Canned{Out: "## " + long + "\nBrief: docs/briefs/a.md — M1 The drift\nClass: routine\n\n## " + long + "again\nB.\n"})
+	a.pass()
+	reason := "title over 200 characters: Make the grid render each cell's caption with…"
+	if held, _ := os.ReadFile(a.state("owner-held")); string(held) != "held 2026-11-06T15:01:00Z: "+reason+"\n" {
+		t.Errorf("owner-held: %q", held)
+	}
+	if r := a.result("0-owner-1"); !strings.Contains(r, "failed: "+reason+"\n") || !strings.HasSuffix(r, "outcome failed\ncollected\n") {
+		t.Errorf("owner run 1:\n%s", r)
+	}
+	if !strings.Contains(a.stdout.String(), "owner run 1: "+reason+"; batch held ("+a.state("owner-held")+")\n") {
+		t.Errorf("stdout:\n%s", a.stdout.String())
+	}
+	if is, _ := a.forge.Issues(forge.Open, "swarm:proposal-posted"); len(is) != 0 {
+		t.Errorf("created %+v", is)
+	}
+}

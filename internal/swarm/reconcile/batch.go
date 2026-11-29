@@ -452,6 +452,26 @@ func Proposals(out string) (met []string, blocked string, isBlocked bool, ps []P
 	return met, "", false, ps
 }
 
+// overlongTitle is the first `## <title>` line's title in a batch run's
+// out.md that Proposals passes over for its length, over 200 characters
+// (section 7.5); ok false when none is.
+func overlongTitle(out string) (title string, ok bool) {
+	for _, l := range strings.Split(strings.ReplaceAll(out, "\r\n", "\n"), "\n") {
+		if m := proposalLine.FindStringSubmatch(l); m != nil {
+			if t := strings.TrimSpace(m[1]); utf8.RuneCountInString(t) > 200 {
+				return t, true
+			}
+		}
+	}
+	return "", false
+}
+
+// firstWords is text's first n words, a space between each.
+func firstWords(text string, n int) string {
+	w := strings.Fields(text)
+	return strings.Join(w[:min(n, len(w))], " ")
+}
+
 var waitingOn = regexp.MustCompile(`(?i)^waiting on (#\d+(?:\s*,\s*#\d+)*)\s*:`)
 
 // WaitingOn is the issues a batch run's BLOCKED: text names in the form
@@ -665,6 +685,9 @@ func (c *collection) batch() error {
 		ps = ps[:p]
 	}
 	if len(ps) == 0 {
+		if title, ok := overlongTitle(string(out)); ok {
+			return failed("title over 200 characters: " + firstWords(title, 8) + "…")
+		}
 		return failed("proposed nothing")
 	}
 	label := forge.ProposalPosted
