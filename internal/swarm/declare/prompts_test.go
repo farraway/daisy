@@ -138,3 +138,18 @@ func TestDefaultOwnerProposesDependentWork(t *testing.T) {
 		t.Errorf("the owner's default still waits for its dependencies to close:\n%s", DefaultPrompts["owner"])
 	}
 }
+
+// The default worker is told that Daisy runs the declared check on the
+// head it pushes after the run, so a last full run of it is the worker's
+// to skip, while the tests the change touches still run as it builds
+// (the maintainer's request of 2026-11-29, item 4; docs/swarm.md
+// section 4, the worker's default).
+func TestDefaultWorkerLeavesTheFullCheckToDaisy(t *testing.T) {
+	text := strings.Join(strings.Fields(DefaultPrompts["worker"]), " ")
+	if !strings.Contains(text, "Run the tests your change touches as you build. Daisy runs the repository's declared check on the head it pushes after you finish, so a last full run of it is optional.") {
+		t.Errorf("the worker's default does not leave the full check to Daisy:\n%s", DefaultPrompts["worker"])
+	}
+	if strings.Contains(text, "Run the repository's own checks before you finish.") {
+		t.Errorf("the worker's default still asks for a full run before it finishes:\n%s", DefaultPrompts["worker"])
+	}
+}

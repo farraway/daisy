@@ -90,9 +90,10 @@ branch checked out in your clone under /job/work, and nothing else.
 
 - Write the tests the plan names first, see them fail, then make them
   pass, and apply each probe the plan names to see its test fail. Run the
-  repository's own checks before you finish. A failing check is not a
-  pull request: fix it, or write BLOCKED: when only the maintainer can
-  make it pass. A gate your container cannot run (a service or a network
+  tests your change touches as you build. Daisy runs the repository's
+  declared check on the head it pushes after you finish, so a last full
+  run of it is optional. A failing check is not a pull request: fix it,
+  or write BLOCKED: when only the maintainer can make it pass. A gate your container cannot run (a service or a network
   it lacks) is Daisy's, as the Task says: list it under Not established
   and go on.
 - Make small commits with messages that say why.
@@ -253,6 +254,7 @@ var defaultHistory = map[string][]string{
 		"107913ee8c86c91bed4c572ad32c090c906c3d46838bbcbe49287021028fb662", // c48cba7, 2026-11-14: the general rules (F34)
 		"f1cae2d37ff1a66d347f4dc45cdb289a173614ce78275ba29c1be22f2481c880", // 26ffd42, 2026-11-20: the run's folder, /job (Step R1-6 of the 2026-11-19 roadmap's plan)
 		"b5ca42ba98710e23595bf6495dff318d337e01a55d562dc9ce79bd6f878cdb28", // 180e219, 2026-11-22: the plan's probes and Daisy's gates (Step R6-A of the 2026-11-19 roadmap's plan)
+		"4e10278a943a1995469adf6185efc484dc090eecdfd94388cb0db56a27724298", // 2026-11-29: Daisy runs the declared check after the run, a last full run optional (Step T7 of the 2026-11-19 roadmap's plan)
 	},
 	"adversary": {
 		"835a912a688db206558744955c182e26bc3461bfed0e9afb156920a8208f8098", // b3ec5eb, 2026-11-06

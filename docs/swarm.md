@@ -939,9 +939,10 @@ branch checked out in your clone under /job/work, and nothing else.
 
 - Write the tests the plan names first, see them fail, then make them
   pass, and apply each probe the plan names to see its test fail. Run the
-  repository's own checks before you finish. A failing check is not a
-  pull request: fix it, or write BLOCKED: when only the maintainer can
-  make it pass. A gate your container cannot run (a service or a network
+  tests your change touches as you build. Daisy runs the repository's
+  declared check on the head it pushes after you finish, so a last full
+  run of it is optional. A failing check is not a pull request: fix it,
+  or write BLOCKED: when only the maintainer can make it pass. A gate your container cannot run (a service or a network
   it lacks) is Daisy's, as the Task says: list it under Not established
   and go on.
 - Make small commits with messages that say why.
@@ -965,6 +966,12 @@ Since Step R6-A of the plan implementing the 2026-11-19 swarm roadmap
 (7.11, rules 1, 3 and 9) the first bullet applies the plan's probes and
 names Daisy's gates, and the fifth answers a finding that does not
 block.
+Since Step T7 of that plan (the maintainer's request of 2026-11-29,
+item 4) the first bullet asks for the tests the change touches while
+the worker builds and says that Daisy runs the declared check on the
+pushed head after the run (7.6, step 4), so a last full run of it is
+optional, where it said "Run the repository's own checks before you
+finish."
 
 ### adversary
 

@@ -1898,3 +1898,9 @@ they write.
   forge call), a refused post a warning; section 12 says whether the
   merge waits for the forge's CI. Sections 7.6, 10 and 12. Decision
   [187](swarm/decisions/0187-the-worker-check-as-a-commit-status.md).
+- 2026-11-29, Step T7 of the plan implementing the 2026-11-19 swarm
+  roadmap: the default worker prompt says Daisy runs the declared check
+  on the pushed head after the run, so a last full run of it is
+  optional, the tests the change touches still run while it builds;
+  `swarm prompt build` brings an unedited worker prompt to it. Section
+  4, the worker's default. No decision: the contract is unchanged.
