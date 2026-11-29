@@ -107,8 +107,21 @@ is collected, as it started nothing before. Test:
 `base` as it is now, after the approved heads, under either gate; a
 conflict or an unreadable head waits for the approval. A failure found
 beside the review posts and relabels nothing and is not run again while
-the pair reviews; until Step T5 the approval checks that head again.
+the pair reviews; Step T5 sends it back at the approval.
 An issue read at two stages in one pass is queued once, its merge ref
 written once a pass. Tests: `TestSwarmMergeCheckStartsWithTheReview`,
 `TestSwarmEarlyMergeCheckAgainWhenBaseMoved`,
 `TestSwarmMergeRefWrittenOnceAPass`.
+
+**As built (Step T5, the early failure).** `mergeFailed` in
+`internal/swarm/reconcile/queue.go` records a failure found while the
+pair reviews the head checked `held`, posting and relabelling nothing;
+at the approval, on the same head and `base`, `heldFailure` makes T32
+from that run (the log its collection wrote, no container, no merge
+commit) and records `sent back`, so a head approved again after it is
+checked anew, as after any T32. An environment failure (7.9) beside the
+review is not held: the approval checks the head again and a persisting
+one blocks, as before. Alternative: mark nothing and send back any
+failed check found at the approval; that would also send back, with no
+new check, a head the maintainer relabels approved after a T32, which
+is checked again today. Test: `TestSwarmEarlyMergeCheckFailureAtApproval`.

@@ -581,6 +581,54 @@ func TestSwarmEarlyMergeCheckAgainWhenBaseMoved(t *testing.T) {
 	}
 }
 
+// A merge check that fails beside the review stands until the pair
+// approves (section 12.1, rule 3; decision 186): while the pair reviews,
+// nothing is posted on the pull request and nothing relabelled; at the
+// approval, head and main unchanged, it is T32 at once with the failure's
+// log, and no second merge check runs.
+func TestSwarmEarlyMergeCheckFailureAtApproval(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	head := a.reviewWithEarlyCheck()
+	base := a.mainAt()
+	a.runner.Script(1, "merge", runner.Canned{Code: 2, Stdout: "main.go:1: undefined: other\n"})
+	a.pass() // the adversary, and the merge check beside it
+	a.pass() // the check collected, failed; the adversary approves
+	res := a.result("1-merge-1")
+	if !strings.Contains(res, "\nfailed: merge check: exit 2\n") {
+		t.Fatalf("no early failure:\n%s\n%s", res, a.stdout.String())
+	}
+	posted := func() bool {
+		comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
+		return slices.ContainsFunc(comments, func(c forge.Comment) bool { return strings.Contains(c.Body, "The merge check on pull request") })
+	}
+	if got := labels(a.issue(1)); posted() || slices.Contains(got, forge.ChangesRequested) {
+		t.Fatalf("posted or relabelled while the pair reviews: %v\n%s", got, a.stdout.String())
+	}
+	for i := 0; i < 3 && !slices.Contains(labels(a.issue(1)), forge.ChangesRequested); i++ {
+		a.pass() // T9, then the queue
+	}
+	f := strings.Fields(strings.SplitN(res, "\n", 2)[0])
+	sha := f[len(f)-1]
+	note := mark("reconciler", 1) + "The merge check on pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) failed: its approved head " + head[:7] + " merged into main at " + base[:7] +
+		" fails `make check` (exit 2). The output is /job/memory/checks/" + sha + ".log. Merge main into swarm/1-1, fix what fails and commit; the reviewers then review the new head."
+	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) || len(comments) == 0 || comments[len(comments)-1].Body != note || a.pulls(1)[0].Merged {
+		t.Fatalf("not T32 at the approval: %v %+v\n%s", got, comments, a.stdout.String())
+	}
+	if ms := a.merges(); len(ms) != 1 {
+		t.Errorf("a second merge check at the approval: %d checks\n%s", len(ms), a.stdout.String())
+	}
+	if log, err := os.ReadFile(a.state(filepath.Join("jobs", "1", "checks", sha+".log"))); err != nil || !strings.Contains(string(log), "main.go:1: undefined: other") {
+		t.Errorf("the log: %q %v", log, err)
+	}
+	a.pass()
+	comments, _ = a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
+	if n := len(slices.DeleteFunc(comments, func(c forge.Comment) bool { return c.Body != note })); n != 1 || len(a.merges()) != 1 {
+		t.Errorf("sent back %d times, %d checks", n, len(a.merges()))
+	}
+}
+
 // An issue step (5) reads at two stages in one pass (the adversary's
 // launch relabels it review-1-in-progress) is queued once, so its merge
 // ref is written once (section 12.1, rule 3): each merge commit a second

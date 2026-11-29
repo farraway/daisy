@@ -1885,3 +1885,10 @@ they write.
   12.1. Decision
   [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md), As
   built.
+- 2026-11-29, Step T5 of the plan implementing the 2026-11-19 swarm
+  roadmap: a merge check that fails while the pair reviews the head is
+  recorded `held` and, once the pair approves that head on the same
+  `base`, sent back as T32 with its log and no new check, then recorded
+  `sent back`. Section 12.1. Decision
+  [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md), As
+  built.

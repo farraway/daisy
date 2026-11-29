@@ -4745,7 +4745,7 @@ honest word among the nine, and none for a row that is no stop.
 | the clone reaches outside itself (worker) | work | 7.6 | `failed: the clone reaches outside itself: <what>` | T17 | empty |
 | fetch failed (worker) | work | 7.6, step 1: the run's second failed fetch in a row from its clone, whatever the run's end (a fault too); the first is the pass's error, retried | `fetch failed: <error>` for each, then `failed: fetch: <error>` (the second's), unless the run failed already | T17, the note naming the error; a run that failed already names its own failure, then `Its commits could not be fetched from its clone: <error>.` | `environment` |
 | check environment (worker; R3, built at Step R3-7: 7.9) | work | 7.6, step 4: the check, or the dependency step, failed in packages the change does not touch, or with an infrastructure signature and no touched package failing (for a Go head, beside a failing package it names; a dependency step's by a signature whatever the head), and failed so again on its one rerun | `check rerun: <reason>`, the rerun's lines, then `failed: check environment: <reason>`; `kept refs/swarm-runs/<n>-worker-<k>` | T17, the note naming the reason; nothing pushed, nothing posted on the pull request | `environment` |
-| merge check failed (*R2* (12.1, rule 3), *built at Step R2-B*) | work | the merge queue's check on the commit that merges the approved head into `base` fails, after 7.9's one rerun of a classified failure | `<state>/runs/<n>-merge-<k>/result`: `merge <name> <head> into <base sha> at <merge sha>`, the check's lines, `failed: merge check: <exit code, timeout or the refusal>`, `collected` | T32: the note on the pull request naming `checks/<merge sha>.log`; no block | none: no member ran, no metrics row |
+| merge check failed (*R2* (12.1, rule 3), *built at Step R2-B*) | work | the merge queue's check on the commit that merges the approved head into `base` fails, after 7.9's one rerun of a classified failure | `<state>/runs/<n>-merge-<k>/result`: `merge <name> <head> into <base sha> at <merge sha>`, the check's lines, `failed: merge check: <exit code, timeout or the refusal>`, `held` when it failed while the pair reviewed the head (sent back at the approval, then `sent back`), `collected` | T32: the note on the pull request naming `checks/<merge sha>.log`; no block | none: no member ran, no metrics row |
 | merge check environment (*R2* (12.1, rule 3), *built at Step R2-B*) | work | as a worker's *check environment*, on the merge check | `check rerun: <reason>`, the rerun's lines, `failed: check environment: <reason>` | T17 beside `swarm:review-2-approved`, the note naming the reason; nothing posted on the pull request | none: no member ran |
 | main check failed (*R2* (12.1, rule 4), *built at Step R2-C*) | — | the check on a commit of `base` whose tree no check has passed fails | `<state>/runs/0-main-<k>/result`: `main <name> <sha> tree <tree>`, the check's lines, `failed: main check: <…>` | `base` red: the repository's worker launches held but the fix's; the note on the breaking job's issue when it is open, else the owner's batch released | none: no member ran |
 | main check environment (*R2* (12.1, rule 4), *built at Step R2-C*) | — | as a worker's *check environment*, on the main check | `check rerun: <reason>`, the rerun's lines, `failed: check environment: <reason>` | `base` unchecked: a line `<name> <sha>` in `<state>/main-unchecked`, `main unchecked <name>` in `status` and notify; no note, no block | none: no member ran |
@@ -9923,9 +9923,8 @@ the approval, nothing written. The approval finds the check by
 below: a merge check that fails beside the review posts nothing and
 relabels nothing (`mergeFailed` reads the issue off
 `swarm:review-2-approved`), and the head is not checked again while the
-pair reviews it; *specified ahead of its build (Step T5)*: at the
-approval it is T32 with no new check. Until then the approval checks
-that head again on `base` as it is now. An issue step (5) read at two
+pair reviews it; at the approval it is T32 with no new check (built
+at Step T5, below). An issue step (5) read at two
 stages in one pass (the adversary's launch relabels it) is queued once,
 so that its merge ref is written once a pass and the check's next step
 clones the commit it started on. Tests:
@@ -9934,6 +9933,31 @@ clones the commit it started on. Tests:
 `TestSwarmMergeRefWrittenOnceAPass`; the tests whose pair
 approves a head on an unmoved `base` find its merge check recorded
 passed beside the review, so the merge step merges a pass sooner.
+
+*The early failure held to the approval built at Step T5 of that plan*:
+`mergeFailed` in `queue.go`, at the collection of a merge check that
+failed while the issue is at `swarm:review-0-ready` or
+`swarm:review-1-in-progress` with its current pull request open at the
+head checked, posts and relabels nothing and records `held` before
+`collected`, printing `#<n> merge run <k>: merge check failed (<result>)
+while the pair reviews <short head>: held to the approval`; on another
+stage it posts nothing, as before (the pair requested a change: the
+failure is superseded). At the approval `startMerge` asks `heldFailure`
+first: when the newest merge check of the approved head on `base` as it
+is now is `held` and not `sent back`, it is T32 from that run, its note
+marked with the run's number and naming the log its collection wrote,
+the issue relabelled `swarm:review-3-changes-requested`, no container
+started and no merge commit written, then the run records `sent back`,
+so a head approved again after that T32 is checked anew, as after any
+T32; such a send-back takes no member slot and passes the repository's
+turn, as a record does. A head or `base` moved since is checked anew. A
+merge check that fails in the check environment beside the review
+(7.9, after its rerun) is not held: it records `failed: check
+environment: <reason>` and blocks nothing off `swarm:review-2-approved`,
+the head is not checked again while the pair reviews it, and at the
+approval the queue checks it again in a fresh container, a persisting
+environment failure then blocking the issue (T17) as before. Tests:
+`TestSwarmEarlyMergeCheckFailureAtApproval`.
 
 **The rulings.** The maintainer's, of 2026-11-19 (Step 1 of that plan):
 machine-read `Depends:` and `Touches:`, several blockers per issue, the
@@ -10144,7 +10168,8 @@ merge check that fails while the pair reviews the head posts nothing
 and relabels nothing, the stage being the reviewers'; it stands, the
 head not checked again on that `base`, and when the pair approves that
 head it is T32 at once, with no new check; a change the pair requests
-supersedes it, the revision being a new head. A
+supersedes it, the revision being a new head; its run records
+`held`, and `sent back` once T32 is made at the approval. A
 classified failure that persists is the merge check's **environment**:
 the issue blocked as a worker's *check environment* is (T17, the note
 naming the reason, cause recorded nowhere: no member ran), nothing

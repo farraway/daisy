@@ -243,13 +243,15 @@ func (s *Swarm) mergeQueue(merged map[string]bool) (int, error) {
 }
 
 // mergeStart is what startMerge did with a head: recorded it passed by
-// its tree, started its check, ended its turn without a check (sent
+// its tree, sent it back on a failure held to its approval (both with no
+// container, passing the turn), started its check, ended its turn without a check (sent
 // back, blocked, or a fault), or, not let launch, nothing.
 type mergeStart int
 
 const (
 	mergeWaits mergeStart = iota
 	mergeRecorded
+	mergeSentBack
 	mergeStarted
 	mergeEnded
 )
@@ -385,8 +387,10 @@ func (s *Swarm) queuedHeads(open func(forge.Issue, string) bool) ([]queued, erro
 	return out, nil
 }
 
-// startMerge starts q's merge check (section 12.1, rule 3): head merged
-// into base on the mirror (MergeCommit); a conflict is T25 at once,
+// startMerge starts q's merge check (section 12.1, rule 3): an approved
+// head whose check failed on base while its pair reviewed it is sent
+// back with that failure (heldFailure); else head merged into base on
+// the mirror (MergeCommit); a conflict is T25 at once,
 // whichever the merge gate (backToWorker); a head the mirror cannot read
 // is blocked with a note, never merged unchecked (the maintainer's ruling
 // 5 of 2026-11-21); else the run `<n>-merge-<k>` records the merge and,
@@ -397,6 +401,11 @@ func (s *Swarm) queuedHeads(open func(forge.Issue, string) bool) ([]queued, erro
 func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error) {
 	n, name := q.is.Number, q.cur.Repo
 	base := s.mergeBase(name)
+	if !q.review {
+		if sent, err := s.heldFailure(q, base, runs); err != nil || sent {
+			return mergeSentBack, err
+		}
+	}
 	branch := fmt.Sprintf("swarm/%d-%d", n, sliceOf(q.cur, n))
 	sha, files, err := s.git().MergeCommit(name, base, q.head, mergeRef(branch), s.Cfg.Forge.CommitEmail)
 	var u UnreadableHead
@@ -574,12 +583,26 @@ func (s *Swarm) collectMerge(r Run, lines []string) error {
 	return c.mergeFailed(m, repo.Check)
 }
 
-// mergeFailed is T32 (section 12.1, rule 3): the merge check's note on
-// the pull request whose head it checked, unless the thread's last word
-// is that note by the swarm already (a retry), then the issue relabelled
-// review-3-changes-requested; nothing when the issue has left
-// review-2-approved or the pull request is no longer open on that branch.
+// mergeFailed is T32 (section 12.1, rule 3) at a merge check's
+// collection (sendBack), then the check recorded collected; a check that
+// failed while the pair reviews its head is recorded `held`, to be sent
+// back at the approval (heldFailure).
 func (c *collection) mergeFailed(m mergeLine, check []string) error {
+	if err := c.sendBack(m, check, true); err != nil {
+		return err
+	}
+	return c.mergeEnd()
+}
+
+// sendBack is T32: the merge check's note on the pull request whose head
+// it checked, unless the thread's last word is that note by the swarm
+// already (a retry), then the issue relabelled
+// review-3-changes-requested. Nothing is posted when the issue has left
+// review-2-approved or the pull request is no longer open on that
+// branch; when hold and the pair is reviewing that head
+// (review-0-ready or review-1-in-progress), the failure stands, recorded
+// `held`, until the approval (decision 186).
+func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	s, n := c.s, c.r.N
 	result := strings.TrimPrefix(func() string { l, _ := Has(c.lines, "failed"); return l }(), "failed: merge check: ")
 	is, err := s.Forge.Issue(n)
@@ -591,9 +614,17 @@ func (c *collection) mergeFailed(m mergeLine, check []string) error {
 		return err
 	}
 	branch := runBranch(c.lines)
-	if stage, ok := StageOf(is); !is.Open || !ok || stage != forge.ReviewApproved || len(pulls) == 0 || !pulls[len(pulls)-1].Open || pulls[len(pulls)-1].Head != branch {
+	stage, ok := StageOf(is)
+	if !is.Open || !ok || len(pulls) == 0 || !pulls[len(pulls)-1].Open || pulls[len(pulls)-1].Head != branch {
+		stage = ""
+	}
+	switch {
+	case hold && (stage == forge.ReviewReady || stage == forge.ReviewInProgress) && pulls[len(pulls)-1].HeadSHA == m.head:
+		fmt.Fprintf(s.Out, "%smerge check failed (%s) while the pair reviews %s: held to the approval\n", c.head, result, short(m.head))
+		return c.step("held")
+	case stage != forge.ReviewApproved:
 		fmt.Fprintf(s.Out, "%smerge check failed (%s); the issue has moved since: nothing posted\n", c.head, result)
-		return c.mergeEnd()
+		return nil
 	}
 	p := pulls[len(pulls)-1]
 	ref := forge.Ref{Repo: p.Repo, N: p.Number}
@@ -609,10 +640,43 @@ func (c *collection) mergeFailed(m mergeLine, check []string) error {
 	if err := s.postNote(n, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
 		return err
 	}
-	if err := s.mergeRelabel(n, c.at, forge.ChangesRequested); err != nil {
-		return err
+	return s.mergeRelabel(n, c.at, forge.ChangesRequested)
+}
+
+// heldFailure sends q back when the newest merge check of its head on
+// base is a failure held while the pair reviewed that head (section
+// 12.1, rule 3; decision 186): T32 at the approval with the failure's
+// log, which its collection wrote, and no new check; the run then
+// records `sent back`, so that a head approved again after it is checked
+// anew, as after any T32. It reports whether it sent q back.
+func (s *Swarm) heldFailure(q queued, base string, runs []Run) (bool, error) {
+	fs := s.O.FS()
+	var held Run
+	var lines []string
+	for _, r := range runs {
+		if r.Role != "merge" || r.N != q.is.Number || r.K < held.K {
+			continue
+		}
+		ls, err := r.Result(fs)
+		if err != nil {
+			return false, err
+		}
+		if m, ok := mergeOf(ls); ok && m.head == q.head && m.base == base {
+			held, lines = r, ls
+		}
 	}
-	return c.mergeEnd()
+	_, isHeld := Has(lines, "held")
+	_, sent := Has(lines, "sent back")
+	if !isHeld || sent {
+		return false, nil
+	}
+	m, _ := mergeOf(lines)
+	repo, _ := s.repo(m.name)
+	c := &collection{s: s, r: held, lines: lines, head: runHead(held), at: forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: held.N}}
+	if err := c.sendBack(m, repo.Check, false); err != nil {
+		return false, err
+	}
+	return true, c.step("sent back")
 }
 
 // mergeEnvironment is a merge check whose failure is classified again on
