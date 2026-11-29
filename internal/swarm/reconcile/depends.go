@@ -256,9 +256,10 @@ func SliceTouch(is forge.Issue, plan string, planned bool, s int, swarmLogin str
 // Overlap: slices a and b overlap (section 12.1, rule 2), a pattern of one
 // matching a branch file of the other (as a protected pattern matches,
 // Protected), or a pattern of each possibly matching one path
-// (patternsMeet). A slice with no patterns overlaps another only by its
-// branch files.
+// (patternsMeet), the repository's top-level docs/ aside (outsideDocs). A
+// slice with no patterns overlaps another only by its branch files.
 func Overlap(a, b Touch) bool {
+	a, b = outsideDocs(a), outsideDocs(b)
 	if len(Protected(b.Files, a.Patterns)) > 0 || len(Protected(a.Files, b.Patterns)) > 0 {
 		return true
 	}
@@ -270,6 +271,16 @@ func Overlap(a, b Touch) bool {
 		}
 	}
 	return false
+}
+
+// outsideDocs is t without what lies under the repository's top-level
+// docs/, where an overlap holds nothing (section 12.1, rule 2): a pattern
+// whose literal prefix (literal) begins there, and a branch file there.
+func outsideDocs(t Touch) Touch {
+	under := func(p string) bool { return strings.HasPrefix(p, "docs/") }
+	t.Patterns = slices.DeleteFunc(slices.Clone(t.Patterns), func(p string) bool { return under(literal(p)) })
+	t.Files = slices.DeleteFunc(slices.Clone(t.Files), under)
+	return t
 }
 
 // patternsMeet: patterns p and q may match one path, erring towards yes:

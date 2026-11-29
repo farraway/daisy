@@ -10008,9 +10008,11 @@ dependency graph (R2d, the roadmap's; with R10's owner on events, which
 R2 does not build).
 
 **The rules.** Five, each quoted in the same words by decision
-[169](swarm/decisions/0169-integration-control.md), but rule 3, which
-decision [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md)
-amends and quotes in the same words:
+[169](swarm/decisions/0169-integration-control.md), but rule 2, which
+decision [189](swarm/decisions/0189-an-overlap-in-docs-holds-nothing.md)
+amends and quotes in the same words, and rule 3, which decision
+[186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md) amends and
+quotes in the same words:
 
 1. **Dependencies.** An issue's dependencies are the issues its newest
    `Depends:` declaration names (the owner's or the QA's proposal, the
@@ -10023,7 +10025,9 @@ amends and quotes in the same words:
    repository, unless either slice's item in its plan names the other's
    issue on a `Safe with:` line. Two slices overlap when a `Touches:`
    pattern of one matches a path the other's branch changes, or when a
-   pattern of each may match one path.
+   pattern of each may match one path, the repository's top-level
+   `docs/` aside: a pattern under it and a path under it are left out
+   of the test, so an overlap confined to it holds nothing.
 3. **The merge queue.** Each repository's approved heads form one queue,
    in the order their pairs completed, and Daisy checks them one at a
    time: the first without a passed merge check on `base` as it is now;
@@ -10102,7 +10106,15 @@ Two slices overlap when a pattern of one matches a branch file of the
 other, or when a pattern of each may match one path: their literal
 prefixes (each pattern up to its first `*`, `?` or `[`) are one a prefix
 of the other, or either is a pattern without `/`, which matches at any
-depth. The test errs towards holding: a pattern pair that cannot match
+depth. Under the repository's top-level `docs/` an overlap holds
+nothing (decision
+[189](swarm/decisions/0189-an-overlap-in-docs-holds-nothing.md)): a
+pattern whose literal prefix begins `docs/` and a branch file under
+`docs/` are left out of the test, so `docs/` against `docs/<dir>/`, or
+`*.md` against `docs/`, holds nothing, while `*.md` against
+`README.md`, or `docs/, <dir>/` against `<dir>/<file>`, holds as
+before. The
+test errs towards holding: a pattern pair that cannot match
 one path but whose prefixes nest holds, and a slice with no patterns
 overlaps another only by its branch files. Only a slice's first build
 is held: the worker launched on `swarm:plan-1-accepted` for a slice

@@ -1910,3 +1910,9 @@ they write.
   launched, so an overlapping job no longer launches while the asker
   waits for its answer. Section 12.1, The overlap. Decision
   [188](swarm/decisions/0188-a-question-keeps-its-jobs-claim.md).
+- 2026-11-29, Step T9 of the plan implementing the 2026-11-19 swarm
+  roadmap: an overlap confined to the repository's top-level `docs/`
+  holds nothing; a `Touches:` pattern under `docs/` and a branch file
+  under it are left out of rule 2's test. Section 12.1, rule 2 and The
+  overlap. Decision
+  [189](swarm/decisions/0189-an-overlap-in-docs-holds-nothing.md).

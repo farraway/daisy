@@ -379,6 +379,75 @@ func TestSwarmQuestionKeepsTheOverlap(t *testing.T) {
 	}
 }
 
+// An overlap in docs/ holds nothing (section 12.1, rule 2; the
+// maintainer's ruling of 2026-11-29): a pattern under the repository's
+// top-level docs/ and a branch file under it are left out of the test,
+// so slices that meet only there both launch; slices that meet outside
+// it, beside docs/ patterns, are held as before.
+func TestSwarmOverlapInDocsHoldsNothing(t *testing.T) {
+	t.Parallel()
+	slice := func(touches string) string {
+		return "## Steps\n\n1. app: change main.go.\n   Touches: " + touches + "\n## Test Plan\n\n1. main.go says v1.\n"
+	}
+	planned := func(a *applyWS, first runner.Canned, plans ...string) {
+		for i, p := range plans {
+			n, _ := a.forge.CreateIssue(fmt.Sprintf("Job %d", i+1), "Do it.", []string{"swarm:proposal-accepted"})
+			a.runner.Script(n, "architect", runner.Canned{Out: p})
+		}
+		a.pass()
+		for i := range plans {
+			a.forge.SetLabel(a.ref(i+1), "swarm:plan-1-accepted")
+			w := work(fmt.Sprintf("v%d", i+1))
+			if i == 0 {
+				w = first
+			}
+			a.runner.Script(i+1, "worker", w)
+		}
+	}
+	workers := func(a *applyWS) []string {
+		var on []string
+		for _, l := range a.runner.Launches() {
+			if strings.HasSuffix(l.Label, "/worker") {
+				on = append(on, l.Label)
+			}
+		}
+		return on
+	}
+	both := []string{"acme/swarm-app#1/worker", "acme/swarm-app#2/worker"}
+	for _, tc := range []struct {
+		name, first, second string
+		want                []string
+	}{
+		{"docs patterns", slice("docs/"), slice("docs/tools/, ./docs/a.md"), both},
+		{"docs beside apart paths", slice("src/, docs/"), slice("docs/a.md, lib/"), both},
+		{"any depth against docs", slice("*.md"), slice("docs/"), both},
+		{"outside docs still held", slice("docs/, src/"), slice("src/a.go"), both[:1]},
+		{"docs-like but outside", slice("docsite/"), slice("docs*/"), both[:1]},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newApplyWS(t)
+			planned(a, work("v1"), tc.first, tc.second)
+			a.pass()
+			if got := workers(a); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("workers %q, want %q\n%s", got, tc.want, a.stdout.String())
+			}
+		})
+	}
+	t.Run("a branch file under docs", func(t *testing.T) {
+		// #1 declares nothing: its branch changes only docs/a.md, which
+		// holds nothing of #2's docs/ and *.md.
+		a := newApplyWS(t)
+		planned(a, runner.Canned{Out: "v1\n\nNot established: none\n", Work: checkout(commit(map[string]string{"docs/a.md": "v1\n"}, "v1"))}, oneSlice, slice("docs/, *.md"))
+		a.forge.SetLabel(a.ref(2), "swarm:plan-0-posted")
+		a.pass()
+		a.forge.SetLabel(a.ref(2), "swarm:plan-1-accepted")
+		a.pass()
+		if got := workers(a); !reflect.DeepEqual(got, both) {
+			t.Errorf("workers %q\n%s", got, a.stdout.String())
+		}
+	})
+}
+
 // A job held by an open dependency costs the forge no read of its pull
 // request's thread (section 12.1, rule 1): the hold stands before the
 // thread is read, and once the dependency is closed the thread is read.

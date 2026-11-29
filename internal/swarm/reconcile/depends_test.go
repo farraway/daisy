@@ -61,7 +61,8 @@ func TestDependencies(t *testing.T) {
 
 // Two slices overlap (section 12.1, rule 2) when a pattern of one matches
 // a path the other's branch changes, or a pattern of each may match one
-// path: literal prefixes that nest, or either a pattern without `/`.
+// path: literal prefixes that nest, or either a pattern without `/`; a
+// pattern and a branch file under docs/ are left out.
 func TestOverlap(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -76,7 +77,9 @@ func TestOverlap(t *testing.T) {
 		{"globs that nest but cannot meet hold", Touch{Patterns: []string{"src/*.go"}}, Touch{Patterns: []string{"src/*.md"}}, true},
 		{"a pattern without a slash", Touch{Patterns: []string{"*.md"}}, Touch{Patterns: []string{"src/"}}, true},
 		{"a file name at any depth", Touch{Patterns: []string{"main.go"}}, Touch{Patterns: []string{"src/"}}, true},
-		{"a pattern against a branch file", Touch{Patterns: []string{"docs/"}}, Touch{Files: []string{"docs/a.md"}}, true},
+		{"a pattern against a branch file", Touch{Patterns: []string{"lib/"}}, Touch{Files: []string{"lib/a.md"}}, true},
+		{"a pattern and a branch file under docs/", Touch{Patterns: []string{"docs/", "*.md"}}, Touch{Files: []string{"docs/a.md"}}, false},
+		{"patterns under docs/", Touch{Patterns: []string{"./docs/*.md"}}, Touch{Patterns: []string{"docs/tools/", "*.md"}}, false},
 		{"a branch file against a pattern", Touch{Files: []string{"go.mod"}}, Touch{Patterns: []string{"go.mod"}}, true},
 		{"a pattern apart from the branch files", Touch{Patterns: []string{"docs/"}}, Touch{Files: []string{"src/a.go"}}, false},
 		{"no patterns: branch files alone", Touch{Files: []string{"src/a.go"}}, Touch{Files: []string{"src/a.go"}}, false},
