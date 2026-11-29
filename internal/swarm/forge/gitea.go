@@ -740,6 +740,12 @@ func (g *Gitea) Status(repo, sha string) ([]Check, error) {
 	return checks, nil
 }
 
+// PostStatus creates a commit status on the commit, which Gitea answers
+// 201; it needs the token's write access to the repository.
+func (g *Gitea) PostStatus(repo, sha string, c Check, description string) error {
+	return g.call("POST", g.repoPath(repo)+"/statuses/"+url.PathEscape(sha), map[string]string{"context": c.Context, "state": c.State, "description": description}, http.StatusCreated, nil)
+}
+
 // RequiresChecks reads the branch, whose enable_status_check and
 // status_check_contexts the Swagger documents on the branch any reader
 // may read, rather than the branch protection, whose route takes the

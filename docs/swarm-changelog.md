@@ -1892,3 +1892,9 @@ they write.
   `sent back`. Section 12.1. Decision
   [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md), As
   built.
+- 2026-11-29, Step T6 of the plan implementing the 2026-11-19 swarm
+  roadmap: a worker run whose check passed posts the commit status
+  `swarm/check`, `success`, on the head it pushed (`PostStatus`, a new
+  forge call), a refused post a warning; section 12 says whether the
+  merge waits for the forge's CI. Sections 7.6, 10 and 12. Decision
+  [187](swarm/decisions/0187-the-worker-check-as-a-commit-status.md).

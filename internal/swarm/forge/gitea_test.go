@@ -922,6 +922,29 @@ func TestGiteaStatus(t *testing.T) {
 	}
 }
 
+// PostStatus posts a commit status on the commit, its context, state
+// and description, with no target URL; a refusal is the forge's error.
+func TestGiteaPostStatus(t *testing.T) {
+	const path = "/repos/acme/lib/statuses/c2"
+	body := `{"context":"swarm/check","description":"#7 worker run 2: make check passed","state":"success"}`
+	for _, tc := range []struct {
+		name, resp, err string
+		status          int
+	}{
+		{"posted", `{"id":5,"status":"success","context":"swarm/check","description":"#7 worker run 2: make check passed","target_url":""}`, "", 201},
+		{"a 403 is the error", `{"message":"token does not have at least one of required scope(s): [write:repository]"}`,
+			"forge: POST /repos/acme/lib/statuses/c2: 403 token does not have at least one of required scope(s): [write:repository]", 403},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g, s := gitea(t, []string{"app", "lib"}, pair{"POST", path, body, tc.status, tc.resp})
+			if err := g.PostStatus("lib", "c2", Check{Context: "swarm/check", State: "success"}, "#7 worker run 2: make check passed"); errText(err) != tc.err {
+				t.Errorf("PostStatus: %v, want %q", err, tc.err)
+			}
+			s.done()
+		})
+	}
+}
+
 // RequiresChecks reads the base branch's enable_status_check and, when
 // it is on, its status_check_contexts, which repoGetBranch answers any
 // reader of the repository with; a 404 is the forge's error.

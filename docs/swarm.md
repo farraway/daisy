@@ -4265,7 +4265,17 @@ ran, whatever its end:
    error, retried at the next pass); then
    `git -C <state>/git update-ref refs/heads/swarm/<n>-<s> <fetched>` and
    `git -C <state>/git update-ref -d refs/swarm-runs/<n>-worker-<k>`
-   (`pushed <sha>`).
+   (`pushed <sha>`). When step 4's check passed (`exit 0`), Daisy then
+   posts the commit status `swarm/check`, `success`, on the pushed head,
+   `PostStatus(<name>, <sha>, swarm/check success, "#<n> worker run <k>:
+   <check> passed")` (section 12, The checks; Step T6 of the plan
+   implementing the 2026-11-19 swarm roadmap, decision
+   [187](swarm/decisions/0187-the-worker-check-as-a-commit-status.md)); a
+   check that failed posts none, and a repository without a `check`
+   posts none. A refused post is the warning `⚠ #<n> worker run <k>:
+   status swarm/check not posted on <name> swarm/<n>-<s> at <short sha>:
+   <the forge's error>`, not a failure of the run, and is not tried
+   again.
 
 **From R3** (7.9; step 4's classification and its one rerun built at
 Step R3-7 of the plan implementing the 2026-11-19 swarm roadmap, step
@@ -7305,6 +7315,7 @@ type Adapter interface {
     Approve(pr Ref, head string) error                 // the maintainer's formal approval at head; no fallback
     Merge(pr Ref, head string) error                   // ErrNotMergeable when the forge refuses
     Status(repo, sha string) ([]Check, error)          // each context's latest status on commit sha in the declared repository repo; none when no check has reported
+    PostStatus(repo, sha string, c Check, description string) error // a commit status c (context, state) on commit sha in the declared repository repo, with description and no target URL: a worker run's passed check (Step T6)
     RequiresChecks(repo, branch string) (required bool, contexts []string, err error)  // branch's protection in the declared repository repo requires status checks before a merge, and the contexts (globs) it requires (Step R2-B)
     Milestones() ([]Milestone, error)                  // forge.repo's, open and closed, with the forge's counts
     EnsureMilestone(title string) (id int64, err error) // forge.repo's milestone titled title, created when none is
@@ -7633,6 +7644,7 @@ the last, and a list whose first page is short reads one more, empty
 | `Approve` | `POST` | `/repos/{o}/{r}/pulls/{pr}/reviews` | `{"event": "APPROVED", "body": "", "commit_id": <head>}` | `200`; any other status, `422` included, the error |
 | `Merge` | `POST` | `/repos/{o}/{r}/pulls/{pr}/merge` | `{"do": "merge", "head_commit_id": <head>}` | the status: `200` merged; `405` or `409` refused |
 | `Status` | `GET` | `/repos/{o}/{r}/commits/{sha}/status` (repoGetCombinedStatusByRef; its first page alone) | — | `statuses[].context`, `statuses[].status` (`statuses` `null` or empty: none reported); the combined `state` is not read |
+| `PostStatus` | `POST` | `/repos/{o}/{r}/statuses/{sha}` (repoCreateStatus; the token's write access to the repository) | `{"context", "description", "state"}`, no `target_url` | `201`; any other status the error |
 | `RequiresChecks` | `GET` | `/repos/{o}/{r}/branches/{branch}` (repoGetBranch, which any reader of the repository may make; the branch protection endpoints carry the same fields for its administrators) | — | `enable_status_check` |
 | `Milestones` | `GET` | `/repos/{o}/{r}/milestones?state=all&page=<p>&limit=50` (without `state=all` Gitea lists the open ones alone) | — | `[].id`, `[].title`, `[].open_issues`, `[].closed_issues` |
 | `EnsureMilestone` | `GET` as `Milestones`, then `POST` when no milestone has the title | `/repos/{o}/{r}/milestones?state=all&page=<p>&limit=50`; `/repos/{o}/{r}/milestones` | —; `{"title"}` | as `Milestones`; `201`: `id` |
@@ -7776,7 +7788,7 @@ Labels are named in paths and bodies (a name in a path is escaped:
 | `Review` | `POST`, then `POST` on a `422` | `/repos/{o}/{r}/pulls/{pr}/reviews` | `{"event": "APPROVE" or "REQUEST_CHANGES", "body"}`; `{"event": "COMMENT", "body"}` | — |
 | `Approve` | `POST` | `/repos/{o}/{r}/pulls/{pr}/reviews` | `{"event": "APPROVE", "commit_id": <head>}` | — |
 | `Merge` | `PUT` | `/repos/{o}/{r}/pulls/{pr}/merge` | `{"sha": <head>, "merge_method": "merge"}` | the status: `200` merged; `405` or `409` refused |
-| `Status`, `RequiresChecks` | none | not mapped, as the milestones: GitHub's Actions report check runs (`/repos/{o}/{r}/commits/{ref}/check-runs`) beside the commit statuses, and its branch's `protection.required_status_checks` is read only with the branch's protection; recorded when the GitHub adapter is built | — | — |
+| `Status`, `PostStatus`, `RequiresChecks` | none | not mapped, as the milestones: GitHub's Actions report check runs (`/repos/{o}/{r}/commits/{ref}/check-runs`) beside the commit statuses, and its branch's `protection.required_status_checks` is read only with the branch's protection; recorded when the GitHub adapter is built | — | — |
 | `Milestones`, `EnsureMilestone`, `SetMilestone` | none | not mapped: the GitHub adapter waits for a run that needs it (the swarm build's Non-goals), and its milestone pairs are recorded when it is built | — | — |
 | `Repository`, `CreateRepository`, `AddCollaborator` | none | not mapped, as the milestones: recorded when the GitHub adapter is built | — | — |
 | `Board` | none | not supported in version 1: GitHub's boards (Projects v2, whose API is GraphQL-first, with items and field values rather than columns) are not mapped; validation refuses `forge.board` for kind `github` (section 3), so the method is never called, and the adapter returns an error naming this | — | — |
@@ -9671,6 +9683,22 @@ the current Daisy's.
   <why>; run merge again when they have passed; nothing changed`: the
   maintainer's merge is a person's act, made again by hand, never a
   block.
+  **Whether the merge waits for the forge's CI**, as these rules read
+  (Step T6 of the plan implementing the 2026-11-19 swarm roadmap,
+  decision [187](swarm/decisions/0187-the-worker-check-as-a-commit-status.md)):
+  a context `pending` on the approved head holds the merge; a context
+  `<base>` requires that has not reported holds it; a context `failure`
+  or `error` is T26; a workflow that does not run on the pull request
+  (one that skips the swarm's pull requests) reports nothing and holds
+  nothing, unless `<base>` requires a context it would have reported.
+  Daisy itself posts the context **`swarm/check`**, `success`, on each
+  head a worker run pushes after its check passed (7.6, step 5), naming
+  the run (`#<n> worker run <k>: <check> passed`). So a maintainer
+  whose CI runs the declared check unchanged may require `swarm/check`
+  on `<base>` and let the workflow skip the swarm's pull requests: the
+  merge then waits for no second run of the check. The merge reads the
+  statuses as before; `swarm/check` is one of them, so a `<base>` that
+  requires status checks without naming a context is met by it alone.
 - **The direction** is one form, the merge step's under the
   reconciler's marker and `swarm merge`'s as the maintainer's comment,
   each beginning `Pull request <pull link> was approved at <short

@@ -581,6 +581,20 @@ func (f *Fake) Status(repo, sha string) ([]Check, error) {
 	return slices.Clone(f.statuses[[2]string{repo, sha}]), nil
 }
 
+// PostStatus is SetStatus by the swarm; a repository not declared is
+// not found, as Gitea's 404. The description is not kept: Status does
+// not read it.
+func (f *Fake) PostStatus(repo, sha string, c Check, _ string) error {
+	f.mu.Lock()
+	declared, owner := slices.Contains(f.names, repo), f.owner
+	f.mu.Unlock()
+	if !declared {
+		return notFound(fmt.Sprintf("forge: POST /repos/%s/%s/statuses/%s: 404 Not Found", owner, repo, sha))
+	}
+	f.SetStatus(repo, sha, c.Context, c.State)
+	return nil
+}
+
 // RequiresChecks: a repository not declared is not found, as Gitea's
 // 404 for a repository it does not hold.
 func (f *Fake) RequiresChecks(repo, branch string) (bool, []string, error) {

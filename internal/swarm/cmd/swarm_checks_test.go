@@ -36,21 +36,27 @@ func checksFailed(head, contexts string) string {
 // A merge waits for the approved head's checks (section 12): a check
 // pending, or none reported while main requires them, leaves the issue
 // approved, unblocked and with nothing posted, a line saying why; the
-// pass after the check succeeds merges it.
+// pass after the check succeeds merges it. A head has no status at all
+// only in a repository without a check, whose worker run posts no
+// swarm/check (decision 187).
 func TestSwarmMergeStepWaitsForChecks(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name, line string
+		noCheck    bool
 		report     func(a *applyWS, head string)
 	}{
-		{"a check pending", "its checks on %s are pending: `ci / test`", func(a *applyWS, head string) {
+		{"a check pending", "its checks on %s are pending: `ci / test`", false, func(a *applyWS, head string) {
 			a.forge.SetStatus("app", head, "ci / test", "pending")
 			a.forge.SetStatus("app", head, "lint", "success")
 		}},
-		{"none reported while main requires them", "no check has reported on %s, and main requires them", func(*applyWS, string) {}},
+		{"none reported while main requires them", "no check has reported on %s, and main requires them", true, func(*applyWS, string) {}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := newApplyWS(t)
+			if tc.noCheck {
+				a.edit(func(c *declare.Config) { c.Repos[0].Check = nil })
+			}
 			head := a.approvedGateOff()
 			a.forge.RequireChecks("app", "main")
 			tc.report(a, head)
@@ -144,5 +150,32 @@ func TestSwarmMergeStepChecksPassedRefused(t *testing.T) {
 	note := mark("reconciler", 1) + "merge of pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) at " + head[:7] + " refused: 405 not allowed to merge (at swarm:review-2-approved). Resolve it, then remove swarm:blocked.\n\ncc @jane"
 	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !slices.Contains(a.bodies(1), note) {
 		t.Errorf("T16: %v %q\n%s", got, a.bodies(1), a.stdout.String())
+	}
+}
+
+// A worker run whose check passes posts the commit status swarm/check,
+// success, on the head it pushes, for the forge's branch protection to
+// require (section 12, The checks; decision 187); a run whose check
+// fails posts none.
+func TestSwarmWorkerCheckPostsItsStatus(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		code int
+		want []forge.Check
+	}{
+		{"passed", 0, []forge.Check{{Context: "swarm/check", State: "success"}}},
+		{"failed", 2, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			a := newApplyWS(t)
+			a.runner.Script(1, "check", runner.Canned{Stdout: "main.go:1: ok\n", Code: tc.code})
+			a.inReview(oneSlice)
+			head := a.pulls(1)[0].HeadSHA
+			if got, err := a.forge.Status("app", head); err != nil || !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("the statuses on %s: %+v %v, want %+v\n%s", head, got, err, tc.want, a.stdout.String())
+			}
+		})
 	}
 }

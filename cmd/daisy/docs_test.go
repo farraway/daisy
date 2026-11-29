@@ -270,6 +270,9 @@ var pathPlaceholders = map[string]string{
 	"docs/swarm.md docs/adr":                                         "a product repository's ADR directory, the default rulings",
 	"docs/swarm-changelog.md docs/adr":                               "a product repository's ADR directory, the default rulings",
 	"docs/swarm/decisions/0128-a-ruling-re-opens-a-plan.md docs/adr": "a product repository's ADR directory, the default rulings",
+	"docs/swarm.md swarm/check":                                      "the commit status context a worker run's passed check posts",
+	"docs/swarm-changelog.md swarm/check":                            "the commit status context a worker run's passed check posts",
+	"docs/swarm/decisions/0187-the-worker-check-as-a-commit-status.md swarm/check": "the commit status context a worker run's passed check posts",
 }
 
 // Every repository-relative path a document names, in backticks or as a

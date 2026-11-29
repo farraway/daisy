@@ -127,6 +127,9 @@ func (f FileForge) Status(repo, sha string) (cs []Check, err error) {
 	err = f.do(false, func(x *Fake) (err error) { cs, err = x.Status(repo, sha); return })
 	return
 }
+func (f FileForge) PostStatus(repo, sha string, c Check, description string) error {
+	return f.do(true, func(x *Fake) error { return x.PostStatus(repo, sha, c, description) })
+}
 func (f FileForge) RequiresChecks(repo, branch string) (required bool, contexts []string, err error) {
 	err = f.do(false, func(x *Fake) (err error) { required, contexts, err = x.RequiresChecks(repo, branch); return })
 	return

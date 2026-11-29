@@ -161,6 +161,11 @@ type Adapter interface {
 	// declared repository repo, as the forge reports them; none when no
 	// check has reported on it.
 	Status(repo, sha string) ([]Check, error)
+	// PostStatus posts c, a commit status (its context and its state,
+	// success, failure, error or pending), on commit sha in the declared
+	// repository repo, with description and no target URL; the context's
+	// latest status then reads c (section 10).
+	PostStatus(repo, sha string, c Check, description string) error
 	// RequiresChecks: the protection of branch in the declared repository
 	// repo requires status checks to pass before a merge, and the
 	// contexts it requires, each a glob (Gitea's status_check_contexts;

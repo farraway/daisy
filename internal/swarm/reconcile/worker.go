@@ -191,6 +191,22 @@ func (c *collection) refused() (string, error) {
 	return "", nil
 }
 
+// postStatus posts the commit status swarm/check, success, on the head
+// the run pushed, its check having passed (section 12, The checks;
+// decision 187), for the forge's branch protection to require. It is an
+// observability write: a refusal is a warning naming the repository,
+// the pull request's branch and the error, and the run goes on.
+func (c *collection) postStatus(name, sha string, check []string) {
+	desc := fmt.Sprintf("#%d worker run %d: %s passed", c.r.N, c.r.K, declare.ShellLine(check))
+	if err := c.s.Forge.PostStatus(name, sha, forge.Check{Context: SwarmCheck, State: "success"}, desc); err != nil {
+		fmt.Fprintf(c.s.Err, "⚠ %sstatus %s not posted on %s %s at %s: %s\n", c.head, SwarmCheck, name, runBranch(c.lines), short(sha), oneLine.Replace(err.Error()))
+	}
+}
+
+// SwarmCheck is the commit status context a worker run's passed check
+// posts (section 12, The checks).
+const SwarmCheck = "swarm/check"
+
 // worker is a worker run's steps after its output was read (section 7.6):
 // no commits, which on review-3-changes-requested with a NO CHANGE: answer
 // is that answer posted on the pull request and T12; the secret check of
@@ -232,7 +248,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 	if err != nil || !clean {
 		return err
 	}
-	block := noCheckBlock
+	block, passed := noCheckBlock, false
 	if len(repo.Check) > 0 {
 		if step := nextStep(repo, c.lines); step != "" {
 			return c.startCheck(step)
@@ -259,7 +275,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 				return err
 			}
 		}
-		block = checkBlock(repo.Check, sha, result, tail)
+		block, passed = checkBlock(repo.Check, sha, result, tail), result == "exit 0"
 	}
 	if !pushed {
 		err := s.git().Push(repo, runRef(c.r), branch, sha)
@@ -272,6 +288,9 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 		fmt.Fprintf(s.Out, "%spushed %s %s\n", c.head, branch, short(sha))
 		if err := c.step("pushed " + sha); err != nil {
 			return err
+		}
+		if passed {
+			c.postStatus(name, sha, repo.Check)
 		}
 	}
 	// A run that pushed only the kept commits it started from leaves kept
