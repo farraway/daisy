@@ -324,6 +324,61 @@ func TestSwarmWorkerHeldByAnOverlap(t *testing.T) {
 	}
 }
 
+// A question keeps its job's claim (section 12.1, The overlap; the
+// maintainer's ruling of 2026-11-29): a slice whose newest worker run
+// ended in QUESTION: stays an open slice until its next worker run is
+// launched, so an overlapping job does not launch while the asker waits
+// for its answer, nor in the pass that answers it; the asker's slice no
+// longer open (its next run blocked, with no pull request), the other
+// launches.
+func TestSwarmQuestionKeepsTheOverlap(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	slice := func(touches string) string {
+		return "## Steps\n\n1. app: change main.go.\n   Touches: " + touches + "\n## Test Plan\n\n1. main.go says v1.\n"
+	}
+	for i, p := range []string{slice("main.go"), slice("*.go")} {
+		n, _ := a.forge.CreateIssue(fmt.Sprintf("Job %d", i+1), "Do it.", []string{"swarm:proposal-accepted"})
+		a.runner.Script(n, "architect", runner.Canned{Out: p})
+	}
+	a.pass()
+	a.forge.SetLabel(a.ref(1), "swarm:plan-1-accepted")
+	a.forge.SetLabel(a.ref(2), "swarm:plan-1-accepted")
+	a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: Should main.go say v1 or v1.0?\n"})
+	a.runner.Script(2, "worker", work("v2"))
+	workers := func() []string {
+		var on []string
+		for _, l := range a.runner.Launches() {
+			if strings.HasSuffix(l.Label, "/worker") {
+				on = append(on, l.Label)
+			}
+		}
+		return on
+	}
+	asked := []string{"acme/swarm-app#1/worker"}
+	a.pass() // #1 asks; #2 is held while it runs
+	if got := workers(); !reflect.DeepEqual(got, asked) || !strings.Contains(a.stdout.String(), "#1 worker run 1: question\n") {
+		t.Fatalf("pass 1: workers %q\n%s", got, a.stdout.String())
+	}
+	a.runner.Script(1, "architect", runner.Canned{Out: "v1.\n", Stdout: claudeResult})
+	a.pass() // the architect answers; #2 still held by the question
+	if got := workers(); !reflect.DeepEqual(got, asked) {
+		t.Fatalf("an overlapping job launched while #1 waited for its answer: workers %q\n%s", got, a.stdout.String())
+	}
+	if err := a.status(a.forge); err != nil || !strings.Contains(a.stdout.String(), "\nHeld: #2 overlaps #1\n") {
+		t.Errorf("status: %v\n%s", err, a.stdout.String())
+	}
+	a.runner.Script(1, "worker", runner.Canned{Out: "BLOCKED: the brief is unclear.\n"})
+	a.pass() // #1's worker run 2 launches and blocks; #2 held while it runs
+	if got := workers(); !reflect.DeepEqual(got, []string{"acme/swarm-app#1/worker", "acme/swarm-app#1/worker"}) {
+		t.Fatalf("pass 3: workers %q\n%s", got, a.stdout.String())
+	}
+	a.pass() // #1's slice no longer open: #2 launches
+	if got := workers(); !reflect.DeepEqual(got, []string{"acme/swarm-app#1/worker", "acme/swarm-app#1/worker", "acme/swarm-app#2/worker"}) {
+		t.Errorf("#1's slice closed: workers %q\n%s", got, a.stdout.String())
+	}
+}
+
 // A job held by an open dependency costs the forge no read of its pull
 // request's thread (section 12.1, rule 1): the hold stands before the
 // thread is read, and once the dependency is closed the thread is read.

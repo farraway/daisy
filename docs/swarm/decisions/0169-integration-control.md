@@ -276,3 +276,9 @@ a head its pair is reviewing is queued after the approved heads, so its
 check runs beside the review; a failure found before the approval is
 sent back once the pair approves, with no new check (`docs/swarm.md`
 section 12.1, rule 3 as decision 186 quotes it).
+
+**Amended by decision [188](0188-a-question-keeps-its-jobs-claim.md)**
+(Step T8 of the plan implementing the 2026-11-19 swarm roadmap): an
+open slice is also one whose issue's newest worker run ended in
+`QUESTION:`, until the issue's next worker run is launched
+(`docs/swarm.md` section 12.1, The overlap).

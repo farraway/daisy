@@ -332,8 +332,9 @@ type openSlice struct {
 // none. An open slice is one of another issue in the slice's repository
 // whose branch swarm/<m>-<s> has an open pull request, or whose worker
 // run is not collected (running, or ended and waiting for its
-// collection); its branch files are those `base...branch` changes in the
-// mirror (OpenBranches). Two overlap unless either's item names the
+// collection), or whose issue's newest worker run asked a question
+// (outcome question), until its next is launched; its branch files are
+// those `base...branch` changes in the mirror (OpenBranches). Two overlap unless either's item names the
 // other's issue on a `Safe with:` line. The caller holds only a worker's
 // first build of a slice, at plan-1-accepted with no open pull request.
 func (t touchRead) overlapping(j *Job) (int, error) {
@@ -382,12 +383,20 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	newest := map[int]int{} // each issue's newest worker run
+	for _, r := range runs {
+		if r.Role == "worker" && r.K > newest[r.N] {
+			newest[r.N] = r.K
+		}
+	}
 	for _, r := range runs {
 		if r.Role != "worker" || r.N == j.N {
 			continue
 		}
 		lines, _ := r.Result(t.out.FS)
-		if _, done := Has(lines, "collected"); done || branchRepo(lines) != repo {
+		_, done := Has(lines, "collected")
+		_, asked := Has(lines, "outcome question")
+		if done && !(asked && r.K == newest[r.N]) || branchRepo(lines) != repo {
 			continue
 		}
 		branch := runBranch(lines)
