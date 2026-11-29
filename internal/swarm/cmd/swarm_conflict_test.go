@@ -139,7 +139,6 @@ func TestSwarmApplyNotMergeableBackToTheWorker(t *testing.T) {
 		t.Errorf("the adversary's second round:\n%s", sys)
 	}
 	a.pass() // the sympathetic reviewer, once the adversary approved: T9
-	a.pass() // the merge queue's check, passed (section 12.1, rule 3)
 	a.pass() // the merge step: T15
 	ps := a.pulls(1)
 	if is := a.issue(1); is.Open || !ps[0].Merged || ps[0].HeadSHA != head || !strings.Contains(a.stdout.String(), "#1 merged pull app#1 (slice 1 of 1)\n#1 closed (last slice merged)\n") {
@@ -222,7 +221,6 @@ func TestSwarmMergeStepUnsettled(t *testing.T) {
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary, approving
 	a.pass() // the sympathetic reviewer, once the adversary approved: T9
-	a.pass() // the merge queue's check, passed (section 12.1, rule 3)
 	a.forge.SetMergeable(forge.Ref{Repo: "app", N: 1}, forge.MergeableUnknown)
 	a.pass()
 	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved"}) || len(a.bodies(1)) != 1 ||

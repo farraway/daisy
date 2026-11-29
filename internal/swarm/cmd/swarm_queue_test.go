@@ -17,7 +17,9 @@ import (
 
 // approvedHead takes issue 1 through the pair's approval of its one
 // slice, gate off when gateOff, and returns the approved head; its merge
-// check has not run.
+// check, 1-merge-1, was recorded passed beside the review by its tree on
+// main as it was (decision 186), so a test that lands a commit on main
+// next has the queue check it again, as 1-merge-2.
 func (a *applyWS) approvedHead(gateOff bool) string {
 	a.t.Helper()
 	if gateOff {
@@ -80,14 +82,14 @@ func TestSwarmMergeCheckRunsOnBasePlusHead(t *testing.T) {
 	}})
 	a.pass()
 	ms := a.merges()
-	if len(ms) != 1 || ms[0].Name != "daisy-swarm.acme.swarm-app.1.merge.1" || ms[0].Label != "acme/swarm-app#1/merge" || ms[0].Workdir != "/job/work/app" ||
+	if len(ms) != 1 || ms[0].Name != "daisy-swarm.acme.swarm-app.1.merge.2" || ms[0].Label != "acme/swarm-app#1/merge" || ms[0].Workdir != "/job/work/app" ||
 		!strings.Contains(strings.Join(ms[0].Argv, " "), "make check") {
 		t.Fatalf("the merge check's launch: %+v\n%s", ms, a.stdout.String())
 	}
 	if parents != base+" "+head || !strings.Contains("\n"+files+"\n", "\nother.go\n") || !strings.Contains("\n"+files+"\n", "\nmain.go\n") {
 		t.Errorf("checked %q (want %s %s), files %q", parents, base, head, files)
 	}
-	res := a.result("1-merge-1")
+	res := a.result("1-merge-2")
 	if !strings.HasPrefix(res, "merge app "+head+" into "+base+" at ") || !strings.Contains(res, "\npassed\ncollected\n") ||
 		!strings.Contains(a.stdout.String(), "#1 merge check of pull app#1: "+head[:7]+" merged into main at "+base[:7]+"\n") {
 		t.Errorf("the run's result:\n%s\n%s", res, a.stdout.String())
@@ -102,15 +104,16 @@ func TestSwarmMergeQueueMergesOnlyACheckedHead(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
-	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
+	// main moved: the merge check runs (decision 186)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged")
 	base := a.mainAt()
 	a.pass()
 	waits := "#1 merge of pull app#1 waits: its merge check on main at " + base[:7] + " has not passed (queued); the next pass tries again\n"
 	if a.pulls(1)[0].Merged || !strings.Contains(a.stdout.String(), waits) || len(a.merges()) != 1 {
 		t.Fatalf("merged before its check: %v\n%s", a.pulls(1)[0].Merged, a.stdout.String())
 	}
-	if !strings.Contains(a.result("1-merge-1"), "\npassed\n") {
-		t.Fatalf("the check:\n%s", a.result("1-merge-1"))
+	if !strings.Contains(a.result("1-merge-2"), "\npassed\n") {
+		t.Fatalf("the check:\n%s", a.result("1-merge-2"))
 	}
 	a.pass()
 	if ps := a.pulls(1); !ps[0].Merged || ps[0].HeadSHA != head || a.issue(1).Open || len(a.merges()) != 1 ||
@@ -128,14 +131,15 @@ func TestSwarmMergeCheckFailedBackToTheWorker(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
-	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
+	// main moved: the merge check runs (decision 186)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged")
 	base := a.mainAt()
 	a.runner.Script(1, "merge", runner.Canned{Code: 2, Stdout: "main.go:1: undefined: other\n"})
 	a.pass()
-	res := a.result("1-merge-1")
+	res := a.result("1-merge-2")
 	f := strings.Fields(strings.SplitN(res, "\n", 2)[0])
 	sha := f[len(f)-1]
-	note := mark("reconciler", 1) + "The merge check on pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) failed: its approved head " + head[:7] + " merged into main at " + base[:7] +
+	note := mark("reconciler", 2) + "The merge check on pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) failed: its approved head " + head[:7] + " merged into main at " + base[:7] +
 		" fails `make check` (exit 2). The output is /job/memory/checks/" + sha + ".log. Merge main into swarm/1-1, fix what fails and commit; the reviewers then review the new head."
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
 	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) || len(comments) == 0 || comments[len(comments)-1].Body != note ||
@@ -163,16 +167,22 @@ func TestSwarmMaintainerMergeWaitsForTheMergeCheck(t *testing.T) {
 	a := newApplyWS(t)
 	a.maintainer()
 	a.approvedHead(false)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the early record is stale
 	base := a.mainAt()
+	a.edit(func(c *declare.Config) { c.MaxMembers = 1 })
+	a.runner.Others = []runner.Running{{Name: "daisy-swarm.acme.swarm-app.9.architect.9", Swarm: "acme/swarm-app#9/architect"}}
+	a.pass() // the mirror fetched; no slot for the check
 	pull := forge.Ref{Repo: "app", N: 1}
 	id := a.say(pull, "jane", "/swarm merge")
-	a.pass() // the command runs before the queue's check starts
+	a.pass() // the command runs, the check still waiting for a slot
 	want := answer(id, "/swarm merge", "Refused:\n\n    Maintainer jane on acme/swarm-app\n    Error: swarm: #1: merge of pull app#1 waits: its merge check on main at "+base[:7]+" has not passed (queued); run merge again when it has; nothing changed\n")
 	if got := a.answers(pull); len(got) != 1 || !strings.HasPrefix(got[0], want) || a.pulls(1)[0].Merged || a.janes(issue1) != nil {
 		t.Fatalf("answers %q\n%s", got, a.stdout.String())
 	}
-	if !strings.Contains(a.result("1-merge-1"), "\npassed\n") {
-		t.Fatalf("the check:\n%s", a.result("1-merge-1"))
+	a.runner.Others = nil
+	a.pass() // the queue's check
+	if !strings.Contains(a.result("1-merge-2"), "\npassed\n") {
+		t.Fatalf("the check:\n%s", a.result("1-merge-2"))
 	}
 	a.say(pull, "jane", "/swarm merge")
 	a.pass()
@@ -188,7 +198,8 @@ func TestSwarmQueuedHeadRecheckedWhenBaseMoves(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
-	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
+	// main moved: the merge check runs (decision 186)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged")
 	first := a.mainAt()
 	a.pass() // the check on main at first, passed
 	a.land("app", map[string]string{"other.go": "other\n"}, "another slice merged")
@@ -196,8 +207,8 @@ func TestSwarmQueuedHeadRecheckedWhenBaseMoves(t *testing.T) {
 	a.pass()
 	waits := "#1 merge of pull app#1 waits: its merge check on main at " + moved[:7] + " has not passed (queued); the next pass tries again\n"
 	if a.pulls(1)[0].Merged || !strings.Contains(a.stdout.String(), waits) || len(a.merges()) != 2 ||
-		!strings.HasPrefix(a.result("1-merge-1"), "merge app "+head+" into "+first+" ") || !strings.HasPrefix(a.result("1-merge-2"), "merge app "+head+" into "+moved+" ") {
-		t.Fatalf("checked again: %d checks\n%s\n%s", len(a.merges()), a.result("1-merge-2"), a.stdout.String())
+		!strings.HasPrefix(a.result("1-merge-2"), "merge app "+head+" into "+first+" ") || !strings.HasPrefix(a.result("1-merge-3"), "merge app "+head+" into "+moved+" ") {
+		t.Fatalf("checked again: %d checks\n%s\n%s", len(a.merges()), a.result("1-merge-3"), a.stdout.String())
 	}
 	a.pass()
 	if !a.pulls(1)[0].Merged || len(a.merges()) != 2 {
@@ -285,13 +296,14 @@ func TestSwarmMergeCheckEnvironmentBlocks(t *testing.T) {
 	a.runner.Script(1, "worker", storeWork("v1"))
 	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
-	a.pass()                                                                         // the worker
-	a.pass()                                                                         // the adversary approves
-	a.pass()                                                                         // the sympathetic reviewer: T9
-	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
+	a.pass() // the worker
+	a.pass() // the adversary approves
+	a.pass() // the sympathetic reviewer: T9
+	// main moved: the merge check runs (decision 186)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged")
 	a.runner.Script(1, "merge", runner.Canned{Code: 1, Stdout: webFailed}, runner.Canned{Code: 1, Stdout: webFailed})
 	a.pass()
-	res := a.result("1-merge-1")
+	res := a.result("1-merge-2")
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
 	got := labels(a.issue(1))
 	if len(a.merges()) != 2 || !slices.Contains(got, forge.Blocked) || !slices.Contains(got, forge.ReviewApproved) || a.pulls(1)[0].Merged ||
@@ -333,11 +345,12 @@ func TestSwarmMergeQueueSerialOneMergePerPass(t *testing.T) {
 	for _, n := range []int{1, 2} {
 		a.forge.SetLabel(a.ref(n), "swarm:plan-1-accepted")
 	}
-	a.pass()                                                                         // the workers
-	a.pass()                                                                         // the adversaries, approving
-	a.pass()                                                                         // the sympathetic reviewers: T9
-	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
-	a.pass()                                                                         // the queue's first check
+	a.pass() // the workers
+	a.pass() // the adversaries, approving
+	a.pass() // the sympathetic reviewers: T9
+	// main moved: the merge check runs (decision 186)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged")
+	a.pass() // the queue's first check
 	if ms := a.merges(); len(ms) != 1 || ms[0].Label != "acme/swarm-app#1/merge" {
 		t.Fatalf("after one pass: %+v\n%s", ms, a.stdout.String())
 	}
@@ -367,7 +380,8 @@ func TestSwarmMergeCheckFailedOnAMovedBaseCheckedAgain(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
-	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
+	// main moved: the merge check runs (decision 186)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged")
 	a.runner.Script(1, "merge", runner.Canned{Code: 2, Stdout: "main.go:1: undefined: other\n", Work: func(string) error {
 		a.land("app", map[string]string{"other.go": "other\n"}, "another slice merged during the check")
 		return nil
@@ -376,13 +390,13 @@ func TestSwarmMergeCheckFailedOnAMovedBaseCheckedAgain(t *testing.T) {
 	moved := a.mainAt()
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
 	if got := labels(a.issue(1)); !slices.Contains(got, forge.ReviewApproved) || len(comments) != 0 ||
-		!strings.Contains(a.result("1-merge-1"), "\nstale "+moved+"\ncollected\n") ||
-		!strings.Contains(a.stdout.String(), "#1 merge run 1: merge check failed (exit 2) on main at ") {
-		t.Fatalf("sent back on a moved main: %v %+v\n%s\n%s", got, comments, a.result("1-merge-1"), a.stdout.String())
+		!strings.Contains(a.result("1-merge-2"), "\nstale "+moved+"\ncollected\n") ||
+		!strings.Contains(a.stdout.String(), "#1 merge run 2: merge check failed (exit 2) on main at ") {
+		t.Fatalf("sent back on a moved main: %v %+v\n%s\n%s", got, comments, a.result("1-merge-2"), a.stdout.String())
 	}
 	a.pass()
-	if !strings.HasPrefix(a.result("1-merge-2"), "merge app "+head+" into "+moved+" ") || !strings.Contains(a.result("1-merge-2"), "\npassed\n") {
-		t.Fatalf("not checked again on the moved main:\n%s\n%s", a.result("1-merge-2"), a.stdout.String())
+	if !strings.HasPrefix(a.result("1-merge-3"), "merge app "+head+" into "+moved+" ") || !strings.Contains(a.result("1-merge-3"), "\npassed\n") {
+		t.Fatalf("not checked again on the moved main:\n%s\n%s", a.result("1-merge-3"), a.stdout.String())
 	}
 	a.pass()
 	if !a.pulls(1)[0].Merged || a.issue(1).Open {
@@ -398,7 +412,8 @@ func TestSwarmMergeCheckFailedFetchTriedAgainNotSentBack(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	a.approvedHead(true)
-	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
+	// main moved: the merge check runs (decision 186)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged")
 	up := a.upstream("app")
 	a.runner.Script(1, "merge", runner.Canned{Code: 2, Stdout: "main.go:1: undefined: other\n", Work: func(string) error {
 		a.land("app", map[string]string{"other.go": "other\n"}, "another slice merged during the check")
@@ -414,29 +429,27 @@ func TestSwarmMergeCheckFailedFetchTriedAgainNotSentBack(t *testing.T) {
 	a.pass()
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
 	if got := labels(a.issue(1)); !slices.Contains(got, forge.ReviewApproved) || len(comments) != 0 ||
-		!strings.Contains(a.result("1-merge-1"), "\nstale "+a.mainAt()+"\ncollected\n") {
-		t.Fatalf("sent back on a base unread: %v %+v\n%s\n%s", got, comments, a.result("1-merge-1"), a.stdout.String())
+		!strings.Contains(a.result("1-merge-2"), "\nstale "+a.mainAt()+"\ncollected\n") {
+		t.Fatalf("sent back on a base unread: %v %+v\n%s\n%s", got, comments, a.result("1-merge-2"), a.stdout.String())
 	}
 }
 
 // A merge check whose merge commit's tree a check has already passed is
 // recorded passed without running (section 12.1, rule 3; decision 186):
 // main unmoved since the worker merged it, the merge's tree is the
-// head's, which the worker run's check passed, so the run 1-merge-1
-// records `already 1-worker-1` and starts no container, the journal
-// says so, the next pass merges the head, and main, its tree green by
-// that record, gets no main check.
+// head's, which the worker run's check passed, so the run 1-merge-1,
+// made beside the review, records `already 1-worker-1` and starts no
+// container, the journal says so, the pass after the approval merges the
+// head, and main, its tree green by that record, gets no main check.
 func TestSwarmMergeCheckSkippedOnAPassedTree(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
 	base := a.mainAt()
 	tree := gitIn(t, a.upstream("app"), "rev-parse", head+"^{tree}")
-	a.pass()
 	res := a.result("1-merge-1")
-	if !strings.HasPrefix(res, "merge app "+head+" into "+base+" at ") || !strings.Contains(res, "\ntree "+tree+"\npassed\nalready 1-worker-1\ncollected\n") || len(a.merges()) != 0 ||
-		!strings.Contains(a.stdout.String(), "#1 merge check of pull app#1: "+head[:7]+" merged into main at "+base[:7]+": tree "+tree[:7]+" already passed at 1-worker-1\n") {
-		t.Fatalf("not recorded passed by its tree: %d checks\n%s\n%s", len(a.merges()), res, a.stdout.String())
+	if !strings.HasPrefix(res, "merge app "+head+" into "+base+" at ") || !strings.Contains(res, "\ntree "+tree+"\npassed\nalready 1-worker-1\ncollected\n") || len(a.merges()) != 0 {
+		t.Fatalf("not recorded passed by its tree: %d checks\n%s", len(a.merges()), res)
 	}
 	a.pass()
 	if !a.pulls(1)[0].Merged || a.issue(1).Open || len(a.merges()) != 0 {
@@ -477,6 +490,13 @@ func TestSwarmMergeCheckSkipNeedsNoSlot(t *testing.T) {
 	a.pass() // the workers
 	a.pass() // the adversaries, approving
 	a.pass() // the sympathetic reviewers: T9
+	for _, n := range []int{1, 2} {
+		// The heads approved with no merge check recorded, as by a build
+		// before the record beside the review.
+		if err := os.RemoveAll(a.state(filepath.Join("runs", strconv.Itoa(n)+"-merge-1"))); err != nil {
+			t.Fatal(err)
+		}
+	}
 	a.edit(func(c *declare.Config) { c.MaxMembers = 1 })
 	a.runner.Others = []runner.Running{{Name: "daisy-swarm.acme.swarm-app.9.architect.9", Swarm: "acme/swarm-app#9/architect"}}
 	a.pass() // every slot taken
@@ -485,6 +505,9 @@ func TestSwarmMergeCheckSkipNeedsNoSlot(t *testing.T) {
 			t.Fatalf("#%d not recorded passed with every slot taken:\n%s\n%s", n, res, a.stdout.String())
 		}
 	}
+	if out := a.stdout.String(); !strings.Contains(out, "#2 merge check of pull app#2: ") || !strings.Contains(out, " already passed at 2-worker-1\n") {
+		t.Errorf("the record's line:\n%s", out)
+	}
 	if ms := a.merges(); len(ms) != 0 {
 		t.Fatalf("a merge check launched: %+v", ms)
 	}
@@ -492,5 +515,67 @@ func TestSwarmMergeCheckSkipNeedsNoSlot(t *testing.T) {
 	a.pass()
 	if !a.pulls(1)[0].Merged || len(a.merges()) != 0 {
 		t.Errorf("not merged with every slot taken:\n%s", a.stdout.String())
+	}
+}
+
+// reviewWithEarlyCheck takes issue 1, the merge gate off, to the
+// adversary's launch on its one slice with main moved since the worker
+// merged it, so that its merge check runs; it returns the head.
+func (a *applyWS) reviewWithEarlyCheck() string {
+	a.t.Helper()
+	a.edit(func(c *declare.Config) { c.Gates.Merge = false; c.Budget = &declare.Budget{PerDay: 10, Total: 100} })
+	a.inReview(oneSlice)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs
+	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
+	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
+	return a.pulls(1)[0].HeadSHA
+}
+
+// The merge check starts with the pair's review (section 12.1, rule 3;
+// decision 186): the pass that launches the adversary also starts the
+// merge check of the head on main as it is now, the issue at
+// review-1-in-progress; at the approval that check stands, and the head
+// merges with no second check.
+func TestSwarmMergeCheckStartsWithTheReview(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	head := a.reviewWithEarlyCheck()
+	base := a.mainAt()
+	a.pass() // the adversary, and the merge check beside it
+	if got := labels(a.issue(1)); len(a.merges()) != 1 || !slices.Contains(got, forge.ReviewInProgress) ||
+		!strings.HasPrefix(a.result("1-merge-1"), "merge app "+head+" into "+base+" at ") {
+		t.Fatalf("no merge check beside the review: %v, %d checks\n%s\n%s", got, len(a.merges()), a.result("1-merge-1"), a.stdout.String())
+	}
+	a.pass() // the check collected, passed; the adversary approves, the sympathetic reviewer launches
+	if !strings.Contains(a.result("1-merge-1"), "\npassed\ncollected\n") {
+		t.Fatalf("the check:\n%s\n%s", a.result("1-merge-1"), a.stdout.String())
+	}
+	for i := 0; i < 3 && !a.pulls(1)[0].Merged; i++ {
+		a.pass() // T9, then the merge step
+	}
+	if !a.pulls(1)[0].Merged || a.issue(1).Open || len(a.merges()) != 1 {
+		t.Errorf("not merged on the early check alone: %v, %d checks\n%s", a.pulls(1)[0].Merged, len(a.merges()), a.stdout.String())
+	}
+}
+
+// An early merge check stands only on base as it was (section 12.1,
+// rule 3; decision 186): main moves while the pair reviews, so at the
+// approval the head is checked again on main as it is now, then merged.
+func TestSwarmEarlyMergeCheckAgainWhenBaseMoved(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	head := a.reviewWithEarlyCheck()
+	a.pass() // the adversary, and the merge check beside it
+	a.pass() // the check passed; the adversary approves
+	if len(a.merges()) != 1 || !strings.Contains(a.result("1-merge-1"), "\npassed\ncollected\n") {
+		t.Fatalf("no early check: %d\n%s", len(a.merges()), a.stdout.String())
+	}
+	a.land("app", map[string]string{"more.txt": "more\n"}, "a third slice merged")
+	moved := a.mainAt()
+	for i := 0; i < 4 && !a.pulls(1)[0].Merged; i++ {
+		a.pass()
+	}
+	if !a.pulls(1)[0].Merged || len(a.merges()) != 2 || !strings.HasPrefix(a.result("1-merge-2"), "merge app "+head+" into "+moved+" at ") {
+		t.Errorf("not checked again on the moved main: %v, %d checks\n%s\n%s", a.pulls(1)[0].Merged, len(a.merges()), a.result("1-merge-2"), a.stdout.String())
 	}
 }

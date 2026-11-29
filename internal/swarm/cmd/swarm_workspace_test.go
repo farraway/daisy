@@ -515,6 +515,9 @@ func TestWorkspaceRoundFileCommitGone(t *testing.T) {
 		t.Fatalf("the revision: %v, head %s\n%s", got, h2, a.result("1-worker-2"))
 	}
 	mirror := a.state("git/app")
+	// The merge check beside round 1's review merged h1 at the merge ref
+	// (decision 186), which no fetch prunes: gone with it.
+	a.gitRunIn(mirror, "update-ref", "-d", "refs/swarm-merge/1-1")
 	a.gitRunIn(mirror, "reflog", "expire", "--expire=now", "--all")
 	a.gitRunIn(mirror, "gc", "-q", "--prune=now")
 	if _, _, err := ops.Real().Exec(mirror, "git", "cat-file", "-e", h1+"^{commit}"); err == nil {

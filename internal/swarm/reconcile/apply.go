@@ -63,6 +63,7 @@ type Swarm struct {
 	ciTold     []string             // the lines warnCI printed last
 	followUps  *FollowUps           // the pass's follow-ups, the issues carrying swarm:follow-up read once (listPulls)
 	approved   []approved           // the review-2-approved issues step (5) read, for the merge queue
+	reviewing  []approved           // the review-0-ready and review-1-in-progress issues step (5) read, for the merge queue
 	awaiting   []queued             // the heads the merge step found waiting for their merge check (gate off)
 	mains      map[string]MainState // each repository's base as the pass read it (section 12.1, rule 4), nil until read
 	verdicts   Verdicts             // the checks' verdicts mains was read with
@@ -162,6 +163,7 @@ func (s *Swarm) Pass(wait bool) error {
 		}
 	}
 	s.collected, s.started, s.moves, s.fetched, s.followUps, s.approved, s.awaiting = 0, 0, map[int]string{}, false, nil, nil, nil
+	s.reviewing = nil
 	s.mains, s.fixOpen = nil, map[int]bool{}
 	errs := []error{s.collectAll(running, !wait), s.expireCapacity(), s.release()}
 	launched := 0
@@ -665,8 +667,11 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 				}
 				is = j.Issue
 			}
-			if label == forge.ReviewApproved {
-				s.approved = append(s.approved, approved{is, pulls}) // the merge queue's, read once (section 12.1, rule 3)
+			switch label { // the merge queue's, read once (section 12.1, rule 3)
+			case forge.ReviewApproved:
+				s.approved = append(s.approved, approved{is, pulls})
+			case forge.ReviewReady, forge.ReviewInProgress:
+				s.reviewing = append(s.reviewing, approved{is, pulls})
 			}
 			roles := stageRoles[label]
 			if len(roles) == 0 || launch == nil || decided[n] {

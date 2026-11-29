@@ -192,7 +192,7 @@ func TestSwarmMainGreenAgain(t *testing.T) {
 		t.Fatalf("the second main check:\n%s\n%s", res, a.stdout.String())
 	}
 	a.pass()
-	if ms := a.merges(); len(ms) != 1 || !strings.HasPrefix(a.result("1-merge-1"), "merge app "+a.pulls(1)[0].HeadSHA+" into "+green+" ") {
+	if ms := a.merges(); len(ms) != 1 || !strings.HasPrefix(a.result("1-merge-2"), "merge app "+a.pulls(1)[0].HeadSHA+" into "+green+" ") {
 		t.Errorf("the queue not checking again: %d\n%s", len(ms), a.stdout.String())
 	}
 	journal := gitIn(t, a.upstreams[swarmURL], "show", "main:journal/2026-11-06.md") + "\n"
@@ -215,8 +215,7 @@ func TestSwarmRedMainRoutedToTheBreakingJob(t *testing.T) {
 	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary approves
-	a.pass() // T9
-	a.pass() // the merge check
+	a.pass() // T9, the merge check recorded passed beside the review
 	a.pass() // merged: T14
 	head := a.pulls(1)[0].HeadSHA
 	if !a.pulls(1)[0].Merged {
@@ -301,8 +300,8 @@ func TestSwarmStatusQueueAndMain(t *testing.T) {
 	notified := a.notifying()
 	a.approvedHead(false)
 	base := a.mainAt()
-	a.pass() // the merge check passes; the merge gate's note
-	if bodies := a.gateNotes(1); !slices.ContainsFunc(bodies, func(b string) bool { return strings.Contains(b, "\n- Merge check: queued on main at "+base[:7]+".\n") }) {
+	a.pass()
+	if bodies := a.gateNotes(1); !slices.ContainsFunc(bodies, func(b string) bool { return strings.Contains(b, "\n- Merge check: passed on main at "+base[:7]+".\n") }) {
 		t.Errorf("the merge gate's note: %q", bodies)
 	}
 	status := func() string {

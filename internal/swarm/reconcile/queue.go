@@ -31,13 +31,15 @@ type approved struct {
 
 // queued is a head in a repository's merge queue: issue is's current
 // pull request cur, approved at head by the pair whose later review, of
-// run k, completed at at.
+// run k, completed at at; or, review, cur's head, which its pair is
+// reviewing (decision 186).
 type queued struct {
-	is   forge.Issue
-	cur  forge.Pull
-	head string
-	k    int
-	at   time.Time
+	is     forge.Issue
+	cur    forge.Pull
+	head   string
+	k      int
+	at     time.Time
+	review bool
 }
 
 // mergeLine is a merge check's first result line, `merge <name> <head>
@@ -160,7 +162,7 @@ func (s *Swarm) mergeQueue(merged map[string]bool) (int, error) {
 		return 0, nil
 	}
 	checked := slices.ContainsFunc(s.Cfg.Repos, func(r declare.Repo) bool { return len(r.Check) > 0 && !merged[r.Name] })
-	if !checked || len(s.approved)+len(s.awaiting) == 0 {
+	if !checked || len(s.approved)+len(s.awaiting)+len(s.reviewing) == 0 {
 		return 0, nil
 	}
 	runs, err := Runs(s.O.FS(), s.state())
@@ -194,6 +196,11 @@ func (s *Swarm) mergeQueue(merged map[string]bool) (int, error) {
 			return 0, err
 		}
 	}
+	reviewing, err := s.reviewingHeads(open)
+	if err != nil {
+		return 0, err
+	}
+	heads = append(slices.Clip(heads), reviewing...)
 	by := map[string][]queued{}
 	for _, q := range heads {
 		if open(q.is, q.cur.Repo) {
@@ -207,7 +214,7 @@ func (s *Swarm) mergeQueue(merged map[string]bool) (int, error) {
 	for _, name := range slices.Sorted(maps.Keys(by)) {
 		qs := by[name]
 		slices.SortFunc(qs, func(a, b queued) int {
-			return cmp.Or(a.at.Compare(b.at), a.is.Number-b.is.Number)
+			return cmp.Or(cmpBool(a.review, b.review), a.at.Compare(b.at), a.is.Number-b.is.Number)
 		})
 		// The first head a record cannot pass takes the repository's
 		// turn, a check started (a slot free) or the head sent back; the
@@ -241,6 +248,64 @@ const (
 	mergeStarted
 	mergeEnded
 )
+
+// cmpBool orders false before true.
+func cmpBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	}
+	return -1
+}
+
+// reviewingHeads is the heads whose pairs are reviewing them, queued
+// after the approved heads so that their merge checks run beside the
+// reviews (section 12.1, rule 3; decision 186): each issue step (5) read
+// at review-0-ready or review-1-in-progress, neither blocked nor paused,
+// its current pull request open in a repository where open says its
+// head may be checked, with no open dependency (rule 1), at that pull
+// request's head, which has no merge check on base as it is now. A
+// check that failed there stands until the approval: the head is not
+// checked again on that base. Its dependencies are read only for a head
+// the records do not show checked.
+func (s *Swarm) reviewingHeads(open func(forge.Issue, string) bool) ([]queued, error) {
+	var out []queued
+	for _, a := range s.reviewing {
+		is, n := a.is, a.is.Number
+		if Held(is.Labels) != "" || len(a.pulls) == 0 {
+			continue
+		}
+		cur := a.pulls[len(a.pulls)-1]
+		if !cur.Open || cur.HeadSHA == "" || !open(is, cur.Repo) {
+			continue
+		}
+		if err := s.fetch(); err != nil {
+			return nil, err
+		}
+		base := s.mergeBase(cur.Repo)
+		if base == "" {
+			continue
+		}
+		if st, err := MergeChecked(s.O.FS(), s.state(), n, cur.HeadSHA, base); err != nil {
+			return nil, err
+		} else if st != "" {
+			continue
+		}
+		j := &Job{SwarmLogin: s.SwarmLogin, N: n, Issue: is, Outputs: s.outputs()}
+		if err := j.readPlan(); err != nil {
+			continue // the stage's launch blocks an unusable plan
+		}
+		if deps, err := OpenDependencies(s.Forge, n, j.dependencies(s.Cfg.Trusted), s.Err); err != nil {
+			return nil, err
+		} else if len(deps) > 0 {
+			continue
+		}
+		out = append(out, queued{is: is, cur: cur, head: cur.HeadSHA, review: true})
+	}
+	return out, nil
+}
 
 // queuedHeads is, with the merge gate on, the approved heads step (5)
 // read that may be checked: open, neither blocked nor paused, the current
@@ -310,7 +375,7 @@ func (s *Swarm) queuedHeads(open func(forge.Issue, string) bool) ([]queued, erro
 				continue
 			}
 		}
-		out = append(out, queued{is, cur, head, k, pairCompleted(reviews, head, s.SwarmLogin)})
+		out = append(out, queued{is: is, cur: cur, head: head, k: k, at: pairCompleted(reviews, head, s.SwarmLogin)})
 	}
 	return out, nil
 }
@@ -331,8 +396,8 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	sha, files, err := s.git().MergeCommit(name, base, q.head, mergeRef(branch), s.Cfg.Forge.CommitEmail)
 	var u UnreadableHead
 	switch {
-	case !launch && (errors.As(err, &u) || err == nil && sha == ""):
-		return mergeWaits, nil
+	case (!launch || q.review) && (errors.As(err, &u) || err == nil && sha == ""):
+		return mergeWaits, nil // left to a pass that may launch, or to the approval
 	case errors.As(err, &u):
 		fmt.Fprintf(s.Err, "⚠ #%d: pull %s#%d's head %s not merged on the mirror (%s); blocked\n", n, name, q.cur.Number, short(q.head), oneLine.Replace(err.Error()))
 		return mergeEnded, s.block(q.is, max(q.k, 1), fmt.Sprintf("The merge check of pull request %s cannot run: the mirror of %s cannot merge its approved head %s into %s at %s (at %s), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then remove %s to resume.",

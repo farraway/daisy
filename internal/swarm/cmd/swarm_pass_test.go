@@ -310,7 +310,6 @@ func TestSwarmMergeStepRelabelReadsTheLabelsAgain(t *testing.T) {
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary approves
 	a.pass() // the sympathetic reviewer, once the adversary approved: T9
-	a.pass() // the merge queue's check, passed (section 12.1, rule 3)
 	a.forge.RefuseMerge(forge.Ref{Repo: "app", N: 1})
 	a.tick()
 	a.apply(&relabelOnMerge{gitForge: a.git()}, "--once")

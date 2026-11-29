@@ -126,7 +126,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 				}
 				if st != "passed" {
 					if st != "running" {
-						s.awaiting = append(s.awaiting, queued{is, cur, head, k, pairCompleted(reviews, head, s.SwarmLogin)})
+						s.awaiting = append(s.awaiting, queued{is: is, cur: cur, head: head, k: k, at: pairCompleted(reviews, head, s.SwarmLogin)})
 						st = "queued"
 					}
 					fmt.Fprintf(s.Out, "#%d merge of pull %s#%d waits: its merge check on %s at %s has not passed (%s); the next pass tries again\n", n, cur.Repo, cur.Number, s.Cfg.Base, short(base), st)

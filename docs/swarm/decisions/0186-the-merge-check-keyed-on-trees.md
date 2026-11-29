@@ -99,3 +99,13 @@ mirror cannot read and a tree no check passed wait, nothing written.
 A repository with a merge check running still records nothing until it
 is collected, as it started nothing before. Test:
 `TestSwarmMergeCheckSkipNeedsNoSlot`.
+
+**As built (Step T4, beside the review).** Step (5) keeps the issues at
+`swarm:review-0-ready` and `swarm:review-1-in-progress`;
+`reviewingHeads` queues each current head with no merge check of it on
+`base` as it is now, after the approved heads, under either gate; a
+conflict or an unreadable head waits for the approval. A failure found
+beside the review posts and relabels nothing and is not run again while
+the pair reviews; until Step T5 the approval checks that head again.
+Tests: `TestSwarmMergeCheckStartsWithTheReview`,
+`TestSwarmEarlyMergeCheckAgainWhenBaseMoved`.

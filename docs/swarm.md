@@ -9909,6 +9909,27 @@ head until it is collected, as it started none before, and the queue reads the
 forge for an approved head its records do not show passed or running
 with no slot free too. Tests: `TestSwarmMergeCheckSkipNeedsNoSlot`.
 
+*The check beside the review built at Step T4 of that plan*: step (5)
+keeps the issues it read at `swarm:review-0-ready` and
+`swarm:review-1-in-progress` (`s.reviewing`), and `reviewingHeads` in
+`queue.go` queues each one's current head, under either merge gate,
+after every approved head of its repository (`queued.review`), unless
+the records show any merge check of that head on `base` as it is now
+(passed, running or failed); its dependencies are read only then. For
+such a head a conflict, or a head the mirror cannot merge, waits for
+the approval, nothing written. The approval finds the check by
+`MergeChecked`, as any. As built, and where it differs from the words
+below: a merge check that fails beside the review posts nothing and
+relabels nothing (`mergeFailed` reads the issue off
+`swarm:review-2-approved`), and the head is not checked again while the
+pair reviews it; *specified ahead of its build (Step T5)*: at the
+approval it is T32 with no new check. Until then the approval checks
+that head again on `base` as it is now. Tests:
+`TestSwarmMergeCheckStartsWithTheReview`,
+`TestSwarmEarlyMergeCheckAgainWhenBaseMoved`; the tests whose pair
+approves a head on an unmoved `base` find its merge check recorded
+passed beside the review, so the merge step merges a pass sooner.
+
 **The rulings.** The maintainer's, of 2026-11-19 (Step 1 of that plan):
 machine-read `Depends:` and `Touches:`, several blockers per issue, the
 architect marking an overlap safe (R2b, reversing section 1's "depends

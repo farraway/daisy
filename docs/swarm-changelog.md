@@ -1875,3 +1875,13 @@ they write.
   12.1. Decision
   [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md), As
   built.
+- 2026-11-29, Step T4 of the plan implementing the 2026-11-19 swarm
+  roadmap: the merge queue takes, after the approved heads, the current
+  head of an issue at `swarm:review-0-ready` or
+  `swarm:review-1-in-progress`, so its merge check runs (or is recorded
+  passed by its tree) beside the pair's review and stands at the
+  approval on `base` unmoved; a moved head or `base` is checked again. A
+  failure found then posts and relabels nothing until Step T5. Section
+  12.1. Decision
+  [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md), As
+  built.
