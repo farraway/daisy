@@ -9891,7 +9891,8 @@ prints `#<n> merge check of pull <name>#<m>: <short head> merged into
 built, and where it differs from the words below: the record still
 waits, as a check does, for a member slot and for a repository with no
 merge check running, and the queue's turn for that repository ends
-with it (Step T3 lifts both). Tests:
+with it (Step T3 lifts the wait for a slot and the end of the turn, not the
+wait for a repository's running check). Tests:
 `TestSwarmMergeCheckSkippedOnAPassedTree`; the queue's tests that run
 a merge check land a commit on `base` first, so that the merge's tree
 is new.

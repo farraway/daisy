@@ -88,7 +88,8 @@ ran), else, the tree the head's own, the issue's worker run that fetched
 the head in that repository with its check at `exit 0`. Differences
 from the words above: the record still waits for a member slot and for
 a repository with no merge check running, and ends the queue's turn for
-the repository (Step T3). Tests: `TestSwarmMergeCheckSkippedOnAPassedTree`,
+the repository (Step T3 lifts the wait for a slot and the end of the
+turn, not the wait for a repository's running check). Tests: `TestSwarmMergeCheckSkippedOnAPassedTree`,
 `TestSwarmMergeCheckRunsOnBasePlusHead` (`base` moved: the check runs).
 
 **As built (Step T3, no slot).** `mergeQueue` runs unless the swarm is
