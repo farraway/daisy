@@ -9870,6 +9870,15 @@ run. Tests: `TestSwarmMainGreenByTheMergeCheck`,
 `TestSwarmStatusQueueAndMain`, `TestSwarmQueueWaitsForTheMainCheck`, `TestSwarmMainCheckHoldsTheBatch`; the test workspace starts with `base`
 checked green, as does each slice it lands.
 
+*Rule 3 amended, specified ahead of its build* (Step T1 of that plan,
+the maintainer's request of 2026-11-29; decision
+[186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md)): the
+merge check keyed on trees, started with the pair's review, and a
+failure found before the approval held to it; to be built at Steps T2
+to T5 of that plan, each marking here what it builds. Rule 3 below and
+The merge queue (rule 3) carry the amended words; until each part's
+build, it reads as it did before.
+
 **The rulings.** The maintainer's, of 2026-11-19 (Step 1 of that plan):
 machine-read `Depends:` and `Touches:`, several blockers per issue, the
 architect marking an overlap safe (R2b, reversing section 1's "depends
@@ -9884,7 +9893,9 @@ dependency graph (R2d, the roadmap's; with R10's owner on events, which
 R2 does not build).
 
 **The rules.** Five, each quoted in the same words by decision
-[169](swarm/decisions/0169-integration-control.md):
+[169](swarm/decisions/0169-integration-control.md), but rule 3, which
+decision [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md)
+amends and quotes in the same words:
 
 1. **Dependencies.** An issue's dependencies are the issues its newest
    `Depends:` declaration names (the owner's or the QA's proposal, the
@@ -9900,12 +9911,18 @@ R2 does not build).
    pattern of each may match one path.
 3. **The merge queue.** Each repository's approved heads form one queue,
    in the order their pairs completed, and Daisy checks them one at a
-   time: the first without a passed merge check on `base` as it is now.
-   The merge check runs the repository's check, in its declared
-   environment, on the commit that merges the head into `base`. Neither
-   the merge step nor `swarm merge` merges a head without a passed merge
-   check on `base` as it is now; a failed one goes back to the worker
-   with its log.
+   time: the first without a passed merge check on `base` as it is now;
+   a head its pair is reviewing joins the queue after them, so that its
+   check runs beside the review. The merge check runs the repository's
+   check, in its declared environment, on the commit that merges the
+   head into `base`; when that commit's tree is one a check has already
+   passed (a merge or main check, or the check of the worker run that
+   pushed the head), the merge check is recorded passed without running
+   it. Neither the merge step nor `swarm merge` merges a head without a
+   passed merge check on `base` as it is now; a failed one goes back to
+   the worker with its log, at once when the head is approved, or, when
+   it failed while the pair reviewed the head, once the pair approves
+   it, with no new check (a change the pair requests supersedes it).
 4. **The red main.** After every merge, and whenever `base`'s tree is
    one no check has passed, Daisy checks `base`. While its check fails,
    no worker launches on the repository and its queue checks no head,
@@ -9983,7 +10000,12 @@ first's pull request merges or closes, the second launches.
 request is open with a head both newest reviews approve (section 12, the
 merge step's approved head). Its place is the time its pair completed
 on that head (the later approving review's submission), the older
-first, ties by issue number. The queue is read from the forge and
+first, ties by issue number. An issue whose pair is reviewing its head
+(open at `swarm:review-0-ready` or `swarm:review-1-in-progress`, held
+by neither label, with no open dependency, its current pull request
+open) is queued too, at that pull request's current head, after every
+approved head of its repository, ties by issue number: its merge check
+runs beside the review. The queue is read from the forge and
 `<state>/runs` at each pass; no file holds it. At each pass, for each
 repository with a check that the merge step merged nothing into (a merge
 leaves the mirror behind `base` until the next pass's fetch), after that
@@ -9995,10 +10017,23 @@ pass, as the pass does), merges the head into `refs/heads/<base>` there with
 `git merge-tree --write-tree` (section 12's conflict test), and
   - on a conflict sends the head back at once, T25 with the files named
     (the merge step's direction, section 12), whichever the merge gate;
+    for a head its pair is reviewing, a conflict, like a head the mirror
+    cannot merge, is left to its approval, nothing written;
   - else writes the merge commit, `git commit-tree <tree> -p <base> -p
     <head>` under the swarm's identity, at
-    `refs/swarm-merge/<n>-<s>` in the mirror, and runs the check on it
-    as a worker's head is checked (7.6, step 4: the dependency step,
+    `refs/swarm-merge/<n>-<s>` in the mirror, and
+  - when its tree is one a check has passed (a merge check's or a main
+    check's, the verdicts rule 4 reads; or the head's own tree, when the
+    worker run that fetched the head ran its check to `exit 0`), records
+    the merge check passed without running it: the run
+    `<state>/runs/<n>-merge-<k>` holds its merge, its `tree`, `passed`,
+    `already <run>` (the run whose check passed that tree) and
+    `collected`, no container starts, and the journal queues
+    `<n>-merge-<k>: tree <short tree> already passed at <run>; merging`;
+    such a record is no launch and takes no member slot, so it is made
+    when none is free (though not while the swarm is paused), and the
+    queue goes on to the repository's next head;
+  - else runs the check on it as a worker's head is checked (7.6, step 4: the dependency step,
     the test services, `repos[].env`, the classification of 7.9), in the
     run `<state>/runs/<n>-merge-<k>` (section 2), its container
     `daisy-swarm.<owner>.<repo>.<n>.merge.<k>` labelled
@@ -10049,6 +10084,11 @@ fix what fails and commit; the reviewers then review the new head.`
 retry), then `Relabel(n, "swarm:review-2-approved",
 "swarm:review-3-changes-requested")`, whichever the merge gate; no
 block, each such round counted towards `max_rounds` as T26's are. A
+merge check that fails while the pair reviews the head posts nothing
+and relabels nothing, the stage being the reviewers'; it stands, the
+head not checked again on that `base`, and when the pair approves that
+head it is T32 at once, with no new check; a change the pair requests
+supersedes it, the revision being a new head. A
 classified failure that persists is the merge check's **environment**:
 the issue blocked as a worker's *check environment* is (T17, the note
 naming the reason, cause recorded nowhere: no member ran), nothing

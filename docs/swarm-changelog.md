@@ -1847,3 +1847,14 @@ they write.
   `APP_TEST_REDIS_URI` and its product base `daisy-member-app:1`, where
   a live product was named. Sections 3, 7.6, 7.9 and 13. Wording; no
   decision.
+- 2026-11-29, Step T1 of the plan implementing the 2026-11-19 swarm
+  roadmap (the maintainer's request of 2026-11-29; specified ahead of
+  its build, to be built at Steps T2 to T5): rule 3's merge check is
+  keyed on trees, recorded passed without running, and with no member
+  slot, when the merge commit's tree is one a merge or main check, or
+  the worker run's check of the head, has passed, the journal saying
+  so; a head its pair is reviewing is queued after the approved heads,
+  so its check runs beside the review, and a failure found then is sent
+  back once the pair approves, with no new check. Section 12.1. Decision
+  [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md),
+  amending decision [169](swarm/decisions/0169-integration-control.md).

@@ -266,3 +266,13 @@ approved heads by issue, not in the queue's order. Section 12.1's *Rule
 `TestSwarmRedMainRoutedToTheOwner`, `TestSwarmMainGreenAgain`,
 `TestSwarmStatusQueueAndMain`, `TestSwarmQueueWaitsForTheMainCheck`, `TestSwarmMainCheckHoldsTheBatch`,
 `TestSwarmMainListsMergesToTheOldestRecordedCommit`.
+
+**Amended by decision [186](0186-the-merge-check-keyed-on-trees.md)**
+(Step T1 of the plan implementing the 2026-11-19 swarm roadmap,
+specified ahead of its build): rule 3's merge check is recorded passed
+without running when the merge commit's tree is one a check has already
+passed (a merge or main check, or the worker run's check of the head);
+a head its pair is reviewing is queued after the approved heads, so its
+check runs beside the review; a failure found before the approval is
+sent back once the pair approves, with no new check (`docs/swarm.md`
+section 12.1, rule 3 as decision 186 quotes it).
