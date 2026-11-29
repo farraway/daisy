@@ -79,3 +79,14 @@ approval leaves the review whole and sends the head back with the
 failure's log as T32 does. Not covered here: whether a merge waits for
 the forge's CI, and the worker's own final run of the check (the
 request's items 3 and 4).
+
+**As built (Step T2, the tree key).** `passedBy` in
+`internal/swarm/reconcile/queue.go`, asked by `startMerge` once the
+merge commit is written: a merge or main check's verdict on the tree
+(`ReadVerdicts`, followed through `already <run>` to the check that
+ran), else, the tree the head's own, the issue's worker run that fetched
+the head in that repository with its check at `exit 0`. Differences
+from the words above: the record still waits for a member slot and for
+a repository with no merge check running, and ends the queue's turn for
+the repository (Step T3). Tests: `TestSwarmMergeCheckSkippedOnAPassedTree`,
+`TestSwarmMergeCheckRunsOnBasePlusHead` (`base` moved: the check runs).

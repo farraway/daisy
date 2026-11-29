@@ -9879,6 +9879,23 @@ to T5 of that plan, each marking here what it builds. Rule 3 below and
 The merge queue (rule 3) carry the amended words; until each part's
 build, it reads as it did before.
 
+*Rule 3's tree key built at Step T2 of that plan*: `passedBy` in
+`internal/swarm/reconcile/queue.go`, which `startMerge` asks once the
+merge commit is written, reads `ReadVerdicts` (a record made without
+running names the check that ran, its `already <run>`), then, the
+merge's tree being the head's own, the worker runs of the issue whose
+result holds `fetched <head>` in that repository and whose check ended
+`exit 0` (`checkResult`, a rerun's result being the check's). The record
+prints `#<n> merge check of pull <name>#<m>: <short head> merged into
+<base> at <short sha>: tree <short tree> already passed at <run>`. As
+built, and where it differs from the words below: the record still
+waits, as a check does, for a member slot and for a repository with no
+merge check running, and the queue's turn for that repository ends
+with it (Step T3 lifts both). Tests:
+`TestSwarmMergeCheckSkippedOnAPassedTree`; the queue's tests that run
+a merge check land a commit on `base` first, so that the merge's tree
+is new.
+
 **The rulings.** The maintainer's, of 2026-11-19 (Step 1 of that plan):
 machine-read `Depends:` and `Touches:`, several blockers per issue, the
 architect marking an overlap safe (R2b, reversing section 1's "depends

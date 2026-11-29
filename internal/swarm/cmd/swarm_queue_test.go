@@ -102,6 +102,7 @@ func TestSwarmMergeQueueMergesOnlyACheckedHead(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
 	base := a.mainAt()
 	a.pass()
 	waits := "#1 merge of pull app#1 waits: its merge check on main at " + base[:7] + " has not passed (queued); the next pass tries again\n"
@@ -127,6 +128,7 @@ func TestSwarmMergeCheckFailedBackToTheWorker(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
 	base := a.mainAt()
 	a.runner.Script(1, "merge", runner.Canned{Code: 2, Stdout: "main.go:1: undefined: other\n"})
 	a.pass()
@@ -186,6 +188,7 @@ func TestSwarmQueuedHeadRecheckedWhenBaseMoves(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
 	first := a.mainAt()
 	a.pass() // the check on main at first, passed
 	a.land("app", map[string]string{"other.go": "other\n"}, "another slice merged")
@@ -282,9 +285,10 @@ func TestSwarmMergeCheckEnvironmentBlocks(t *testing.T) {
 	a.runner.Script(1, "worker", storeWork("v1"))
 	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
-	a.pass() // the worker
-	a.pass() // the adversary approves
-	a.pass() // the sympathetic reviewer: T9
+	a.pass()                                                                         // the worker
+	a.pass()                                                                         // the adversary approves
+	a.pass()                                                                         // the sympathetic reviewer: T9
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
 	a.runner.Script(1, "merge", runner.Canned{Code: 1, Stdout: webFailed}, runner.Canned{Code: 1, Stdout: webFailed})
 	a.pass()
 	res := a.result("1-merge-1")
@@ -329,10 +333,11 @@ func TestSwarmMergeQueueSerialOneMergePerPass(t *testing.T) {
 	for _, n := range []int{1, 2} {
 		a.forge.SetLabel(a.ref(n), "swarm:plan-1-accepted")
 	}
-	a.pass() // the workers
-	a.pass() // the adversaries, approving
-	a.pass() // the sympathetic reviewers: T9
-	a.pass() // the queue's first check
+	a.pass()                                                                         // the workers
+	a.pass()                                                                         // the adversaries, approving
+	a.pass()                                                                         // the sympathetic reviewers: T9
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
+	a.pass()                                                                         // the queue's first check
 	if ms := a.merges(); len(ms) != 1 || ms[0].Label != "acme/swarm-app#1/merge" {
 		t.Fatalf("after one pass: %+v\n%s", ms, a.stdout.String())
 	}
@@ -362,6 +367,7 @@ func TestSwarmMergeCheckFailedOnAMovedBaseCheckedAgain(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	head := a.approvedHead(true)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
 	a.runner.Script(1, "merge", runner.Canned{Code: 2, Stdout: "main.go:1: undefined: other\n", Work: func(string) error {
 		a.land("app", map[string]string{"other.go": "other\n"}, "another slice merged during the check")
 		return nil
@@ -392,6 +398,7 @@ func TestSwarmMergeCheckFailedFetchTriedAgainNotSentBack(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	a.approvedHead(true)
+	a.land("app", map[string]string{"notes.txt": "notes\n"}, "another slice merged") // main moved: the merge check runs (decision 186)
 	up := a.upstream("app")
 	a.runner.Script(1, "merge", runner.Canned{Code: 2, Stdout: "main.go:1: undefined: other\n", Work: func(string) error {
 		a.land("app", map[string]string{"other.go": "other\n"}, "another slice merged during the check")
@@ -409,5 +416,40 @@ func TestSwarmMergeCheckFailedFetchTriedAgainNotSentBack(t *testing.T) {
 	if got := labels(a.issue(1)); !slices.Contains(got, forge.ReviewApproved) || len(comments) != 0 ||
 		!strings.Contains(a.result("1-merge-1"), "\nstale "+a.mainAt()+"\ncollected\n") {
 		t.Fatalf("sent back on a base unread: %v %+v\n%s\n%s", got, comments, a.result("1-merge-1"), a.stdout.String())
+	}
+}
+
+// A merge check whose merge commit's tree a check has already passed is
+// recorded passed without running (section 12.1, rule 3; decision 186):
+// main unmoved since the worker merged it, the merge's tree is the
+// head's, which the worker run's check passed, so the run 1-merge-1
+// records `already 1-worker-1` and starts no container, the journal
+// says so, the next pass merges the head, and main, its tree green by
+// that record, gets no main check.
+func TestSwarmMergeCheckSkippedOnAPassedTree(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	head := a.approvedHead(true)
+	base := a.mainAt()
+	tree := gitIn(t, a.upstream("app"), "rev-parse", head+"^{tree}")
+	a.pass()
+	res := a.result("1-merge-1")
+	if !strings.HasPrefix(res, "merge app "+head+" into "+base+" at ") || !strings.Contains(res, "\ntree "+tree+"\npassed\nalready 1-worker-1\ncollected\n") || len(a.merges()) != 0 ||
+		!strings.Contains(a.stdout.String(), "#1 merge check of pull app#1: "+head[:7]+" merged into main at "+base[:7]+": tree "+tree[:7]+" already passed at 1-worker-1\n") {
+		t.Fatalf("not recorded passed by its tree: %d checks\n%s\n%s", len(a.merges()), res, a.stdout.String())
+	}
+	a.pass()
+	if !a.pulls(1)[0].Merged || a.issue(1).Open || len(a.merges()) != 0 {
+		t.Fatalf("not merged:\n%s", a.stdout.String())
+	}
+	journal := gitIn(t, a.upstreams[swarmURL], "show", "main:journal/2026-11-06.md") + "\n"
+	if !strings.Contains(journal, " 1-merge-1: tree "+tree[:7]+" already passed at 1-worker-1; merging\n") {
+		t.Errorf("journal:\n%s", journal)
+	}
+	a.forgeMerges("app", head) // the fake forge's merge, made in the upstream
+	a.pass()
+	a.pass()
+	if ms := a.mains(); len(ms) != 0 || strings.Contains(a.stdout.String(), "main check") {
+		t.Errorf("a main check after the merge: %q\n%s", ms, a.stdout.String())
 	}
 }

@@ -1858,3 +1858,12 @@ they write.
   back once the pair approves, with no new check. Section 12.1. Decision
   [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md),
   amending decision [169](swarm/decisions/0169-integration-control.md).
+- 2026-11-29, Step T2 of the plan implementing the 2026-11-19 swarm
+  roadmap: a merge check whose merge commit's tree a merge or main
+  check, or the worker run's check of the head, has passed is recorded
+  passed without running (`passed`, `already <run>`, `collected`), the
+  journal queuing `<n>-merge-<k>: tree <short tree> already passed at
+  <run>; merging`; `base` merged so is green with no main check.
+  Section 12.1. Decision
+  [186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md), As
+  built.

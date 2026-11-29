@@ -317,15 +317,19 @@ func (s *Swarm) startMerge(q queued, runs []Run) (bool, error) {
 	case sha == "":
 		return false, s.backToWorker(q.is, q.cur, q.head, q.k, files)
 	}
+	g := s.git()
+	tree, err := g.run(g.Mirror(name), "rev-parse", sha+"^{tree}")
+	if err != nil {
+		return false, err
+	}
+	by, err := s.passedBy(name, tree, n, q.head, runs)
+	if err != nil {
+		return false, err
+	}
 	k := NextK(runs, n, "merge", nil)
 	r := Run{Dir: filepath.Join(s.state(), "runs", fmt.Sprintf("%d-merge-%d", n, k)), N: n, K: k, Role: "merge"}
 	fs := s.O.FS()
 	if err := fs.MkdirAll(r.Dir, 0o755); err != nil {
-		return false, err
-	}
-	g := s.git()
-	tree, err := g.run(g.Mirror(name), "rev-parse", sha+"^{tree}")
-	if err != nil {
 		return false, err
 	}
 	// The merge's tree, green once the check passes, and `red` when base
@@ -336,10 +340,17 @@ func (s *Swarm) startMerge(q queued, runs []Run) (bool, error) {
 	} else if st.Red {
 		lines = append(lines, "red")
 	}
+	if by != "" {
+		lines = append(lines, "passed", "already "+by, "collected")
+	}
 	if err := r.Append(fs, lines...); err != nil {
 		return false, err
 	}
 	s.mainsChanged()
+	if by != "" {
+		fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s: tree %s already passed at %s\n", n, name, q.cur.Number, short(q.head), s.Cfg.Base, short(base), short(tree), by)
+		return false, s.QueueJournal(filepath.Base(r.Dir), fmt.Sprintf("tree %s already passed at %s; merging", short(tree), by))
+	}
 	fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s\n", n, name, q.cur.Number, short(q.head), s.Cfg.Base, short(base))
 	repo, _ := s.repo(name)
 	if err := s.startStep(r, lines, nextStep(repo, lines)); err != nil {
@@ -349,6 +360,52 @@ func (s *Swarm) startMerge(q queued, runs []Run) (bool, error) {
 		return false, s.collect(r) // the step could not start: a fault
 	}
 	return true, nil
+}
+
+// passedBy is the run whose check passed tree in repository name, so
+// that a merge check of that tree is recorded passed without running
+// (section 12.1, rule 3; decision 186): a merge or main check that
+// passed it (ReadVerdicts), or the run a record of that kind names as
+// `already <run>`; else, when tree is head's own, the worker run of
+// issue n that fetched head and ran its check to exit 0. It is "" when
+// no check passed tree.
+func (s *Swarm) passedBy(name, tree string, n int, head string, runs []Run) (string, error) {
+	fs := s.O.FS()
+	v, err := ReadVerdicts(fs, s.state())
+	if err != nil {
+		return "", err
+	}
+	if r, ok := v.Passed[name+" "+tree]; ok {
+		lines, err := r.Result(fs)
+		if err != nil {
+			return "", err
+		}
+		if l, ok := Has(lines, "already"); ok {
+			return strings.TrimPrefix(l, "already "), nil
+		}
+		return filepath.Base(r.Dir), nil
+	}
+	g := s.git()
+	own, err := g.run(g.Mirror(name), "rev-parse", head+"^{tree}")
+	if err != nil || own != tree {
+		return "", err
+	}
+	for _, r := range runs {
+		if r.Role != "worker" || r.N != n {
+			continue
+		}
+		lines, err := r.Result(fs)
+		if err != nil {
+			return "", err
+		}
+		if !slices.Contains(lines, "fetched "+head) || branchRepo(lines) != name {
+			continue
+		}
+		if result, _, _, _ := checkResult(fs, r, lines, s.Cfg.Timeout); result == "exit 0" {
+			return filepath.Base(r.Dir), nil
+		}
+	}
+	return "", nil
 }
 
 // collectMerge collects a merge check whose step has ended (section
