@@ -1908,7 +1908,8 @@ they write.
   roadmap: a slice whose issue's newest worker run ended in `QUESTION:`
   stays an open slice for rule 2 until the issue's next worker run is
   launched, so an overlapping job no longer launches while the asker
-  waits for its answer. Section 12.1, The overlap. Decision
+  waits for its answer; the asker's relaunch is held by no open slice,
+  its kept claim its own. Section 12.1, The overlap. Decision
   [188](swarm/decisions/0188-a-question-keeps-its-jobs-claim.md).
 - 2026-11-29, Step T9 of the plan implementing the 2026-11-19 swarm
   roadmap: an overlap confined to the repository's top-level `docs/`

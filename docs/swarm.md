@@ -10096,12 +10096,14 @@ a last element at any depth, else `path.Match` over the whole path).
 slices it may run beside. An **open slice** is one whose branch
 `swarm/<m>-<s>` has an open pull request (section 5), or whose worker
 run is not collected (running, or ended and waiting for its collection),
-or whose issue's newest worker run ended in `QUESTION:` (its outcome
-`question`, section 6, The question), until the issue's next worker run
-is launched, the question answered or not (decision
-[188](swarm/decisions/0188-a-question-keeps-its-jobs-claim.md)),
-its branch from the run's `branch <b> in <name>` line; a slice's **branch files** are the paths `base...branch`
-changes in its repository's mirror, as `branches.md` lists them (7.8).
+its branch from the run's `branch <b> in <name>` line, or whose issue's
+newest worker run ended in `QUESTION:` (its outcome `question`, section
+6, The question), until the issue's next worker run is launched, the
+question answered or not; that next run, the asker's relaunch, is held
+by no open slice, the claim its question kept being its own (decision
+[188](swarm/decisions/0188-a-question-keeps-its-jobs-claim.md)). A
+slice's **branch files** are the paths `base...branch` changes in its
+repository's mirror, as `branches.md` lists them (7.8).
 Two slices overlap when a pattern of one matches a branch file of the
 other, or when a pattern of each may match one path: their literal
 prefixes (each pattern up to its first `*`, `?` or `[`) are one a prefix

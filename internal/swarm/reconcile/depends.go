@@ -345,9 +345,11 @@ type openSlice struct {
 // run is not collected (running, or ended and waiting for its
 // collection), or whose issue's newest worker run asked a question
 // (outcome question), until its next is launched; its branch files are
-// those `base...branch` changes in the mirror (OpenBranches). Two overlap unless either's item names the
-// other's issue on a `Safe with:` line. The caller holds only a worker's
-// first build of a slice, at plan-1-accepted with no open pull request.
+// those `base...branch` changes in the mirror (OpenBranches). Two overlap
+// unless either's item names the other's issue on a `Safe with:` line.
+// The caller holds only a worker's first build of a slice, at
+// plan-1-accepted with no open pull request; j's own relaunch after its
+// newest worker run asked is held by none, the claim kept its own.
 func (t touchRead) overlapping(j *Job) (int, error) {
 	s, repo, bad := j.WorkerSlice()
 	if len(bad) > 0 || repo == "" {
@@ -400,14 +402,24 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 			newest[r.N] = r.K
 		}
 	}
+	asked := func(r Run, lines []string) bool {
+		_, ok := Has(lines, "outcome question")
+		return ok && r.K == newest[r.N]
+	}
+	for _, r := range runs {
+		if r.Role != "worker" || r.N != j.N {
+			continue
+		}
+		if lines, _ := r.Result(t.out.FS); asked(r, lines) {
+			return 0, nil // the asker's relaunch: the claim its question kept is its own
+		}
+	}
 	for _, r := range runs {
 		if r.Role != "worker" || r.N == j.N {
 			continue
 		}
 		lines, _ := r.Result(t.out.FS)
-		_, done := Has(lines, "collected")
-		_, asked := Has(lines, "outcome question")
-		if done && !(asked && r.K == newest[r.N]) || branchRepo(lines) != repo {
+		if _, done := Has(lines, "collected"); done && !asked(r, lines) || branchRepo(lines) != repo {
 			continue
 		}
 		branch := runBranch(lines)

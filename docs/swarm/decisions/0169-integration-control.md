@@ -280,8 +280,9 @@ section 12.1, rule 3 as decision 186 quotes it).
 **Amended by decision [188](0188-a-question-keeps-its-jobs-claim.md)**
 (Step T8 of the plan implementing the 2026-11-19 swarm roadmap): an
 open slice is also one whose issue's newest worker run ended in
-`QUESTION:`, until the issue's next worker run is launched
-(`docs/swarm.md` section 12.1, The overlap).
+`QUESTION:`, until the issue's next worker run is launched, and that
+run, the asker's relaunch, is held by no open slice (`docs/swarm.md`
+section 12.1, The overlap).
 
 **Amended by decision [189](0189-an-overlap-in-docs-holds-nothing.md)**
 (Step T9 of the plan implementing the 2026-11-19 swarm roadmap): rule

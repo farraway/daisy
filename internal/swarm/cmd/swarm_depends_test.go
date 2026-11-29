@@ -379,6 +379,52 @@ func TestSwarmQuestionKeepsTheOverlap(t *testing.T) {
 	}
 }
 
+// A job that asked a question relaunches past an overlap (section 12.1,
+// The overlap; the maintainer's ruling of 2026-11-29): the claim its
+// question kept is its own, so two askers whose slices overlap (here
+// apart at their launch, their plans meeting since) each relaunch once
+// answered rather than hold each other.
+func TestSwarmAskerRelaunchesPastAnOverlap(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	slice := func(touches string) string {
+		return "## Steps\n\n1. app: change main.go.\n   Touches: " + touches + "\n## Test Plan\n\n1. main.go says v1.\n"
+	}
+	for i, p := range []string{slice("src/"), slice("lib/")} {
+		n, _ := a.forge.CreateIssue(fmt.Sprintf("Job %d", i+1), "Do it.", []string{"swarm:proposal-accepted"})
+		a.runner.Script(n, "architect", runner.Canned{Out: p})
+	}
+	a.pass()
+	for n := 1; n <= 2; n++ {
+		a.forge.SetLabel(a.ref(n), "swarm:plan-1-accepted")
+		a.runner.Script(n, "worker", runner.Canned{Out: "QUESTION: v1 or v1.0?\n"}, work(fmt.Sprintf("v%d", n)))
+		a.runner.Script(n, "architect", runner.Canned{Out: "v1.\n", Stdout: claudeResult})
+	}
+	workers := func() []string {
+		var on []string
+		for _, l := range a.runner.Launches() {
+			if strings.HasSuffix(l.Label, "/worker") {
+				on = append(on, l.Label)
+			}
+		}
+		return on
+	}
+	a.pass() // both apart: both launch, and both ask
+	if got := workers(); len(got) != 2 || strings.Count(a.stdout.String(), ": question\n") != 2 {
+		t.Fatalf("pass 1: workers %q\n%s", got, a.stdout.String())
+	}
+	for n := 1; n <= 2; n++ { // their plans meet since
+		if err := os.WriteFile(a.state(fmt.Sprintf("jobs/%d/plan.md", n)), []byte(slice("main.go")), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.pass() // the architect answers both
+	a.pass() // each relaunches past the other's kept claim
+	if got := workers(); !reflect.DeepEqual(got[2:], []string{"acme/swarm-app#1/worker", "acme/swarm-app#2/worker"}) {
+		t.Errorf("the askers did not both relaunch: workers %q\n%s", got, a.stdout.String())
+	}
+}
+
 // An overlap in docs/ holds nothing (section 12.1, rule 2; the
 // maintainer's ruling of 2026-11-29): a pattern under the repository's
 // top-level docs/ and a branch file under it are left out of the test,
