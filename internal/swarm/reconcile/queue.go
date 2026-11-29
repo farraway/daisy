@@ -202,8 +202,13 @@ func (s *Swarm) mergeQueue(merged map[string]bool) (int, error) {
 	}
 	heads = append(slices.Clip(heads), reviewing...)
 	by := map[string][]queued{}
+	// An issue step (5) read twice, relabelled between two of its stages,
+	// is queued once, so that its merge ref is written once a pass: a
+	// second MergeCommit would move the ref under the check just started.
+	queuedOnce := map[int]bool{}
 	for _, q := range heads {
-		if open(q.is, q.cur.Repo) {
+		if !queuedOnce[q.is.Number] && open(q.is, q.cur.Repo) {
+			queuedOnce[q.is.Number] = true
 			by[q.cur.Repo] = append(by[q.cur.Repo], q)
 		}
 	}

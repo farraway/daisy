@@ -9925,9 +9925,13 @@ relabels nothing (`mergeFailed` reads the issue off
 `swarm:review-2-approved`), and the head is not checked again while the
 pair reviews it; *specified ahead of its build (Step T5)*: at the
 approval it is T32 with no new check. Until then the approval checks
-that head again on `base` as it is now. Tests:
+that head again on `base` as it is now. An issue step (5) read at two
+stages in one pass (the adversary's launch relabels it) is queued once,
+so that its merge ref is written once a pass and the check's next step
+clones the commit it started on. Tests:
 `TestSwarmMergeCheckStartsWithTheReview`,
-`TestSwarmEarlyMergeCheckAgainWhenBaseMoved`; the tests whose pair
+`TestSwarmEarlyMergeCheckAgainWhenBaseMoved`,
+`TestSwarmMergeRefWrittenOnceAPass`; the tests whose pair
 approves a head on an unmoved `base` find its merge check recorded
 passed beside the review, so the merge step merges a pass sooner.
 

@@ -108,5 +108,7 @@ is collected, as it started nothing before. Test:
 conflict or an unreadable head waits for the approval. A failure found
 beside the review posts and relabels nothing and is not run again while
 the pair reviews; until Step T5 the approval checks that head again.
-Tests: `TestSwarmMergeCheckStartsWithTheReview`,
-`TestSwarmEarlyMergeCheckAgainWhenBaseMoved`.
+An issue read at two stages in one pass is queued once, its merge ref
+written once a pass. Tests: `TestSwarmMergeCheckStartsWithTheReview`,
+`TestSwarmEarlyMergeCheckAgainWhenBaseMoved`,
+`TestSwarmMergeRefWrittenOnceAPass`.

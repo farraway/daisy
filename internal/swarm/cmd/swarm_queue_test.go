@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
@@ -577,5 +578,27 @@ func TestSwarmEarlyMergeCheckAgainWhenBaseMoved(t *testing.T) {
 	}
 	if !a.pulls(1)[0].Merged || len(a.merges()) != 2 || !strings.HasPrefix(a.result("1-merge-2"), "merge app "+head+" into "+moved+" at ") {
 		t.Errorf("not checked again on the moved main: %v, %d checks\n%s\n%s", a.pulls(1)[0].Merged, len(a.merges()), a.result("1-merge-2"), a.stdout.String())
+	}
+}
+
+// An issue step (5) reads at two stages in one pass (the adversary's
+// launch relabels it review-1-in-progress) is queued once, so its merge
+// ref is written once (section 12.1, rule 3): each merge commit a second
+// later than the last, the ref after the pass is the commit the check
+// started on, which its next step clones.
+func TestSwarmMergeRefWrittenOnceAPass(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.reviewWithEarlyCheck()
+	a.beforeGit = func(_ string, args []string) {
+		if slices.Contains(args, "commit-tree") {
+			time.Sleep(1100 * time.Millisecond) // a second merge commit differs from the first
+		}
+	}
+	a.pass() // the adversary, and the merge check beside it
+	a.beforeGit = nil
+	f := strings.Fields(strings.SplitN(a.result("1-merge-1"), "\n", 2)[0])
+	if ref := gitIn(t, a.state("git/app"), "rev-parse", "refs/swarm-merge/1-1"); len(f) != 7 || ref != f[6] {
+		t.Errorf("the merge ref %s, the check's commit %q\n%s", ref, f, a.stdout.String())
 	}
 }
