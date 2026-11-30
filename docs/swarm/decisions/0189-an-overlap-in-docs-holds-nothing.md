@@ -52,3 +52,11 @@ which the prefix test cannot tell for patterns without `/`.
 `internal/swarm/reconcile/depends.go`, drops both before the test. Test:
 `TestSwarmOverlapInDocsHoldsNothing` (its last two cases, and
 `TestSwarmWorkerHeldByAnOverlap`, overlaps outside `docs/` that hold).
+
+**Amended by decision [190](0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md)**
+(Step O1 of the plan implementing the 2026-11-19 swarm roadmap): a
+pattern without `/` meets another only on a last element both may
+match, never a directory's, and one naming a file at the root of
+`base` is that one path, so two `*.md` patterns still hold each other
+while `*.md` and `*.go` no longer do (`docs/swarm.md` section 12.1,
+rule 2 as decision 190 quotes it).

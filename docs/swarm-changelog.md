@@ -1928,3 +1928,11 @@ they write.
   characters: <the title's first eight words>…` instead of *proposed
   nothing*, held as before. Sections 7.5 and 7.7. No decision: the
   failure's path is unchanged, only its reason.
+- 2026-11-30, Step O1 of the plan implementing the 2026-11-19 swarm
+  roadmap, specified ahead of its build: rule 2 reads a `Touches:`
+  pattern without `/` as meeting another only on a last element both
+  may match, never a directory's, and one naming a file at the root of
+  `base` as that one path, so a root `Makefile` no longer holds a
+  slice under `ui/` or `server/`. Section 12.1, rule 2 and The overlap.
+  Decision
+  [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md).

@@ -290,3 +290,10 @@ section 12.1, The overlap).
 and a branch file under it, so an overlap confined to `docs/` holds
 nothing (`docs/swarm.md` section 12.1, rule 2 as decision 189 quotes
 it).
+
+**Amended by decision [190](0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md)**
+(Step O1 of the plan implementing the 2026-11-19 swarm roadmap): rule
+2 reads a pattern without `/` as meeting another only on a last
+element both may match, never a directory's, and one naming a file at
+the root of `base` as that one path (`docs/swarm.md` section 12.1,
+rule 2 as decision 190 quotes it).
