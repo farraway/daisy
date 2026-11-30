@@ -421,7 +421,7 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 		return 0, nil // the launch's to refuse
 	}
 	plan, planned := j.PlanText()
-	mine := SliceTouch(j.Issue, plan, planned, s, t.login)
+	mine := t.rooted(repo, SliceTouch(j.Issue, plan, planned, s, t.login))
 	branches, err := t.openBranches(repo)
 	if err != nil {
 		return 0, err
@@ -513,7 +513,7 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 		if err != nil {
 			p = jobPlan{}
 		}
-		theirs := SliceTouch(is, p.text, p.ok, o.s, t.login)
+		theirs := t.rooted(repo, SliceTouch(is, p.text, p.ok, o.s, t.login))
 		theirs.Files = o.files
 		if slices.Contains(mine.Safe, o.n) || slices.Contains(theirs.Safe, j.N) {
 			continue
@@ -523,6 +523,18 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 		}
 	}
 	return 0, nil
+}
+
+// rooted is tc with its root files (section 12.1, The overlap): each
+// pattern without `/`, `*`, `?` or `[` that names a file at the root of
+// base in repository repo's mirror.
+func (t touchRead) rooted(repo string, tc Touch) Touch {
+	for _, p := range tc.Patterns {
+		if !strings.ContainsAny(p, "/*?[") && t.git.HasFile(repo, t.cfg.Base, p) {
+			tc.Roots = append(tc.Roots, p)
+		}
+	}
+	return tc
 }
 
 // touchRead is the pass's rule 2 reader.

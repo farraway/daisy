@@ -1951,3 +1951,11 @@ they write.
   12.1, The overlap. Decision
   [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md),
   As built.
+- 2026-11-30, Step O4 of the plan implementing the 2026-11-19 swarm
+  roadmap: rule 2's pass and `status` read a `Touches:` pattern without
+  `/`, `*`, `?` or `[` as a root file when `base` in the repository's
+  mirror holds a file of that name at its root, so a root
+  `server_gates_test.go` no longer holds a slice that changes a file of
+  that name elsewhere. Section 12.1, The overlap. Decision
+  [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md),
+  As built.

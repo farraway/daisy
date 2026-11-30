@@ -82,3 +82,10 @@ directory, a whole path or another last element. Test: `TestOverlap`.
 which `Overlap` matches against a branch file only as that path
 (`Touch.hits`) and meets with no pattern holding `/`. Test:
 `TestOverlap`.
+
+**As built (Step O4).** `touchRead.rooted`, called by `overlapping` in
+`internal/swarm/reconcile/depends.go` on both slices of each pair (the
+pass and `status` alike), reads a root file through `Git.HasFile` on
+`base` in the repository's mirror. Test:
+`TestSwarmOverlapRootFilesHoldNothing` (with `TestSwarmWorkerHeldByAnOverlap`
+and `TestSwarmOverlapInDocsHoldsNothing` unchanged).

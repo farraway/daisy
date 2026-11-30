@@ -10099,7 +10099,8 @@ stands for every slice of the job; each pattern is read as a
 or `[` that names a file at the root of `base` in the repository's
 mirror is that one path (decision
 [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md),
-*specified ahead of its build*, Steps O2 to O4).
+built at Steps O2 to O4 of the plan implementing the 2026-11-19 swarm
+roadmap).
 `Safe with: #<m>, …` alone on a line of the item names the issues whose
 slices it may run beside. An **open slice** is one whose branch
 `swarm/<m>-<s>` has an open pull request (section 5), or whose worker

@@ -494,6 +494,86 @@ func TestSwarmOverlapInDocsHoldsNothing(t *testing.T) {
 	})
 }
 
+// A root file holds only itself (section 12.1, rule 2; the maintainer's
+// request of 2026-11-30): a `Touches:` pattern without `/`, `*`, `?` or
+// `[` naming a file at the root of base is that one path, and any other
+// pattern without `/` meets another only on a last element both may
+// match. The live swarm's cases of 2026-11-30, each issue numbered here
+// in its order and named by the live one it stands for (the root files
+// and #444's line as they were, the other lines representative): #444
+// beside #429, #453 and #454; #454 beside #462, #464, #468, #471; #447
+// beside #468: each launches in one pass. `*.md` against a root
+// `README.md`, `Makefile` against `Makefile`, and a file name that is
+// not at the root against a path ending in it still hold.
+func TestSwarmOverlapRootFilesHoldNothing(t *testing.T) {
+	t.Parallel()
+	slice := func(touches string) string {
+		return "## Steps\n\n1. app: change main.go.\n   Touches: " + touches + "\n## Test Plan\n\n1. main.go says v1.\n"
+	}
+	workers := func(a *applyWS) []string {
+		var on []string
+		for _, l := range a.runner.Launches() {
+			if strings.HasSuffix(l.Label, "/worker") {
+				on = append(on, l.Label)
+			}
+		}
+		return on
+	}
+	launched := func(n int) []string {
+		var on []string
+		for i := 1; i <= n; i++ {
+			on = append(on, fmt.Sprintf("acme/swarm-app#%d/worker", i))
+		}
+		return on
+	}
+	for _, tc := range []struct {
+		name    string
+		touches []string
+		want    []string
+	}{
+		{"#444 beside #429, #453 and #454", []string{
+			"docs/tools/checklinks/, Makefile",    // #444
+			"ui/",                                 // #429
+			"server/handler.go, server/routes.go", // #453
+			"server_gates_test.go",                // #454
+		}, launched(4)},
+		{"#454 beside #462, #464, #468 and #471", []string{
+			"server_gates_test.go",       // #454
+			"ui/components/",             // #462
+			"server/auth.go",             // #464
+			"README.md",                  // #468
+			"tools/server_gates_test.go", // #471
+		}, launched(5)},
+		{"#447 beside #468", []string{
+			"Makefile, scripts/", // #447
+			"README.md",          // #468
+		}, launched(2)},
+		{"a glob against a root file", []string{"*.md", "README.md"}, launched(1)},
+		{"one root file", []string{"Makefile", "Makefile"}, launched(1)},
+		{"a file name not at the root", []string{"CODEOWNERS", "tools/CODEOWNERS"}, launched(1)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newApplyWS(t)
+			a.edit(func(c *declare.Config) { c.MaxMembers = 8 })
+			pushUp(t, a.upstream("app"), map[string]string{"Makefile": "check:\n", "README.md": "# App\n", "server_gates_test.go": "package app\n"})
+			a.checkedGreen("app")
+			for i, touches := range tc.touches {
+				n, _ := a.forge.CreateIssue(fmt.Sprintf("Job %d", i+1), "Do it.", []string{"swarm:proposal-accepted"})
+				a.runner.Script(n, "architect", runner.Canned{Out: slice(touches)})
+			}
+			a.pass()
+			for i := range tc.touches {
+				a.forge.SetLabel(a.ref(i+1), "swarm:plan-1-accepted")
+				a.runner.Script(i+1, "worker", work(fmt.Sprintf("v%d", i+1)))
+			}
+			a.pass()
+			if got := workers(a); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("workers %q, want %q\n%s", got, tc.want, a.stdout.String())
+			}
+		})
+	}
+}
+
 // A job held by an open dependency costs the forge no read of its pull
 // request's thread (section 12.1, rule 1): the hold stands before the
 // thread is read, and once the dependency is closed the thread is read.
