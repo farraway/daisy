@@ -1944,3 +1944,10 @@ they write.
   `Makefile`, nor `*.md` `*.go`. Section 12.1, The overlap. Decision
   [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md),
   As built.
+- 2026-11-30, Step O3 of the plan implementing the 2026-11-19 swarm
+  roadmap: rule 2's test reads a slice's root files as their one path,
+  meeting a branch file only when it is that path and a pattern only
+  when it is equal or a pattern without `/` that matches it. Section
+  12.1, The overlap. Decision
+  [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md),
+  As built.

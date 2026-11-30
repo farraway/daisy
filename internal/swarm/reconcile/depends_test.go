@@ -62,8 +62,8 @@ func TestDependencies(t *testing.T) {
 // Two slices overlap (section 12.1, rule 2) when a pattern of one matches
 // a path the other's branch changes, or a pattern of each may match one
 // path: literal prefixes that nest; a pattern without `/` another only on
-// a last element both may match, never a directory; a pattern and a
-// branch file under docs/ are left out.
+// a last element both may match, never a directory; a root file only that
+// path; a pattern and a branch file under docs/ are left out.
 func TestOverlap(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -86,6 +86,14 @@ func TestOverlap(t *testing.T) {
 		{"one file name", Touch{Patterns: []string{"Makefile"}}, Touch{Patterns: []string{"Makefile"}}, true},
 		{"globs whose tails nest", Touch{Patterns: []string{"*_test.go"}}, Touch{Patterns: []string{"server/*.go"}}, true},
 		{"a glob against a path's glob", Touch{Patterns: []string{"*.md"}}, Touch{Patterns: []string{"src/*.md"}}, true},
+		{"a root file against another", Touch{Patterns: []string{"server_gates_test.go"}, Roots: []string{"server_gates_test.go"}}, Touch{Patterns: []string{"Makefile"}, Roots: []string{"Makefile"}}, false},
+		{"a root file against a directory", Touch{Patterns: []string{"server_gates_test.go"}, Roots: []string{"server_gates_test.go"}}, Touch{Patterns: []string{"ui/"}}, false},
+		{"a root file against a branch file of its name elsewhere", Touch{Patterns: []string{"server_gates_test.go"}, Roots: []string{"server_gates_test.go"}}, Touch{Files: []string{"tools/server_gates_test.go"}}, false},
+		{"a root file against a whole path of its name", Touch{Patterns: []string{"Makefile"}, Roots: []string{"Makefile"}}, Touch{Patterns: []string{"tools/Makefile"}}, false},
+		{"a root file against a glob without a slash", Touch{Patterns: []string{"README.md"}, Roots: []string{"README.md"}}, Touch{Patterns: []string{"*.md"}}, true},
+		{"one root file", Touch{Patterns: []string{"README.md"}, Roots: []string{"README.md"}}, Touch{Patterns: []string{"README.md"}, Roots: []string{"README.md"}}, true},
+		{"a root file against itself as a branch file", Touch{Patterns: []string{"README.md"}, Roots: []string{"README.md"}}, Touch{Files: []string{"README.md"}}, true},
+		{"a file name not at the root against a branch file of its name", Touch{Patterns: []string{"Makefile"}}, Touch{Files: []string{"tools/Makefile"}}, true},
 		{"a pattern against a branch file", Touch{Patterns: []string{"lib/"}}, Touch{Files: []string{"lib/a.md"}}, true},
 		{"a pattern and a branch file under docs/", Touch{Patterns: []string{"docs/", "*.md"}}, Touch{Files: []string{"docs/a.md"}}, false},
 		{"patterns under docs/", Touch{Patterns: []string{"./docs/*.md"}}, Touch{Patterns: []string{"docs/tools/", "*.md"}}, false},

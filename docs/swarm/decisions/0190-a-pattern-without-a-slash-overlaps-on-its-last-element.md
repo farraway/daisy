@@ -77,3 +77,8 @@ whose last element is `src` before.
 **As built (Step O2).** `patternsMeet`, with `elementsMeet` and `tail`,
 in `internal/swarm/reconcile/depends.go`: a last element against a
 directory, a whole path or another last element. Test: `TestOverlap`.
+
+**As built (Step O3).** `Touch.Roots`, the patterns read as root files,
+which `Overlap` matches against a branch file only as that path
+(`Touch.hits`) and meets with no pattern holding `/`. Test:
+`TestOverlap`.

@@ -179,12 +179,14 @@ func OpenDependencies(f forge.Adapter, n int, d Deps, warn io.Writer) ([]int, er
 }
 
 // Touch is what a slice declares and changes for section 12.1's rule 2:
-// its `Touches:` patterns, the issues its `Safe with:` line names, and its
-// branch files.
+// its `Touches:` patterns, the issues its `Safe with:` line names, its
+// branch files, and those of its patterns that are root files (each a
+// file at the root of base, which is that one path).
 type Touch struct {
 	Patterns []string
 	Safe     []int
 	Files    []string
+	Roots    []string
 }
 
 // patternsOf is a `Touches:` line's patterns, comma-separated; `none`
@@ -255,20 +257,39 @@ func SliceTouch(is forge.Issue, plan string, planned bool, s int, swarmLogin str
 }
 
 // Overlap: slices a and b overlap (section 12.1, rule 2), a pattern of one
-// matching a branch file of the other (as a protected pattern matches,
-// Protected), or a pattern of each possibly matching one path
-// (patternsMeet), the repository's top-level docs/ aside (outsideDocs). A
+// matching a branch file of the other (hits), or a pattern of each
+// possibly matching one path (patternsMeet; a root file only a pattern
+// without `/`), the repository's top-level docs/ aside (outsideDocs). A
 // slice with no patterns overlaps another only by its branch files.
 func Overlap(a, b Touch) bool {
 	a, b = outsideDocs(a), outsideDocs(b)
-	if len(Protected(b.Files, a.Patterns)) > 0 || len(Protected(a.Files, b.Patterns)) > 0 {
+	if a.hits(b.Files) || b.hits(a.Files) {
 		return true
 	}
 	for _, p := range a.Patterns {
 		for _, q := range b.Patterns {
+			rooted := slices.Contains(a.Roots, p) || slices.Contains(b.Roots, q)
+			if rooted && (strings.Contains(p, "/") || strings.Contains(q, "/")) {
+				continue
+			}
 			if patternsMeet(p, q) {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// hits: a pattern of t matches one of files, a root file only itself, any
+// other as a protected pattern matches (Protected).
+func (t Touch) hits(files []string) bool {
+	for _, p := range t.Patterns {
+		if slices.Contains(t.Roots, p) {
+			if slices.Contains(files, p) {
+				return true
+			}
+		} else if len(Protected(files, []string{p})) > 0 {
+			return true
 		}
 	}
 	return false
