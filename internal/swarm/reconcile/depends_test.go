@@ -61,8 +61,9 @@ func TestDependencies(t *testing.T) {
 
 // Two slices overlap (section 12.1, rule 2) when a pattern of one matches
 // a path the other's branch changes, or a pattern of each may match one
-// path: literal prefixes that nest, or either a pattern without `/`; a
-// pattern and a branch file under docs/ are left out.
+// path: literal prefixes that nest; a pattern without `/` another only on
+// a last element both may match, never a directory; a pattern and a
+// branch file under docs/ are left out.
 func TestOverlap(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -75,8 +76,16 @@ func TestOverlap(t *testing.T) {
 		{"a glob under a directory", Touch{Patterns: []string{"src/*.go"}}, Touch{Patterns: []string{"src/lexer/"}}, true},
 		{"globs apart", Touch{Patterns: []string{"src/*.go"}}, Touch{Patterns: []string{"docs/*.md"}}, false},
 		{"globs that nest but cannot meet hold", Touch{Patterns: []string{"src/*.go"}}, Touch{Patterns: []string{"src/*.md"}}, true},
-		{"a pattern without a slash", Touch{Patterns: []string{"*.md"}}, Touch{Patterns: []string{"src/"}}, true},
-		{"a file name at any depth", Touch{Patterns: []string{"main.go"}}, Touch{Patterns: []string{"src/"}}, true},
+		{"a pattern without a slash against a directory", Touch{Patterns: []string{"*.md"}}, Touch{Patterns: []string{"src/"}}, false},
+		{"a file name against a directory", Touch{Patterns: []string{"main.go"}}, Touch{Patterns: []string{"src/"}}, false},
+		{"a glob that matches a directory's name", Touch{Patterns: []string{"s*"}}, Touch{Patterns: []string{"src/"}}, false},
+		{"a file name against another directory", Touch{Patterns: []string{"Makefile"}}, Touch{Patterns: []string{"ui/"}}, false},
+		{"a file name against a path elsewhere", Touch{Patterns: []string{"Makefile"}}, Touch{Patterns: []string{"server/handler.go"}}, false},
+		{"a file name against a glob's last element", Touch{Patterns: []string{"Makefile"}}, Touch{Patterns: []string{"src/*.go"}}, false},
+		{"globs with tails apart", Touch{Patterns: []string{"*.md"}}, Touch{Patterns: []string{"*.go"}}, false},
+		{"one file name", Touch{Patterns: []string{"Makefile"}}, Touch{Patterns: []string{"Makefile"}}, true},
+		{"globs whose tails nest", Touch{Patterns: []string{"*_test.go"}}, Touch{Patterns: []string{"server/*.go"}}, true},
+		{"a glob against a path's glob", Touch{Patterns: []string{"*.md"}}, Touch{Patterns: []string{"src/*.md"}}, true},
 		{"a pattern against a branch file", Touch{Patterns: []string{"lib/"}}, Touch{Files: []string{"lib/a.md"}}, true},
 		{"a pattern and a branch file under docs/", Touch{Patterns: []string{"docs/", "*.md"}}, Touch{Files: []string{"docs/a.md"}}, false},
 		{"patterns under docs/", Touch{Patterns: []string{"./docs/*.md"}}, Touch{Patterns: []string{"docs/tools/", "*.md"}}, false},

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -283,16 +284,59 @@ func outsideDocs(t Touch) Touch {
 	return t
 }
 
-// patternsMeet: patterns p and q may match one path, erring towards yes:
-// either is a pattern without `/`, which matches at any depth, or their
-// literal prefixes (each up to its first `*`, `?` or `[`) are one a
-// prefix of the other.
+// patternsMeet: patterns p and q may match one path, erring towards yes
+// for globs: two with `/` when their literal prefixes (each up to its
+// first `*`, `?` or `[`) are one a prefix of the other; one without `/`,
+// a last element, never a directory, and a whole path or another last
+// element on a last element both may match (elementsMeet).
 func patternsMeet(p, q string) bool {
-	if !strings.Contains(p, "/") || !strings.Contains(q, "/") {
-		return true
+	pe, qe := !strings.Contains(p, "/"), !strings.Contains(q, "/")
+	switch {
+	case pe && qe:
+		return elementsMeet(p, q)
+	case pe:
+		return !strings.HasSuffix(q, "/") && elementsMeet(p, path.Base(q))
+	case qe:
+		return !strings.HasSuffix(p, "/") && elementsMeet(q, path.Base(p))
 	}
 	lp, lq := literal(p), literal(q)
 	return strings.HasPrefix(lp, lq) || strings.HasPrefix(lq, lp)
+}
+
+// elementsMeet: last elements a and b may name one: equal, one a glob
+// that matches the other, or two globs whose literal prefixes nest and
+// whose literal tails (tail) nest, one a suffix of the other.
+func elementsMeet(a, b string) bool {
+	ga, gb := strings.ContainsAny(a, "*?["), strings.ContainsAny(b, "*?[")
+	switch {
+	case !ga && !gb:
+		return a == b
+	case !gb:
+		ok, _ := path.Match(a, b)
+		return ok
+	case !ga:
+		ok, _ := path.Match(b, a)
+		return ok
+	}
+	la, lb, ta, tb := literal(a), literal(b), tail(a), tail(b)
+	return (strings.HasPrefix(la, lb) || strings.HasPrefix(lb, la)) && (strings.HasSuffix(ta, tb) || strings.HasSuffix(tb, ta))
+}
+
+// tail is a glob after its last `*`, `?` or `[…]`.
+func tail(p string) string {
+	end := 0
+	for i := 0; i < len(p); i++ {
+		switch p[i] {
+		case '*', '?':
+			end = i + 1
+		case '[':
+			if j := strings.IndexByte(p[i+1:], ']'); j >= 0 {
+				i += j + 1
+				end = i + 1
+			}
+		}
+	}
+	return p[end:]
 }
 
 // literal is a pattern up to its first `*`, `?` or `[`, cleaned of a

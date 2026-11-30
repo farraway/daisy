@@ -73,3 +73,7 @@ once the slice has pushed.
 (`src`) is read as a root file, since `git cat-file -e` finds a tree as
 it finds a file; it then meets only the path `src`, as it met only paths
 whose last element is `src` before.
+
+**As built (Step O2).** `patternsMeet`, with `elementsMeet` and `tail`,
+in `internal/swarm/reconcile/depends.go`: a last element against a
+directory, a whole path or another last element. Test: `TestOverlap`.

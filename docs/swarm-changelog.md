@@ -1936,3 +1936,11 @@ they write.
   slice under `ui/` or `server/`. Section 12.1, rule 2 and The overlap.
   Decision
   [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md).
+- 2026-11-30, Step O2 of the plan implementing the 2026-11-19 swarm
+  roadmap: rule 2's pattern pair test reads a pattern without `/` as a
+  last element, apart from a directory and meeting a whole path or
+  another last element only on a last element both may match, so
+  `Makefile` no longer meets a pattern whose last element cannot be
+  `Makefile`, nor `*.md` `*.go`. Section 12.1, The overlap. Decision
+  [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md),
+  As built.
