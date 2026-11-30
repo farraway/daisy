@@ -1959,3 +1959,12 @@ they write.
   that name elsewhere. Section 12.1, The overlap. Decision
   [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md),
   As built.
+- 2026-11-30, Step O5 of the plan implementing the 2026-11-19 swarm
+  roadmap: the owner's batch Task text and the architect's plan texts
+  write a `Touches:` entry as a directory ending `/`, a file at the
+  repository's root by its name, a file name without `/` at any depth
+  otherwise, or a path that may hold `*`, as rule 2 now reads them
+  (decision
+  [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md)).
+  Section 7.4, the owner's batch text and *R2*. No decision: wording
+  only.

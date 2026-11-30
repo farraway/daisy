@@ -130,8 +130,10 @@ func TestOverlap(t *testing.T) {
 // open issues to be proposed with them; the architect's plan texts, the
 // first plan and a revision, for the plan's `Depends:` line and each
 // slice's `Touches:` and `Safe with:` lines, a paragraph of its own after
-// the probes; the other texts for neither.
+// the probes; each writing a `Touches:` pattern as rule 2 reads it, a file
+// at the repository's root by its name; the other texts for neither.
 func TestTaskTextsAskForDependencies(t *testing.T) {
+	const touchesWords = `each written as a protected pattern is (a directory ending "/", a file at the repository's root by its name, a file name without "/" at any depth otherwise, or a path that may hold "*")`
 	f, at := fixture()
 	j := job(f, at.N, "owner", "")
 	j.N, j.Batch = 0, &Batch{Propose: 2}
@@ -140,6 +142,7 @@ func TestTaskTextsAskForDependencies(t *testing.T) {
 		`then a line "Class: routine" or "Class: architecture", then a line "Depends: none", or "Depends: #<a>, #<b>" naming the open issues the job waits on, then a line "Touches: <pattern>, <pattern>" naming the paths you expect it to change`,
 		`so work that waits on open issues is proposed all the same, its Depends: line naming them.`,
 		`If there is nothing worth proposing even so, write "BLOCKED: <why>"`,
+		touchesWords,
 	})
 	for _, label := range []string{"swarm:proposal-accepted", "swarm:plan-0-posted"} {
 		f, at := fixture()
@@ -149,6 +152,7 @@ func TestTaskTextsAskForDependencies(t *testing.T) {
 		sys, _ := Render(job(f, at.N, "architect", label))
 		task := taskOf(t, sys)
 		paragraphs(t, "architect at "+label, task, probesSentence, dependsSentence)
+		has(t, "architect at "+label, task, []string{touchesWords})
 	}
 	for _, c := range []struct{ role, label string }{{"owner", "swarm:proposal-posted"}, {"worker", "swarm:plan-1-accepted"}, {"adversary", "swarm:review-0-ready"}} {
 		sys, _ := Render(memoryJob(t, c.role, c.label))
