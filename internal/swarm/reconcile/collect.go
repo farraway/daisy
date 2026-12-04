@@ -154,12 +154,11 @@ func (s *Swarm) collect(r Run) error {
 		return c.fail(word + " off its stage")
 	}
 	kind := textKind(r.Role, text, questionRun)
-	if amendmentRun && kind != textBlocked {
-		return c.amended(amendmentText(text), pulls)
-	}
+	amends := amendmentRun && kind != textBlocked
 	// An architect's text that is a plan comes with its builder plan, or
-	// none, read and checked as out.md is (section 7.8, The builder plan).
-	plan := isPlan(r.Role, text, questionRun)
+	// none, read and checked as out.md is (section 7.8, The builder plan),
+	// and so does an amendment, which may re-issue it.
+	plan := !amends && isPlan(r.Role, text, questionRun)
 	// The architect's OVERRULED: at the round limit's first time stands
 	// the head as the adversary's approval would, and is no plan (section
 	// 7.11, rule 8; T33).
@@ -169,7 +168,7 @@ func (s *Swarm) collect(r Run) error {
 		over, plan = &pulls[cur], false
 	}
 	var builder []byte
-	if plan {
+	if plan || amends {
 		if builder, err = r.Builder(s.O.FS()); err != nil && !errors.Is(err, iofs.ErrNotExist) {
 			return err
 		}
@@ -179,6 +178,9 @@ func (s *Swarm) collect(r Run) error {
 		if len(bytes.TrimSpace(builder)) == 0 {
 			builder = nil
 		}
+	}
+	if amends {
+		return c.amended(amendmentText(text), builder, pulls)
 	}
 	switch kind {
 	case textBlocked:

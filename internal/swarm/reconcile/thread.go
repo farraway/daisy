@@ -179,14 +179,15 @@ func maintainerWord(e Entry, swarmLogin string, trusted []string) bool {
 
 // Reopenings is when a pull request's head was put back to the pair
 // without a commit, oldest first: the worker's answers without a commit
-// (Answers) and the maintainer's comments (maintainerWord), thread being
-// its comments. A review stands on the head only when submitted after
-// the newest (standsOnHead), so each reopening runs the pair again, the
+// (Answers), the maintainer's comments (maintainerWord) and the
+// architect's amendments (section 6, The amendment), thread being its
+// comments. A review stands on the head only when submitted after the
+// newest (standsOnHead), so each reopening runs the pair again, the
 // adversary first.
 func Reopenings(thread []Entry, swarmLogin string, trusted []string) []time.Time {
 	out := Answers(thread, swarmLogin)
 	for _, e := range thread {
-		if maintainerWord(e, swarmLogin, trusted) {
+		if m, swarm := Swarms(e, swarmLogin); maintainerWord(e, swarmLogin, trusted) || swarm && m.Kind == "" && amends(m.Role, swarmText(e.Body)) {
 			out = append(out, e.Created)
 		}
 	}

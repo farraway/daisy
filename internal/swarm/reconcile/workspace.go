@@ -138,14 +138,20 @@ func (j *Job) text(m Mark, posted string) (string, error) {
 }
 
 // writePlan writes an architect's plan, collected on issue n, to
-// plan.md whole, with no amendment (amend applies each), its builder plan to
-// builder.md, or, with none, removes builder.md, so that no builder plan
-// outlives its plan; then each slice the plan declares its slice.md
-// (sliceText). A slice the plan no longer declares keeps its directory.
+// plan.md whole, with no amendment (amend applies each), then its
+// builder plan (writeBuilder).
 func (s *Swarm) writePlan(n int, plan string, builder []byte) error {
 	if err := s.writeWorkspace(n, "plan.md", []byte(plan)); err != nil {
 		return err
 	}
+	return s.writeBuilder(n, plan, builder)
+}
+
+// writeBuilder writes issue n's builder plan, of the accepted plan, to
+// builder.md, or, with none, removes builder.md, so that no builder plan
+// outlives its plan; then each slice the plan declares its slice.md
+// (sliceText). A slice the plan no longer declares keeps its directory.
+func (s *Swarm) writeBuilder(n int, plan string, builder []byte) error {
 	if builder != nil {
 		if err := s.writeWorkspace(n, "builder.md", builder); err != nil {
 			return err

@@ -31,6 +31,11 @@ func closingOf(readBack string) string {
 // plan).
 const builderSentence = `Then write the builder plan to /job/io/builder.md, a document of its own, not posted: the plan consolidated for whoever builds it, one section "## Slice <s>" per slice under "## Steps", in their order, each holding all a builder needs for that slice (its files, types and signatures, claim and test, its tests' probes and its "Unsupported:" line, and what of the research, constraints and decisions bears on it), so that it reads without the plan. Daisy gives each worker its slice's step and section. Write it whole each time you write the plan.`
 
+// reissueSentence follows the amendment's text in the architect's Task
+// text on a pending amendment request (section 7.4; 7.8, The builder
+// plan kept consolidated): the re-issue is the architect's judgement.
+const reissueSentence = `If the amendment changes what a slice builds, also write the builder plan to /job/io/builder.md again, whole and consolidated with the amendment, one section "## Slice <s>" per slice of the plan, each holding all a builder needs for that slice: Daisy replaces the builder plan with it and gives each worker its slice's section. Otherwise write no builder plan, and the one the workers read stays.`
+
 // probesSentence follows the plan's text, before the builder sentence, in
 // each architect Task text that asks for a plan or a revised plan
 // (section 7.11, rules 3 and 4): each test's probe and each slice's
@@ -243,6 +248,8 @@ func (j *Job) task() string {
 			asks = append(asks, fmt.Sprintf("the comment of %s at %s", e.Author, stamp(e.Created)))
 		}
 		add(`The maintainer asks for a correction of the accepted plan of issue #%d: %s, beginning "Amendment:" under "# Thread". Check it against the plan, the thread and the resources, its claims and their probes as a plan's are checked, then write the amendment: the correction in checked words, one for every request, which Daisy adds to the plan every member reads. Do not write a new plan here. If you cannot check a request sound, write "BLOCKED: <why>": Daisy blocks the issue for the maintainer.`, j.N, strings.Join(asks, "; "))
+		add("%s", reissueSentence)
+		end = planClosing
 		last += " " + amendReminder
 	case j.Question && j.Role == "owner":
 		add(`The architect passed you a question on issue #%d, its comment beginning "QUESTION:" under "# Thread", which the plan and the resources do not settle. Answer it from the briefs, the thread and the resources, then write what the asker needs with it. If only the maintainer can settle it, restate the question: Daisy blocks the issue with it for the maintainer.`, j.N)

@@ -215,3 +215,78 @@ func TestSwarmApplyAmendmentCollected(t *testing.T) {
 		})
 	}
 }
+
+// The amendment's post on the open pull request reopens its head, as
+// the maintainer's comment there does (section 6, The amendment and The
+// maintainer's word, In review): the adversary's approval from before it
+// stands no more, so the next pass runs the adversary again, reading the
+// amended plan, not the sympathetic reviewer on the old approval.
+func TestSwarmApplyAmendmentReopensHead(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.inReview(oneSlice)
+	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
+	a.pass() // the adversary approves
+	a.say(issue1, "jane", "Amendment: claim 1's threshold is 90%, not 80%.")
+	a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1 checks v1 at 90%.\n", Stdout: claudeResult})
+	a.pass() // the amendment, posted on the pull request
+	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
+	a.pass()
+	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "check", "adversary", "architect", "adversary"}) {
+		t.Fatalf("launched %q\n%s", got, a.stdout.String())
+	}
+	if prompt := a.file("1-adversary-2", "io/prompt.md"); !strings.Contains(prompt, ", 1 slice, 1 amendment\n") {
+		t.Errorf("adversary run 2's prompt.md:\n%s", prompt)
+	}
+}
+
+// An amendment run may re-issue the builder plan (section 7.8, The
+// builder plan kept consolidated): its Task asks for one when the
+// amendment changes what a slice builds, and its /job/io/builder.md
+// replaces builder.md whole and cuts every declared slice's slice.md
+// again, as a plan's does; an amendment run that writes none leaves
+// builder.md and the slices as they were.
+func TestSwarmApplyAmendmentReissuesBuilderPlan(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	plan := "## Steps\n\n1. app: change main.go to v1.\n2. app: add notes.md.\n\n## Test Plan\n\n1. main.go says v1.\n"
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	a.runner.Script(1, "architect", runner.Canned{Out: plan, IO: builderPlan("## Slice 1\n\nPrint v1 at 80%.\n\n## Slice 2\n\nList v1.\n")})
+	a.pass()
+	a.forge.SetLabel(issue1, forge.PlanAccepted)
+	a.say(issue1, "jane", "Amendment: the threshold is 90%, not 80%.")
+	reissued := "## Slice 1\n\nPrint v1 at 90%.\n\n## Slice 2\n\nList v1 and 90%.\n"
+	// The amendment's own steps are no slices: the accepted plan's are cut.
+	a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1 checks v1 at 90%.\n\n## Steps\n\n1. app: print v1 at 90%.\n", Stdout: claudeResult, IO: builderPlan(reissued)})
+	a.pass()
+	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "architect"}) {
+		t.Fatalf("launched %q\n%s", got, a.stdout.String())
+	}
+	if sys := a.file("1-architect-2", "io/system.md"); !strings.Contains(sys, `If the amendment changes what a slice builds, also write the builder plan to /job/io/builder.md again`) ||
+		!strings.Contains(sys, "that file and the builder plan in /job/io/builder.md are the only things read back") {
+		t.Errorf("architect run 2's system.md:\n%s", sys)
+	}
+	files := map[string]string{
+		"builder.md":        reissued,
+		"slices/1/slice.md": "1. app: change main.go to v1.\n\n## Slice 1\n\nPrint v1 at 90%.\n",
+		"slices/2/slice.md": "2. app: add notes.md.\n\n## Slice 2\n\nList v1 and 90%.\n",
+	}
+	check := func(when string) {
+		for f, want := range files {
+			if got, ok := a.jobFile(1, f); !ok || got != want {
+				t.Errorf("%s: %s (%v): %q", when, f, ok, got)
+			}
+		}
+	}
+	check("re-issued")
+	if _, ok := a.jobFile(1, "slices/3/slice.md"); ok {
+		t.Error("the amendment's step cut as slice 3")
+	}
+	a.say(issue1, "jane", "Amendment: name the threshold in notes.md.")
+	a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: notes.md names 90%.\n", Stdout: claudeResult})
+	a.pass()
+	if _, ok := a.jobFile(1, "amendments/2.md"); !ok {
+		t.Fatalf("no amendment 2\n%s", a.stdout.String())
+	}
+	check("not re-issued")
+}

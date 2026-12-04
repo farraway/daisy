@@ -2020,3 +2020,13 @@ they write.
   1, 2, 5 (T17), 6 (The amendment), 7.5 and 7.8. Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step O7-B5 of the plan implementing the 2026-11-19 swarm
+  roadmap: the amendment's post on the open pull request reopens its
+  head, as the maintainer's comment does, so both reviewers review
+  again; an amendment run's `<run>/io/builder.md` re-issues the builder
+  plan, replacing `builder.md` and cutting every slice again, its Task
+  text asking for one when the amendment changes what a slice builds.
+  Sections 5, 6 (The amendment, the rounds, rule 3), 7.3, 7.4, 7.5,
+  7.6, 7.8 (The builder plan kept consolidated) and 7.11. Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.

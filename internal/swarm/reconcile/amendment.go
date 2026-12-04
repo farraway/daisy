@@ -66,6 +66,25 @@ func (c *collection) amend(text string) error {
 	return s.writeWorkspace(n, "plan.md", []byte(strings.TrimRight(string(plan), "\n")+"\n\n"+heading+"\n\n"+text))
 }
 
+// reissue replaces issue n's builder plan with builder, re-issued with
+// an amendment (section 7.8, The builder plan kept consolidated), and
+// cuts every slice of the accepted plan, plan.md before its first
+// amendment, again (writeBuilder). A job with no plan.md has no slices
+// to cut: nothing is written.
+func (s *Swarm) reissue(n int, builder []byte) error {
+	plan, err := s.O.FS().ReadFile(filepath.Join(s.workspace(n), "plan.md"))
+	if err = workspaceUnusable(n, "plan.md", 0, err); errors.Is(err, iofs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	accepted := string(plan)
+	if at := amendmentHeading.FindStringIndex(accepted); at != nil {
+		accepted = strings.TrimRight(accepted[:at[0]], "\n") + "\n"
+	}
+	return s.writeBuilder(n, accepted, builder)
+}
+
 // nextAmendment is the number of issue n's next amendment: one more than
 // the largest of its amendments/<a>.md, 1 for none.
 func (s *Swarm) nextAmendment(n int) (int, error) {
@@ -93,11 +112,18 @@ func amendmentText(out string) string {
 
 // amended collects the architect's run on a pending amendment request
 // (section 7.5's R5(c) paragraph): its amendment, text, written to the
-// job's workspace (amend), then posted on the issue and, while it is
-// open, on the current pull request of pulls; the stage kept.
-func (c *collection) amended(text string, pulls []forge.Pull) error {
+// job's workspace (amend), with builder, the builder plan it re-issued,
+// if any (reissue), then posted on the issue and, while it is open, on
+// the current pull request of pulls, whose head it reopens
+// (Reopenings); the stage kept.
+func (c *collection) amended(text string, builder []byte, pulls []forge.Pull) error {
 	if err := c.amend(text); err != nil {
 		return err
+	}
+	if builder != nil {
+		if err := c.s.reissue(c.r.N, builder); err != nil {
+			return err
+		}
 	}
 	if err := c.comment(c.r.Role, text); err != nil {
 		return err

@@ -223,3 +223,26 @@ head yet (Step O7-B5's, which the rule's "On the pull request it
 reopens the head" separates from the post); the run's builder plan is
 not read, and the plan-changing answer is not posted on the pull
 request. Test: `TestSwarmApplyAmendmentCollected`.
+
+**As built (Step O7-B5).** The reopening and the re-issue:
+`Reopenings` in `internal/swarm/reconcile/thread.go` takes the
+architect's amendment posted on the pull request (its comment marked
+`role=architect` whose text begins `AMENDMENT:`, `amends`) as a
+reopening beside the worker's answer without a commit and the
+maintainer's comment, so in `swarm:review-0-ready` and
+`swarm:review-1-in-progress` a review from before it stands no more and
+the adversary runs again, and the rounds count it as any reopening.
+The collection (`collect.go`) reads an amendment run's
+`<run>/io/builder.md` as a plan's (a secret in it fails the run), and
+`collection.amended` in `amendment.go` hands one that is not blank to
+`reissue`: `builder.md` replaced whole and each slice of the accepted
+plan, `plan.md` before its first amendment heading, cut again
+(`writeBuilder` in `workspace.go`, which `writePlan` now calls); with
+none, `builder.md` and the slices stay. The run's Task text asks for
+the re-issue when the amendment changes what a slice builds, its
+closing the plan's (`reissueSentence` in `task.go`, section 7.4's row).
+The reviewer's Task text after an amendment's reopening is the one
+after the maintainer's comment, and the worker's earlier rounds read
+`reviewed again after the maintainer's comment` for it. Tests:
+`TestSwarmApplyAmendmentReopensHead`,
+`TestSwarmApplyAmendmentReissuesBuilderPlan`.
