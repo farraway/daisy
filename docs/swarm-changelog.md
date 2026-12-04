@@ -2052,3 +2052,11 @@ they write.
   swarm amend). Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   amended and As built.
+- 2026-12-03, Step O7-B8 of the plan implementing the 2026-11-19 swarm
+  roadmap: the architect answering a member's question is offered
+  `AMENDMENT: <the correction>` for an answer that changes the plan, in
+  its Task text, its reminder and its `# Output` block, which also names
+  it for the maintainer's amendment request. Sections 6 (The amendment)
+  and 7.4. Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.

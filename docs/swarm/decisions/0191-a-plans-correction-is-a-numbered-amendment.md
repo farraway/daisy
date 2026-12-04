@@ -280,3 +280,15 @@ an issue not blocked. `amend` joins `commentVerbs`, so
 list of comment commands names it. Tests:
 `TestSwarmAmendLiftsBlock`, `TestSwarmApplyCommandAmend`,
 `TestSwarmAmendLiftsRoundLimit`.
+
+**As built (Step O7-B8).** The architect is offered `AMENDMENT:`:
+the question's Task text in `internal/swarm/reconcile/task.go` asks the
+architect to write a plan-changing answer as `AMENDMENT: <the
+correction>` in place of `ANSWER:`, its reminder (`architectReminder`)
+names it, and the architect's `# Output` block (`roleOutputs`) lists it,
+for that answer and for the maintainer's amendment request. Until then
+Step O7-B1's path ran only on an `AMENDMENT:` the architect wrote
+unprompted. Every architect run's `prompt_hash` changes with its
+`# Output` block, and a question run's and a request run's with their
+Task texts; no `config_hash` (the block is left out of it) and no
+persona default changes. Test: `TestQuestionTaskOffersAmendment`.

@@ -82,7 +82,8 @@ var roleOutputs = map[string]string{
 		"- `BLOCKED: <your question>`, only when you cannot do the Task without an answer from the maintainer.",
 	"architect": "Your output is what the Task asks for, and its first line is one of these only where the Task asks for it, alone on its line:\n\n" +
 		"- `STANDS: <why>`, only when the Task asks you to revise an accepted plan or confirm it and its remaining slices stand;\n" +
-		"- `ANSWER: <your answer>`, or `QUESTION: <the question>` restated for the owner when the plan, the thread and the resources do not settle it: on a member's question, one of the two is the required first line;\n" +
+		"- `ANSWER: <your answer>`, or `QUESTION: <the question>` restated for the owner when the plan, the thread and the resources do not settle it: on a member's question, one of the two, or `AMENDMENT:` below, is the required first line;\n" +
+		"- `AMENDMENT: <the correction>`, on a member's question in place of `ANSWER:` when your answer changes the plan, and on the maintainer's amendment request, as the Task asks;\n" +
 		"- `BLOCKED: <your question>`, only when you cannot do the Task without an answer from the maintainer.",
 	"worker": "Your output is your report, which Daisy posts as the pull request's description or as your comment on it. Its first line is one of these only in the case the Task names for it, alone on its line, and none is required:\n\n" +
 		"- `NO CHANGE: <why>`, only when you answer a pull request's thread and no point needs a change to the code;\n" +
@@ -125,7 +126,7 @@ const (
 	checkedReminder   = `An approval then holds a line "[checked] claim <n>: <how you checked it>" for each claim of the plan's Test Plan.`
 	closedReminder    = `From this round it also holds a line "[closed] <the finding's file:line or kind>: <how its reproduction now passes>" for each earlier blocking finding you judge closed.`
 	amendReminder     = `Begin your output with the line "AMENDMENT: <the correction>", or with "BLOCKED: <why>" when you cannot check it sound.`
-	architectReminder = `Begin your output with the line "ANSWER: <your answer>", or with "QUESTION: <the question>" when the plan, the thread and the resources do not settle it.`
+	architectReminder = `Begin your output with the line "ANSWER: <your answer>", or with "AMENDMENT: <the correction>" when your answer changes the plan, or with "QUESTION: <the question>" when the plan, the thread and the resources do not settle it.`
 	ownerReminder     = `Begin your output with the line "ANSWER: <your answer>", or with "QUESTION: <the question>" when only the maintainer can settle it.`
 )
 
@@ -240,7 +241,7 @@ func (j *Job) task() string {
 			m, _ := Swarms(e, j.SwarmLogin)
 			asker = fmt.Sprintf("%s run %d", strings.ToUpper(m.Role[:1])+m.Role[1:], m.Run)
 		}
-		add(`%s asks a question on issue #%d, its comment beginning "QUESTION:" under "# Thread". Answer it from the plan, the thread and the resources, then write what the asker needs with it; do not revise the plan here. If they do not settle it, restate the question for the owner, who answers it from the briefs or passes it to the maintainer.`, asker, j.N)
+		add(`%s asks a question on issue #%d, its comment beginning "QUESTION:" under "# Thread". Answer it from the plan, the thread and the resources, then write what the asker needs with it; do not revise the plan here. If your answer changes the plan (a claim, a step, a figure or a decision it states), write it as "AMENDMENT: <the correction>" in place of "ANSWER:": Daisy adds it to the plan every member reads as a numbered amendment. If they do not settle it, restate the question for the owner, who answers it from the briefs or passes it to the maintainer.`, asker, j.N)
 		last += " " + architectReminder
 	case len(j.Requests) > 0:
 		var asks []string

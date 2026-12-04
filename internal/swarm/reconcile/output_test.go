@@ -219,7 +219,7 @@ func TestRenderOutputContractsEveryRole(t *testing.T) {
 	}
 	reminders := map[string]string{
 		"owner":     `Write your output to /job/io/out.md, not in your final message. Begin your output with the line "ANSWER: <your answer>", or with "QUESTION: <the question>" when only the maintainer can settle it.`,
-		"architect": `Write your output to /job/io/out.md, not in your final message. Begin your output with the line "ANSWER: <your answer>", or with "QUESTION: <the question>" when the plan, the thread and the resources do not settle it.`,
+		"architect": `Write your output to /job/io/out.md, not in your final message. Begin your output with the line "ANSWER: <your answer>", or with "AMENDMENT: <the correction>" when your answer changes the plan, or with "QUESTION: <the question>" when the plan, the thread and the resources do not settle it.`,
 	}
 	word := regexp.MustCompile(`\b[A-Z]{2,}(?: [A-Z]{2,})*:`)
 	seen, named := map[string]string{}, map[string][]string{}
@@ -283,7 +283,7 @@ func TestRenderNamesTheOutputFile(t *testing.T) {
 		last    = `Write your output to /job/io/out.md, not in your final message.`
 		verdict = ` Begin your output with the line "VERDICT: approve" or "VERDICT: request-changes". An approval then holds a line "[checked] claim <n>: <how you checked it>" for each claim of the plan's Test Plan.`
 		later   = verdict + ` From this round it also holds a line "[closed] <the finding's file:line or kind>: <how its reproduction now passes>" for each earlier blocking finding you judge closed.`
-		answer  = ` Begin your output with the line "ANSWER: <your answer>", or with "QUESTION: <the question>" when the plan, the thread and the resources do not settle it.`
+		answer  = ` Begin your output with the line "ANSWER: <your answer>", or with "AMENDMENT: <the correction>" when your answer changes the plan, or with "QUESTION: <the question>" when the plan, the thread and the resources do not settle it.`
 		passed  = ` Begin your output with the line "ANSWER: <your answer>", or with "QUESTION: <the question>" when only the maintainer can settle it.`
 	)
 	seen := map[string]bool{}

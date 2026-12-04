@@ -290,3 +290,30 @@ func TestSwarmApplyAmendmentReissuesBuilderPlan(t *testing.T) {
 	}
 	check("not re-issued")
 }
+
+// The architect answering a member's question is offered AMENDMENT: for
+// an answer that changes the plan (section 6, The amendment): its Task
+// text and reminder name it, and so does its # Output block, the
+// architect's output list (section 7.5).
+func TestQuestionTaskOffersAmendment(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.planned(oneSlice)
+	a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: Is v1 still right at 80%?\n"})
+	a.pass()
+	a.runner.Script(1, "architect", runner.Canned{Out: "ANSWER: yes.\n", Stdout: claudeResult})
+	a.pass()
+	sys := a.file("1-architect-2", "io/system.md")
+	output, task, _ := strings.Cut(sys, "\n# Task\n")
+	for _, want := range []string{
+		`write it as "AMENDMENT: <the correction>" in place of "ANSWER:"`,                             // the text
+		`or with "AMENDMENT: <the correction>" when your answer changes the plan, or with "QUESTION:`, // its reminder
+	} {
+		if !strings.Contains(task, want) {
+			t.Errorf("the question's Task lacks %q:\n%s", want, task)
+		}
+	}
+	if !strings.Contains(output, "`AMENDMENT: <the correction>`") {
+		t.Errorf("the architect's # Output offers no AMENDMENT:\n%s", output)
+	}
+}
