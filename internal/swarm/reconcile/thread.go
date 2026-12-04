@@ -185,9 +185,22 @@ func maintainerWord(e Entry, swarmLogin string, trusted []string) bool {
 // newest (standsOnHead), so each reopening runs the pair again, the
 // adversary first.
 func Reopenings(thread []Entry, swarmLogin string, trusted []string) []time.Time {
+	return reopenings(thread, swarmLogin, trusted, true)
+}
+
+// roundReopenings is Reopenings less the architect's amendments: the
+// reopenings the rounds count (Rounds). An amendment's reopening runs
+// the pair again on the head within the head's round, which it never
+// adds (section 6, The amendment; the maintainer's ruling of
+// 2026-12-03).
+func roundReopenings(thread []Entry, swarmLogin string, trusted []string) []time.Time {
+	return reopenings(thread, swarmLogin, trusted, false)
+}
+
+func reopenings(thread []Entry, swarmLogin string, trusted []string, amendments bool) []time.Time {
 	out := Answers(thread, swarmLogin)
 	for _, e := range thread {
-		if m, swarm := Swarms(e, swarmLogin); maintainerWord(e, swarmLogin, trusted) || swarm && m.Kind == "" && amends(m.Role, swarmText(e.Body)) {
+		if m, swarm := Swarms(e, swarmLogin); maintainerWord(e, swarmLogin, trusted) || amendments && swarm && m.Kind == "" && amends(m.Role, swarmText(e.Body)) {
 			out = append(out, e.Created)
 		}
 	}

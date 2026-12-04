@@ -234,7 +234,8 @@ architect's amendment posted on the pull request (its comment marked
 reopening beside the worker's answer without a commit and the
 maintainer's comment, so in `swarm:review-0-ready` and
 `swarm:review-1-in-progress` a review from before it stands no more and
-the adversary runs again, and the rounds count it as any reopening.
+the adversary runs again, and the rounds counted it as any reopening
+until Step O7-B9 (below).
 The collection (`collect.go`) reads an amendment run's
 `<run>/io/builder.md` as a plan's (a secret in it fails the run), and
 `collection.amended` in `amendment.go` hands one that is not blank to
@@ -292,3 +293,19 @@ unprompted. Every architect run's `prompt_hash` changes with its
 `# Output` block, and a question run's and a request run's with their
 Task texts; no `config_hash` (the block is left out of it) and no
 persona default changes. Test: `TestQuestionTaskOffersAmendment`.
+
+**As built (Step O7-B9).** The reopening is no round (the maintainer's
+ruling Q-B3 of 2026-12-03): `roundReopenings` in
+`internal/swarm/reconcile/thread.go` is `Reopenings` less the
+architect's amendments, and every count of the rounds (`Rounds`) reads
+it: the round limit at a review's collection (`worker.go`), the
+reviewer's `This is round <r>` (`task.go`), the pull request's
+`review round <r>` in the issue's block (`pulls.go`), the merge gate's
+note (`gate.go`) and the scorecard's `review_rounds` (`count.go`). A
+head the pair completed on before the amendment and reviews again
+after it is still in that round, so the reviews after it do not reach
+`max_rounds` where the reviews before it did not. What a reopening
+runs is unchanged: the trigger rule, the pair at a review's collection
+and the round files under `slices/<s>/rounds/` still read every
+reopening, the amendment's among them, and the maintainer's comment
+still counts a round. Test: `TestSwarmAmendmentReopeningIsNoRound`.

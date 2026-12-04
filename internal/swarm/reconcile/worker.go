@@ -632,7 +632,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	if hasPlan {
 		since = plan.Created
 	}
-	rounds := Rounds(reviews, answers, s.SwarmLogin, since, "")
+	rounds := Rounds(reviews, roundReopenings(pullComments(comments), s.SwarmLogin, s.Cfg.Trusted), s.SwarmLogin, since, "")
 	if rounds < s.Cfg.MaxRounds {
 		if err := c.relabel(forge.ChangesRequested); err != nil {
 			return err
@@ -723,11 +723,12 @@ func pairComplete(verdicts map[string]string) bool {
 
 // Rounds is a pull request's review rounds (section 6): the heads on
 // which the pair is complete (pairComplete), a head
-// counted once more for each reopening without a commit (Reopenings,
-// answers: the worker's answers and the maintainer's comments) after
-// which the pair completed on it again; counting only reviews submitted after
-// since (all of them when since is zero), and not except's since the
-// newest reopening, the head as it stands.
+// counted once more for each reopening without a commit (roundReopenings,
+// answers: the worker's answers and the maintainer's comments, not the
+// architect's amendments) after which the pair completed on it again;
+// counting only reviews submitted after since (all of them when since is
+// zero), and not except's since the newest of answers, the head as it
+// stands.
 func Rounds(reviews []forge.Review, answers []time.Time, swarmLogin string, since time.Time, except string) int {
 	by := map[roundKey]map[string]string{}
 	for _, r := range reviews {

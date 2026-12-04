@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/runner"
 )
@@ -237,6 +238,43 @@ func TestSwarmApplyAmendmentReopensHead(t *testing.T) {
 	}
 	if prompt := a.file("1-adversary-2", "io/prompt.md"); !strings.Contains(prompt, ", 1 slice, 1 amendment\n") {
 		t.Errorf("adversary run 2's prompt.md:\n%s", prompt)
+	}
+}
+
+// An amendment's reopening is no review round (section 6, The
+// amendment; the maintainer's ruling of 2026-12-03): a head whose round
+// completed before the amendment, reviewed again after it, is still in
+// that round, so one round below max_rounds the pair's request for
+// changes on it gives the worker its next round (T10), not the round
+// limit (T11).
+func TestSwarmAmendmentReopeningIsNoRound(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.edit(func(c *declare.Config) { c.MaxRounds, c.Gates.Merge = 2, true })
+	a.inReview(oneSlice)
+	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
+	a.pass()
+	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
+	a.pass() // round 1 completes, approved
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewApproved, forge.Gated}) {
+		t.Fatalf("not approved: %v\n%s", got, a.stdout.String())
+	}
+	a.say(issue1, "jane", "Amendment: claim 1 also checks main.go's newline.")
+	a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1 checks main.go ends in a newline.\n", Stdout: claudeResult})
+	a.pass()                                    // the amendment, posted on the pull request
+	a.forge.SetLabel(issue1, forge.ReviewReady) // the maintainer's relabel: review the head again
+	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
+	a.pass()
+	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "check", "adversary", "sympathetic", "architect", "adversary"}) {
+		t.Fatalf("launched %q\n%s", got, a.stdout.String())
+	}
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) {
+		t.Errorf("after the amendment's review: %v, want %s (T10)\n%q", got, forge.ChangesRequested, a.bodies(1))
+	}
+	for _, b := range a.bodies(1) {
+		if strings.Contains(b, "Review round ") {
+			t.Errorf("a round-limit note: %q", b)
+		}
 	}
 }
 

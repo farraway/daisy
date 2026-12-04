@@ -517,5 +517,5 @@ func (j *Job) round(p forge.Pull) (int, string) {
 			prev, prevAt = r.Commit, r.Submitted
 		}
 	}
-	return Rounds(j.Pull.Reviews, answers, j.SwarmLogin, since, p.HeadSHA) + 1, prev
+	return Rounds(j.Pull.Reviews, roundReopenings(pullComments(j.Pull.Comments), j.SwarmLogin, j.Cfg.Trusted), j.SwarmLogin, since, p.HeadSHA) + 1, prev
 }

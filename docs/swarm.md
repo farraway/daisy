@@ -1909,10 +1909,14 @@ reviewers reviewed it (decision [163](swarm/decisions/0163-the-sympathetic-revie
 pull request are the number of distinct commits on which the pair is
 complete, a commit counted once
 more for each **reopening** after which the pair completed on it again (an
-**answer without a commit**, the maintainer's comment on the pull
-request, The maintainer's word, below, or the architect's amendment
-posted on it, The amendment, below), counting only reviews submitted after the accepted plan was posted
-(7.3; all of them when there is no plan). An answer without a commit is
+**answer without a commit**, or the maintainer's comment on the pull
+request, The maintainer's word, below), counting only reviews submitted after the accepted plan was posted
+(7.3; all of them when there is no plan). The architect's amendment
+posted on the pull request reopens the head too (The amendment, below)
+but is no round: the pair completing on the head again after it
+completes the head's round, which the amendment never adds to (the
+maintainer's ruling of 2026-12-03; Step O7-B9 of the plan implementing
+the 2026-11-19 swarm roadmap). An answer without a commit is
 a comment of the swarm's on the pull request marked `role=worker` whose
 text begins `NO CHANGE:` (7.6): the worker's revision that needs no
 change to the code (a run from kept commits not yet on the branch
@@ -2122,7 +2126,8 @@ request's launch and its absence from `# Direction` and `# Questions`,
 built at Step O7-B3, and the request's amendment collected and posted
 on the issue and the open pull request, built at Step O7-B4, and the
 post's reopening of the head and the builder plan's re-issue, built at
-Step O7-B5, and the verb, built at Steps O7-B6 and O7-B7; the
+Step O7-B5, the reopening counting no round since Step O7-B9, and the
+verb, built at Steps O7-B6 and O7-B7; the
 plan-changing answer's post on the pull request remains ahead of its
 build).
 A plan is corrected between plans by a numbered *amendment*: a text of
@@ -2168,7 +2173,11 @@ post reopens the head, as the maintainer's word there does (The
 maintainer's word, *In review*, below): a review submitted before it no
 longer stands, so in `swarm:review-0-ready` and
 `swarm:review-1-in-progress` both reviewers review again with the
-amended plan; at `swarm:review-2-approved` it wakes no one. A request
+amended plan; at `swarm:review-2-approved` it wakes no one. Unlike the
+maintainer's word, the reopening is no review round (The rounds,
+above; the maintainer's ruling of 2026-12-03): a head reviewed again
+after it stays in its round, so an amendment never brings a pull
+request to `max_rounds`. A request
 is no direction: `# Direction` and `# Questions` (7.3) leave out the
 maintainer's `Amendment:` comments, which reach the members only as the
 architect's amendment, and `# Questions` shows an `AMENDMENT:` answer as

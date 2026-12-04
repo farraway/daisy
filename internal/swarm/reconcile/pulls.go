@@ -109,7 +109,7 @@ func pullState(p forge.Pull, reviews []forge.Review, comments []forge.Comment, s
 	if head, _ := ApprovedHead(reviews, comments, swarmLogin); head != "" && head == p.HeadSHA {
 		return "open, approved"
 	}
-	return fmt.Sprintf("open, review round %d", Rounds(reviews, Reopenings(pullComments(comments), swarmLogin, trusted), swarmLogin, time.Time{}, "")+1)
+	return fmt.Sprintf("open, review round %d", Rounds(reviews, roundReopenings(pullComments(comments), swarmLogin, trusted), swarmLogin, time.Time{}, "")+1)
 }
 
 // ListPulls keeps issue is's block (is read with its body) as its pull
