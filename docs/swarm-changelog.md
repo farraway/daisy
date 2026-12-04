@@ -2000,3 +2000,13 @@ they write.
   7.8 (The prompt). Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step O7-B3 of the plan implementing the 2026-11-19 swarm
+  roadmap: a pending amendment request, the maintainer's `Amendment:`
+  with no text of the architect's after it, runs the architect in the
+  stage's role's place at `swarm:plan-1-accepted` with a plan and at
+  the review stages, no in-progress stage written, its result
+  recording `amendment`, with its own Task text; `# Direction` and
+  `# Questions` leave the request out. Sections 6 (The amendment) and
+  7.4. Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.

@@ -674,7 +674,11 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 				s.reviewing = append(s.reviewing, approved{is, pulls})
 			}
 			roles := stageRoles[label]
-			if len(roles) == 0 || launch == nil || decided[n] {
+			// A pending amendment request runs the architect in the
+			// stage's role's place, at review-2-approved too (section 6,
+			// The amendment).
+			amending := !slices.Contains(is.Labels, forge.Question) && len(j.requests()) > 0 && j.amendable()
+			if len(roles) == 0 && !amending || launch == nil || decided[n] {
 				continue
 			}
 			if held := Held(is.Labels); held != "" {
@@ -711,7 +715,7 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 			}
 			turn := Turn{Label: label, Running: s.busy(running, runs, n)}
 			questioned := slices.Contains(is.Labels, forge.Question)
-			if label == forge.PlanAccepted && !open && len(turn.Running) == 0 && !questioned {
+			if label == forge.PlanAccepted && !open && len(turn.Running) == 0 && !questioned && !amending {
 				// Between slices: rulings changed since the plan, or the
 				// maintainer's re-plan request, run the architect in the
 				// worker's place (section 6).
@@ -729,6 +733,8 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 				// The question's answerer reads the issue thread, where
 				// the question is, at any stage (section 6).
 				turn.Answerer, j.Question = Answerer(is, s.SwarmLogin), true
+			case amending:
+				turn.Answerer, j.Requests = "architect", j.requests()
 			case review:
 				turn.Thread, turn.Reviews, turn.Head = j.roleThread(cur), j.Pull.Reviews, cur.HeadSHA
 			}

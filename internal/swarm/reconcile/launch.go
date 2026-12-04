@@ -52,6 +52,9 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	if j.Question {
 		labelLines = append(labelLines, "question") // the collection's: an answer, not a plan (section 6, The question)
 	}
+	if len(j.Requests) > 0 {
+		labelLines = append(labelLines, "amendment") // the collection's: an amendment, not a plan (section 6, The amendment)
+	}
 	failed := func(lines ...string) (bool, error) {
 		if err := r.Append(fs, append(labelLines, lines...)...); err != nil {
 			return false, err

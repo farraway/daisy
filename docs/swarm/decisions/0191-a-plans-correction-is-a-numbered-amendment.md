@@ -190,3 +190,21 @@ word is offered to neither, so it is read as no word (section 7.5
 names the architect's and the owner's). Tests:
 `TestJobPlanLineCountsAmendments`, `TestOffItsStageAmendment`, and
 `TestSwarmApplyAnswerAmends` for `# Questions`.
+
+**As built (Step O7-B3).** The pending request in the role rule:
+`Job.requests` in `internal/swarm/reconcile/amendment.go` is the
+maintainer's counted comments beginning `Amendment:` after the
+architect's newest text on the issue thread; `Job.amendable` is
+`swarm:plan-1-accepted` with an accepted plan or a review stage. The
+pass (`apply.go`), with no `swarm:question` on the issue, sets the
+turn's `Answerer` to the architect and the job's `Requests`, so the
+architect runs in the stage's role's place on the issue thread, at
+`swarm:review-2-approved` too, where no role runs otherwise; the
+re-plan's rulings and request are not read while one is pending (the
+architect answers the request first). The launch writes `amendment`
+after the `label` line (`launch.go`), no in-progress stage being
+written for the architect; the Task text is section 7.4's row
+(`task.go`), the builder plan's re-issue left out until a collection
+reads it. `Job.direction` and `Job.questions` leave the requests out.
+Until Step O7-B4 the run's `AMENDMENT:` is still *off its stage*. Test:
+`TestLaunchAmendmentRequest`.

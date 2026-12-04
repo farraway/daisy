@@ -55,6 +55,7 @@ type Job struct {
 	Rulings  []string // the architect's on plan-1-accepted: the rulings changed since the plan, each `<name>:<path>` (section 6)
 	Replan   *Entry   // the architect's on plan-1-accepted: the maintainer's re-plan request since the plan (section 6, The re-plan)
 	Question bool     // the architect's or the owner's run answers the issue's question (swarm:question, section 6)
+	Requests []Entry  // the architect's run checks these pending amendment requests (section 6, The amendment)
 	Start    Start    // a worker's: where its clone starts and why (section 7.8, The start)
 	Branches int      // the lines of the run's branches.md, for the roles that readsBranches (section 7.8, The open branches)
 	mem      memory   // what # Job points to in the job's workspace, as readMemory read it
@@ -681,7 +682,9 @@ func same(a, b Entry) bool {
 // (section 7.8, The prompt): the accepted plan, or the architect's newest
 // STANDS: after it (section 6, The re-plan), so that a re-plan request
 // the architect answered STANDS: is no longer shown as direction; every
-// one when there is no plan.
+// one when there is no plan; never an amendment request, which reaches
+// the members only as the architect's amendment (section 6, The
+// amendment).
 func (j *Job) direction() string {
 	basis, _, hasPlan := j.Plan()
 	if st, _, ok := j.newestArchitect(func(text string) bool { return strings.HasPrefix(text, stands) }); hasPlan && ok && st.Created.After(basis.Created) {
@@ -690,7 +693,7 @@ func (j *Job) direction() string {
 	var out []string
 	for _, c := range j.Issue.Comments {
 		e := commentEntry(c)
-		if _, swarm := Swarms(e, j.SwarmLogin); swarm || !j.trusted(c.Author) || (hasPlan && !c.Created.After(basis.Created)) {
+		if _, swarm := Swarms(e, j.SwarmLogin); swarm || !j.trusted(c.Author) || (hasPlan && !c.Created.After(basis.Created)) || isAmendmentRequest(c.Body) {
 			continue
 		}
 		out = append(out, trim(j.entry(2, e, "")))

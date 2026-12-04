@@ -119,6 +119,7 @@ const (
 	verdictReminder   = `Begin your output with the line "VERDICT: approve" or "VERDICT: request-changes".`
 	checkedReminder   = `An approval then holds a line "[checked] claim <n>: <how you checked it>" for each claim of the plan's Test Plan.`
 	closedReminder    = `From this round it also holds a line "[closed] <the finding's file:line or kind>: <how its reproduction now passes>" for each earlier blocking finding you judge closed.`
+	amendReminder     = `Begin your output with the line "AMENDMENT: <the correction>", or with "BLOCKED: <why>" when you cannot check it sound.`
 	architectReminder = `Begin your output with the line "ANSWER: <your answer>", or with "QUESTION: <the question>" when the plan, the thread and the resources do not settle it.`
 	ownerReminder     = `Begin your output with the line "ANSWER: <your answer>", or with "QUESTION: <the question>" when only the maintainer can settle it.`
 )
@@ -236,6 +237,13 @@ func (j *Job) task() string {
 		}
 		add(`%s asks a question on issue #%d, its comment beginning "QUESTION:" under "# Thread". Answer it from the plan, the thread and the resources, then write what the asker needs with it; do not revise the plan here. If they do not settle it, restate the question for the owner, who answers it from the briefs or passes it to the maintainer.`, asker, j.N)
 		last += " " + architectReminder
+	case len(j.Requests) > 0:
+		var asks []string
+		for _, e := range j.Requests {
+			asks = append(asks, fmt.Sprintf("the comment of %s at %s", e.Author, stamp(e.Created)))
+		}
+		add(`The maintainer asks for a correction of the accepted plan of issue #%d: %s, beginning "Amendment:" under "# Thread". Check it against the plan, the thread and the resources, its claims and their probes as a plan's are checked, then write the amendment: the correction in checked words, one for every request, which Daisy adds to the plan every member reads. Do not write a new plan here. If you cannot check a request sound, write "BLOCKED: <why>": Daisy blocks the issue for the maintainer.`, j.N, strings.Join(asks, "; "))
+		last += " " + amendReminder
 	case j.Question && j.Role == "owner":
 		add(`The architect passed you a question on issue #%d, its comment beginning "QUESTION:" under "# Thread", which the plan and the resources do not settle. Answer it from the briefs, the thread and the resources, then write what the asker needs with it. If only the maintainer can settle it, restate the question: Daisy blocks the issue with it for the maintainer.`, j.N)
 		last += " " + ownerReminder

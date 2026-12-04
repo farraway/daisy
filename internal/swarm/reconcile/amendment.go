@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"daisy/internal/swarm/forge"
 )
 
 // amendment begins an amendment (section 6, The amendment): the
@@ -84,4 +86,39 @@ func (s *Swarm) nextAmendment(n int) (int, error) {
 // plan, the architect's alone (section 6, The amendment).
 func amends(role, text string) bool {
 	return role == "architect" && strings.HasPrefix(text, amendment)
+}
+
+// isAmendmentRequest: text, a maintainer's comment, is an amendment
+// request (section 6, The amendment): `Amendment:` first, leading
+// whitespace aside.
+func isAmendmentRequest(text string) bool {
+	return strings.HasPrefix(strings.TrimLeft(text, " \t\r\n"), "Amendment:")
+}
+
+// requests is the pending amendment requests on j's issue, oldest first:
+// the maintainer's (maintainerWord) after the architect's newest text on
+// the issue thread.
+func (j *Job) requests() []Entry {
+	var out []Entry
+	for _, e := range IssueThread(j.Issue)[1:] {
+		if m, ok := Swarms(e, j.SwarmLogin); ok && m.Role == "architect" && m.Kind == "" {
+			out = nil
+		} else if maintainerWord(e, j.SwarmLogin, j.Cfg.Trusted) && isAmendmentRequest(e.Body) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// amendable: a pending request on j's issue runs the architect at its
+// stage: plan-1-accepted with an accepted plan, or a review stage.
+func (j *Job) amendable() bool {
+	switch j.Label {
+	case forge.PlanAccepted:
+		_, _, planned := j.Plan()
+		return planned
+	case forge.ReviewReady, forge.ReviewInProgress, forge.ReviewApproved, forge.ChangesRequested:
+		return true
+	}
+	return false
 }

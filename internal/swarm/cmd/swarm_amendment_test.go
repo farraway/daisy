@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/runner"
@@ -85,6 +86,72 @@ func TestOffItsStageAmendment(t *testing.T) {
 		}
 		if _, ok := a.jobFile(1, "amendments/1.md"); ok {
 			t.Error("an amendment written")
+		}
+	})
+}
+
+// A pending amendment request runs the architect in the stage's role's
+// place (section 6, The amendment): the maintainer's `Amendment:` on the
+// issue, with no text of the architect's after it, launches the
+// architect, not the worker, at plan-1-accepted with a plan, and not the
+// reviewers at a review stage, the stage kept, its result recording
+// `amendment` and its Task naming the request. The request is no
+// direction: once the architect has answered it, the worker's
+// # Direction and # Questions leave it out.
+func TestLaunchAmendmentRequest(t *testing.T) {
+	t.Parallel()
+	const request = "Amendment: claim 1's threshold is 90%, not 80%."
+	task := func(at string) string {
+		return `The maintainer asks for a correction of the accepted plan of issue #1: the comment of jane at ` + at + `, beginning "Amendment:" under "# Thread".`
+	}
+	t.Run("at plan-1-accepted", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.planned(oneSlice)
+		a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: Is v1 right?\n"})
+		a.pass()
+		a.runner.Script(1, "architect", runner.Canned{Out: "ANSWER: yes.\n", Stdout: claudeResult})
+		a.pass()
+		a.say(issue1, "jane", request)
+		at := a.Now().UTC().Format(time.RFC3339)
+		a.runner.Script(1, "architect", runner.Canned{Out: "BLOCKED: no probe settles 90%.\n", Stdout: claudeResult})
+		a.pass()
+		if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "architect", "architect"}) {
+			t.Fatalf("launched %q\n%s", got, a.stdout.String())
+		}
+		if r := a.result("1-architect-3"); !strings.Contains(r, "label swarm:plan-1-accepted\namendment\n") || strings.Contains(r, "relabelled") {
+			t.Errorf("architect run 3:\n%s", r)
+		}
+		if sys := a.file("1-architect-3", "io/system.md"); !strings.Contains(sys, task(at)) || !strings.Contains(sys, `Begin your output with the line "AMENDMENT: <the correction>", or with "BLOCKED: <why>" when you cannot check it sound.`) {
+			t.Errorf("architect's system.md:\n%s", sys)
+		}
+		a.forge.Relabel(issue1, forge.Blocked, "")
+		a.forge.Relabel(issue1, forge.Gated, "")
+		a.say(issue1, "jane", "Keep 80% then.")
+		a.runner.Script(1, "worker", work("v1"))
+		a.pass()
+		if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "architect", "architect", "worker", "check"}) {
+			t.Fatalf("launched %q\n%s", got, a.stdout.String())
+		}
+		prompt := a.file("1-worker-2", "io/prompt.md")
+		if _, direction, _ := strings.Cut(prompt, "\n# Direction\n"); !strings.Contains(direction, "Keep 80% then.") || !strings.Contains(prompt, "\n# Questions\n") || strings.Contains(prompt, request) {
+			t.Errorf("worker's prompt.md:\n%s", prompt)
+		}
+	})
+	t.Run("in review", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.inReview(oneSlice)
+		a.say(issue1, "jane", request)
+		at := a.Now().UTC().Format(time.RFC3339)
+		a.runner.Script(1, "architect", runner.Canned{Out: "BLOCKED: no probe settles 90%.\n", Stdout: claudeResult})
+		a.pass()
+		if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "check", "architect"}) {
+			t.Fatalf("launched %q\n%s", got, a.stdout.String())
+		}
+		if r := a.result("1-architect-2"); !strings.Contains(r, "label swarm:review-0-ready\namendment\n") || strings.Contains(r, "relabelled") {
+			t.Errorf("architect run 2:\n%s", r)
+		}
+		if sys := a.file("1-architect-2", "io/system.md"); !strings.Contains(sys, task(at)) {
+			t.Errorf("architect's system.md:\n%s", sys)
 		}
 	})
 }

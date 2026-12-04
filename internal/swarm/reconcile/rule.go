@@ -61,8 +61,9 @@ func InProgress(role, stage string) string {
 // since the plan or the maintainer asked to re-plan (Replan), so the
 // architect runs in the worker's place;
 // and, on an issue carrying swarm:question, the role that answers it
-// (Answerer, section 6, The question), which runs in place of the
-// stage's, reading the issue thread.
+// (Answerer, section 6, The question), or, on one with a pending
+// amendment request, the architect (section 6, The amendment), which runs
+// in place of the stage's, reading the issue thread.
 type Turn struct {
 	Label    string
 	Thread   []Entry
