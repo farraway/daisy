@@ -82,6 +82,39 @@ func (s *Swarm) nextAmendment(n int) (int, error) {
 	return last + 1, nil
 }
 
+// amendmentText is the architect's amendment as Daisy posts it: marked
+// AMENDMENT: when its text does not begin so.
+func amendmentText(out string) string {
+	if !strings.HasPrefix(out, amendment) {
+		return amendment + " " + out
+	}
+	return out
+}
+
+// amended collects the architect's run on a pending amendment request
+// (section 7.5's R5(c) paragraph): its amendment, text, written to the
+// job's workspace (amend), then posted on the issue and, while it is
+// open, on the current pull request of pulls; the stage kept.
+func (c *collection) amended(text string, pulls []forge.Pull) error {
+	if err := c.amend(text); err != nil {
+		return err
+	}
+	if err := c.comment(c.r.Role, text); err != nil {
+		return err
+	}
+	if cur := len(pulls) - 1; cur >= 0 && pulls[cur].Open {
+		ref := forge.Ref{Repo: pulls[cur].Repo, N: pulls[cur].Number}
+		existing, err := c.s.Forge.PullComments(ref)
+		if err != nil {
+			return err
+		}
+		if err := c.say(ref, existing, c.r.Role, text); err != nil {
+			return err
+		}
+	}
+	return c.end("posted")
+}
+
 // amends: role's text, on a question run, is an answer that changes the
 // plan, the architect's alone (section 6, The amendment).
 func amends(role, text string) bool {

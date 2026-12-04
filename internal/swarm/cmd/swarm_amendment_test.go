@@ -155,3 +155,63 @@ func TestLaunchAmendmentRequest(t *testing.T) {
 		}
 	})
 }
+
+// The architect's run on a pending amendment request is collected as an
+// amendment (section 7.5's R5(c) paragraph): its text, marked
+// AMENDMENT: when it does not begin so, written to amendments/1.md and
+// to plan.md under its heading, posted on the issue and on the current
+// pull request, which is open, the stage kept. Its BLOCKED: is T17 from
+// the stage, and its STANDS: is the failure *off its stage*, neither
+// writing an amendment.
+func TestSwarmApplyAmendmentCollected(t *testing.T) {
+	t.Parallel()
+	const request = "Amendment: claim 1's threshold is 90%, not 80%."
+	t.Run("in review", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.inReview(oneSlice)
+		a.say(issue1, "jane", request)
+		a.runner.Script(1, "architect", runner.Canned{Out: "Claim 1 checks main.go says v1 at 90%.\n", Stdout: claudeResult})
+		a.setNow("2026-11-10T08:59:00Z") // the pass ticks a minute on
+		a.pass()
+		const amendment = "AMENDMENT: Claim 1 checks main.go says v1 at 90%.\n"
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady}) || a.lastComment(1) != mark("architect", 2)+amendment {
+			t.Fatalf("labels %v, last %q\n%s", got, a.lastComment(1), a.stdout.String())
+		}
+		p := a.pulls(1)[0]
+		if cs := a.comments(forge.Ref{Repo: p.Repo, N: p.Number}); len(cs) == 0 || cs[len(cs)-1].Body != mark("architect", 2)+amendment {
+			t.Errorf("the pull request's comments: %+v", cs)
+		}
+		if got, ok := a.jobFile(1, "amendments/1.md"); !ok || got != amendment {
+			t.Errorf("amendments/1.md (%v): %q", ok, got)
+		}
+		if got, ok := a.jobFile(1, "plan.md"); !ok || got != oneSlice+"\n## Amendment 1: architect run 2, 2026-11-10T09:00:00Z\n\n"+amendment {
+			t.Errorf("plan.md (%v):\n%s", ok, got)
+		}
+		if r := a.result("1-architect-2"); !strings.HasSuffix(r, "outcome posted\ncollected\n") {
+			t.Errorf("architect run 2:\n%s", r)
+		}
+	})
+	for _, tc := range []struct{ name, out string }{
+		{"BLOCKED:", "BLOCKED: no probe settles 90%.\n"},
+		{"STANDS:", "STANDS: the plan holds.\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newApplyWS(t)
+			a.planned(oneSlice)
+			a.say(issue1, "jane", request)
+			a.runner.Script(1, "architect", runner.Canned{Out: tc.out, Stdout: claudeResult})
+			a.pass()
+			got := labels(a.issue(1))
+			if !slices.Contains(got, forge.Blocked) || !slices.Contains(got, forge.PlanAccepted) {
+				t.Errorf("labels %v\n%s", got, a.stdout.String())
+			}
+			r := a.result("1-architect-2")
+			if off := strings.Contains(r, "\nfailed: STANDS: off its stage\n"); off != (tc.name == "STANDS:") {
+				t.Errorf("architect run 2:\n%s", r)
+			}
+			if _, ok := a.jobFile(1, "amendments/1.md"); ok {
+				t.Error("an amendment written")
+			}
+		})
+	}
+}

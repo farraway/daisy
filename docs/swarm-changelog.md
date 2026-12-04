@@ -2010,3 +2010,13 @@ they write.
   7.4. Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step O7-B4 of the plan implementing the 2026-11-19 swarm
+  roadmap: the architect's run on a pending amendment request is
+  collected: its text, marked `AMENDMENT:`, written to
+  `amendments/<a>.md` and `plan.md` and posted on the issue and the
+  open pull request, the stage kept; its `BLOCKED:` is T17 from the
+  stage, and its `STANDS:`, `QUESTION:`, `ANSWER:` or `OVERRULED:` is
+  the failure *off its stage*. The post reopens no head yet. Sections
+  1, 2, 5 (T17), 6 (The amendment), 7.5 and 7.8. Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.

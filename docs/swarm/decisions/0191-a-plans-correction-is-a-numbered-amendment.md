@@ -206,5 +206,20 @@ after the `label` line (`launch.go`), no in-progress stage being
 written for the architect; the Task text is section 7.4's row
 (`task.go`), the builder plan's re-issue left out until a collection
 reads it. `Job.direction` and `Job.questions` leave the requests out.
-Until Step O7-B4 the run's `AMENDMENT:` is still *off its stage*. Test:
+Until Step O7-B4 the run's `AMENDMENT:` was *off its stage*. Test:
 `TestLaunchAmendmentRequest`.
+
+**As built (Step O7-B4).** The collection of the architect's run on a
+pending request: `collect` in `internal/swarm/reconcile/collect.go`
+reads the result's `amendment` line; `offStage` fails its `STANDS:`,
+`QUESTION:`, `ANSWER:` and `OVERRULED:` as *off its stage*; its
+`BLOCKED:` is T17 from the stage it was launched on, as any; any other
+text goes to `collection.amended` in `amendment.go`: marked
+`AMENDMENT: ` when it does not begin so (`amendmentText`), collected
+by `amend` as the answer's is (Step O7-B1), posted on the issue, then
+on the current pull request while it is open, the stage kept and no
+plan or slice read from it. The post on the pull request reopens no
+head yet (Step O7-B5's, which the rule's "On the pull request it
+reopens the head" separates from the post); the run's builder plan is
+not read, and the plan-changing answer is not posted on the pull
+request. Test: `TestSwarmApplyAmendmentCollected`.

@@ -149,10 +149,14 @@ func (s *Swarm) collect(r Run) error {
 	text := string(out)
 	first, _, _ := strings.Cut(text, "\n")
 	_, questionRun := Has(lines, "question")
-	if word := offStage(r.Role, first, c.label, questionRun); word != "" {
+	_, amendmentRun := Has(lines, "amendment")
+	if word := offStage(r.Role, first, c.label, questionRun, amendmentRun); word != "" {
 		return c.fail(word + " off its stage")
 	}
 	kind := textKind(r.Role, text, questionRun)
+	if amendmentRun && kind != textBlocked {
+		return c.amended(amendmentText(text), pulls)
+	}
 	// An architect's text that is a plan comes with its builder plan, or
 	// none, read and checked as out.md is (section 7.8, The builder plan).
 	plan := isPlan(r.Role, text, questionRun)
@@ -288,10 +292,20 @@ func textKind(role, text string, questionRun bool) int {
 // when the stage it ran on (label, a question run or not) does not offer
 // it (section 7.5): the architect's STANDS: but on plan-1-accepted, the
 // architect's or the owner's QUESTION: but on a question run, and
-// AMENDMENT: but as the architect's on a question run (the owner never
-// amends); "" for any other output.
-func offStage(role, first, label string, questionRun bool) string {
+// AMENDMENT: but as the architect's on a question run or on an amendment
+// request (the owner never amends); on an amendment request, the
+// architect's STANDS:, QUESTION:, ANSWER: and OVERRULED:; "" for any
+// other output.
+func offStage(role, first, label string, questionRun, amendmentRun bool) string {
 	first = strings.TrimRight(first, "\r ")
+	if amendmentRun {
+		for _, w := range []string{stands, question, answer, overruled} {
+			if strings.HasPrefix(first, w) {
+				return w
+			}
+		}
+		return ""
+	}
 	switch {
 	case (role == "owner" || role == "architect" && !questionRun) && strings.HasPrefix(first, amendment):
 		return amendment
