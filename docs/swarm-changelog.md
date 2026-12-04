@@ -2068,3 +2068,13 @@ they write.
   (the rounds, The amendment). Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step O7-B10 of the plan implementing the 2026-11-19 swarm
+  roadmap: a head an amendment reopened after its approval merges only
+  approved again by both reviewers (the maintainer's ruling of
+  2026-12-03): the approved head is approved by reviews submitted after
+  the newest amendment posted on the pull request, so the merge step
+  refuses the amended head (T16) until the pair approves it again; a
+  pending request and the maintainer's comment hold no merge. Sections
+  6 (The amendment) and 12 (the merge step). Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.

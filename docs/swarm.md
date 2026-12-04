@@ -1557,7 +1557,8 @@ pull request linked to its page (`Pull.URL`, section 10; its
 `merged`, `closed` (unmerged), or `open, approved` when the newest
 adversary and sympathetic reviews both approve its head (an adversary's
 request the architect overruled after it standing as its approval, T33),
-else `open,
+both submitted after the newest amendment posted on it (section 6, The
+amendment), else `open,
 review round <r>`, the round it is in, one more than its rounds (section
 6, over all its reviews). A slice planned and not yet opened is not
 listed. **Where:** a block in the body, its opening line and the nearest
@@ -2126,7 +2127,8 @@ request's launch and its absence from `# Direction` and `# Questions`,
 built at Step O7-B3, and the request's amendment collected and posted
 on the issue and the open pull request, built at Step O7-B4, and the
 post's reopening of the head and the builder plan's re-issue, built at
-Step O7-B5, the reopening counting no round since Step O7-B9, and the
+Step O7-B5, the reopening counting no round since Step O7-B9 and
+holding the merge of a head it reopened since Step O7-B10, and the
 verb, built at Steps O7-B6 and O7-B7; the
 plan-changing answer's post on the pull request remains ahead of its
 build).
@@ -2173,7 +2175,17 @@ post reopens the head, as the maintainer's word there does (The
 maintainer's word, *In review*, below): a review submitted before it no
 longer stands, so in `swarm:review-0-ready` and
 `swarm:review-1-in-progress` both reviewers review again with the
-amended plan; at `swarm:review-2-approved` it wakes no one. Unlike the
+amended plan; at `swarm:review-2-approved` it wakes no one, and the
+head it reopened there does not merge until both reviewers approve it
+again (the maintainer's ruling of 2026-12-03): with the merge gate off
+the merge step finds no head both reviews approve, T16, which blocks
+the issue with its note (section 12), and the maintainer relabels it
+`swarm:review-0-ready` for the pair and unblocks it. A request still
+pending there holds no merge; only the architect's amendment posted on
+the pull request does. Wherever Daisy reads the approved head (the
+merge step and its queue, the merge gate's note, `swarm merge` and the
+block's state), a review submitted before the amendment approves no
+head. Unlike the
 maintainer's word, the reopening is no review round (The rounds,
 above; the maintainer's ruling of 2026-12-03): a head reviewed again
 after it stays in its round, so an amendment never brings a pull
@@ -9733,7 +9745,11 @@ the current Daisy's.
   `swarm:review-2-approved` issue carrying neither `swarm:blocked` nor
   `swarm:paused`, once per pass and not while the swarm is paused:
   `Pulls(n)` and its current pull request; the approved head is the
-  commit both its newest swarm reviews approve (`Reviews(m)`). Merged
+  commit both its newest swarm reviews approve (`Reviews(m)`), each
+  submitted after the newest of the architect's amendments posted on the
+  pull request (`PullComments(m)`; section 6, The amendment), so a head
+  an amendment reopened after its approval merges only approved again
+  (the maintainer's ruling of 2026-12-03). Merged
   already (an interrupted step): straight to the label. Open: the
   approved head's checks first (The checks, below), then `Merge(m,
   <approved head>)`; refused (`ErrNotMergeable`), the step reads the
@@ -9773,7 +9789,8 @@ the current Daisy's.
   <pull link> at <short sha> refused: <forge message> (at
   swarm:review-2-approved). Resolve it, then remove swarm:blocked.>)`
   (with no head both reviews approve, the issue relabelled
-  `swarm:review-2-approved` by hand, the note names none: `merge of pull
+  `swarm:review-2-approved` by hand or its head reopened by an
+  amendment since its approval, the note names none: `merge of pull
   request <pull link> refused: no head both reviews approve (at
   swarm:review-2-approved)…`) and `Relabel(n, "", "swarm:blocked")`, the stage kept (T16), and the step
   ends there; the step skips the issue while it is blocked, and the

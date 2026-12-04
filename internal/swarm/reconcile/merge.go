@@ -570,11 +570,15 @@ func AfterApproval(is forge.Issue, pulls []forge.Pull, swarmLogin string, o Outp
 
 // ApprovedHead is the commit both the newest adversary review and the
 // newest sympathetic review approve, with the run of the later one (the
-// run that completed the approving pair); "" when they do not. An
-// adversary's request the architect overruled on the pull request,
-// comments being its comments, stands as its approval would (standing).
+// run that completed the approving pair); "" when they do not, or when
+// an architect's amendment posted on the pull request, comments being
+// its comments, followed either (amendmentsPosted: the head it reopened
+// is approved again before it merges, section 6, The amendment). An
+// adversary's request the architect overruled on the pull request
+// stands as its approval would (standing).
 func ApprovedHead(reviews []forge.Review, comments []forge.Comment, swarmLogin string) (string, int) {
-	over := overruledAt(pullComments(comments), swarmLogin)
+	thread := pullComments(comments)
+	over, amended := overruledAt(thread, swarmLogin), amendmentsPosted(thread, swarmLogin)
 	type newest struct {
 		r forge.Review
 		k int
@@ -587,7 +591,7 @@ func ApprovedHead(reviews []forge.Review, comments []forge.Comment, swarmLogin s
 		}
 	}
 	a, b := by["adversary"], by["sympathetic"]
-	if a.k == 0 || b.k == 0 || a.r.Commit != b.r.Commit || standing("adversary", verdictOf(swarmText(a.r.Body)), a.r.Submitted, over) != "approve" || verdictOf(swarmText(b.r.Body)) != "approve" {
+	if a.k == 0 || b.k == 0 || a.r.Commit != b.r.Commit || !standsOnHead(amended, a.r.Submitted) || !standsOnHead(amended, b.r.Submitted) || standing("adversary", verdictOf(swarmText(a.r.Body)), a.r.Submitted, over) != "approve" || verdictOf(swarmText(b.r.Body)) != "approve" {
 		return "", max(a.k, b.k)
 	}
 	if a.r.Submitted.After(b.r.Submitted) {

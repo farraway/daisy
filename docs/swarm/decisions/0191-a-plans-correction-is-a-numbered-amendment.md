@@ -100,7 +100,14 @@ simplest reading consistent with section 6 and section 7.8:
   amended plan; at `swarm:review-3-changes-requested` the worker, whose
   thread's newest counted entry it is, runs; at
   `swarm:review-2-approved` it wakes no one, as the maintainer's word
-  does not there.
+  does not there, but holds the merge (the maintainer's ruling Q-B5 of
+  2026-12-03): a head the amendment reopened after its approval does
+  not merge, merge gate off, until both reviewers approve it again.
+  The merge step, finding no head both reviews approve, blocks it
+  with its note (T16), and the maintainer relabels it for the pair.
+  A request still pending holds no merge (the ruling O7-1, open
+  question 1), and the maintainer's own comment there still neither
+  wakes a role nor holds the merge.
 - **The verb.** Its usage is
   `swarm amend <n> [--cause <word>] [--type <type>] <text...>`,
   the flags as `unblock`'s. `amend` acts at `swarm:plan-1-accepted` with an
@@ -309,3 +316,21 @@ runs is unchanged: the trigger rule, the pair at a review's collection
 and the round files under `slices/<s>/rounds/` still read every
 reopening, the amendment's among them, and the maintainer's comment
 still counts a round. Test: `TestSwarmAmendmentReopeningIsNoRound`.
+
+**As built (Step O7-B10).** An amended head merges only re-reviewed
+(the maintainer's ruling Q-B5 of 2026-12-03): `ApprovedHead` in
+`internal/swarm/reconcile/merge.go` takes a head as approved only when
+both newest reviews were submitted after the newest of the architect's
+amendments posted on the pull request (`amendmentsPosted` in
+`thread.go`, which `Reopenings` now joins to `roundReopenings`). The
+merge step at `swarm:review-2-approved` with the merge gate off then
+finds no head both reviews approve for a head reopened after its
+approval, and refuses it as it refuses that already (T16: the note,
+`swarm:blocked`); the maintainer relabels it `swarm:review-0-ready`,
+unblocks it, and once both reviewers approve again (T9) it merges.
+Every reader of `ApprovedHead` reads it so: the merge queue (12.1), the
+merge gate's note (`gate.go`), the issue's pull request block (`open,
+approved`, `pulls.go`) and the maintainer's `swarm merge`, which with
+the gate on now refuses such a head as one no review approves. The
+maintainer's comment is read by none of them, as before. Test:
+`TestSwarmApplyAmendedHeadWaitsForReview`.
