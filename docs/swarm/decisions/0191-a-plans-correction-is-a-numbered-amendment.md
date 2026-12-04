@@ -323,15 +323,15 @@ still counts a round. Test: `TestSwarmAmendmentReopeningIsNoRound`.
 `internal/swarm/reconcile/merge.go` takes a head as approved only when
 both newest reviews were submitted after the newest of the architect's
 amendments posted on the pull request (`amendmentsPosted` in
-`thread.go`, which `Reopenings` now joins to `roundReopenings`). The
-merge step at `swarm:review-2-approved` with the merge gate off then
-finds no head both reviews approve for a head reopened after its
-approval, and refuses it as it refuses that already (T16: the note,
-`swarm:blocked`); the maintainer relabels it `swarm:review-0-ready`,
-unblocks it, and once both reviewers approve again (T9) it merges.
-(Corrected at Step O7-B11: an amendment posted at
-`swarm:review-2-approved` no longer reaches the merge step there; its
-collection sends the issue back to review, T35, below.)
+`thread.go`, which `Reopenings` now joins to `roundReopenings`). A head
+reopened after its approval has then no head both reviews approve, so
+no reader merges it until both reviewers approve again (T9). (Step
+O7-B10 left the merge step at `swarm:review-2-approved` to refuse it
+as it refuses a head no review approves, T16, the note and
+`swarm:blocked`, with the maintainer's relabel to
+`swarm:review-0-ready`; corrected at Step O7-B11: an amendment posted
+at `swarm:review-2-approved` no longer reaches the merge step there,
+its collection sends the issue back to review, T35, below.)
 Every reader of `ApprovedHead` reads it so: the merge queue (12.1), the
 merge gate's note (`gate.go`), the issue's pull request block (`open,
 approved`, `pulls.go`) and the maintainer's `swarm merge`, which with
