@@ -170,7 +170,10 @@ the clone's files when the maintainer asks, and names no secret.
 **Four levels: brief, job, plan, slice.** A swarm is perpetual and bound
 to one product: one swarm repository holding its `swarm.json` (section
 2), one organization on the forge, the repositories it declares, `apply`'s loop
-as a user service for as long as the product lives. What the maintainer issues to it
+as a user service for as long as the product lives. Splitting that bond is direction, not built:
+the issues, briefs, notes, prompts and rules a project, and the reconciler
+and its members a swarm several projects could share (decision
+[192](swarm/decisions/0192-the-project-and-the-swarm.md)). What the maintainer issues to it
 over that life is a **brief**, not a plan with steps: a goal with
 milestones, each with a persona, an exit criterion observable without
 reading code and what it forces earlier, with a priority among briefs and

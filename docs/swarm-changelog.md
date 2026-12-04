@@ -2089,3 +2089,10 @@ they write.
   amendment), 7.5 and 12 (the merge step). Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step SP0: the project and the swarm, recorded as
+  direction (the maintainer's ruling of 2026-12-03): the issues, docs,
+  notes, prompts and rules a project's, the reconciler and its members
+  a swarm several projects could share; each field of section 3's
+  table placed and three unclean seams named; not built, the split
+  following R10. No contract change; section 1 points to it. Decision
+  [192](swarm/decisions/0192-the-project-and-the-swarm.md).
