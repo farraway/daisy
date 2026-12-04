@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -37,7 +39,52 @@ func TestSwarmApplyAnswerAmends(t *testing.T) {
 	}
 	a.runner.Script(1, "worker", work("v1"))
 	a.pass()
-	if prompt := a.file("1-worker-2", "io/prompt.md"); !strings.Contains(prompt, "\n- Plan: /job/memory/plan.md, architect run 1, ") {
+	if prompt := a.file("1-worker-2", "io/prompt.md"); !strings.Contains(prompt, "\n- Plan: /job/memory/plan.md, architect run 1, ") ||
+		!strings.Contains(prompt, ", 1 slice, 1 amendment\n") || !strings.Contains(prompt, "\n\n"+amendment+"\n# ") || !strings.Contains(prompt, "\n# Questions\n") {
 		t.Errorf("worker run 2's prompt.md:\n%s", prompt)
 	}
+}
+
+// AMENDMENT: is offered to the architect's answer alone (section 7.5's
+// R5(c) paragraph): the owner's answer beginning so, and the architect's
+// outside a question run, are the failure *off its stage*: nothing posted
+// but the note, the issue blocked at its stage, no amendment written.
+func TestOffItsStageAmendment(t *testing.T) {
+	t.Parallel()
+	note := func(role string, k int, label string) string {
+		return fmt.Sprintf("<!-- daisy-swarm role=reconciler run=%d -->\n**reconciler:**\n\n%s run %d failed: AMENDMENT: off its stage (at %s). Remove swarm:blocked to resume.\n\ncc @jane", k, role, k, label)
+	}
+	t.Run("the owner's answer", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.planned(oneSlice)
+		a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: Is v1 right?\n"})
+		a.pass()
+		a.runner.Script(1, "architect", runner.Canned{Out: "QUESTION: Does the brief name the version?\n", Stdout: claudeResult})
+		a.pass()
+		a.runner.Script(1, "owner", runner.Canned{Out: "AMENDMENT: the brief asks for v2.\n", Stdout: claudeResult})
+		a.pass()
+		bodies := a.bodies(1)
+		if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !slices.Contains(bodies, note("owner", 1, forge.PlanAccepted)) ||
+			slices.ContainsFunc(bodies, func(b string) bool { return strings.Contains(b, "the brief asks for v2") }) {
+			t.Errorf("labels %v, comments %q", got, bodies)
+		}
+		if r := a.result("1-owner-1"); !strings.Contains(r, "\nfailed: AMENDMENT: off its stage\n") {
+			t.Errorf("result:\n%s", r)
+		}
+		if _, ok := a.jobFile(1, "amendments/1.md"); ok {
+			t.Error("an amendment written")
+		}
+	})
+	t.Run("the architect's off a question run", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+		a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1 is 90%.\n"})
+		a.pass()
+		if is, bodies := a.issue(1), a.bodies(1); !reflect.DeepEqual(labels(is), []string{forge.ProposalAccepted, forge.Blocked, forge.Gated}) || !reflect.DeepEqual(bodies, []string{note("architect", 1, forge.ProposalAccepted)}) {
+			t.Errorf("labels %q, comments %q", is.Labels, bodies)
+		}
+		if _, ok := a.jobFile(1, "amendments/1.md"); ok {
+			t.Error("an amendment written")
+		}
+	})
 }

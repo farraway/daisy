@@ -15,6 +15,10 @@ import (
 // collects into the job's workspace (section 7.8).
 const amendment = "AMENDMENT:"
 
+// amendmentHeading is the heading plan.md holds each of its amendments
+// under (amend).
+var amendmentHeading = regexp.MustCompile(`(?m)^## Amendment [1-9][0-9]*: `)
+
 // amendedLine is the collection's step that numbers its amendment and
 // times its heading, recorded before the files are written, so that a
 // collection retried writes the same amendment again, not a next one.

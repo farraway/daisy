@@ -76,8 +76,8 @@ func AtAQuestion(is forge.Issue, swarmLogin string) bool {
 
 // questions is the worker's and the reviewers' # Questions (section
 // 7.3): from the first of the swarm's questions in the issue thread on,
-// the swarm's questions and answers and the maintainer's comments; ""
-// when the thread holds no question.
+// the swarm's questions and answers (an AMENDMENT: answer among them)
+// and the maintainer's comments; "" when the thread holds no question.
 func (j *Job) questions() string {
 	var out []string
 	asked := false
@@ -85,7 +85,7 @@ func (j *Job) questions() string {
 		e := commentEntry(c)
 		m, swarm := Swarms(e, j.SwarmLogin)
 		text := swarmText(c.Body)
-		qa := swarm && m.Kind == "" && (strings.HasPrefix(text, question) || strings.HasPrefix(text, answer))
+		qa := swarm && m.Kind == "" && (strings.HasPrefix(text, question) || strings.HasPrefix(text, answer) || strings.HasPrefix(text, amendment))
 		asked = asked || qa && strings.HasPrefix(text, question)
 		if asked && (qa || !swarm && counted(e, j.SwarmLogin, j.Cfg.Trusted)) {
 			out = append(out, trim(j.entry(2, e, "")))

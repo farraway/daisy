@@ -286,12 +286,15 @@ func textKind(role, text string, questionRun bool) int {
 
 // offStage is the word role's output opens with, first its first line,
 // when the stage it ran on (label, a question run or not) does not offer
-// it (section 7.5): the architect's STANDS: but on plan-1-accepted, and
-// the architect's or the owner's QUESTION: but on a question run; "" for
-// any other output.
+// it (section 7.5): the architect's STANDS: but on plan-1-accepted, the
+// architect's or the owner's QUESTION: but on a question run, and
+// AMENDMENT: but as the architect's on a question run (the owner never
+// amends); "" for any other output.
 func offStage(role, first, label string, questionRun bool) string {
 	first = strings.TrimRight(first, "\r ")
 	switch {
+	case (role == "owner" || role == "architect" && !questionRun) && strings.HasPrefix(first, amendment):
+		return amendment
 	case questionRun:
 	case (role == "architect" || role == "owner") && strings.HasPrefix(first, question):
 		return question

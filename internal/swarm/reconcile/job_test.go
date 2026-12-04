@@ -440,3 +440,30 @@ func TestReadTextUnusable(t *testing.T) {
 		t.Errorf("an unreadable text: %v", err)
 	}
 }
+
+// # Job's Plan line counts the amendments plan.md holds (section 7.8,
+// The prompt): `, <a> amendments` after the slices, in the singular for
+// one, left out for none.
+func TestJobPlanLineCountsAmendments(t *testing.T) {
+	const one = "\n## Amendment 1: architect run 2, 2026-11-10T09:00:00Z\n\nAMENDMENT: claim 1 is 90%.\n"
+	const two = "\n## Amendment 2: architect run 3, 2026-11-10T10:00:00Z\n\nAMENDMENT: lib keeps its name.\n"
+	for _, tc := range []struct{ plan, want string }{
+		{archPlan, "143 bytes, 2 slices\n"},
+		{archPlan + one, "226 bytes, 2 slices, 1 amendment\n"},
+		{archPlan + one + two, "313 bytes, 2 slices, 2 amendments\n"},
+	} {
+		f, at, pr, state := planned(t)
+		planWorkspace(t, state)
+		jobFiles(t, state, 1, map[string]string{"plan.md": tc.plan, "built": ""})
+		j := jobOn(f, at, pr, "worker", "swarm:review-3-changes-requested")
+		j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
+		if err := j.readPlan(); err != nil {
+			t.Fatal(err)
+		}
+		if err := j.readMemory(); err != nil {
+			t.Fatal(err)
+		}
+		_, prompt := Render(j)
+		has(t, "prompt.md", prompt, []string{"\n- Plan: /job/memory/plan.md, architect run 1, " + tc.want})
+	}
+}

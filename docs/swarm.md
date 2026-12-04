@@ -2110,7 +2110,9 @@ has reached the maintainer, as `question #<n> (<class>)` in place of
 **The amendment** (Step O7-design of the plan implementing the
 2026-11-19 swarm roadmap, R5(c); the maintainer's rulings of
 2026-12-03; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but
-for the plan-changing answer, built at Step O7-B1 of that plan).
+for the plan-changing answer, built at Step O7-B1 of that plan, and the
+reads of it, `# Job`'s count, `# Questions` and the owner's
+`AMENDMENT:` off its stage, built at Step O7-B2).
 A plan is corrected between plans by a numbered *amendment*: a text of
 the architect's, checked as a plan is (its claims and their probes,
 R5(a)), that Daisy collects into the job's workspace as
@@ -3874,7 +3876,7 @@ or trailing spaces.
 | the QA's batch run's | first line beginning `NO FAILURE:`: a completed exploration (section 6, The QA trigger), nothing created; otherwise read as the owner's, the `Met:` lines ignored, each proposal a failure, with this difference: naming no brief, its body's first line is expected to be `Class: routine` or `Class: architecture`, and the issue is created with `swarm:class-architecture` unless that first line is `Class: routine` (whitespace at either end aside), the class an issue the QA opened keeps (section 5, The job class) |
 | anything else | the text to post |
 
-*R5(c)* (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but for the question run's `AMENDMENT:`, built at Step O7-B1 of the plan implementing the 2026-11-19 swarm roadmap, its post on the pull request ahead of its build): two rows join the table at the build. The architect's run on a pending amendment request (its `amendment` result line): first line `BLOCKED:`, T17 as above; first line beginning `STANDS:`, `QUESTION:`, `ANSWER:` or `OVERRULED:`, the failure *off its stage*; any other, the amendment, posted beginning `AMENDMENT:` (added when it does not), written to the job's workspace (7.8) and posted on the current pull request while it is open; never a plan, so its slices are not read, and `AMENDMENT:` joins `BLOCKED:` and `STANDS:` among the first words that make an architect's text no plan where the accepted plan is found (7.3, 7.8's `plan.md`). The architect's on `swarm:question`, first line beginning `AMENDMENT:`: the answer that changes the plan, posted as it is, then T29, and collected as an amendment as above. `AMENDMENT:` elsewhere, the owner's answer among them, is the failure *off its stage*.
+*R5(c)* (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but for the question run's `AMENDMENT:`, built at Step O7-B1 of the plan implementing the 2026-11-19 swarm roadmap, its post on the pull request ahead of its build, and `AMENDMENT:` off its stage, the owner's and the architect's outside a question run, built at Step O7-B2): two rows join the table at the build. The architect's run on a pending amendment request (its `amendment` result line): first line `BLOCKED:`, T17 as above; first line beginning `STANDS:`, `QUESTION:`, `ANSWER:` or `OVERRULED:`, the failure *off its stage*; any other, the amendment, posted beginning `AMENDMENT:` (added when it does not), written to the job's workspace (7.8) and posted on the current pull request while it is open; never a plan, so its slices are not read, and `AMENDMENT:` joins `BLOCKED:` and `STANDS:` among the first words that make an architect's text no plan where the accepted plan is found (7.3, 7.8's `plan.md`). The architect's on `swarm:question`, first line beginning `AMENDMENT:`: the answer that changes the plan, posted as it is, then T29, and collected as an amendment as above. `AMENDMENT:` elsewhere, the owner's answer among them, is the failure *off its stage*.
 
 From Step R6-B of the plan implementing the 2026-11-19 swarm roadmap (7.11, rules 6 and 7): before the
 batch run's first `## ` line, lines matching `^Triaged: #([0-9]+): (.+)$`
@@ -5255,7 +5257,9 @@ Daisy's own reads, below) has no Plan line, its plan shown as its entry
 in `# Thread` in place of the pointer. Plan's `<bytes>` are `plan.md`'s and `<k>` the
 accepted plan's architect run, as are the builder plan's (from
 decision 191's build, the run that last re-issued it, an amendment's
-included), `[, <a> amendments]` left out while `plan.md` holds none, and a count of one reads in the singular (`1
+included), `[, <a> amendments]` left out while `plan.md` holds none
+(built at Step O7-B2 of the plan implementing the 2026-11-19 swarm
+roadmap: `<a>` counts `plan.md`'s lines beginning `## Amendment <a>: `), and a count of one reads in the singular (`1
 slice`, `1 other open swarm branch`). Slice's line is the slice's item
 under `## Steps` as the plan wrote it, after `<i>. <name>: `; a plan
 without slice lines names its one slice with no text after `in <name>`.

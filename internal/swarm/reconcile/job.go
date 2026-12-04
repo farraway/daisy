@@ -224,7 +224,11 @@ func (j *Job) jobSection() string {
 	switch {
 	case planned && j.mem.noPlanFile: // its line names nothing: the plan is its entry in # Thread
 	case planned:
-		lines = append(lines, fmt.Sprintf("- Plan: %s, architect run %d, %s, %s", at("plan.md"), pm.Run, plural(len(plan), "byte"), plural(S, "slice")))
+		line := fmt.Sprintf("- Plan: %s, architect run %d, %s, %s", at("plan.md"), pm.Run, plural(len(plan), "byte"), plural(S, "slice"))
+		if a := len(amendmentHeading.FindAllString(plan, -1)); a > 0 {
+			line += ", " + plural(a, "amendment")
+		}
+		lines = append(lines, line)
 	case j.Role != "owner":
 		lines = append(lines, "- Plan: none: there is no plan.")
 	}

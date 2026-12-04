@@ -177,3 +177,16 @@ amendment once; a job with no `plan.md` gets its amendment's file
 alone. `onThePlan` leaves out `AMENDMENT:`, so neither the accepted
 plan (`Job.Plan`) nor `status`'s plan count takes one. Its post on the
 pull request is ahead of its build. Test: `TestSwarmApplyAnswerAmends`.
+
+**As built (Step O7-B2).** The reads: `jobSection` in
+`internal/swarm/reconcile/job.go` adds `, <a> amendments` to `# Job`'s
+Plan line, `<a>` the lines of `plan.md` beginning
+`## Amendment <a>: `; `Job.questions` in `question.go` shows the
+swarm's `AMENDMENT:` texts beside its questions and answers; and
+`offStage` in `collect.go` fails the owner's `AMENDMENT:`, and the
+architect's outside a question run, as *off its stage*. A worker's or a
+reviewer's text beginning `AMENDMENT:` is its own text, as before: the
+word is offered to neither, so it is read as no word (section 7.5
+names the architect's and the owner's). Tests:
+`TestJobPlanLineCountsAmendments`, `TestOffItsStageAmendment`, and
+`TestSwarmApplyAnswerAmends` for `# Questions`.

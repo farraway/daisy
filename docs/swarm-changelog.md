@@ -1992,3 +1992,11 @@ they write.
   and 7.8. Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step O7-B2 of the plan implementing the 2026-11-19 swarm
+  roadmap: `# Job`'s Plan line counts the amendments `plan.md` holds,
+  `# Questions` shows an `AMENDMENT:` answer as it shows `ANSWER:`, and
+  the owner's `AMENDMENT:`, or the architect's outside a question run,
+  is the failure *off its stage*. Sections 6 (The amendment), 7.5 and
+  7.8 (The prompt). Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.
