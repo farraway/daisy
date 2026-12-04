@@ -174,7 +174,7 @@ word starts the positionals, `tasks "-1 point"`, `done "--dry-run support"`
 arguments have places, every one but `log` and `feedback`, whose words are
 one text — an empty word before a given one, `Error: empty argument`, so
 that `plan new "" +proj` is not the description `+proj` *(D37, Step 22)*;
-`swarm close`, `swarm unblock` and `swarm replan` refuse one in `<n>`'s place,
+`swarm close`, `swarm unblock`, `swarm replan` and `swarm amend` refuse one in `<n>`'s place,
 a positional word that is one of the command's own flags, since flags
 lead, `Error: --co-author follows the arguments; flags lead: daisy log
 --co-author <x> <message...>`, the command not run (the maintainer's swarm

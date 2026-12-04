@@ -62,8 +62,8 @@ The commands named are the Swarm group (`swarm init [--defaults] [--api <url>]`,
 resume [<n>] [--type <type>]`, `swarm restart [--type <type>]`, and the maintainer's `swarm triage <n> [--type <type>]`, `swarm accept
 <n> [--type <type>]`, `swarm class <n> [--type <type>] routine|architecture`, `swarm approve <n> [--type <type>]`, `swarm
 merge <n> [--type <type>]`, `swarm unblock <n> [--cause <word>] [--start base] [--type <type>] <comment...>`, `swarm block <n> --by <m> [--type <type>]`,
-`swarm replan <n> [--type <type>] [direction...]`, `swarm close <n> [--type <type>] [comment...]` and `swarm intervene --type <type> [--issue <n>] <note...>`):
-all twenty-one are rows of the `cli` table.
+`swarm replan <n> [--type <type>] [direction...]`, `swarm amend <n> [--cause <word>] [--type <type>] <text...>`, `swarm close <n> [--type <type>] [comment...]` and `swarm intervene --type <type> [--issue <n>] <note...>`):
+all twenty-two are rows of the `cli` table.
 
 **Sources.** Revision 2 draws on five talks on software factories:
 *Software Engineering Is Becoming Factory Engineering*; *What It Actually
@@ -148,7 +148,8 @@ approved head, then T13's relabel or, after the last slice, the close),
 `swarm unblock <n> <comment>` (G4, T18: the comment saying what changed,
 then `swarm:blocked` cleared), `swarm block <n> --by <m>` (#n's job held
 while #m is open), `swarm replan <n> [direction]` (the architect re-plans
-the job from the direction, T31) and `swarm close <n> [comment]` (T19), with `swarm
+the job from the direction, T31), `swarm amend <n> [--cause <word>] <text>` (the architect checks the
+correction into an amendment of the accepted plan; a block lifted, T34) and `swarm close <n> [comment]` (T19), with `swarm
 pause <n>` and `swarm resume <n>`, the hold on one issue. Each reads only `DAISY_MAINTAINER_TOKEN`, the
 maintainer's own token in `<state>/env` (section 3, Secret values), and refuses before any write
 when it holds the swarm's token or `GET /user` answers the swarm's
@@ -8108,14 +8109,14 @@ not, as the folder it makes the clone in (below). *As built (Step 7,
 workspace's `swarm/` is no swarm, so a verb run there finds none (`init`
 takes the workspace as its folder), and nothing reads the old layout's
 `repos[].path`, workspace `resources`, `<ws>/.env.sh` or `wiki` (Moving
-a swarm into its repository, below). The twenty-one
+a swarm into its repository, below). The twenty-two
 are built (Steps 1, 4, 5 and 6 of the plan that builds the swarm,
 `status`'s correction counts at Step 8, the maintainer's six at
 Step 10, at Step 15 `swarm block` and the issue's `pause` and
 `resume`, at Step 20 `swarm class`, `prompt build` at Step 7 of
 the plan that clears the Deferred list, `metrics` at Step 5 of
 the plan for the inbox requests F27–F35, `list` and `journal` at
-its Step 15, `restart` at its Step 19, `replan` at its Step 20 and
+its Step 15, `restart` at its Step 19, `replan` at its Step 20, `amend` at Steps O7-B6 and O7-B7 of the plan implementing the 2026-11-19 swarm roadmap, and
 `connect` at Step 33 of the plan remediating the 2026-11-15 design
 review and `intervene` at Step 6 of the plan implementing the
 2026-11-19 swarm roadmap: `apply`'s
