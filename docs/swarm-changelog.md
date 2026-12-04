@@ -1968,3 +1968,18 @@ they write.
   [190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md)).
   Section 7.4, the owner's batch text and *R2*. No decision: wording
   only.
+- 2026-12-03, Step O7-design of the plan implementing the 2026-11-19
+  swarm roadmap (R5(c), the maintainer's rulings of 2026-12-03),
+  specified ahead of its build: a correction of a job's plan is a
+  numbered amendment, the architect's checked text, written to
+  `amendments/<a>.md` and applied to `plan.md`, posted on the issue and
+  on the open pull request, whose head it reopens; the maintainer asks
+  for one with the new verb `swarm amend <n> <text>`, whose
+  `Amendment:` request runs the architect in the stage's role's place,
+  at `swarm:plan-1-accepted` with a plan or a review stage, and which
+  on a blocked issue lifts the block (T34); the architect's answer to a
+  question that changes the plan is written `AMENDMENT:` and collected
+  as one too. Sections 1, 2, 5 (T34), 6 (The amendment), 7.5, 7.8 and 11 (daisy swarm amend, `replan`'s By stage).
+  Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  amending 132, 138, 158 and 159.

@@ -1,0 +1,164 @@
+# 0191. A plan's correction is a numbered amendment
+
+From Step O7-design of the plan implementing the 2026-11-19 swarm
+roadmap (R5(c), and the maintainer's rulings for O7 of 2026-12-03).
+Specified ahead of its build, by O7's build steps. Specified in
+`docs/swarm.md` section 6, The amendment; section 5, the *R5(c)*
+paragraph after the transitions (T34); section 7.5, the paragraph after
+the output table; section 7.8, `amendments/<a>.md` and The builder plan
+kept consolidated; and section 11, daisy swarm amend. Amends decisions
+[132](0132-the-maintainers-word.md) (a block lifted by `amend`),
+[138](0138-re-plan-on-request.md) (with a pull request open, a
+correction is an amendment, `replan` still refused) and
+[158](0158-the-jobs-workspace-is-the-memory.md) and
+[159](0159-one-folder-per-run-and-the-builder-plan.md) (their
+`amendments/` slot, R5's rule, now this decision's).
+
+**Why.** A job's plan could be changed only by a new plan: the
+architect's revision, which runs only between slices or at the round
+limit, or a `replan`, refused while the current pull request is open.
+With a pull request open, a correction of the plan had no channel. On
+a live swarm (2026-11-30) a worker met its issue's goal but blocked on
+the plan's claim 3, a CPU threshold that was the architect's estimate;
+the maintainer's `unblock` correction on the issue reached neither the
+worker, which ruled the comment unsupported against the plan, nor the
+adversary, which reads the pull request and gated on claim 3; the
+maintainer corrected it on the pull request by hand. On another job
+(2026-11-27, its second slice), the architect, which "may not revise
+the plan" with a pull request open, wrote a delta "buildable once the
+maintainer accepts it", and three worker runs built nothing. And a
+correction of the maintainer's own can be unsound: on a third job
+(2026-11-18) the worker found counterexamples to it. R5(c) asks that an
+answer that changes the plan be a numbered amendment applied to the
+job's `plan.md`, so later slices read the amended text.
+
+**The rule** (the maintainer's rulings of 2026-12-03), quoted by
+`docs/swarm.md` section 6, The amendment:
+
+1. **The channel.** A new maintainer's verb, `swarm amend <n> <text>`
+   (written here without the program's name until its build adds it
+   to the command table, which every `daisy` phrase in the documents
+   must name). The correction becomes a numbered amendment in the
+   job's `plan.md`, which every role reads; it is posted on the issue
+   and on the open pull request.
+2. **Checked by the architect.** The architect checks the maintainer's
+   amendment, its probes as R5(a) asks of a plan, before the roles act
+   on it; the amendment that lands in `plan.md` is the architect's
+   checked text.
+3. **A block lifted.** On a blocked job `amend` also lifts the block
+   (the maintainer's word, decision 132); it takes `--type`, and
+   `--cause`, as `unblock` does.
+4. **All of R5(c).** Besides `amend`, an architect's answer to a
+   question that changes the plan is collected as a numbered amendment
+   too, so later slices read it.
+
+**The reading.** Where the rulings leave the mechanism open, the
+simplest reading consistent with section 6 and section 7.8:
+
+- **The request is a comment, as the re-plan's is (decision 138).**
+  The verb posts the maintainer's word `Amendment: <text>` on the issue,
+  an *amendment request*, pending while no text of the architect's
+  follows it on the issue thread. No label marks it: the architect
+  runs once its own word is not the newest, as rule 3 reads every
+  role, and a request typed by hand is one too.
+- **The architect runs with the pull request open, in the stage's
+  role's place.** While a request is pending at `swarm:plan-1-accepted`
+  with an accepted plan or at a review stage, the architect is the role
+  that runs, reading the issue thread, launched on the issue's stage
+  with no in-progress stage, as the question's answerer is (rule 2
+  holds the issue while it runs); its `result` records `amendment`. So
+  no member acts on a request before the architect has checked it: the
+  stage's role does not run while it is pending, and the request
+  reaches no member's prompt but the architect's (`# Direction` and
+  `# Questions` leave out `Amendment:` comments).
+- **Its output.** The checked text, beginning `AMENDMENT:` (Daisy adds
+  it when the text does not begin so), or `BLOCKED: <why>`, the
+  architect refusing a request it cannot check sound: T17, the
+  maintainer's (G4), who amends again, re-plans or unblocks. `STANDS:`,
+  `QUESTION:`, `ANSWER:` and `OVERRULED:` from it are the failure *off
+  its stage* (decision 185).
+- **A plan-changing answer is the architect's word for it.** The
+  architect answering a question writes `AMENDMENT:` in place of
+  `ANSWER:` when its answer changes the plan: collected as T29 (the
+  flag cleared, the asker's stage resumed) and as an amendment. Daisy
+  reads no other sign of a changed plan. The owner's answers, from the
+  briefs, never amend: its `AMENDMENT:` is off its stage.
+- **The collection.** The text is written as `amendments/<a>.md`,
+  `<a>` counted from 1 over the job's life, `plan.md` rewritten with it
+  last under `## Amendment <a>: architect run <k>, <time>` (section
+  7.8's slot), then posted on the issue and, while it is open, on the
+  current pull request. The run may write `<run>/io/builder.md`, the
+  builder plan re-issued with the amendment, which replaces
+  `builder.md` and cuts every slice's `slice.md` again, as a plan's
+  does; without one `builder.md` stays. An amendment is never a plan,
+  never the plan's basis and never a revision `status` counts; a new
+  plan drops the amendments from `plan.md`, their files kept.
+- **On the pull request it reopens the head**, as the maintainer's
+  word there does (decision 132, In review): a review submitted before
+  it no longer stands, so in `swarm:review-0-ready` and
+  `swarm:review-1-in-progress` both reviewers review again with the
+  amended plan; at `swarm:review-3-changes-requested` the worker, whose
+  thread's newest counted entry it is, runs; at
+  `swarm:review-2-approved` it wakes no one, as the maintainer's word
+  does not there.
+- **The verb.** Its usage is
+  `swarm amend <n> [--cause <word>] [--type <type>] <text...>`,
+  the flags as `unblock`'s. `amend` acts at `swarm:plan-1-accepted` with an
+  accepted plan and at the four review stages, and refuses with what to
+  do first, as `replan` does, where nothing would read the request
+  (no accepted plan: `swarm:proposal-posted`, `swarm:proposal-accepted`,
+  `swarm:plan-0-posted`, the fast lane), where a run is in flight
+  (`swarm:plan-2-in-progress`, a run not yet collected), at
+  `swarm:question` (the question first) and at the round limit's
+  second note (as `unblock` does). On a blocked issue it lifts the
+  block as `unblock` does, after posting the request and posting
+  `Blocked by #<m>` again where the request would end that hold: T34.
+  The pending request then runs the architect, not the stage's role.
+  It posts the request on the issue whatever the stage, since the
+  architect reads the issue thread; the checked amendment reaches the
+  pull request at its collection.
+- **`replan` is unchanged** (decision 138 amended in what it offers,
+  not in what it refuses): with the current pull request open it still
+  refuses, and a correction of the plan meanwhile is an amendment.
+
+**Alternatives.** A label beside the stage, `swarm:amendment`, as
+`swarm:question` is: it would show on the forge and in `status`, but it
+needs `init` and every live swarm to create a label, and the request
+alone already tells rule 3 who runs (decision 138 chose the comment
+over a label for the same reason). Posting the maintainer's request on
+the pull request as well: the reviewers and the worker would read it
+before the architect checked it, against ruling 2, and as the
+maintainer's word on the pull request it would reopen the head before
+there was anything to review against. A refusal of its own, a
+`REFUSED:` word: `BLOCKED:` already takes a text to the maintainer and
+needs no new row. Daisy deciding which answers change the plan (an
+answer naming a claim of the Test Plan, say): no such test tells a
+clarification from a correction, and the architect, who wrote the
+plan, can. Every answer an amendment: it would grow `plan.md` with
+facts that change nothing. The amendment as a new basis (The rulings),
+so that `# Direction` starts after it: a re-plan request posted before
+it would be dropped unanswered.
+
+**Open questions** (each a reading taken above; the alternative is the
+maintainer's to rule):
+
+1. With a request pending at `swarm:review-2-approved` and the merge
+   gate off, the merge step still merges (it is no role); holding the
+   merge for the architect's check would be a new hold.
+2. A request the architect refuses with `BLOCKED:` blocks the issue;
+   the alternative is to post the refusal and leave the stage running
+   on the plan as it stood, with no block.
+3. Several requests pending are checked in one run, one amendment for
+   all; the alternative is one run, and one amendment, per request.
+4. A re-issue of the builder plan is the architect's judgement, asked
+   for by its Task text when the amendment changes what a slice
+   builds; the alternative is a re-issue at every amendment.
+5. `amend` refuses at the round limit's second note, as `unblock`
+   does; with the amendment's reopening of the head, it could instead
+   lift that block and have the adversary review again.
+6. `amend` refuses at `swarm:question`; it could instead answer the
+   question, the architect's amendment clearing the flag.
+7. `amend` from a comment, `/swarm amend <text...>`, as the other
+   verbs run from one (section 6, The comment commands): specified with
+   the verb, its line in that section's list of commands added at the
+   build.
