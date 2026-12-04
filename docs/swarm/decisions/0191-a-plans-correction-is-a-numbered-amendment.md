@@ -109,9 +109,9 @@ simplest reading consistent with section 6 and section 7.8:
   (no accepted plan: `swarm:proposal-posted`, `swarm:proposal-accepted`,
   `swarm:plan-0-posted`, the fast lane), where a run is in flight
   (`swarm:plan-2-in-progress`, a run not yet collected), at
-  `swarm:question` (the question first) and at the round limit's
-  second note (as `unblock` does). On a blocked issue it lifts the
-  block as `unblock` does, after posting the request and posting
+  and at `swarm:question` (the question first). On a blocked issue it
+  lifts the block as `unblock` does, at the round limit's second note
+  too (the maintainer's ruling O7-5 of 2026-12-03, below), after posting the request and posting
   `Blocked by #<m>` again where the request would end that hold: T34.
   The pending request then runs the architect, not the stage's role.
   It posts the request on the issue whatever the stage, since the
@@ -153,9 +153,12 @@ maintainer's to rule):
 4. A re-issue of the builder plan is the architect's judgement, asked
    for by its Task text when the amendment changes what a slice
    builds; the alternative is a re-issue at every amendment.
-5. `amend` refuses at the round limit's second note, as `unblock`
-   does; with the amendment's reopening of the head, it could instead
-   lift that block and have the adversary review again.
+5. *Ruled* (the maintainer, O7-5, 2026-12-03): `amend` at the round
+   limit's second note is not refused, as `unblock` is there: it lifts
+   that block, the architect checks the request, and the amendment,
+   posted on the pull request, reopens the head, so the adversary
+   reviews it again against the amended plan. This reverses the
+   reading first written here, a refusal as `unblock`'s.
 6. `amend` refuses at `swarm:question`; it could instead answer the
    question, the architect's amendment clearing the flag.
 7. `amend` from a comment, `/swarm amend <text...>`, as the other
@@ -263,3 +266,17 @@ message. The block's lift, T34, `--cause` and the comment command are
 Step O7-B7's: until it the verb on a blocked issue posts its request
 and lifts nothing, and `amend` is no comment command. Tests:
 `TestSwarmAmend`, `TestSwarmAmendRefused`.
+
+**As built (Step O7-B7).** The block's lift and the comment command:
+`swarmAmend` in `internal/swarm/cmd/swarm_maintainer.go`, on an issue
+carrying `swarm:blocked`, posts the request, then each `Blocked by
+#<m>` again and clears the flag (`sayAndRehold`, `lift`, as
+`unblock`'s; T34, its row in section 5's table and in the explorer's,
+`lifecycle_test.go`), at the round limit's second note too (O7-5:
+no refusal there); `--cause <word>`, read by `valueFlags`, which
+`unblock`'s flags now share, retags the stop first, and is refused on
+an issue not blocked. `amend` joins `commentVerbs`, so
+`/swarm amend [--cause <word>] <text...>` runs it, and the answers'
+list of comment commands names it. Tests:
+`TestSwarmAmendLiftsBlock`, `TestSwarmApplyCommandAmend`,
+`TestSwarmAmendLiftsRoundLimit`.

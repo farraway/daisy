@@ -5,14 +5,17 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/runner"
 )
 
 // amend is `daisy swarm amend` as the terminal and a comment run it.
-var amend = typed(amendVerb)
+var amend = maintainerVerb("amend")
 
 // `swarm amend <n> <text...>` (docs/swarm.md section 11, daisy swarm
 // amend): at plan-1-accepted with an accepted plan, and at a review
@@ -108,5 +111,120 @@ func TestSwarmAmendRefused(t *testing.T) {
 	}
 	if got := m.writes(1, 2, 3, 4, 5, 6, 7); len(got) != 0 {
 		t.Errorf("writes %q", got)
+	}
+}
+
+// On a blocked issue `swarm amend` also lifts the block, as unblock does
+// (section 5, T34; section 11, daisy swarm amend): the request, then
+// `Blocked by #<m>` again where it would end an open #m's hold, then
+// swarm:blocked and swarm:gated cleared; with --cause the stop's metrics
+// row retagged first. --cause on an issue not blocked is refused,
+// nothing written.
+func TestSwarmAmendLiftsBlock(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	home := a.metricsHome()
+	a.planned(oneSlice)
+	a.runner.Script(1, "worker", runner.Canned{Out: "BLOCKED: claim 1 fails at 80%.\nCause: plan\n"})
+	a.pass()
+	a.forge.AddLabels("bug")
+	a.forge.CreateIssue("The blocker", "", []string{"bug"}) // #2
+	m := &maintainerWS{statusWS: a.statusWS}
+	m.secrets(bothTokens)
+	m.as = map[string]*forge.Fake{"tok-123": a.forge, "jane-456": a.forge.As(forge.Account{Login: "jane"})}
+	m.ok(maintainerVerb("block"), "Maintainer jane on acme/swarm-app\n#2 blocking\n#1 commented on the issue\n", "1", "--by", "2")
+	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) {
+		t.Fatalf("not blocked: %v\n%s", got, a.stdout.String())
+	}
+	m.ok(amend, "Maintainer jane on acme/swarm-app\n#1 1-worker-1 cause plan → scope\n#1 commented on the issue\n#1 held by #2: Blocked by #2 posted again\n#1 blocked cleared\n#1 gated cleared\n",
+		"1", "--cause", "scope", "Claim", "1", "holds", "at", "90%.")
+	if b := a.bodies(1); !reflect.DeepEqual(b[len(b)-2:], []string{"Amendment: Claim 1 holds at 90%.", "Blocked by #2"}) {
+		t.Errorf("comments %q", b)
+	}
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted}) {
+		t.Errorf("labels %v", got)
+	}
+	var causes []string
+	for _, r := range rows(t, home) {
+		if r["step_or_run"] == "1-worker-1" {
+			causes = append(causes, r["cause"])
+		}
+	}
+	if !reflect.DeepEqual(causes, []string{"plan", "scope"}) {
+		t.Errorf("1-worker-1's causes %q", causes)
+	}
+	before := m.writes(1)
+	if err := m.verb(amend, "1", "--cause", "plan", "Again."); errText(err) != "Error: swarm: #1 is not blocked, so --cause names no stop; amend it without --cause; nothing changed" {
+		t.Errorf("--cause, not blocked: %v", err)
+	}
+	if got := m.writes(1); !slices.Equal(got, before) {
+		t.Errorf("writes %q", got[len(before):])
+	}
+}
+
+// `/swarm amend <text...>` in the maintainer's comment runs the verb
+// (section 6, The comment commands): the request posted, answered Done:,
+// and the architect checks it in the same pass.
+func TestSwarmApplyCommandAmend(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.planned(oneSlice)
+	a.maintainer()
+	id := a.say(issue1, "jane", "/swarm amend claim 1 holds at 90%.")
+	a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1 checks v1 at 90%.\n", Stdout: claudeResult})
+	a.pass()
+	want := answer(id, "/swarm amend claim 1 holds at 90%.", "Done:\n\n    Maintainer jane on acme/swarm-app\n    #1 commented on the issue\n")
+	if got := a.answers(issue1); !reflect.DeepEqual(got, []string{want}) {
+		t.Fatalf("answers %q\nwant %q\n%s\n%s", got, want, a.stdout.String(), a.stderr.String())
+	}
+	if !slices.Contains(a.bodies(1), "Amendment: claim 1 holds at 90%.") {
+		t.Errorf("comments %q", a.bodies(1))
+	}
+	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "architect"}) {
+		t.Fatalf("launched %q\n%s", got, a.stdout.String())
+	}
+	if _, ok := a.jobFile(1, "amendments/1.md"); !ok {
+		t.Errorf("no amendment\n%s", a.stdout.String())
+	}
+}
+
+// At the round limit's second note `swarm amend` is not refused (the
+// maintainer's ruling O7-5 of 2026-12-03): it lifts the block, the
+// architect checks the request, and its amendment, posted on the pull
+// request, reopens the head, so the adversary reviews it again against
+// the amended plan.
+func TestSwarmAmendLiftsRoundLimit(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.edit(func(c *declare.Config) { c.MaxRounds = 1 })
+	a.inReview(oneSlice)
+	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
+	a.pass() // T11, the first time
+	a.runner.Script(1, "architect", runner.Canned{Out: oneSlice + "\nRevised.\n"})
+	a.pass() // the architect's revision
+	if a.Cfg().Gates.Plan {
+		a.forge.SetLabel(issue1, forge.PlanAccepted) // T7
+	}
+	a.runner.Script(1, "worker", work("v2"))
+	a.pass()
+	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
+	a.pass() // T11, the second time
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewInProgress, forge.Blocked, forge.Gated}) {
+		t.Fatalf("not at the round limit's second note: %v\n%q", got, a.bodies(1))
+	}
+	m := &maintainerWS{statusWS: a.statusWS}
+	m.secrets(bothTokens)
+	m.as = map[string]*forge.Fake{"tok-123": a.forge, "jane-456": a.forge.As(forge.Account{Login: "jane"})}
+	m.ok(amend, "Maintainer jane on acme/swarm-app\n#1 commented on the issue\n#1 blocked cleared\n#1 gated cleared\n", "1", "Claim", "1", "holds", "at", "v2.")
+	a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1: main.go says v2.\n", Stdout: claudeResult})
+	a.pass() // the architect's amendment, posted on the pull request
+	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
+	a.pass()
+	launched := a.launchedRoles()
+	if got := launched[len(launched)-2:]; !reflect.DeepEqual(got, []string{"architect", "adversary"}) {
+		t.Fatalf("launched %q\n%s", launched, a.stdout.String())
+	}
+	if prompt := a.file("1-adversary-3", "io/prompt.md"); !strings.Contains(prompt, ", 1 amendment\n") {
+		t.Errorf("adversary run 3's prompt.md:\n%s", prompt)
 	}
 }

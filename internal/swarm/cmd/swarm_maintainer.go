@@ -68,17 +68,14 @@ func SwarmReplan(c *Context) error {
 	return inSwarm(c, func() error { return maintainerVerb("replan")(c, openForge) })
 }
 
-// SwarmAmend is `daisy swarm amend <n> <text...>`: the maintainer's
-// amendment request posted, `Amendment: <text>`, which the architect
-// checks into a numbered amendment of the job's plan at the next pass
-// (section 6, The amendment).
+// SwarmAmend is `daisy swarm amend <n> [--cause <word>] <text...>`: the
+// maintainer's amendment request posted, `Amendment: <text>`, which the
+// architect checks into a numbered amendment of the job's plan at the
+// next pass (section 6, The amendment); on a blocked issue, then the
+// block lifted as unblock lifts it (T34).
 func SwarmAmend(c *Context) error {
-	return inSwarm(c, func() error { return typed(amendVerb)(c, openForge) })
+	return inSwarm(c, func() error { return maintainerVerb("amend")(c, openForge) })
 }
-
-// amendVerb is `swarm amend`, a maintainer's verb a comment does not yet
-// run (section 11, daisy swarm amend).
-var amendVerb = commentVerb{"amend", " <text...>", func(n int) bool { return n > 0 }, nil, swarmAmend}
 
 // SwarmBlock is `daisy swarm block <n> --by <m>`: #m flagged
 // swarm:blocking, then `Blocked by #<m>` on #n, which holds #n's job while
@@ -109,6 +106,7 @@ var commentVerbs = []commentVerb{
 	{"pause", "", none, nil, func(c *Context, open opener) error { return swarmHold(c, open, true) }},
 	{"resume", "", none, nil, func(c *Context, open opener) error { return swarmHold(c, open, false) }},
 	{"replan", " [direction...]", func(int) bool { return true }, nil, swarmReplan},
+	{"amend", " [--cause <word>] <text...>", func(n int) bool { return n > 0 }, []string{causeFlag}, swarmAmend},
 	{"close", " [comment...]", func(int) bool { return true }, nil, swarmClose},
 }
 
@@ -846,29 +844,42 @@ const (
 // without its word, a cause outside the vocabulary (section 7.5, The
 // stop's cause) and any word for --start but base are usage.
 func unblockArgs(c *Context) (cause string, base bool, args []string, err error) {
-	word := map[string]string{}
-	given := map[string]bool{}
-	for _, f := range []string{causeFlag, startFlag} {
-		word[f], given[f] = c.Value(f)
-	}
-	args = c.Args
-	for len(args) > 1 && (args[1] == causeFlag || args[1] == startFlag) {
-		f := args[1]
-		if given[f] {
-			return "", false, nil, UsageError(f + " is given twice")
-		}
-		if len(args) == 2 {
-			return "", false, nil, UsageError(takes(f))
-		}
-		word[f], given[f], args = args[2], true, append([]string{args[0]}, args[3:]...)
-	}
-	if given[causeFlag] && !reconcile.IsCause(word[causeFlag]) {
-		return "", false, nil, UsageError(fmt.Sprintf("--cause takes one of %s, not %q", reconcile.CauseWords(), word[causeFlag]))
+	word, given, args, err := valueFlags(c, causeFlag, startFlag)
+	if err != nil {
+		return "", false, nil, err
 	}
 	if given[startFlag] && word[startFlag] != "base" {
 		return "", false, nil, UsageError(fmt.Sprintf("%s, not %q", takes(startFlag), word[startFlag]))
 	}
 	return word[causeFlag], given[startFlag], args, nil
+}
+
+// valueFlags is a verb's value flags among flags, each leading as the cli
+// reads a value flag or right after <n>, in any order, as the usage
+// writes them: each one's word and whether it is given, and the
+// arguments without them. A flag given twice, one without its word, and
+// a --cause outside the vocabulary (section 7.5, The stop's cause) are
+// usage.
+func valueFlags(c *Context, flags ...string) (word map[string]string, given map[string]bool, args []string, err error) {
+	word, given = map[string]string{}, map[string]bool{}
+	for _, f := range flags {
+		word[f], given[f] = c.Value(f)
+	}
+	args = c.Args
+	for len(args) > 1 && slices.Contains(flags, args[1]) {
+		f := args[1]
+		if given[f] {
+			return nil, nil, nil, UsageError(f + " is given twice")
+		}
+		if len(args) == 2 {
+			return nil, nil, nil, UsageError(takes(f))
+		}
+		word[f], given[f], args = args[2], true, append([]string{args[0]}, args[3:]...)
+	}
+	if given[causeFlag] && !reconcile.IsCause(word[causeFlag]) {
+		return nil, nil, nil, UsageError(fmt.Sprintf("--cause takes one of %s, not %q", reconcile.CauseWords(), word[causeFlag]))
+	}
+	return word, given, args, nil
 }
 
 // takes is unblock's usage for flag f given without its word.
@@ -999,15 +1010,26 @@ func swarmReplan(c *Context, open opener) error {
 // swarmAmend posts the maintainer's amendment request on the issue
 // (reconcile.AmendmentText), which the architect reads on the issue
 // thread and answers with the amendment or BLOCKED: (section 6, The
-// amendment), the stage kept. Where nothing would read it it refuses,
+// amendment), the stage kept; on a blocked issue, then each `Blocked by
+// #<m>` again and the block lifted, as unblock does (T34), at the round
+// limit's second note too, where the amendment reopens the head for the
+// adversary (the maintainer's ruling O7-5); with --cause, the stop's
+// metrics row retagged first. Where nothing would read it it refuses,
 // nothing changed: no accepted plan (proposal-posted, proposal-accepted,
 // plan-0-posted, plan-1-accepted with no plan), a worker's run, a run on
-// the issue not yet collected, and a question waiting for its answer.
+// the issue not yet collected, a question waiting for its answer, and
+// --cause on an issue not blocked.
 func swarmAmend(c *Context, open opener) error {
 	if _, err := issueArg(c); err != nil {
 		return err
 	}
-	correction, err := comment(c)
+	word, _, args, err := valueFlags(c, causeFlag)
+	if err != nil {
+		return err
+	}
+	rest := *c
+	rest.Args = args
+	correction, err := comment(&rest)
 	if err != nil {
 		return err
 	}
@@ -1041,7 +1063,22 @@ func swarmAmend(c *Context, open opener) error {
 	if len(runs) > 0 {
 		return fmt.Errorf("Error: swarm: #%d: %s run %d is not yet collected; amend once it is; nothing changed", m.n, runs[0].Role, runs[0].K)
 	}
-	return m.say(reconcile.AmendmentText(correction))
+	text, cause := reconcile.AmendmentText(correction), word[causeFlag]
+	if !slices.Contains(is.Labels, forge.Blocked) {
+		if cause != "" {
+			return fmt.Errorf("Error: swarm: #%d is not blocked, so --cause names no stop; amend it without --cause; nothing changed", m.n)
+		}
+		return m.say(text)
+	}
+	if cause != "" {
+		if err := m.retag(cause); err != nil {
+			return err
+		}
+	}
+	if err := m.sayAndRehold(is, text); err != nil {
+		return err
+	}
+	return m.lift()
 }
 
 // SwarmPause is `daisy swarm pause [<n>]`: with <n>, the maintainer's

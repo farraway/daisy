@@ -291,7 +291,7 @@ then replace the block below with the output of `daisy help --markdown`.
 | Swarm | `daisy swarm unblock <n> [--cause <word>] [--start base] [--type <type>] <comment...>` | As the maintainer: comment, then clear swarm:blocked from the issue (--cause: retag the stop's cause; --start base: the slice's next worker run starts as with no kept run) |
 | Swarm | `daisy swarm block <n> --by <m> [--type <type>]` | As the maintainer: hold the issue's job until #m is closed |
 | Swarm | `daisy swarm replan <n> [--type <type>] [direction...]` | As the maintainer: have the architect re-plan the job, from your direction |
-| Swarm | `daisy swarm amend <n> [--type <type>] <text...>` | As the maintainer: correct the job's accepted plan by an amendment the architect checks |
+| Swarm | `daisy swarm amend <n> [--cause <word>] [--type <type>] <text...>` | As the maintainer: correct the job's accepted plan by an amendment the architect checks; on a blocked issue, then clear swarm:blocked (--cause: retag the stop's cause) |
 | Swarm | `daisy swarm close <n> [--type <type>] [comment...]` | As the maintainer: close the issue, after the comment when given |
 | Swarm | `daisy swarm intervene --type <type> [--issue <n>] <note...>` | As the maintainer: record an intervention no verb makes (a hand edit of swarm.json, a hand-published patch; --issue: on that issue) |
 | System | `daisy commit [--root] <message>` | Commit the home repo (or the root repo) |

@@ -81,6 +81,7 @@ var sectionFive = func() []transition {
 		{"T31", []string{r0, r1, r2, r3}, p1, "", false},
 		{"T33", []string{p0}, r1, "G2 on", true},
 		{"T33", []string{pa}, r1, "G2 off", true},
+		{"T34", []string{p1, r0, r1, r2, r3}, "-" + forge.Blocked, "", false},
 	}
 }()
 

@@ -2040,3 +2040,15 @@ they write.
   record). Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step O7-B7 of the plan implementing the 2026-11-19 swarm
+  roadmap: `daisy swarm amend` on a blocked issue lifts the block as
+  `unblock` does (T34, joining section 5's table), `Blocked by #<m>`
+  posted again, with `--cause` as `unblock`'s; at the round limit's
+  second note it lifts the block too, the amendment reopening the head
+  for the adversary (the maintainer's ruling of 2026-12-03, reversing
+  decision 191's refusal and closing its open question 5); and
+  `/swarm amend` is a comment command. Sections 5 (T34), 6 (the role
+  rule, The maintainer's word, The comment commands) and 11 (daisy
+  swarm amend). Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  amended and As built.

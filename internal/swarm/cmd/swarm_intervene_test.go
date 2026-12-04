@@ -111,7 +111,7 @@ func TestSwarmNewInterventionTypes(t *testing.T) {
 	var u UsageError
 	for _, typ := range []string{"I15", "I16", "I17", "I18"} {
 		for _, v := range commentVerbs {
-			args := map[string][]string{"class": {"routine"}, "unblock": {"Go", "on."}, "block": {"--by", "2"}, "replan": {"Again."}, "close": {"Not", "now."}}[v.name]
+			args := map[string][]string{"class": {"routine"}, "unblock": {"Go", "on."}, "block": {"--by", "2"}, "replan": {"Again."}, "amend": {"Again."}, "close": {"Not", "now."}}[v.name]
 			if err := m.verb(maintainerVerb(v.name), append([]string{"1", "--type", typ}, args...)...); errors.As(err, &u) {
 				t.Errorf("%s --type %s: %v", v.name, typ, err)
 			}

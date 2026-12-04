@@ -126,8 +126,8 @@ Swarm
                                     As the maintainer: hold the issue's job until #m is closed
   swarm replan <n> [--type <type>] [direction...]
                                     As the maintainer: have the architect re-plan the job, from your direction
-  swarm amend <n> [--type <type>] <text...>
-                                    As the maintainer: correct the job's accepted plan by an amendment the architect checks
+  swarm amend <n> [--cause <word>] [--type <type>] <text...>
+                                    As the maintainer: correct the job's accepted plan by an amendment the architect checks; on a blocked issue, then clear swarm:blocked (--cause: retag the stop's cause)
   swarm close <n> [--type <type>] [comment...]
                                     As the maintainer: close the issue, after the comment when given
   swarm intervene --type <type> [--issue <n>] <note...>
@@ -1591,14 +1591,14 @@ recorded then by `swarm intervene`. A verb refused records nothing.
 
 | Field | Value |
 |---|---|
-| Status | as built (Step O7-B6 of the plan implementing the 2026-11-19 swarm roadmap), as `swarm triage`; the contract is [docs/swarm.md](swarm.md) section 11, daisy swarm amend, and section 6, The amendment |
-| Usage | `daisy swarm amend <n> [--type <type>] <text...>`: the maintainer's correction of the job's accepted plan; the words after `<n>` are one comment, posted on the issue as `Amendment: <text>`, the amendment request, which the architect checks at `apply`'s next pass, in the stage's role's place, into a numbered amendment of the job's `plan.md` (or answers `BLOCKED:`); it acts at `swarm:plan-1-accepted` with an accepted plan and at the four review stages, the pull request open or not, the stage kept; no text, or blank words only, is usage |
-| Exit codes | 0 commented; 1 the maintainer's verbs' refusals, the maintainer not in `trusted` (`Error: swarm: <login> is not in trusted, so no member would read your amendment; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`), no accepted plan (`Error: swarm: #<n> is <stage>, with no accepted plan to amend: comment for the architect, or replan; nothing changed`: `swarm:proposal-posted`, `swarm:proposal-accepted`, `swarm:plan-0-posted`, `swarm:plan-1-accepted` with no plan), `swarm:plan-2-in-progress`, a run on the issue not yet collected, `swarm:question` on the issue, a text holding a command line (as every verb's comment), a forge failure; 2 usage |
-| Stdout | `Maintainer <login> on <owner>/<repo>`, `#<n> commented on the issue` (`#<n> comment already posted on the issue` when it is the issue's newest already, a re-run) |
+| Status | as built (Steps O7-B6 and O7-B7 of the plan implementing the 2026-11-19 swarm roadmap), as `swarm triage`; the contract is [docs/swarm.md](swarm.md) section 11, daisy swarm amend, and section 6, The amendment |
+| Usage | `daisy swarm amend <n> [--cause <word>] [--type <type>] <text...>`: the maintainer's correction of the job's accepted plan; the words after `<n>` are one comment, posted on the issue as `Amendment: <text>`, the amendment request, which the architect checks at `apply`'s next pass, in the stage's role's place, into a numbered amendment of the job's `plan.md` (or answers `BLOCKED:`); it acts at `swarm:plan-1-accepted` with an accepted plan and at the four review stages, the pull request open or not, the stage kept. On an issue carrying `swarm:blocked` (T34) the request is followed by `Blocked by #<m>` again where it would end an open #m's hold, as `swarm unblock` posts it, then the flag cleared, at the round limit's second note too, where the amendment, posted on the pull request, has the adversary review the head again; `--cause <word>`, right after `<n>` or leading as the cli reads a value flag, retags the stop the block holds first, as `swarm unblock --cause` does. No text, or blank words only, is usage. Also `/swarm amend [--cause <word>] <text...>` in a comment |
+| Exit codes | 0 commented; 1 the maintainer's verbs' refusals, the maintainer not in `trusted` (`Error: swarm: <login> is not in trusted, so no member would read your amendment; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`), no accepted plan (`Error: swarm: #<n> is <stage>, with no accepted plan to amend: comment for the architect, or replan; nothing changed`: `swarm:proposal-posted`, `swarm:proposal-accepted`, `swarm:plan-0-posted`, `swarm:plan-1-accepted` with no plan), `swarm:plan-2-in-progress`, a run on the issue not yet collected, `swarm:question` on the issue, `--cause` on an issue not blocked (`Error: swarm: #<n> is not blocked, so --cause names no stop; amend it without --cause; nothing changed`), `swarm unblock --cause`'s refusals, a text holding a command line (as every verb's comment), a forge failure; 2 usage |
+| Stdout | `Maintainer <login> on <owner>/<repo>`, with `--cause` `#<n> <run> cause <old> → <word>`, `#<n> commented on the issue` (`#<n> comment already posted on the issue` when it is the issue's newest already, a re-run), then, on a blocked issue, `#<n> held by #<m>: Blocked by #<m> posted again`, `#<n> blocked cleared` and `#<n> gated cleared` |
 | Ops | Real; reads `<state>/runs` for runs not yet collected |
-| Writes | on the forge, `Comment(n, "Amendment: <text>")` |
+| Writes | on the forge, `Comment(n, "Amendment: <text>")`, then, on a blocked issue, `Comment(n, "Blocked by #<m>")` for each hold it would end, `Relabel(n, "swarm:blocked", "")` and the gated flag's removal; with `--cause`, first the metrics row, as `swarm unblock --cause` writes it |
 | Commits | none |
-| Cases | none; `TestSwarmAmend`, `TestSwarmAmendRefused` |
+| Cases | none; `TestSwarmAmend`, `TestSwarmAmendRefused`, `TestSwarmAmendLiftsBlock`, `TestSwarmApplyCommandAmend`, `TestSwarmAmendLiftsRoundLimit` |
 
 ### daisy swarm close
 
