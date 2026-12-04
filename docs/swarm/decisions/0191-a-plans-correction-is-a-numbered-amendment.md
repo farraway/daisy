@@ -162,3 +162,18 @@ maintainer's to rule):
    verbs run from one (section 6, The comment commands): specified with
    the verb, its line in that section's list of commands added at the
    build.
+
+**As built (Step O7-B1).** The architect's answer that changes the
+plan: `collection.answer` in `internal/swarm/reconcile/question.go`
+posts a question run's architect text beginning `AMENDMENT:` as it is
+(no `ANSWER: ` added), clears `swarm:question` (T29), and first
+collects it with `collection.amend` in `amendment.go`:
+`amendments/<a>.md`, `<a>` one more than the largest there, and
+`plan.md` rewritten with the text last under
+`## Amendment <a>: architect run <k>, <time>`, `<time>` the
+collection's, recorded as the result's `amended <a> at <time>` before
+either file is written, so a collection retried writes the same
+amendment once; a job with no `plan.md` gets its amendment's file
+alone. `onThePlan` leaves out `AMENDMENT:`, so neither the accepted
+plan (`Job.Plan`) nor `status`'s plan count takes one. Its post on the
+pull request is ahead of its build. Test: `TestSwarmApplyAnswerAmends`.

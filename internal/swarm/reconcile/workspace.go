@@ -19,8 +19,9 @@ import (
 // The job's workspace, <state>/jobs/<n> (section 7.8), written by the
 // collection of a run on issue n and by the replay that builds it once
 // for a job in flight (replay.go). Of its files this build writes
-// texts/, plan.md, builder.md, slices/<s>/slice.md, slices/<s>/kept,
-// slices/<s>/rounds/<r>.md, checks/<sha>.log and built, and of them
+// texts/, plan.md, builder.md, amendments/<a>.md (amendment.go),
+// slices/<s>/slice.md, slices/<s>/kept, slices/<s>/rounds/<r>.md,
+// checks/<sha>.log and built, and of them
 // Daisy reads built (the replay), kept (the worker's launch, start.go),
 // plan.md (its slices and the plan gate's note, Outputs.JobPlan),
 // texts/ (past a text's first lines, Job.text, and every member text a
@@ -137,7 +138,7 @@ func (j *Job) text(m Mark, posted string) (string, error) {
 }
 
 // writePlan writes an architect's plan, collected on issue n, to
-// plan.md whole (no amendment is written yet), its builder plan to
+// plan.md whole, with no amendment (amend applies each), its builder plan to
 // builder.md, or, with none, removes builder.md, so that no builder plan
 // outlives its plan; then each slice the plan declares its slice.md
 // (sliceText). A slice the plan no longer declares keeps its directory.

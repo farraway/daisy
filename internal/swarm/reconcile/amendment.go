@@ -1,0 +1,83 @@
+package reconcile
+
+import (
+	"errors"
+	"fmt"
+	iofs "io/fs"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// amendment begins an amendment (section 6, The amendment): the
+// architect's checked correction of the accepted plan, which Daisy
+// collects into the job's workspace (section 7.8).
+const amendment = "AMENDMENT:"
+
+// amendedLine is the collection's step that numbers its amendment and
+// times its heading, recorded before the files are written, so that a
+// collection retried writes the same amendment again, not a next one.
+var amendedLine = regexp.MustCompile(`^amended ([1-9][0-9]*) at (\S+)$`)
+
+// amend collects text, the run's amendment, into issue n's workspace
+// (section 7.8): amendments/<a>.md, a counted from 1 over the job's
+// life, then plan.md rewritten with it last under
+// `## Amendment <a>: <role> run <k>, <time>`. A job with no plan.md has
+// no plan to apply it to: its file alone is written.
+func (c *collection) amend(text string) error {
+	s, n := c.s, c.r.N
+	a, at := 0, ""
+	if l, ok := Has(c.lines, "amended"); ok {
+		if m := amendedLine.FindStringSubmatch(l); m != nil {
+			a, _ = strconv.Atoi(m[1])
+			at = m[2]
+		}
+	}
+	if a == 0 {
+		var err error
+		if a, err = s.nextAmendment(n); err != nil {
+			return err
+		}
+		at = stamp(s.O.Now())
+		if err := c.step(fmt.Sprintf("amended %d at %s", a, at)); err != nil {
+			return err
+		}
+	}
+	if err := s.writeWorkspace(n, filepath.Join("amendments", strconv.Itoa(a)+".md"), []byte(text)); err != nil {
+		return err
+	}
+	plan, err := s.O.FS().ReadFile(filepath.Join(s.workspace(n), "plan.md"))
+	if err = workspaceUnusable(n, "plan.md", 0, err); errors.Is(err, iofs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	heading := fmt.Sprintf("## Amendment %d: %s run %d, %s", a, c.r.Role, c.r.K, at)
+	if strings.Contains(string(plan), "\n## Amendment "+strconv.Itoa(a)+": ") {
+		return nil
+	}
+	return s.writeWorkspace(n, "plan.md", []byte(strings.TrimRight(string(plan), "\n")+"\n\n"+heading+"\n\n"+text))
+}
+
+// nextAmendment is the number of issue n's next amendment: one more than
+// the largest of its amendments/<a>.md, 1 for none.
+func (s *Swarm) nextAmendment(n int) (int, error) {
+	entries, err := s.O.FS().ReadDir(filepath.Join(s.workspace(n), "amendments"))
+	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
+		return 0, workspaceUnusable(n, "amendments", 0, err)
+	}
+	last := 0
+	for _, e := range entries {
+		if a, err := strconv.Atoi(strings.TrimSuffix(e.Name(), ".md")); err == nil && strings.HasSuffix(e.Name(), ".md") {
+			last = max(last, a)
+		}
+	}
+	return last + 1, nil
+}
+
+// amends: role's text, on a question run, is an answer that changes the
+// plan, the architect's alone (section 6, The amendment).
+func amends(role, text string) bool {
+	return role == "architect" && strings.HasPrefix(text, amendment)
+}

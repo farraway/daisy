@@ -29,9 +29,10 @@ func asks(role, first string, questionRun bool) bool {
 }
 
 // onThePlan: an architect's text is its word on the plan, the plan or a
-// STANDS: confirmation, not a BLOCKED:, a question or an answer.
+// STANDS: confirmation, not a BLOCKED:, a question, an answer or an
+// amendment.
 func onThePlan(text string) bool {
-	return !strings.HasPrefix(text, "BLOCKED:") && !strings.HasPrefix(text, question) && !strings.HasPrefix(text, answer)
+	return !strings.HasPrefix(text, "BLOCKED:") && !strings.HasPrefix(text, question) && !strings.HasPrefix(text, answer) && !strings.HasPrefix(text, amendment)
 }
 
 // Answerer is the role that answers the question of an issue carrying
@@ -120,9 +121,18 @@ func (c *collection) ask(text string) error {
 // answer posts the architect's or the owner's answer to the issue's
 // question, marked ANSWER: when its text does not begin so, then clears
 // swarm:question (T29): the asker's stage resumes, its role reading the
-// answer as the newest counted entry.
+// answer as the newest counted entry. The architect's AMENDMENT:, the
+// answer that changes the plan, is collected as an amendment before it
+// is posted as it is (section 6, The amendment).
 func (c *collection) answer(out string) error {
-	if err := c.comment(c.r.Role, answerText(out)); err != nil {
+	if amends(c.r.Role, out) {
+		if err := c.amend(out); err != nil {
+			return err
+		}
+	} else {
+		out = answerText(out)
+	}
+	if err := c.comment(c.r.Role, out); err != nil {
 		return err
 	}
 	is, err := c.s.Forge.Issue(c.r.N)

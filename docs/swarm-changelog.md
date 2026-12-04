@@ -1983,3 +1983,12 @@ they write.
   Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   amending 132, 138, 158 and 159.
+- 2026-12-03, Step O7-B1 of the plan implementing the 2026-11-19 swarm
+  roadmap: the architect's answer to a question that begins
+  `AMENDMENT:` is posted as it is, clears `swarm:question` (T29) and is
+  collected as a numbered amendment, `amendments/<a>.md` and `plan.md`
+  with it last under `## Amendment <a>: architect run <k>, <time>`; no
+  `AMENDMENT:` text is a plan. Sections 1, 2, 6 (The amendment), 7.5
+  and 7.8. Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.

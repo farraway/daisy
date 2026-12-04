@@ -279,8 +279,8 @@ func sliceOf(p forge.Pull, n int) int {
 
 // Plan is the accepted plan (section 7.3): the newest counted issue
 // comment marked role=architect whose text begins none of BLOCKED:,
-// QUESTION:, ANSWER: (onThePlan) and STANDS: (a confirmation that the
-// plan stands, section 7.5).
+// QUESTION:, ANSWER:, AMENDMENT: (onThePlan) and STANDS: (a
+// confirmation that the plan stands, section 7.5).
 func (j *Job) Plan() (Entry, Mark, bool) {
 	return j.newestArchitect(func(text string) bool { return !strings.HasPrefix(text, stands) })
 }
