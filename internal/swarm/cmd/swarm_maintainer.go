@@ -68,6 +68,18 @@ func SwarmReplan(c *Context) error {
 	return inSwarm(c, func() error { return maintainerVerb("replan")(c, openForge) })
 }
 
+// SwarmAmend is `daisy swarm amend <n> <text...>`: the maintainer's
+// amendment request posted, `Amendment: <text>`, which the architect
+// checks into a numbered amendment of the job's plan at the next pass
+// (section 6, The amendment).
+func SwarmAmend(c *Context) error {
+	return inSwarm(c, func() error { return typed(amendVerb)(c, openForge) })
+}
+
+// amendVerb is `swarm amend`, a maintainer's verb a comment does not yet
+// run (section 11, daisy swarm amend).
+var amendVerb = commentVerb{"amend", " <text...>", func(n int) bool { return n > 0 }, nil, swarmAmend}
+
 // SwarmBlock is `daisy swarm block <n> --by <m>`: #m flagged
 // swarm:blocking, then `Blocked by #<m>` on #n, which holds #n's job while
 // #m is open (section 6, rule 1).
@@ -982,6 +994,54 @@ func swarmReplan(c *Context, open opener) error {
 		return nil
 	}
 	return m.relabel(stage, to)
+}
+
+// swarmAmend posts the maintainer's amendment request on the issue
+// (reconcile.AmendmentText), which the architect reads on the issue
+// thread and answers with the amendment or BLOCKED: (section 6, The
+// amendment), the stage kept. Where nothing would read it it refuses,
+// nothing changed: no accepted plan (proposal-posted, proposal-accepted,
+// plan-0-posted, plan-1-accepted with no plan), a worker's run, a run on
+// the issue not yet collected, and a question waiting for its answer.
+func swarmAmend(c *Context, open opener) error {
+	if _, err := issueArg(c); err != nil {
+		return err
+	}
+	correction, err := comment(c)
+	if err != nil {
+		return err
+	}
+	if correction == "" {
+		return UsageError("swarm amend takes the correction after <n>")
+	}
+	m, err := asMaintainer(c, open)
+	if err != nil {
+		return err
+	}
+	is, err := m.issue("")
+	if err != nil {
+		return err
+	}
+	if !m.trusted() {
+		return fmt.Errorf("Error: swarm: %s is not in trusted, so no member would read your amendment; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed", m.login)
+	}
+	stage, _ := reconcile.StageOf(is)
+	switch {
+	case slices.Contains(is.Labels, forge.Question):
+		return fmt.Errorf("Error: swarm: #%d waits for the answer to a member's question (%s); amend once it is answered; nothing changed", m.n, forge.Question)
+	case stage == forge.PlanInProgress:
+		return fmt.Errorf("Error: swarm: #%d: a worker runs on it (%s); amend once its run is collected; nothing changed", m.n, stage)
+	case !reconcile.Amendable(is, m.swarm):
+		return fmt.Errorf("Error: swarm: #%d is %s, with no accepted plan to amend: comment for the architect, or replan; nothing changed", m.n, stage)
+	}
+	runs, err := reconcile.InFlight(c.Ops.FS(), m.cfg.Forge.State(c.Env.Local), m.n)
+	if err != nil {
+		return fmt.Errorf("Error: swarm: %v", err)
+	}
+	if len(runs) > 0 {
+		return fmt.Errorf("Error: swarm: #%d: %s run %d is not yet collected; amend once it is; nothing changed", m.n, runs[0].Role, runs[0].K)
+	}
+	return m.say(reconcile.AmendmentText(correction))
 }
 
 // SwarmPause is `daisy swarm pause [<n>]`: with <n>, the maintainer's

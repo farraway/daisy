@@ -246,3 +246,20 @@ after the maintainer's comment, and the worker's earlier rounds read
 `reviewed again after the maintainer's comment` for it. Tests:
 `TestSwarmApplyAmendmentReopensHead`,
 `TestSwarmApplyAmendmentReissuesBuilderPlan`.
+
+**As built (Step O7-B6).** The verb: `daisy swarm amend <n> [--type
+<type>] <text...>`, its command table row in `internal/cli/table.go`,
+`SwarmAmend` and `swarmAmend` in
+`internal/swarm/cmd/swarm_maintainer.go`, `--type` read as the other
+verbs read it (`typed`). The words after `<n>` are one comment,
+refused as `replan`'s direction is (the swarm's marker, a command
+line), blank or none usage; posted on the issue as
+`reconcile.AmendmentText`, `Amendment: <text>`, once however often
+the verb is run. It refuses a login not in `trusted`, `swarm:question`,
+`swarm:plan-2-in-progress`, a stage where a pending request runs no
+architect (`reconcile.Amendable`, the role rule's own reading: no
+accepted plan) and a run not yet collected, each with section 11's
+message. The block's lift, T34, `--cause` and the comment command are
+Step O7-B7's: until it the verb on a blocked issue posts its request
+and lifts nothing, and `amend` is no comment command. Tests:
+`TestSwarmAmend`, `TestSwarmAmendRefused`.

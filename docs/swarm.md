@@ -1644,7 +1644,7 @@ nothing: their trigger is the maintainer's decision.
 
 *R6* (7.11, rule 8; *built at Step R6-D of the plan implementing the 2026-11-19 swarm roadmap*): one transition is added, **T33**, its row in this table and in the explorer's: the architect's `OVERRULED:` at the round limit's first time returns the issue from the stage T11 gave it to `swarm:review-1-in-progress`, the head standing as the adversary's approval would; T11's moves are unchanged, its architect judging the last round before it revises (7.11, The round limit). T32's number is R2's, not yet built. A swarm pull request the forge reports merged, which T13, T14, T15 and a merge on the forge all lead to, has its non-blocking review findings filed as a follow-up issue as the issue's pull requests are listed (The pull requests on the issue, below), before the block's write that shows it merged, by `swarm merge`, under the maintainer's token, where the verb merged it (7.11, rule 6, Follow-ups; built at Step R6-B of the plan implementing the 2026-11-19 swarm roadmap).
 
-*R5(c)* (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but for T17's widening and the amendment's own collection, built at Step O7-B4 of the plan implementing the 2026-11-19 swarm roadmap, its post on the pull request reopening the head since Step O7-B5): one transition is added, **T34**, its row joining this table, and the explorer's, at the build: `swarm:blocked` set, at `swarm:plan-1-accepted` with an accepted plan or at a review stage (not at the round limit's second note), to `swarm:blocked` cleared, the stage kept, under G4: the maintainer amends the plan of a blocked issue, and at the next pass the architect, not the stage's role, runs on the pending amendment request; the setter the maintainer's `swarm amend <n> <text>`: `Comment(n, "Amendment: <text>")`, then `Blocked by #<m>` again where the comment would end that hold, as T18's `unblock` posts it, then `Relabel(n, "swarm:blocked", "")`. Two rows widen at the build: T17, from the stage the architect's run on a pending request was launched on, which no in-progress stage replaced (its `BLOCKED:`, or its failure); and T29, whose answer beginning `AMENDMENT:` is also collected as an amendment and posted on the current pull request while it is open, `Comment(m, <the amendment>)`. An amendment's own collection moves no label, so it is no row: `Comment(n, <the amendment>)`, then `Comment(m, <the amendment>)` while the current pull request is open.
+*R5(c)* (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but for T17's widening and the amendment's own collection, built at Step O7-B4 of the plan implementing the 2026-11-19 swarm roadmap, its post on the pull request reopening the head since Step O7-B5): one transition is added, **T34**, its row joining this table, and the explorer's, at the build: `swarm:blocked` set, at `swarm:plan-1-accepted` with an accepted plan or at a review stage (not at the round limit's second note), to `swarm:blocked` cleared, the stage kept, under G4: the maintainer amends the plan of a blocked issue, and at the next pass the architect, not the stage's role, runs on the pending amendment request; the setter the maintainer's `daisy swarm amend <n> <text>`: `Comment(n, "Amendment: <text>")`, then `Blocked by #<m>` again where the comment would end that hold, as T18's `unblock` posts it, then `Relabel(n, "swarm:blocked", "")`. Two rows widen at the build: T17, from the stage the architect's run on a pending request was launched on, which no in-progress stage replaced (its `BLOCKED:`, or its failure); and T29, whose answer beginning `AMENDMENT:` is also collected as an amendment and posted on the current pull request while it is open, `Comment(m, <the amendment>)`. An amendment's own collection moves no label, so it is no row: `Comment(n, <the amendment>)`, then `Comment(m, <the amendment>)` while the current pull request is open.
 
 The maintainer may also relabel any issue to any stage at any time; the
 next pass reads the new label and the role rule decides from there. That
@@ -2117,8 +2117,9 @@ request's launch and its absence from `# Direction` and `# Questions`,
 built at Step O7-B3, and the request's amendment collected and posted
 on the issue and the open pull request, built at Step O7-B4, and the
 post's reopening of the head and the builder plan's re-issue, built at
-Step O7-B5; the plan-changing answer's post on the pull request and the
-verb remain ahead of their build).
+Step O7-B5, and the verb, built at Step O7-B6; the plan-changing
+answer's post on the pull request, and the verb's block lift and comment
+command, remain ahead of their build).
 A plan is corrected between plans by a numbered *amendment*: a text of
 the architect's, checked as a plan is (its claims and their probes,
 R5(a)), that Daisy collects into the job's workspace as
@@ -2127,7 +2128,7 @@ R5(a)), that Daisy collects into the job's workspace as
 it is open, on the current pull request. Two runs write one, and no
 other:
 
-- *The maintainer's correction.* `swarm amend <n> <text>` (section 11)
+- *The maintainer's correction.* `daisy swarm amend <n> <text>` (section 11)
   posts the maintainer's word `Amendment: <text>` on the issue, an
   *amendment request*, pending while no text of the architect's follows
   it on the issue thread; one the maintainer writes by hand is one too.
@@ -2167,7 +2168,7 @@ is no direction: `# Direction` and `# Questions` (7.3) leave out the
 maintainer's `Amendment:` comments, which reach the members only as the
 architect's amendment, and `# Questions` shows an `AMENDMENT:` answer as
 it shows `ANSWER:`. A request on an issue at another stage is a comment
-as any other (`swarm amend` refuses there). With the current pull
+as any other (`daisy swarm amend` refuses there). With the current pull
 request open, `replan` still refuses (The re-plan, above): the plan is
 corrected meanwhile by an amendment.
 
@@ -9375,7 +9376,7 @@ Ops, and runs from a comment as they do, `/swarm replan
 | Usage | `daisy swarm replan <n> [--type <type>] [direction...]`: the words after `<n>` (and `--type <type>`) are one comment, the direction, and blank ones are none |
 | Reads | as the verbs above, and `<state>/runs/<n>-*/result` on this machine (rule 2's runs: one that started or ended and was not collected) |
 | Comment | `Re-plan: <direction>`, or `Re-plan.` with no direction: the re-plan request (section 6), a counted entry by the maintainer, which the architect answers; a direction opening with the swarm's marker is refused, as `unblock`'s comment, and so is one holding a command line (`/swarm …` on a line of its own, section 6), which would make the comment a command that no member reads, as every verb's comment is (The maintainer's verbs, above) |
-| By stage | `swarm:proposal-accepted`, `swarm:plan-0-posted`: the comment, the stage kept; the architect plans, or revises, from it as the newest counted entry (T5, T6; at `plan-0-posted` the revision path, also after T11 with its pull request open). `swarm:plan-1-accepted` with an accepted plan, the current pull request not open: the comment, the stage kept; the architect runs in the worker's place and revises the remaining slices, merged ones kept, or writes `STANDS:` (section 6, The re-plan; T27). `swarm:plan-1-accepted` with no plan (the fast lane): the comment, then `Relabel(n, "swarm:plan-1-accepted", "swarm:proposal-accepted")` (T31), and the architect writes the job's first plan. A review stage (`swarm:review-0-ready`, `swarm:review-1-in-progress`, `swarm:review-2-approved`, `swarm:review-3-changes-requested`) whose current pull request is closed or merged: the comment, then `Relabel(n, <stage>, "swarm:plan-1-accepted")`, or `"swarm:proposal-accepted"` with no plan (T31). Refused, nothing changed: `swarm:proposal-posted` (no plan yet: `swarm triage` first), `swarm:plan-2-in-progress` (a worker runs), a run on the issue not yet collected, the current pull request open at `swarm:plan-1-accepted` or a review stage (an open pull request is never interrupted: the maintainer closes it, or merges it, then re-plans; meanwhile a correction of the plan is an amendment, `swarm amend`, below, decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md)), and `swarm:question` on the issue (the question is answered first) |
+| By stage | `swarm:proposal-accepted`, `swarm:plan-0-posted`: the comment, the stage kept; the architect plans, or revises, from it as the newest counted entry (T5, T6; at `plan-0-posted` the revision path, also after T11 with its pull request open). `swarm:plan-1-accepted` with an accepted plan, the current pull request not open: the comment, the stage kept; the architect runs in the worker's place and revises the remaining slices, merged ones kept, or writes `STANDS:` (section 6, The re-plan; T27). `swarm:plan-1-accepted` with no plan (the fast lane): the comment, then `Relabel(n, "swarm:plan-1-accepted", "swarm:proposal-accepted")` (T31), and the architect writes the job's first plan. A review stage (`swarm:review-0-ready`, `swarm:review-1-in-progress`, `swarm:review-2-approved`, `swarm:review-3-changes-requested`) whose current pull request is closed or merged: the comment, then `Relabel(n, <stage>, "swarm:plan-1-accepted")`, or `"swarm:proposal-accepted"` with no plan (T31). Refused, nothing changed: `swarm:proposal-posted` (no plan yet: `swarm triage` first), `swarm:plan-2-in-progress` (a worker runs), a run on the issue not yet collected, the current pull request open at `swarm:plan-1-accepted` or a review stage (an open pull request is never interrupted: the maintainer closes it, or merges it, then re-plans; meanwhile a correction of the plan is an amendment, `daisy swarm amend`, below, decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md)), and `swarm:question` on the issue (the question is answered first) |
 | Holds | a re-plan lifts no hold of its own: `swarm:paused` stays until `resume <n>`; the comment is the maintainer's word, so it lifts a block a reconciler's note set, at the stage it leaves (The maintainer's word, section 6), and is the maintainer's newest comment, so it ends a `Blocked by #<m>` (rule 1) |
 | Stdout | `Maintainer <login> on <owner>/<repo>`, `#<n> commented on the issue` (or `#<n> comment already posted on the issue`), then `#<n> <from> → <to>` and `#<n> gated cleared` for a relabel |
 | Exit codes | 0 the comment posted, and the relabel made; 1 the verbs' start refusals, `Error: swarm: <login> is not in trusted, so no member would read your direction; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`, `Error: swarm: #<n> waits for the answer to a member's question (swarm:question); replan once it is answered; nothing changed`, `Error: swarm: #<n> is swarm:proposal-posted, with no plan to re-plan: triage it (swarm triage <n>), and the architect plans it; nothing changed`, `Error: swarm: #<n>: a worker runs on it (swarm:plan-2-in-progress); replan once its run is collected; nothing changed`, `Error: swarm: #<n>: <role> run <k> is not yet collected; replan once it is; nothing changed`, `Error: swarm: #<n>: pull request <owner>/<name>#<m> (<url>) is open (<stage>); close or merge it first, then replan; nothing changed`, `Error: swarm: the comment holds a command line (<line>), which would make it a command that no member reads; nothing posted`, and a forge error; 2 usage |
@@ -9395,9 +9396,9 @@ gate.
 The maintainer's correction of a job's plan, which the architect checks
 and Daisy applies to `plan.md` as a numbered amendment (Step O7-design
 of the plan implementing the 2026-11-19 swarm roadmap, R5(c); section
-6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*:
-until it, no command table row names it, and its phrases here leave out
-the program's name). It is one of the maintainer's verbs above, with
+6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but
+for the verb's usage, its comment and its refusals, built at Step O7-B6
+of that plan, the block's lift and `--cause` ahead of their build). It is one of the maintainer's verbs above, with
 their Start, their Each verb (the comment not posted again when it is
 already the thread's newest by the maintainer; the gated flag's removal
 after the block's), Forge, Writes and Ops, and runs from a comment as
@@ -9414,13 +9415,20 @@ commands added at the build); it differs in what follows.
 | Stdout | `Maintainer <login> on <owner>/<repo>`, `#<n> commented on the issue` (or `#<n> comment already posted on the issue`), then, on a blocked issue, `unblock`'s lines: `#<n> held by #<m>: Blocked by #<m> posted again`, `#<n> blocked cleared` and `#<n> gated cleared` |
 | Exit codes | 0 the comment posted, and the block lifted; 1 the verbs' start refusals, `Error: swarm: <login> is not in trusted, so no member would read your amendment; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`, `Error: swarm: #<n> waits for the answer to a member's question (swarm:question); amend once it is answered; nothing changed`, `Error: swarm: #<n> is <stage>, with no accepted plan to amend: comment for the architect, or replan; nothing changed`, `Error: swarm: #<n>: a worker runs on it (swarm:plan-2-in-progress); amend once its run is collected; nothing changed`, `Error: swarm: #<n>: <role> run <k> is not yet collected; amend once it is; nothing changed`, `Error: swarm: #<n> is blocked at the round limit, where no role runs; relabel it on the forge first; nothing changed`, `Error: swarm: #<n> is not blocked, so --cause names no stop; amend it without --cause; nothing changed`, `unblock --cause`'s refusals, `Error: swarm: the comment holds a command line (<line>), which would make it a command that no member reads; nothing posted`, and a forge error; 2 usage |
 
-**To be built.** The table as written, and with it: the command
-table's row, `docs/cli.md`, the swarm skill, section 6's list of
-commands and section 11's list of the verbs that take `--type` (The
-interventions' record, below), the architect's Task text for a pending
-request (7.4), the role rule's request (rule 3), the collection (7.5,
-7.8) and the reopening (The maintainer's word), each As built with the
-step that builds it.
+**As built** (Step O7-B6 of the plan implementing the 2026-11-19 swarm
+roadmap): the command table's row, `docs/cli.md`, the swarm skill and
+the list of the verbs that take `--type` (The interventions' record,
+below); the verb's usage without `--cause`, its comment, its refusals
+by stage, the not-trusted refusal and the command line's
+(`swarmAmend` in `internal/swarm/cmd/swarm_maintainer.go`, the stage
+read as the role rule reads it, `reconcile.Amendable`). The architect's
+Task text for a pending request (7.4), the role rule's request (rule 3),
+the collection (7.5, 7.8) and the reopening (The maintainer's word) were
+built at Steps O7-B3 to O7-B5. **To be built:** the block's lift (T34),
+`Blocked by #<m>` posted again, `--cause` and its refusal, the round
+limit's refusal, and the comment command with its line in section 6's
+list; until then the verb on a blocked issue posts its request and
+lifts nothing.
 
 ### The interventions' record: `--type` and daisy swarm intervene
 
@@ -9430,8 +9438,8 @@ roadmap, R0; decision [155](swarm/decisions/0155-interventions-recorded.md)), an
 interventions a day are counted from the record and not by hand. Every
 verb that changes the swarm's state on the maintainer's behalf takes
 `--type <type>`: `triage`, `accept`, `class`, `approve`, `merge`,
-`unblock`, `block`, `replan` and `close`, `pause` and `resume` with
-`<n>` or without, and `restart`, from the terminal or from a comment
+`unblock`, `block`, `replan`, `amend` and `close`, `pause` and `resume`
+with `<n>` or without, and `restart`, from the terminal or from a comment
 command (section 6). The others take none: `status`, `list`,
 `journal` (whose `--mark` moves only the reader's mark), `connect` and
 `metrics` (which writes the home's records, not the swarm's state)

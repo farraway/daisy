@@ -2030,3 +2030,13 @@ they write.
   7.6, 7.8 (The builder plan kept consolidated) and 7.11. Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step O7-B6 of the plan implementing the 2026-11-19 swarm
+  roadmap: `daisy swarm amend <n> [--type <type>] <text...>` posts the
+  maintainer's amendment request, `Amendment: <text>`, on the issue at
+  `swarm:plan-1-accepted` with a plan and at the review stages, and
+  refuses where nothing would read it; its command table row,
+  `docs/cli.md`, AGENTS.md's reference and the swarm skill. Sections 6
+  (The amendment) and 11 (daisy swarm amend, The interventions'
+  record). Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.

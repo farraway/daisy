@@ -36,8 +36,8 @@ help --markdown` renders the same table as AGENTS.md's Command Reference.
 The `Swarm` group (`swarm init`, `swarm prompt build`, `swarm apply`,
 `swarm metrics`, `swarm status`, `swarm list`, `swarm journal`, `swarm connect`, `swarm pause`, `swarm resume`, `swarm restart`, and the maintainer's
 `swarm triage`, `swarm accept`, `swarm class`, `swarm approve`, `swarm
-merge`, `swarm unblock`, `swarm block`, `swarm replan`, `swarm close` and `swarm intervene`) joined the
-table a verb at a time as each was built; all twenty-one are in it, and the tree never names a command the binary does
+merge`, `swarm unblock`, `swarm block`, `swarm replan`, `swarm amend`, `swarm close` and `swarm intervene`) joined the
+table a verb at a time as each was built; all twenty-two are in it, and the tree never names a command the binary does
 not run. Their entries below give docs/swarm.md's revision 6 (the swarm
 repository as the swarm's root, run from its clone with no Daisy
 workspace needed, the secrets in the swarm's `<state>/env`), which
@@ -126,6 +126,8 @@ Swarm
                                     As the maintainer: hold the issue's job until #m is closed
   swarm replan <n> [--type <type>] [direction...]
                                     As the maintainer: have the architect re-plan the job, from your direction
+  swarm amend <n> [--type <type>] <text...>
+                                    As the maintainer: correct the job's accepted plan by an amendment the architect checks
   swarm close <n> [--type <type>] [comment...]
                                     As the maintainer: close the issue, after the comment when given
   swarm intervene --type <type> [--issue <n>] <note...>
@@ -1394,11 +1396,12 @@ Abridged:
 ### The maintainer's verbs
 
 `swarm triage`, `swarm accept`, `swarm class`, `swarm approve`, `swarm
-merge`, `swarm unblock`, `swarm block`, `swarm replan` and `swarm close`, and `swarm pause
+merge`, `swarm unblock`, `swarm block`, `swarm replan`, `swarm amend` and `swarm close`, and `swarm pause
 <n>` and `swarm resume <n>`, are the maintainer's writes on the forge
 (docs/swarm.md section 11, built at Step 10 of the swarm build, `block`
 and the issue's `pause` and `resume` at Step 15, `class` at Step 20,
-`replan` at Step 20 of the plan for the inbox requests F27–F35), each
+`replan` at Step 20 of the plan for the inbox requests F27–F35, `amend`
+at Step O7-B6 of the plan implementing the 2026-11-19 swarm roadmap), each
 under the maintainer's own token, `DAISY_MAINTAINER_TOKEN`, resolved as
 `check-secrets` resolves a variable (`<state>/env`, read never run, else
 the environment); `status` never reads it, `apply` only to run a comment
@@ -1583,6 +1586,19 @@ recorded then by `swarm intervene`. A verb refused records nothing.
 | Writes | on the forge, `Comment(n, "Re-plan: <direction>")`, then, where the stage moves, `Relabel(n, <stage>, <to>)` and the gated flag's removal when it carried it |
 | Commits | none |
 | Cases | none; `TestSwarmReplan`, `TestSwarmApplyCommandReplan`, `TestSwarmReplanStages`, `TestSwarmReplanRefused` |
+
+### daisy swarm amend
+
+| Field | Value |
+|---|---|
+| Status | as built (Step O7-B6 of the plan implementing the 2026-11-19 swarm roadmap), as `swarm triage`; the contract is [docs/swarm.md](swarm.md) section 11, daisy swarm amend, and section 6, The amendment |
+| Usage | `daisy swarm amend <n> [--type <type>] <text...>`: the maintainer's correction of the job's accepted plan; the words after `<n>` are one comment, posted on the issue as `Amendment: <text>`, the amendment request, which the architect checks at `apply`'s next pass, in the stage's role's place, into a numbered amendment of the job's `plan.md` (or answers `BLOCKED:`); it acts at `swarm:plan-1-accepted` with an accepted plan and at the four review stages, the pull request open or not, the stage kept; no text, or blank words only, is usage |
+| Exit codes | 0 commented; 1 the maintainer's verbs' refusals, the maintainer not in `trusted` (`Error: swarm: <login> is not in trusted, so no member would read your amendment; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`), no accepted plan (`Error: swarm: #<n> is <stage>, with no accepted plan to amend: comment for the architect, or replan; nothing changed`: `swarm:proposal-posted`, `swarm:proposal-accepted`, `swarm:plan-0-posted`, `swarm:plan-1-accepted` with no plan), `swarm:plan-2-in-progress`, a run on the issue not yet collected, `swarm:question` on the issue, a text holding a command line (as every verb's comment), a forge failure; 2 usage |
+| Stdout | `Maintainer <login> on <owner>/<repo>`, `#<n> commented on the issue` (`#<n> comment already posted on the issue` when it is the issue's newest already, a re-run) |
+| Ops | Real; reads `<state>/runs` for runs not yet collected |
+| Writes | on the forge, `Comment(n, "Amendment: <text>")` |
+| Commits | none |
+| Cases | none; `TestSwarmAmend`, `TestSwarmAmendRefused` |
 
 ### daisy swarm close
 
