@@ -115,7 +115,8 @@ func amendmentText(out string) string {
 // job's workspace (amend), with builder, the builder plan it re-issued,
 // if any (reissue), then posted on the issue and, while it is open, on
 // the current pull request of pulls, whose head it reopens
-// (Reopenings); the stage kept.
+// (Reopenings): an approved head goes back to review (T35), the stage
+// kept at every other.
 func (c *collection) amended(text string, builder []byte, pulls []forge.Pull) error {
 	if err := c.amend(text); err != nil {
 		return err
@@ -136,6 +137,11 @@ func (c *collection) amended(text string, builder []byte, pulls []forge.Pull) er
 		}
 		if err := c.say(ref, existing, c.r.Role, text); err != nil {
 			return err
+		}
+		if c.label == forge.ReviewApproved {
+			if err := c.relabel(forge.ReviewReady); err != nil {
+				return err
+			}
 		}
 	}
 	return c.end("posted")

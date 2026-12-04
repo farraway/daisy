@@ -2078,3 +2078,14 @@ they write.
   6 (The amendment) and 12 (the merge step). Decision
   [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
   As built.
+- 2026-12-03, Step O7-B11 of the plan implementing the 2026-11-19 swarm
+  roadmap: an approved head an amendment reopened goes back to review
+  by itself (the maintainer's ruling of 2026-12-03): the collection
+  that posts the amendment on the open pull request relabels the issue
+  from `swarm:review-2-approved` to `swarm:review-0-ready`, a new
+  transition, T35, so the pair reviews it again with no block and no
+  maintainer's step, where Step O7-B10 left it to the merge step's
+  refusal (T16) and the maintainer's relabel. Sections 5 (T35), 6 (The
+  amendment), 7.5 and 12 (the merge step). Decision
+  [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md),
+  As built.

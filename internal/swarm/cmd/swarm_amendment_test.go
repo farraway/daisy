@@ -279,14 +279,14 @@ func TestSwarmAmendmentReopeningIsNoRound(t *testing.T) {
 	}
 }
 
-// An amended head merges only re-reviewed (section 6, The amendment;
-// section 12; the maintainer's ruling of 2026-12-03): with the merge
-// gate off, a head both reviewers approved, its merge held by a pending
-// check, then reopened by an amendment posted on its pull request, is
-// not merged once its check succeeds: no head both reviews approve, the
-// merge step's refusal (T16), which blocks it and says so; reviewed
-// again and approved by both (the maintainer's relabel and unblock
-// bringing them back, T9), it merges.
+// An amended approved head goes back to review by itself (section 5,
+// T35; section 6, The amendment; the maintainer's rulings of
+// 2026-12-03): with the merge gate off, a head both reviewers approved,
+// its merge held by a pending check, then reopened by an amendment
+// posted on its pull request, is sent to review-0-ready by the pass
+// that posts it, unblocked and with no maintainer verb; its check
+// succeeded, it does not merge, and reviewed again and approved by both
+// (T9), it merges.
 func TestSwarmApplyAmendedHeadWaitsForReview(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -295,23 +295,23 @@ func TestSwarmApplyAmendedHeadWaitsForReview(t *testing.T) {
 	a.forge.SetStatus("app", head, "ci / test", "pending")
 	a.say(issue1, "jane", "Amendment: claim 1 also checks main.go's newline.")
 	a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1 checks main.go ends in a newline.\n", Stdout: claudeResult})
-	a.pass() // the amendment, posted on the pull request; the merge waits on its check
+	a.pass() // the amendment, posted on the pull request, sends the head back to review
 	if !slices.ContainsFunc(a.comments(forge.Ref{Repo: "app", N: 1}), func(c forge.Comment) bool {
 		return strings.Contains(c.Body, "AMENDMENT: claim 1 checks main.go ends in a newline.")
 	}) || a.pulls(1)[0].Merged {
 		t.Fatalf("no amendment on the open pull request\n%s", a.stdout.String())
 	}
-	a.forge.SetStatus("app", head, "ci / test", "success")
-	a.pass()
-	if got := labels(a.issue(1)); !a.issue(1).Open || a.pulls(1)[0].Merged || !slices.Contains(got, forge.ReviewApproved) || !slices.Contains(got, forge.Blocked) ||
-		!strings.Contains(a.stdout.String(), "#1 merge of pull app#1 refused (no head both reviews approve)\n") {
-		t.Fatalf("the amended head merged before its review, or waits unsaid: %v\n%s", got, a.stdout.String())
+	if got := labels(a.issue(1)); !a.issue(1).Open || !slices.Contains(got, forge.ReviewReady) || slices.Contains(got, forge.ReviewApproved) || slices.Contains(got, forge.Blocked) ||
+		!strings.Contains(a.stdout.String(), forge.ReviewApproved+" → "+forge.ReviewReady+"\n") {
+		t.Fatalf("the amended head is not back in review, unblocked: %v\n%s", got, a.stdout.String())
 	}
-	a.forge.SetLabel(issue1, forge.ReviewReady) // the maintainer's relabel and unblock: review the head again
-	a.forge.Relabel(issue1, forge.Blocked, "")
+	a.forge.SetStatus("app", head, "ci / test", "success")
 	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary approves the amended head
+	if a.pulls(1)[0].Merged || strings.Contains(a.stdout.String(), "refused") {
+		t.Fatalf("the amended head merged before its review, or was refused\n%s", a.stdout.String())
+	}
 	pr := forge.Ref{Repo: "app", N: 1}
 	reviews, _ := a.forge.Reviews(pr)
 	if got, _ := reconcile.ApprovedHead(reviews, a.comments(pr), "swarm-bot"); got != "" {

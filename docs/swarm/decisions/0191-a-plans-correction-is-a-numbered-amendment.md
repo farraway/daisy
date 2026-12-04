@@ -99,13 +99,14 @@ simplest reading consistent with section 6 and section 7.8:
   `swarm:review-1-in-progress` both reviewers review again with the
   amended plan; at `swarm:review-3-changes-requested` the worker, whose
   thread's newest counted entry it is, runs; at
-  `swarm:review-2-approved` it wakes no one, as the maintainer's word
-  does not there, but holds the merge (the maintainer's ruling Q-B5 of
-  2026-12-03): a head the amendment reopened after its approval does
-  not merge, merge gate off, until both reviewers approve it again.
-  The merge step, finding no head both reviews approve, blocks it
-  with its note (T16), and the maintainer relabels it for the pair.
-  A request still pending holds no merge (the ruling O7-1, open
+  `swarm:review-2-approved` it holds the merge (the maintainer's ruling
+  Q-B5 of 2026-12-03): a head the amendment reopened after its approval
+  does not merge until both reviewers approve it again, and the
+  collection that posts it relabels the issue `swarm:review-0-ready`
+  (T35; the maintainer's ruling B10-1 of 2026-12-03), no block and no
+  maintainer's step, so the pair reviews it again from the next pass;
+  with the merge gate on, `swarm merge` refuses the amended head until
+  then (the ruling B10-2). A request still pending holds no merge (the ruling O7-1, open
   question 1), and the maintainer's own comment there still neither
   wakes a role nor holds the merge.
 - **The verb.** Its usage is
@@ -328,9 +329,31 @@ finds no head both reviews approve for a head reopened after its
 approval, and refuses it as it refuses that already (T16: the note,
 `swarm:blocked`); the maintainer relabels it `swarm:review-0-ready`,
 unblocks it, and once both reviewers approve again (T9) it merges.
+(Corrected at Step O7-B11: an amendment posted at
+`swarm:review-2-approved` no longer reaches the merge step there; its
+collection sends the issue back to review, T35, below.)
 Every reader of `ApprovedHead` reads it so: the merge queue (12.1), the
 merge gate's note (`gate.go`), the issue's pull request block (`open,
 approved`, `pulls.go`) and the maintainer's `swarm merge`, which with
 the gate on now refuses such a head as one no review approves. The
 maintainer's comment is read by none of them, as before. Test:
 `TestSwarmApplyAmendedHeadWaitsForReview`.
+
+**As built (Step O7-B11).** An amended approved head goes back to
+review by itself (the maintainer's ruling B10-1 of 2026-12-03): the
+collection of the architect's run on a pending amendment request
+(`amended` in `internal/swarm/reconcile/amendment.go`), launched on
+`swarm:review-2-approved`, posts the amendment on the open pull request
+and then relabels the issue `swarm:review-0-ready` (`relabel`, as T33's
+`overrule` posts and relabels), a new row of section 5, T35 (T32 being
+R2's), in the explorer's table too. No block and no maintainer's step:
+the trigger rule runs the adversary on the reopened head from the next
+pass, then the sympathetic reviewer, and once both approve (T9) the
+merge step merges it. B10's re-review hold in `ApprovedHead` stays,
+the merge gate on too (the ruling B10-2). A request still pending holds
+no merge, and the maintainer's own comment there neither wakes a role
+nor relabels (the ruling O7-1, unchanged). An issue the maintainer
+moved off `swarm:review-2-approved` during the run is not relabelled
+(`relabel`'s warning), and an amendment that finds the pull request
+merged is posted on the issue alone and moves nothing. Test:
+`TestSwarmApplyAmendedHeadWaitsForReview`, reworked.
