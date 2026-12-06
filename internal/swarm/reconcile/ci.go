@@ -24,7 +24,7 @@ type CIDiffer struct {
 func CIDiffers(g Git, cfg declare.Config) ([]CIDiffer, error) {
 	var out []CIDiffer
 	for _, r := range cfg.Repos {
-		lines, err := g.compareCI(cfg.Forge.Kind, r, cfg.Base)
+		lines, err := g.compareCI(cfg.Forge.Kind, r, cfg.Base, cfg.CredentialEnv())
 		if err != nil {
 			return nil, fmt.Errorf("comparing %s's CI: %w", r.Name, err)
 		}
@@ -50,7 +50,7 @@ func CIDifferNames(ds []CIDiffer) []string {
 // files in its directories) and the test services file, at the one
 // commit; a refused services file is the refusal's line, the comparison
 // made without it (declare.CompareCIRefused).
-func (g Git) compareCI(kind string, r declare.Repo, base string) ([]string, error) {
+func (g Git) compareCI(kind string, r declare.Repo, base string, credentials map[string]string) ([]string, error) {
 	m := g.Mirror(r.Name)
 	commit := g.Head(m, "refs/heads/"+base)
 	if commit == "" {
@@ -78,7 +78,7 @@ func (g Git) compareCI(kind string, r declare.Repo, base string) ([]string, erro
 		}
 		files = append(files, declare.Workflow{Path: p, Data: data})
 	}
-	ts, ok, refused, err := g.TestServices(r, commit)
+	ts, ok, refused, err := g.TestServices(r, commit, credentials)
 	switch {
 	case err != nil:
 		return nil, err

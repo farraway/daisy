@@ -84,6 +84,19 @@ func (c Config) SecretNames() []string {
 	return names
 }
 
+// CredentialEnv is each env credential's variable, keys.<provider>.env,
+// mapped to that field's path (section 3), which a test services file's
+// x-daisy-env may not name (OverCredential).
+func (c Config) CredentialEnv() map[string]string {
+	out := map[string]string{}
+	for p, k := range c.Keys {
+		if k.Env != nil {
+			out[*k.Env] = "keys." + p + ".env"
+		}
+	}
+	return out
+}
+
 // SwarmLogin is the swarm's own login as swarm.json names it: trusted's
 // last, which `init` writes after the maintainer's logins (section 3); ""
 // when trusted is empty, which validation refuses.

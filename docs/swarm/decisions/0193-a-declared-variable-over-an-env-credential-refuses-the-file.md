@@ -1,0 +1,41 @@
+# 0193. A declared variable over an env credential refuses the file
+
+From Step Q41 of the plan implementing the 2026-11-19 swarm roadmap, on the maintainer's answer of 2026-12-04 to its Open Question 41. Built in that step: `docs/swarm.md` sections 3 (`repos[].services`) and 7.2 (the member's argv). Amends decision [166](0166-the-services-file-protected-and-the-credential-last.md), reversing its leaving out a member's declared line that names its `env` credential's variable.
+
+**The gap.** Decision 166 put a slot's `--env <home>=/credential`
+after every declared variable. An `env` credential reaches Docker by
+`--env-file /dev/stdin`, which Docker ranks below every `--env`, so
+ordering cannot protect it; 166 left a member's declared line naming
+that variable out of the argv, silently. A declaration that never
+takes effect stays wrong where it is written, and nothing tells its
+author.
+
+**The ruling** (the maintainer's, 2026-12-04): such a declaration is
+refused, loudly, so it gets fixed. Of the three places a variable is
+declared, two already give no member a credential's variable:
+`repos[].env` refuses every secret's variable when `swarm.json` is
+read (section 3, Secret values), and `deps.env` is given to the
+dependency step and the check alone, which hold no credential. The
+third is the product's test services file, read at a commit, never
+from `swarm.json`: its `x-daisy-env` naming an env credential's
+variable (any `keys` `env`, whichever persona runs) refuses the file,
+as a file outside the subset is refused, with
+`<file>: x-daisy-env.<VAR>: the variable of the credential
+keys.<provider>.env; a credential's variable is never declared`. A
+refused file is what section 3 and 7.6 already make of one: the
+worker and the reviewers are launched without it, warned of it, and
+the check does not run, its result the refusal, posted for the
+reviewers; the comparison with CI names the file not compared. The
+runner gives every declared line it is handed.
+
+**Where.** The refusal sits where the file is read
+(`reconcile.Git.TestServices`, the one reader behind the worker's,
+the reviewers', the check's and the comparison with CI's), the
+earliest point that holds both the file and the credentials' names:
+`swarm.json`'s validation has the names but not the file, which is
+read at each commit run. Refusing at the launch, in the runner, was
+the alternative: it would fail one member's container and not the
+file, leave the check given the variable, and tell the file's author
+only through a run's fault. Refusing only the variable of the
+persona that runs, not every env credential's, was the other: the
+same file would then be refused for one role and run for another.

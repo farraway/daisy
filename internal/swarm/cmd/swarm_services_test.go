@@ -499,12 +499,11 @@ func TestSwarmServicesFileIsProtected(t *testing.T) {
 // No declared variable overrides a credential (section 7.2; Step
 // R3-3c): an x-daisy-env naming the adversary's slot home leaves
 // `CODEX_HOME=/credential` the last value for it on the adversary's
-// argv, and one naming the worker's env credential's variable is not
-// on the worker's argv, Docker ranking every --env above --env-file.
+// argv.
 func TestSwarmCredentialAfterDeclaredEnv(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
-	file := gridappFile + "  CODEX_HOME: /job/work/app/.codex\n  CLAUDE_CODE_OAUTH_TOKEN: a-declared-value\n"
+	file := gridappFile + "  CODEX_HOME: /job/work/app/.codex\n"
 	a.land("app", map[string]string{"compose.test.yaml": file}, "test services")
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
@@ -521,18 +520,43 @@ func TestSwarmCredentialAfterDeclaredEnv(t *testing.T) {
 		}
 		return v
 	}
-	advs, workers := a.launched("adversary"), a.launched("worker")
-	if len(advs) != 1 || len(workers) != 1 {
-		t.Fatalf("%d adversary runs, %d worker runs", len(advs), len(workers))
+	advs := a.launched("adversary")
+	if len(advs) != 1 {
+		t.Fatalf("%d adversary runs", len(advs))
 	}
 	if argv := advs[0].Args(); last(argv, "CODEX_HOME") != "/credential" || !slices.Contains(argv, "CODEX_HOME=/job/work/app/.codex") {
 		t.Errorf("the adversary's argv, CODEX_HOME last %q:\n%q", last(argv, "CODEX_HOME"), argv)
 	}
-	if argv := workers[0].Args(); last(argv, "CLAUDE_CODE_OAUTH_TOKEN") != "" || !slices.Contains(argv, "/dev/stdin") || !slices.Contains(argv, "CODEX_HOME=/job/work/app/.codex") {
-		t.Errorf("the worker's argv:\n%q", argv)
+}
+
+// A declared variable over an env credential refuses the services file
+// (sections 3 and 7.2; Step Q41, Open Question 41, reversing R3-3c's
+// omission): an x-daisy-env naming the variable keys.anthropic.env names
+// is refused as any file outside the subset is, the reason naming the
+// file, the variable and the credential; the worker is launched without
+// the file, never given the variable, and the check does not run, its
+// result the refusal, posted for the reviewers.
+func TestSwarmServicesNamingAnEnvCredential(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	file := gridappFile + "  CLAUDE_CODE_OAUTH_TOKEN: a-declared-value\n"
+	a.land("app", map[string]string{"compose.test.yaml": file}, "test services")
+	a.planned(oneSlice)
+	a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
+	a.pass()
+	reason := "compose.test.yaml: x-daisy-env.CLAUDE_CODE_OAUTH_TOKEN: the variable of the credential keys.anthropic.env; a credential's variable is never declared"
+	workers := a.launched("worker")
+	if len(a.runner.Ups) != 0 || len(a.launched("check")) != 0 || len(workers) != 1 || workers[0].Network != "" || workers[0].Env != nil {
+		t.Fatalf("ups %+v, checks %d, workers %+v", a.runner.Ups, len(a.launched("check")), workers)
 	}
-	// The check, holding no credential, is given the file's variables whole.
-	if checks := a.launched("check"); len(checks) != 1 || last(checks[0].Args(), "CLAUDE_CODE_OAUTH_TOKEN") != "a-declared-value" {
-		t.Errorf("checks %+v", checks)
+	if argv := workers[0].Args(); slices.ContainsFunc(argv, func(w string) bool { return strings.Contains(w, "a-declared-value") }) {
+		t.Errorf("the worker's argv holds the declared value:\n%q", argv)
+	}
+	if want := "⚠ #1 worker run 1: test services refused (" + reason + "): launched without them\n"; !strings.Contains(a.stderr.String(), want) {
+		t.Errorf("stderr lacks %q:\n%s", want, a.stderr.String())
+	}
+	inOrder(t, a.result("1-worker-1"), "\nservices worker refused: "+reason+"\n", "\nfetched ", "\nservices check refused: "+reason+"\n", "\npushed ", "\noutcome posted\n")
+	if ps := a.pulls(1); len(ps) != 1 || !strings.Contains(ps[0].Body, "test services refused; the check did not run\n\n```\n"+reason+"\n```") {
+		t.Errorf("pulls %+v", ps)
 	}
 }

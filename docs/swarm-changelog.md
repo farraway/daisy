@@ -2096,3 +2096,14 @@ they write.
   table placed and three unclean seams named; not built, the split
   following R10. No contract change; section 1 points to it. Decision
   [192](swarm/decisions/0192-the-project-and-the-swarm.md).
+- 2026-12-06, Step Q41 of the plan implementing the 2026-11-19 swarm
+  roadmap, on the maintainer's answer of 2026-12-04 to its Open
+  Question 41: a test services file whose `x-daisy-env` names an env
+  credential's variable (a `keys` `env`) is refused, naming the
+  variable and the credential, as a file outside the subset is (the
+  member launched without it, the check not run), where Step R3-3c
+  left the member's declared line out of the argv. Sections 3
+  (`repos[].services`) and 7.2. Decision
+  [193](swarm/decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md),
+  amending decision
+  [166](swarm/decisions/0166-the-services-file-protected-and-the-credential-last.md).

@@ -98,6 +98,21 @@ func ParseServices(data []byte) (TestServices, error) {
 	return out, nil
 }
 
+// OverCredential refuses x-daisy-env naming an env credential's
+// variable, credentials CredentialEnv's map (section 3; decision 193):
+// Docker ranks every --env above the credential's --env-file, so the
+// declaration would override the credential; the first by name, nil
+// when none.
+func (ts TestServices) OverCredential(credentials map[string]string) error {
+	for _, e := range ts.Env {
+		name, _, _ := strings.Cut(e, "=")
+		if at, ok := credentials[name]; ok {
+			return fmt.Errorf("x-daisy-env.%s: the variable of the credential %s; a credential's variable is never declared", name, at)
+		}
+	}
+	return nil
+}
+
 // service is one service's entry, at the dotted path at.
 func service(at, name string, n *yNode) (TestService, error) {
 	sv := TestService{Name: name}

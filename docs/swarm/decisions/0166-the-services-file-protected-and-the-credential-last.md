@@ -1,6 +1,6 @@
 # 0166. The test services file protected, and the credential last
 
-From Step R3-3c of the plan implementing the 2026-11-19 swarm roadmap, on the maintainer's answers of 2026-11-21 to its Open Questions 29, 32 and 35. Built in that step: `docs/swarm.md` sections 3 (`repos[].services`, `repos[].dockerfile`, `repos[].protected`), 7.2 (the member's argv), 7.4 (the protected paths), 7.6 (step 3) and 7.9 (its rulings, The classification). Amends decisions [160](0160-one-declared-check-environment.md), [161](0161-a-check-failure-classified-before-anyone-sees-it.md) and [162](0162-ci-builds-the-declared-image.md).
+From Step R3-3c of the plan implementing the 2026-11-19 swarm roadmap, on the maintainer's answers of 2026-11-21 to its Open Questions 29, 32 and 35. Built in that step: `docs/swarm.md` sections 3 (`repos[].services`, `repos[].dockerfile`, `repos[].protected`), 7.2 (the member's argv), 7.4 (the protected paths), 7.6 (step 3) and 7.9 (its rulings, The classification). Amends decisions [160](0160-one-declared-check-environment.md), [161](0161-a-check-failure-classified-before-anyone-sees-it.md) and [162](0162-ci-builds-the-declared-image.md). Amended by decision [193](0193-a-declared-variable-over-an-env-credential-refuses-the-file.md) (Step Q41): a test services file whose `x-daisy-env` names an env credential's variable is refused, where this decision left the member's line out.
 
 **The gap.** Step R3-3 gave the reviewers the test services file read
 at the head they review, its `x-daisy-env` given as `--env` lines after
