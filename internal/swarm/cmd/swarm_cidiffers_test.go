@@ -419,3 +419,22 @@ func TestSwarmInitReadinessCIDiffers(t *testing.T) {
 		t.Errorf("an unreadable mirror:\n%s", got)
 	}
 }
+
+// A test services file whose x-daisy-env names a secret's variable is
+// refused where the comparison reads it too (section 3; Step Q41): one
+// line of its own, first, the reason naming the variable and the
+// secret, the comparison made without the file.
+func TestSwarmCIDiffersServicesNamingASecret(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	file := "services:\n  db:\n    image: postgres:16\nx-daisy-env:\n  GITEA_TOKEN: x\n"
+	pushUp(t, a.upstream("app"), map[string]string{".gitea/workflows/ci.yml": ciWorkflow, declare.ServicesFile: file})
+	a.checkedGreen("app")
+	a.fetchProduct("app")
+	a.pass()
+	reason := "x-daisy-env.GITEA_TOKEN: the variable of the swarm's token forge.token_env; a secret's variable is never declared"
+	want := append([]string{ciDiffers + declare.ServicesFile + ": not compared: " + reason}, a.ciLines(ciWorkflow, nil)...)
+	if got := told(a.stderr.String()); !slices.Equal(got, want) {
+		t.Errorf("apply's stderr:\n%s\nwant:\n%s", a.stderr.String(), strings.Join(want, "\n"))
+	}
+}
