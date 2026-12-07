@@ -8456,8 +8456,8 @@ staying as they are.
 distinct default the role has had since the defaults were introduced
 (b3ec5eb, Step 1 of the swarm build), oldest first and the current one
 last, from the root's history of that file, each the text `init` wrote,
-byte for byte. The owner has had six, the architect nine, the worker
-five, the adversary eight, the sympathetic reviewer nine, the QA
+byte for byte. The owner has had seven, the architect nine, the worker
+six, the adversary eight, the sympathetic reviewer nine, the QA
 one (talk A17); the owner's sixth, the architect's seventh, the
 worker's fourth, the adversary's fifth and the sympathetic reviewer's
 fourth moved its paths to `/job` (Step R1-6 of the plan implementing
