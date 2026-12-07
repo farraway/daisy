@@ -991,8 +991,9 @@ this change before it is merged, and to say plainly which of it blocks.
   round 1, in a later round what the Task names. Check it against the
   plan's acceptance claims and the job in the issue. Build and test it in
   your clone under /job/work where that shows what the check cannot: the
-  tests of the packages the change touches, and the probes. Daisy ran the
-  whole check on this head; do not run it again.
+  tests of the packages the change touches, and the probes. Where
+  "# Check" gives the result of the whole check Daisy ran on this head,
+  do not run it again.
 - Look for defects: wrong behaviour, a missed case, a test that cannot
   fail, a claim in the description the change does not support, a pattern
   fixed in one place and not its siblings, code that works around a clash
@@ -1008,10 +1009,9 @@ this change before it is merged, and to say plainly which of it blocks.
   survives shows the head itself is wrong.
 - Judge what is realistic by the trust boundaries the repository notes
   declare and the setups the slice does not support: what crosses an
-  untrusted boundary is in scope whatever it holds; what needs a hostile
-  or unusual environment the product trusts is not.
-- A head whose check fails does not do the job: request changes, naming
-  whose move would make it pass, the worker's or the maintainer's.
+  untrusted boundary is in scope when it gives an attacker something or
+  corrupts data or behaviour, not for its content alone; what needs a
+  hostile or unusual environment the product trusts is not.
 - Report only what you can point at: the file and line, what is wrong,
   and how to show it. A preference is not a finding.
 - Every finding, however small, is its own marked line; the prose around
@@ -1032,7 +1032,17 @@ Since Step R6-A of the plan implementing the 2026-11-19 swarm roadmap
 third checks the plan's probes and leaves a probe of its own
 non-blocking, the fourth reads "realistic" from the trust boundaries,
 and the last points to the Task's list and ends the review once its
-scope is checked.
+scope is checked. Since Step OQ-F of that plan (the maintainer's rulings
+of 2026-12-06; 7.11, rule 2, and decision
+[171](swarm/decisions/0171-review-by-risk-with-an-end.md), As built)
+the first says Daisy ran the whole check only where `# Check` gives its
+result (7.3: with no check declared it reads `No check is declared.`),
+the fourth reads an untrusted input as realistic only when it gives an
+attacker something or corrupts data or behaviour, and the bullet that
+had a failing check request changes is gone: Daisy's check already
+gates the head (7.9: its failure goes back to the worker, or to the
+maintainer), and a failing check is none of the kinds that block unless
+a test the plan names fails.
 
 ### sympathetic
 
@@ -1058,8 +1068,6 @@ maintainer will, assuming it is meant to work.
   doubt that a test can fail, say so in a finding naming the change that
   should break it. A claim with no test at the seam the plan names is
   blocking.
-- A head whose check fails does not do the job: request changes, naming
-  whose move would make it pass, the worker's or the maintainer's.
 - What blocks is the Task's short list, the same for both reviewers: a
   document that will mislead its next reader blocks when the slice's
   claims name it, and, on a slice that changes only documentation, only
@@ -1079,7 +1087,10 @@ Since Step R6-A of the plan implementing the 2026-11-19 swarm roadmap
 and leaves running them to the adversary, and the sixth points to the
 Task's list; since Step R6-F of that plan (7.11, rule 1 as built, the
 maintainer's ruling A3 of 2026-11-22) the sixth holds a slice that
-changes only documentation to the statements it added or changed.
+changes only documentation to the statements it added or changed. Since
+Step OQ-F of that plan (the maintainer's rulings of 2026-12-06) the
+bullet that had a failing check request changes is gone, as the
+adversary's is, so the Task's list is the fifth.
 
 ### qa
 
@@ -2400,7 +2411,13 @@ no issue to wait on: it runs as issue 0 when no container labelled
 `0-qa-*`, the QA's below) has an end line without
 `collected`, `<state>/owner-held` is absent, a brief under `resources` is
 `active` (section 4), rule 4 holds, and the pacing
-condition holds. While no brief is `active` the trigger is held, as it is
+condition holds. Unless a member slot is free (rule 4: `max_members`
+running, those the pass started counted), the swarm unpaused and no
+signal come, the trigger reads nothing: no brief, no pacing reading and
+no prompt reading (section 11, apply, step 7; from Step D7 of the plan
+implementing the 2026-11-19 swarm roadmap, decision
+[173](swarm/decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md)).
+While no brief is `active` the trigger is held, as it is
 by `owner-held`, and nothing is written: the owner proposes toward a
 brief's milestones, and with none it would propose from the whole
 resources tree; `status` names the hold on its `State:` line (section
@@ -2512,7 +2529,11 @@ from the one before it, and the resumed QA runs at the next pass
 when they still number enough. A swarm fault (7.7) writes no
 `qa-held`, and the trigger holds again at the next pass. With no
 `qa` declared no QA runs: Daisy picks no number of merges
-and no tag.
+and no tag. Unless a member slot is free (rule 4), the swarm unpaused
+and no signal come, the QA trigger reads nothing, as the owner's: no
+mirror's commits and no prompt reading (section 11, apply, step 7; from
+Step D7 of the plan implementing the 2026-11-19 swarm roadmap, decision
+[173](swarm/decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md)).
 
 ## 7. Members
 
@@ -6259,7 +6280,13 @@ and `**reconciler:** the <role> runs on <provider> <model> (<effort>)
 in place of <provider> <model> (<effort>): <the unavailable pairs, each
 "<provider>/<credential> <model> until <time>: <reason>">.`, or, back
 on the persona, `**reconciler:** the <role> runs on <provider> <model>
-(<effort>) again.`; it is no counted entry, as the gate note is not
+(<effort>) again.`, or, on the persona when the newest run ran on an
+entry the role's chain no longer names (the maintainer changed the
+persona's model with no fallback naming the old one), `**reconciler:**
+the <role> runs on <provider> <model> (<effort>); its last run here ran
+on <provider> <model> (<effort>).` (Step OQ-F of the plan implementing
+the 2026-11-19 swarm roadmap: before it, `again` named a model the role
+had not run on there); it is no counted entry, as the gate note is not
 (section 6, Trust), so it wakes no role and no prompt shows it. A batch
 run has no issue: its change is a journal line. Notify tells each line
 of `<state>/capacity`, known by the line, `<owner>/<repo> capacity:
@@ -6507,7 +6534,10 @@ under the maintainer's token (Follow-ups, below). The evidence, the live
 swarm's adversary reviews, is decision 171's.
 
 **The rules.** Nine, each quoted in the same words by decision
-[171](swarm/decisions/0171-review-by-risk-with-an-end.md):
+[171](swarm/decisions/0171-review-by-risk-with-an-end.md), but rule 2,
+narrowed, and rule 5, which names a test gone missing, at Step OQ-F of
+the plan implementing the 2026-11-19 swarm roadmap (the maintainer's
+rulings of 2026-12-06; decision 171, As built):
 
 1. **What blocks.** A review finding is blocking only when it is one of
    four: the slice's claim fails (a claim of its Test Plan that the head
@@ -6522,10 +6552,12 @@ swarm's adversary reviews, is decision 171's.
    declare its trust boundaries once: what the product trusts (its own
    process's environment, umask, configuration and filesystem) and what
    it does not (requests, uploads, imports: what a user or a peer
-   sends). An input across an untrusted boundary is realistic whatever
-   its content, so hardening there is in scope and can block; a fault
-   met only when something the product trusts is hostile or unusual is
-   non-blocking.
+   sends). An input across an untrusted boundary is realistic when it
+   gives an attacker something or corrupts data or behaviour, so
+   hardening against such an input is in scope and can block; an
+   untrusted input that does neither is non-blocking, however unusual
+   its content, and so is a fault met only when something the product
+   trusts is hostile or unusual.
 3. **Probes agreed in the plan.** The plan's Test Plan names each
    test's probe, the change to the code under test that the test must
    fail on; the worker applies each and records the failure it saw, and
@@ -6543,7 +6575,8 @@ swarm's adversary reviews, is decision 171's.
    now passes on the head, or answered with a reason the reviewer
    accepts. From round 2, a finding is blocking only when it is an
    earlier blocking finding not closed, a fault the revision introduced,
-   or a claim of the slice the head does not show; any other new
+   or a claim of the slice the head does not show, a test the plan
+   names that goes missing from the head among them; any other new
    finding, a new variant of a closed one among them, is non-blocking.
 6. **Follow-ups.** No non-blocking finding is lost: when a slice's pull
    request merges, Daisy files the non-blocking findings of its reviews,
@@ -6656,10 +6689,16 @@ every member working in the repository reads in its `system.md`. Daisy
 reads none of it but whether the heading is there (above); `swarm init`
 seeds the heading in each file it seeds, holding the default the
 blocking sentence states, for the maintainer to replace. Hardening is a
-finding only where it meets an untrusted boundary: a percent-encoded
-path in a request, a forged upload or a malformed import is realistic
-whatever its content; a umask of `0477`, a planted toolchain setting or
-a hand-edited configuration file is the trusted side's, non-blocking.
+finding only where it meets an untrusted boundary, and there only for an
+input that gives an attacker something or corrupts data or behaviour: a
+percent-encoded path in a request that escapes its root, a forged
+upload or a malformed import that corrupts what is stored is realistic;
+an untrusted input that does neither is non-blocking, however unusual
+its content (a draft nested 60 quote levels, a bracketed host: the
+maintainer's rulings of 2026-12-06, Step OQ-F of the plan implementing
+the 2026-11-19 swarm roadmap); a umask of `0477`, a planted toolchain
+setting or a hand-edited configuration file is the trusted side's,
+non-blocking.
 
 **The probes and the unsupported setups** (rules 3 and 4, R5's part;
 built at Step R6-A of the plan implementing the 2026-11-19 swarm
@@ -8408,7 +8447,7 @@ distinct default the role has had since the defaults were introduced
 (b3ec5eb, Step 1 of the swarm build), oldest first and the current one
 last, from the root's history of that file, each the text `init` wrote,
 byte for byte. The owner has had six, the architect nine, the worker
-five, the adversary seven, the sympathetic reviewer eight, the QA
+five, the adversary eight, the sympathetic reviewer nine, the QA
 one (talk A17); the owner's sixth, the architect's seventh, the
 worker's fourth, the adversary's fifth and the sympathetic reviewer's
 fourth moved its paths to `/job` (Step R1-6 of the plan implementing
@@ -8422,7 +8461,12 @@ reviewer's seventh, take review by risk (Step R6-A, decision
 sympathetic reviewer's eighth holds a slice that changes only
 documentation to the statements it added or changed (Step R6-F), and the
 architect's ninth names a slice's documents in its item under `## Steps`
-and its Test Plan claims (Step S1). A change to a
+and its Test Plan claims (Step S1); the adversary's eighth and the
+sympathetic reviewer's ninth drop the bullet that had a failing check
+request changes, the adversary's also saying Daisy ran the whole check
+only where `# Check` gives its result and reading an untrusted input as
+realistic only when it gives an attacker something or corrupts data or
+behaviour (Step OQ-F). A change to a
 default appends its hash: `TestDefaultHistoryHoldsEachCurrentDefault`
 fails while a role's current default is not its last entry, so a prompt
 still at the old default is rewritten rather than taken for an edit. No

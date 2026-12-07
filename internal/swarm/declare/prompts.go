@@ -121,8 +121,9 @@ this change before it is merged, and to say plainly which of it blocks.
   round 1, in a later round what the Task names. Check it against the
   plan's acceptance claims and the job in the issue. Build and test it in
   your clone under /job/work where that shows what the check cannot: the
-  tests of the packages the change touches, and the probes. Daisy ran the
-  whole check on this head; do not run it again.
+  tests of the packages the change touches, and the probes. Where
+  "# Check" gives the result of the whole check Daisy ran on this head,
+  do not run it again.
 - Look for defects: wrong behaviour, a missed case, a test that cannot
   fail, a claim in the description the change does not support, a pattern
   fixed in one place and not its siblings, code that works around a clash
@@ -138,10 +139,9 @@ this change before it is merged, and to say plainly which of it blocks.
   survives shows the head itself is wrong.
 - Judge what is realistic by the trust boundaries the repository notes
   declare and the setups the slice does not support: what crosses an
-  untrusted boundary is in scope whatever it holds; what needs a hostile
-  or unusual environment the product trusts is not.
-- A head whose check fails does not do the job: request changes, naming
-  whose move would make it pass, the worker's or the maintainer's.
+  untrusted boundary is in scope when it gives an attacker something or
+  corrupts data or behaviour, not for its content alone; what needs a
+  hostile or unusual environment the product trusts is not.
 - Report only what you can point at: the file and line, what is wrong,
   and how to show it. A preference is not a finding.
 - Every finding, however small, is its own marked line; the prose around
@@ -176,8 +176,6 @@ maintainer will, assuming it is meant to work.
   doubt that a test can fail, say so in a finding naming the change that
   should break it. A claim with no test at the seam the plan names is
   blocking.
-- A head whose check fails does not do the job: request changes, naming
-  whose move would make it pass, the worker's or the maintainer's.
 - What blocks is the Task's short list, the same for both reviewers: a
   document that will mislead its next reader blocks when the slice's
   claims name it, and, on a slice that changes only documentation, only
@@ -264,6 +262,7 @@ var defaultHistory = map[string][]string{
 		"daeb04becc5361da98536c3cb12483aff67e9ff491019997d91b4ec435edb00d", // 26ffd42, 2026-11-20: the run's folder, /job (Step R1-6 of the 2026-11-19 roadmap's plan)
 		"80a07b2accd1f8e97b90edb3591784a349b538724f01dd33b9051e28cc727611", // 1c3cf74, 2026-11-21: the diff the Task names, the whole diff in round 1 (Step E2b of the 2026-11-19 roadmap's plan)
 		"5bf575cb4612f329ba77f3ee5ee9ffdbce628f52357d3333eaf3d523460c9d56", // 180e219, 2026-11-22: what blocks, the probes the plan names and the token rules (Step R6-A of the 2026-11-19 roadmap's plan)
+		"1abae7c60597e938e8a9de49e625a2035257269e84cfd186d7c742b057168bec", // 2026-12-06: no failing-check bullet, the whole check only where "# Check" gives it, untrusted input narrowed (Step OQ-F of the 2026-11-19 roadmap's plan)
 	},
 	"sympathetic": {
 		"80e9469ddf6025963f7145f607e1304a32d7e378334a697f510dc8d28f70d414", // b3ec5eb, 2026-11-06
@@ -274,6 +273,7 @@ var defaultHistory = map[string][]string{
 		"09082aed3945908c3d46f587387b3887713db08cf85927e3a92e71128de77613", // 1c3cf74, 2026-11-21: the diff the Task names, the whole diff in round 1 (Step E2b of the 2026-11-19 roadmap's plan)
 		"23b024dfbe8aa61b3629de3b0b6eff079953641142e34e05f86b34dc02fbb1e7", // 180e219, 2026-11-22: what blocks and the token rules: reads and runs nothing (Step R6-A of the 2026-11-19 roadmap's plan)
 		"2e4f081bc2e4089b0040a6dc05eae685560374e6276d2dca6b521010aa51a33b", // 8fd86ac, 2026-11-23: a documentation-only slice's document, its own statements alone (Step R6-F of the 2026-11-19 roadmap's plan)
+		"b9ba66cc083302e1d9aa4ab2fac521554a8cbcabfe49d6b336bddbd814fa9865", // 2026-12-06: no failing-check bullet (Step OQ-F of the 2026-11-19 roadmap's plan)
 	},
 	"qa": {
 		"f37da35d4687e2a2bdd22fbfefb0eab076ec0c74b3a670ae5b38d4a4c90b578e", // f981806, 2026-11-17: the first default (talk A17)

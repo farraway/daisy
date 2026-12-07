@@ -2108,3 +2108,23 @@ they write.
   [193](swarm/decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md),
   amending decision
   [166](swarm/decisions/0166-the-services-file-protected-and-the-credential-last.md).
+- 2026-12-06, Step OQ-F of the plan implementing the 2026-11-19 swarm
+  roadmap, the maintainer's rulings of 2026-12-06 on its Open
+  Questions: R6-A (1), rule 5 names a test the plan names that goes
+  missing from the head, from round 2, as a claim the head no longer
+  shows; R6-A (2), neither reviewer's default has a failing check
+  request changes, Daisy's check already gating the head; R6-A (3),
+  the adversary's default says Daisy ran the whole check only where
+  `# Check` gives its result; R6-F, rule 2 narrowed: an input across
+  an untrusted boundary is realistic when it gives an attacker
+  something or corrupts data or behaviour, not whatever its content,
+  and the adversary's default follows; D7, section 6 (G0 and The QA
+  trigger) says a batch trigger reads nothing when rule 4 refuses its
+  launch, in section 11's words (no choice: no decision); RO part 4
+  (3), the capacity note after the maintainer changes a persona's
+  model, no fallback naming the old one, names the new model and the
+  one the last run ran on, not `again` (a gap filled: no decision).
+  Sections 4 (the reviewers' defaults), 6, 7.10 (The note), 7.11
+  (rules 2 and 5, the trust boundaries) and 11 (the table of earlier
+  defaults). Decision
+  [171](swarm/decisions/0171-review-by-risk-with-an-end.md), As built.

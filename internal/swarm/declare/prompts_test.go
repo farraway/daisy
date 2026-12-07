@@ -153,3 +153,32 @@ func TestDefaultWorkerLeavesTheFullCheckToDaisy(t *testing.T) {
 		t.Errorf("the worker's default still asks for a full run before it finishes:\n%s", DefaultPrompts["worker"])
 	}
 }
+
+// Step OQ-F (the maintainer's rulings of 2026-12-06): neither reviewer's
+// default has a failing check request changes (R6-A (2): Daisy's check
+// already gates); the adversary's says Daisy ran the whole check only
+// where "# Check" gives its result (R6-A (3)), and reads an untrusted
+// input as realistic only when it gives an attacker something or
+// corrupts data or behaviour, not whatever it holds (R6-F; 7.11, rule 2).
+func TestReviewerDefaultsOQF(t *testing.T) {
+	flat := func(role string) string { return strings.Join(strings.Fields(DefaultPrompts[role]), " ") }
+	for _, role := range []string{"adversary", "sympathetic"} {
+		if strings.Contains(flat(role), "check fails does not do the job") {
+			t.Errorf("%s: a failing check still requests changes", role)
+		}
+	}
+	adv := flat("adversary")
+	for _, want := range []string{
+		`Where "# Check" gives the result of the whole check Daisy ran on this head, do not run it again.`,
+		"what crosses an untrusted boundary is in scope when it gives an attacker something or corrupts data or behaviour, not for its content alone;",
+	} {
+		if !strings.Contains(adv, want) {
+			t.Errorf("adversary lacks %q", want)
+		}
+	}
+	for _, gone := range []string{"probes. Daisy ran the whole check on this head", "whatever it holds"} {
+		if strings.Contains(adv, gone) {
+			t.Errorf("adversary still says %q", gone)
+		}
+	}
+}

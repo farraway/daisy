@@ -649,6 +649,37 @@ from the reviews.", and the architect's `# Output` block does not list
 `TestSwarmOverruledAtTheRoundLimit`, `TestSectionFiveTable` (T33) and
 `TestFollowUpMarksOutstanding`.
 
+**As built: untrusted input narrowed, a missing test, the check in
+the defaults (Step OQ-F of the plan implementing the 2026-11-19 swarm
+roadmap; the maintainer's rulings of 2026-12-06 on its Open
+Questions).** Rule 2 made an input across an untrusted boundary
+realistic "whatever its content", so ruling A4's own examples of input
+no realistic user sends (#198's draft nested 60 quote levels, #191's
+bracketed host) still blocked as defects. The ruling narrows it: such
+an input is realistic when it gives an attacker something or corrupts
+data or behaviour; one that does neither is non-blocking, however
+unusual its content. Rule 2 in `docs/swarm.md` section 7.11 now says
+so, and no longer quotes this decision's words; the adversary's
+default, whose fourth bullet put what crosses an untrusted boundary in
+scope "whatever it holds", follows. This narrows rule 2 within its
+decision, as A4 refined rule 1, so it is an As built note here, not a
+decision of its own. The blocking sentence is unchanged: it reads
+"realistic" from the trust boundaries, which name what is untrusted,
+not what makes such an input realistic. Rule 5, from round 2, now
+names a test the plan names that goes missing from the head among the
+claims the head does not show, which the adversary's rollback text
+already called `[blocking]`; this fills a gap, choosing nothing.
+Two sentences of the reviewers' defaults go with the token rules'
+reading: "A head whose check fails does not do the job: request
+changes" leaves both, since Daisy's check already gates the head and a
+failing check is none of the four kinds unless a test the plan names
+fails; and the adversary's "Daisy ran the whole check on this head"
+is said only where `# Check` gives its result, since with no check
+declared it reads `No check is declared.`. Both reviewers' hashes are
+appended to the table of earlier defaults (section 11). Tests:
+`TestReviewerDefaultsOQF`, `TestDefaultPromptsAreSectionFours` and
+`TestDefaultHistoryHoldsEachCurrentDefault`.
+
 Tests, named for the build: `TestTaskTextBlockingSentence`,
 `TestTaskTextBlockingSentenceWithoutTrustBoundaries`,
 `TestTaskTextConvergenceSentence`,

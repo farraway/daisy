@@ -406,8 +406,12 @@ const capacityMarker = "<!-- daisy-swarm role=reconciler kind=capacity -->"
 // such run (section 7.10, The note): on a fallback, `**reconciler:** the
 // <role> runs on <provider> <model> (<effort>) in place of the persona's,
 // and, after a colon, the lines of capacity that name an entry passed
-// over, `; ` between them; back on the persona, `… again.`. A batch run
-// has no issue, and gets none. The entries are the run's chain, so on an
+// over, `; ` between them; back on the persona, `… again.`, or, when
+// the newest run's entry is none of the chain's (the maintainer changed
+// the persona's model, no fallback naming the old one), `…; its last run
+// here ran on <provider> <model> (<effort>).`, since the role never ran
+// on the new one there (Step OQ-F). A batch run has no issue, and gets
+// none. The entries are the run's chain, so on an
 // issue whose labels choose a by_label entry that entry, at the head,
 // stands for the persona (section 7.10, The model by label).
 func (s *Swarm) capacityNote(j *Job, r Run, capacity []Unavailable) error {
@@ -441,6 +445,9 @@ func (s *Swarm) capacityNote(j *Job, r Run, capacity []Unavailable) error {
 	}
 	what := func(e declare.Entry) string { return fmt.Sprintf("%s %s (%s)", e.Provider, e.Model, e.Effort) }
 	text := fmt.Sprintf("**reconciler:** the %s runs on %s again.", j.Role, what(on))
+	if !slices.ContainsFunc(entries, prev.Is) {
+		text = fmt.Sprintf("**reconciler:** the %s runs on %s; its last run here ran on %s.", j.Role, what(on), what(prev))
+	}
 	if p := entries[0]; !on.Is(p) {
 		var pairs []string
 		for _, e := range entries {

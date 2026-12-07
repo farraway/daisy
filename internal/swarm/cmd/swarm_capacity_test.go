@@ -307,6 +307,30 @@ func TestSwarmCapacityNoteOnTheIssue(t *testing.T) {
 	}
 }
 
+// After the maintainer changes a persona's model, with no fallback
+// naming the old one, the next run's note names the new model and the
+// one the last run ran on, not "again" (Step OQ-F, RO part 4 (3);
+// section 7.10, The note): the role never ran on the new one there.
+func TestSwarmCapacityNoteAfterAModelChange(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.forge.CreateIssue("One", "x", []string{"swarm:proposal-accepted"})
+	a.runner.Script(1, "architect", runner.Canned{Out: "BLOCKED: which repository?\n"}, runner.Canned{Out: archPlan})
+	a.pass()
+	a.edit(func(c *declare.Config) {
+		p := c.Personas["architect"]
+		p.Model = opusEntry.Model
+		c.Personas["architect"] = p
+	})
+	a.tick()
+	a.say(issue1, "jane", "The app repository.")
+	a.pass()
+	want := "**reconciler:** the architect runs on anthropic claude-opus-5-5 (high); its last run here ran on anthropic claude-fable-5-1 (high)."
+	if notes := a.capacityNotes(1); !reflect.DeepEqual(notes, []string{want}) || !strings.Contains(a.result("1-architect-2"), "\npersona anthropic claude-opus-5-5 high\n") {
+		t.Errorf("notes %q\n%s", notes, a.stdout.String())
+	}
+}
+
 // Notify tells each line of <state>/capacity once, known by the line
 // (section 5, Notify; section 7.10): told at the pass that wrote it, not
 // again while it holds, and dropped from <state>/notified once resume
