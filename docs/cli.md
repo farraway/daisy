@@ -94,7 +94,7 @@ Prompts and skills
   optimize [--workflow <n>]         Briefing: pending entries per target, current rules, rewrite flags (read-only)
   optimize apply --workflow <n> (--rules|--rewrite) <file> [--yes]
                                     Apply a proposal: diff, approve, archive, commit
-  eval [--record] [<case> [<result>]]
+  eval [--record] [<case> [<result> [<notes>]]]
                                     List, display, or record an eval case result
 
 Swarm
@@ -1005,7 +1005,7 @@ new home.
 |---|---|
 | Status | as built (Step 23): Go; the bash's bytes but where D38 says |
 | Legacy | `daisy eval [<case>] [--record]` → `eval.sh`, deleted in Step 23 |
-| Usage | `daisy eval` lists the cases in `$DAISY_ROOT/prompts/evals/*.md`; `daisy eval <case>` prints one; `daisy eval --record <case> pass\|fail ["notes"]` records a result (the help line `eval [--record] [<case> [<result>]]` abbreviates this form, the notes left out; `--record` leads). With no notes and a terminal, asks `Notes (optional): ` through `Ops.Prompt` |
+| Usage | `daisy eval` lists the cases in `$DAISY_ROOT/prompts/evals/*.md`; `daisy eval <case>` prints one; `daisy eval --record <case> pass\|fail ["notes"]` records a result (the help line `eval [--record] [<case> [<result> [<notes>]]]` shows this form, the notes optional; `--record` leads). With no notes and a terminal, asks `Notes (optional): ` through `Ops.Prompt` |
 | Exit codes | 0; 1 for a missing evals directory, an unknown case (`Error: Eval case not found: <case>`; a name holding `/` is none), a result other than `pass`/`fail`, `--record` without a case (its usage line); 2 for a second word without `--record` or a fourth with it |
 | Stdout | list: `No eval cases found in <dir>` (exit 0) or `Available eval cases:`, `  %-20s  <H1 title>` per regular `*.md` file in byte order, the two usage lines; one case: the file, then `  Record result: daisy eval --record <case> pass\|fail "notes"`; record: `  ✓ Recorded <result> for eval '<case>' (<YYYY-MM-DD HH:MM>)`, `  File: <path>` |
 | Ops | Real (decided, D30: one wrapper per command; `--record` writes) |

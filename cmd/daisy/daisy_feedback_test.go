@@ -306,6 +306,10 @@ func TestEval(t *testing.T) {
 	if want := "Available eval cases:\n\n  a                     \n  new-day               New day starts\n\n  Usage: daisy eval <case>                           # display criteria\n         daisy eval --record <case> pass|fail        # record a result\n"; code != 0 || out != want {
 		t.Errorf("list: exit %d\n%q\nwant\n%q", code, out, want)
 	}
+	// Step OQ-F (CLI A (4)): the usage line shows the optional notes.
+	if code, out, _ := l.run("eval", "--help"); code != 0 || !strings.HasPrefix(out, "Usage: daisy eval [--record] [<case> [<result> [<notes>]]]\n") {
+		t.Errorf("help: exit %d %q", code, out)
+	}
 	if code, out, _ := l.run("eval", "new-day"); code != 0 || out != "# New day starts\n\nCriteria.\n\n  Record result: daisy eval --record new-day pass|fail \"notes\"\n" {
 		t.Errorf("show: exit %d %q", code, out)
 	}
