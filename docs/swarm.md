@@ -8465,13 +8465,14 @@ the 2026-11-19 swarm roadmap), the sympathetic reviewer's fifth dropping
 the reading guide (Step R3-10); each reviewer's sixth reads the diff the
 Task names, the whole diff in round 1 (Step E2b, decision
 [168](swarm/decisions/0168-a-delta-review.md)); the architect's eighth,
-the last of the worker's and the adversary's, and the sympathetic
+the worker's fifth, the adversary's seventh and the sympathetic
 reviewer's seventh, take review by risk (Step R6-A, decision
 [171](swarm/decisions/0171-review-by-risk-with-an-end.md)), the
 sympathetic reviewer's eighth holds a slice that changes only
 documentation to the statements it added or changed (Step R6-F), and the
 architect's ninth names a slice's documents in its item under `## Steps`
-and its Test Plan claims (Step S1); the adversary's eighth and the
+and its Test Plan claims (Step S1), the worker's sixth has Daisy run the
+declared check after the run (Step T7); the adversary's eighth and the
 sympathetic reviewer's ninth drop the bullet that had a failing check
 request changes, the adversary's also saying Daisy ran the whole check
 only where `# Check` gives its result and reading an untrusted input as
