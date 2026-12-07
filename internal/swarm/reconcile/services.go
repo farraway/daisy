@@ -12,9 +12,9 @@ import (
 // mirror (sections 3 and 7.6): ok when the commit holds it, refused the
 // reason the file is not run (not a regular file, outside the subset, or
 // the file its services field names absent, or its x-daisy-env naming
-// one of credentials, Config.CredentialEnv's), the file's path first; an
-// error is git's.
-func (g Git) TestServices(rp declare.Repo, commit string, credentials map[string]string) (ts declare.TestServices, ok bool, refused string, err error) {
+// one of secrets, Config.Secrets'), the file's path first; an error is
+// git's.
+func (g Git) TestServices(rp declare.Repo, commit string, secrets []declare.Secret) (ts declare.TestServices, ok bool, refused string, err error) {
 	p := rp.ServicesPath()
 	entries, err := g.Tree(g.Mirror(rp.Name), commit, p)
 	if err != nil {
@@ -34,7 +34,7 @@ func (g Git) TestServices(rp declare.Repo, commit string, credentials map[string
 		if ts, err = declare.ParseServices(data); err != nil {
 			return ts, false, p + ": " + err.Error(), nil
 		}
-		if err := ts.OverCredential(credentials); err != nil {
+		if err := ts.OverSecret(secrets); err != nil {
 			return declare.TestServices{}, false, p + ": " + err.Error(), nil
 		}
 		return ts, true, "", nil

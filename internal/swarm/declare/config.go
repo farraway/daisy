@@ -68,33 +68,37 @@ type Config struct {
 	PromptParts []PromptPart       `json:"prompt_parts,omitempty"`
 }
 
-// SecretNames are the swarm's variables (section 3, Secret values):
-// forge.token_env's, each keys env's in the providers' name order, then
-// DAISY_MAINTAINER_TOKEN, each once.
-func (c Config) SecretNames() []string {
-	names := []string{c.Forge.TokenEnv}
-	for _, p := range slices.Sorted(maps.Keys(c.Keys)) {
-		if e := c.Keys[p].Env; e != nil && !slices.Contains(names, *e) {
-			names = append(names, *e)
+// Secret is one of the swarm's variables (section 3, Secret values):
+// its name and what it holds, as a refusal names it.
+type Secret struct{ Name, Of string }
+
+// Secrets are the swarm's variables: forge.token_env's, each keys env's
+// in the providers' name order, then DAISY_MAINTAINER_TOKEN, each once,
+// the first naming it kept. repos[].env and a test services file's
+// x-daisy-env refuse each (OverSecret).
+func (c Config) Secrets() []Secret {
+	out := []Secret{{c.Forge.TokenEnv, "the swarm's token forge.token_env"}}
+	add := func(name, of string) {
+		if !slices.ContainsFunc(out, func(s Secret) bool { return s.Name == name }) {
+			out = append(out, Secret{name, of})
 		}
 	}
-	if !slices.Contains(names, MaintainerTokenEnv) {
-		names = append(names, MaintainerTokenEnv)
+	for _, p := range slices.Sorted(maps.Keys(c.Keys)) {
+		if e := c.Keys[p].Env; e != nil {
+			add(*e, "the credential keys."+p+".env")
+		}
 	}
-	return names
+	add(MaintainerTokenEnv, "the maintainer's token")
+	return out
 }
 
-// CredentialEnv is each env credential's variable, keys.<provider>.env,
-// mapped to that field's path (section 3), which a test services file's
-// x-daisy-env may not name (OverCredential).
-func (c Config) CredentialEnv() map[string]string {
-	out := map[string]string{}
-	for p, k := range c.Keys {
-		if k.Env != nil {
-			out[*k.Env] = "keys." + p + ".env"
-		}
+// SecretNames are Secrets' names, in their order.
+func (c Config) SecretNames() []string {
+	var names []string
+	for _, s := range c.Secrets() {
+		names = append(names, s.Name)
 	}
-	return out
+	return names
 }
 
 // SwarmLogin is the swarm's own login as swarm.json names it: trusted's

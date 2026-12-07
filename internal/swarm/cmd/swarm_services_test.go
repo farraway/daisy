@@ -544,7 +544,7 @@ func TestSwarmServicesNamingAnEnvCredential(t *testing.T) {
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
 	a.pass()
-	reason := "compose.test.yaml: x-daisy-env.CLAUDE_CODE_OAUTH_TOKEN: the variable of the credential keys.anthropic.env; a credential's variable is never declared"
+	reason := "compose.test.yaml: x-daisy-env.CLAUDE_CODE_OAUTH_TOKEN: the variable of the credential keys.anthropic.env; a secret's variable is never declared"
 	workers := a.launched("worker")
 	if len(a.runner.Ups) != 0 || len(a.launched("check")) != 0 || len(workers) != 1 || workers[0].Network != "" || workers[0].Env != nil {
 		t.Fatalf("ups %+v, checks %d, workers %+v", a.runner.Ups, len(a.launched("check")), workers)
@@ -558,5 +558,33 @@ func TestSwarmServicesNamingAnEnvCredential(t *testing.T) {
 	inOrder(t, a.result("1-worker-1"), "\nservices worker refused: "+reason+"\n", "\nfetched ", "\nservices check refused: "+reason+"\n", "\npushed ", "\noutcome posted\n")
 	if ps := a.pulls(1); len(ps) != 1 || !strings.Contains(ps[0].Body, "test services refused; the check did not run\n\n```\n"+reason+"\n```") {
 		t.Errorf("pulls %+v", ps)
+	}
+}
+
+// x-daisy-env refuses every secret's variable repos[].env refuses
+// (section 3, Secret values; Step Q41, Open Question 41): the swarm's
+// token's and the maintainer's token's, as an env credential's, the
+// file refused and the check not run.
+func TestSwarmServicesNamingASecret(t *testing.T) {
+	t.Parallel()
+	for name, source := range map[string]string{"GITEA_TOKEN": "the swarm's token forge.token_env", "DAISY_MAINTAINER_TOKEN": "the maintainer's token"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			a := newApplyWS(t)
+			a.edit(func(c *declare.Config) {
+				if c.Forge.TokenEnv != "GITEA_TOKEN" {
+					t.Fatalf("forge.token_env %q", c.Forge.TokenEnv)
+				}
+			})
+			a.land("app", map[string]string{"compose.test.yaml": gridappFile + "  " + name + ": a-declared-value\n"}, "test services")
+			a.planned(oneSlice)
+			a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
+			a.pass()
+			reason := "compose.test.yaml: x-daisy-env." + name + ": the variable of " + source + "; a secret's variable is never declared"
+			if workers := a.launched("worker"); len(a.runner.Ups) != 0 || len(a.launched("check")) != 0 || len(workers) != 1 || workers[0].Env != nil {
+				t.Fatalf("ups %+v, checks %d, workers %+v", a.runner.Ups, len(a.launched("check")), workers)
+			}
+			inOrder(t, a.result("1-worker-1"), "\nservices worker refused: "+reason+"\n", "\nservices check refused: "+reason+"\n")
+		})
 	}
 }

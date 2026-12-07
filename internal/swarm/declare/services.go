@@ -98,16 +98,16 @@ func ParseServices(data []byte) (TestServices, error) {
 	return out, nil
 }
 
-// OverCredential refuses x-daisy-env naming an env credential's
-// variable, credentials CredentialEnv's map (section 3; decision 193):
-// Docker ranks every --env above the credential's --env-file, so the
-// declaration would override the credential; the first by name, nil
-// when none.
-func (ts TestServices) OverCredential(credentials map[string]string) error {
+// OverSecret refuses x-daisy-env naming a secret's variable, secrets
+// Config.Secrets (section 3; decision 193): the swarm's tokens are never
+// given to a container, and Docker ranks every --env above an env
+// credential's --env-file, so the declaration would override it; the
+// first by name, nil when none.
+func (ts TestServices) OverSecret(secrets []Secret) error {
 	for _, e := range ts.Env {
 		name, _, _ := strings.Cut(e, "=")
-		if at, ok := credentials[name]; ok {
-			return fmt.Errorf("x-daisy-env.%s: the variable of the credential %s; a credential's variable is never declared", name, at)
+		if i := slices.IndexFunc(secrets, func(s Secret) bool { return s.Name == name }); i >= 0 {
+			return fmt.Errorf("x-daisy-env.%s: the variable of %s; a secret's variable is never declared", name, secrets[i].Of)
 		}
 	}
 	return nil
