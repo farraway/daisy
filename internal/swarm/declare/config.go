@@ -69,27 +69,51 @@ type Config struct {
 }
 
 // Secret is one of the swarm's variables (section 3, Secret values):
-// its name and what it holds, as a refusal names it.
-type Secret struct{ Name, Of string }
+// its name and what it holds, as a refusal names it; Slot when it is a
+// variable a keys provider on slots reads its credential from, refused
+// as any secret's but holding no value of the swarm's.
+type Secret struct {
+	Name, Of string
+	Slot     bool
+}
 
 // Secrets are the swarm's variables: forge.token_env's, each keys env's
-// in the providers' name order, then DAISY_MAINTAINER_TOKEN, each once,
-// the first naming it kept. repos[].env and a test services file's
+// and, for a keys provider on slots, each variable its CLI reads its
+// credential from (provider.Providers' Env; Step OQ-F), in the
+// providers' name order, then DAISY_MAINTAINER_TOKEN, each once, the
+// first naming it kept. repos[].env and a test services file's
 // x-daisy-env refuse each (OverSecret).
 func (c Config) Secrets() []Secret {
-	out := []Secret{{c.Forge.TokenEnv, "the swarm's token forge.token_env"}}
-	add := func(name, of string) {
+	out := []Secret{{c.Forge.TokenEnv, "the swarm's token forge.token_env", false}}
+	add := func(name, of string, slot bool) {
 		if !slices.ContainsFunc(out, func(s Secret) bool { return s.Name == name }) {
-			out = append(out, Secret{name, of})
+			out = append(out, Secret{name, of, slot})
 		}
 	}
 	for _, p := range slices.Sorted(maps.Keys(c.Keys)) {
 		if e := c.Keys[p].Env; e != nil {
-			add(*e, "the credential keys."+p+".env")
+			add(*e, "the credential keys."+p+".env", false)
+		}
+		if c.Keys[p].Slots != nil {
+			for _, v := range providers[p].Env {
+				add(v, p+"'s CLI's credential (keys."+p+".slots)", true)
+			}
 		}
 	}
-	add(MaintainerTokenEnv, "the maintainer's token")
+	add(MaintainerTokenEnv, "the maintainer's token", false)
 	return out
+}
+
+// ValueNames are the names of the Secrets whose values the swarm holds,
+// in their order: `<state>/env`'s lines and check-secrets' rows.
+func (c Config) ValueNames() []string {
+	var names []string
+	for _, s := range c.Secrets() {
+		if !s.Slot {
+			names = append(names, s.Name)
+		}
+	}
+	return names
 }
 
 // SecretNames are Secrets' names, in their order.

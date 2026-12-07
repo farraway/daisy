@@ -115,7 +115,7 @@ func swarmSecrets(c *Context) bool {
 		fmt.Fprintf(c.Stderr, "⚠ %v; the swarm's variables are not checked\n", err)
 		return true
 	}
-	names := cfg.SecretNames()
+	names := cfg.ValueNames()
 	path := cfg.Forge.SecretsFile(c.Env.Local)
 	fmt.Fprintf(out, "Swarm %s (%s):\n", cfg.Forge.Repo, path)
 	vars, err := declare.ReadSecrets(c.Ops, path, c.Stderr, names...)

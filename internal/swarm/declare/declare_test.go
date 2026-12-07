@@ -123,6 +123,8 @@ func TestValidateNamesTheField(t *testing.T) {
 		}},
 		{`swarm.json: repos[0].env.GITEA_TOKEN: a secret's variable is never given this way`, func(c *Config) { c.Repos[0].Env = map[string]string{"GITEA_TOKEN": "x"} }},
 		{`swarm.json: repos[1].env.CLAUDE_CODE_OAUTH_TOKEN: a secret's variable is never given this way`, func(c *Config) { c.Repos[1].Env = map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "x"} }},
+		{`swarm.json: repos[0].env.OPENAI_API_KEY: a secret's variable is never given this way`, func(c *Config) { c.Repos[0].Env = map[string]string{"OPENAI_API_KEY": "x"} }},
+		{`swarm.json: repos[0].env.CODEX_API_KEY: a secret's variable is never given this way`, func(c *Config) { c.Repos[0].Env = map[string]string{"CODEX_API_KEY": "x"} }},
 		{`swarm.json: repos[0].env.DAISY_MAINTAINER_TOKEN: a secret's variable is never given this way`, func(c *Config) { c.Repos[0].Env = map[string]string{"DAISY_MAINTAINER_TOKEN": "x"} }},
 		{`swarm.json: repos[0].env.TZ: a value holds a newline`, func(c *Config) { c.Repos[0].Env = map[string]string{"TZ": "UTC\nX=1"} }},
 		{`swarm.json: repos[0].env.TZ: a value holds a newline`, func(c *Config) { c.Repos[0].Env = map[string]string{"TZ": "UTC\r"} }},

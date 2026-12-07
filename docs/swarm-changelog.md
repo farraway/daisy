@@ -2128,3 +2128,14 @@ they write.
   (rules 2 and 5, the trust boundaries) and 11 (the table of earlier
   defaults). Decision
   [171](swarm/decisions/0171-review-by-risk-with-an-end.md), As built.
+- 2026-12-06, Step OQ-F of the plan implementing the 2026-11-19 swarm
+  roadmap, Q41's slots gap (the maintainer's ruling of 2026-12-06, a
+  rule question asked alone): the secrets' list also holds, for each
+  `keys` provider on `slots`, the variables section 9's table gives its
+  CLI's credential (`OPENAI_API_KEY`, `CODEX_API_KEY` for `openai`), so
+  `repos[].env` and a test services file's `x-daisy-env` refuse them;
+  they hold no value of the swarm's, so `<state>/env` and
+  `check-secrets` do not name them. Sections 3 (Secret values,
+  `repos[].env`, `repos[].services`) and 7.2. Decision
+  [193](swarm/decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md),
+  As built.

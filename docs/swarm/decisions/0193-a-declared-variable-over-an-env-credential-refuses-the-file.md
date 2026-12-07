@@ -49,3 +49,19 @@ same file would then be refused for one role and run for another.
 Refusing the env credentials' variables alone, not the two tokens',
 was the first build's, before the second answer: a file would then
 declare a name `repos[].env` refuses.
+
+**As built: a slots provider's variables (Step OQ-F of the plan
+implementing the 2026-11-19 swarm roadmap; the maintainer's ruling of
+2026-12-06, a rule question asked alone).** The list held a `keys`
+`env`'s variable, so a provider on slots added none, and a member on
+a slot could be declared the very variable its CLI reads a credential
+from (`OPENAI_API_KEY` beside a `codex` slot). `Config.Secrets` now
+also holds, for each `keys` provider on `slots`, every variable section
+9's table gives its CLI's credential (`provider.Providers`' `Env`, the
+names a `keys` `env` may take, so no second list), as `<provider>'s
+CLI's credential (keys.<provider>.slots)`, after that provider's place
+in the providers' name order; `repos[].env` and `x-daisy-env` refuse
+them as any secret's. They hold no value of the swarm's: `swarm init`
+writes no `<state>/env` line for them and `check-secrets` reports none
+(`Config.ValueNames`), as before. Tests: `TestOverSecret`, and the
+`repos[].env` refusal in `TestValidateNamesTheField`.

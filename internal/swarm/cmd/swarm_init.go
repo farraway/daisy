@@ -350,7 +350,7 @@ func writeEnv(c *Context, cfg declare.Config) error {
 	}
 	var b strings.Builder
 	var unset []string
-	for _, name := range cfg.SecretNames() {
+	for _, name := range cfg.ValueNames() {
 		v := c.Ops.Getenv(name)
 		if strings.TrimSpace(v) == "" {
 			unset = append(unset, name)

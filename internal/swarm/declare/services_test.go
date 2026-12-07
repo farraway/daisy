@@ -474,10 +474,12 @@ func FuzzParseServices(f *testing.F) {
 }
 
 // x-daisy-env refuses exactly the secrets' variables (section 3, Secret
-// values; Step Q41): each keys env's, in the providers' name order, then
-// forge.token_env and DAISY_MAINTAINER_TOKEN, each once, naming the
-// first that names it; a keys provider on slots has none; names are
-// case-sensitive and a value holding `=` is not a name.
+// values; Step Q41): forge.token_env's, each keys env's and, for a keys
+// provider on slots, each variable its CLI reads its credential from
+// (Step OQ-F), in the providers' name order, then DAISY_MAINTAINER_TOKEN,
+// each once, naming the first that names it; names are case-sensitive
+// and a value holding `=` is not a name. The slots' variables hold no
+// value of the swarm's, so ValueNames leaves them out.
 func TestOverSecret(t *testing.T) {
 	cfg := Config{
 		Forge: Forge{TokenEnv: "GITEA_TOKEN"},
@@ -488,12 +490,17 @@ func TestOverSecret(t *testing.T) {
 		},
 	}
 	want := []Secret{
-		{"GITEA_TOKEN", "the swarm's token forge.token_env"},
-		{"CLAUDE_CODE_OAUTH_TOKEN", "the credential keys.anthropic.env"},
-		{MaintainerTokenEnv, "the maintainer's token"},
+		{"GITEA_TOKEN", "the swarm's token forge.token_env", false},
+		{"CLAUDE_CODE_OAUTH_TOKEN", "the credential keys.anthropic.env", false},
+		{"OPENAI_API_KEY", "openai's CLI's credential (keys.openai.slots)", true},
+		{"CODEX_API_KEY", "openai's CLI's credential (keys.openai.slots)", true},
+		{MaintainerTokenEnv, "the maintainer's token", false},
 	}
 	if got := cfg.Secrets(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("Secrets:\n got %v\nwant %v", got, want)
+	}
+	if got, want := cfg.ValueNames(), []string{"GITEA_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", MaintainerTokenEnv}; !reflect.DeepEqual(got, want) {
+		t.Errorf("ValueNames: got %v, want %v", got, want)
 	}
 	for env, msg := range map[string]string{
 		"CLAUDE_CODE_OAUTH_TOKEN=x": "x-daisy-env.CLAUDE_CODE_OAUTH_TOKEN: the variable of the credential keys.anthropic.env; a secret's variable is never declared",
@@ -502,7 +509,9 @@ func TestOverSecret(t *testing.T) {
 		"CODEX_HOME=GITEA_TOKEN":    "",
 		"gitea_token=x":             "",
 		"X_GITEA_TOKEN=x":           "",
-		"OPENAI_API_KEY=x":          "",
+		"OPENAI_API_KEY=x":          "x-daisy-env.OPENAI_API_KEY: the variable of openai's CLI's credential (keys.openai.slots); a secret's variable is never declared",
+		"CODEX_API_KEY=x":           "x-daisy-env.CODEX_API_KEY: the variable of openai's CLI's credential (keys.openai.slots); a secret's variable is never declared",
+		"XAI_API_KEY=x":             "",
 	} {
 		err := TestServices{Env: []string{"APP_URI=x", env}}.OverSecret(cfg.Secrets())
 		switch {
