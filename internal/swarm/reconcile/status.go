@@ -785,6 +785,12 @@ func runningMembers(o ops.Ops, ws, repo string) (StatusRunning, []runner.Running
 		msg := err.Error()
 		return StatusRunning{Members: []StatusMember{}, Error: &msg}, nil
 	}
+	return StatusRunning{Members: Members(all, repo)}, all
+}
+
+// Members is the containers of the running set whose daisy.swarm label
+// is swarm repo's, `<repo>#<n>/<role>`, by issue.
+func Members(all []runner.Running, repo string) []StatusMember {
 	ms := []StatusMember{}
 	for _, r := range all {
 		rest, ok := strings.CutPrefix(r.Swarm, repo+"#")
@@ -795,7 +801,7 @@ func runningMembers(o ops.Ops, ws, repo string) (StatusRunning, []runner.Running
 		}
 	}
 	slices.SortStableFunc(ms, func(a, b StatusMember) int { return a.Issue - b.Issue })
-	return StatusRunning{Members: ms}, all
+	return ms
 }
 
 // throughput reads section 11's Throughput from <state>/runs/ (but the
