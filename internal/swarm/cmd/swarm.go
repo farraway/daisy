@@ -428,13 +428,17 @@ func systemdEscapePath(p string) string {
 	return b.String()
 }
 
-// SwarmStatus is `daisy swarm status [--json] [--waiting]` (docs/swarm.md
-// section 11): the swarm's stages, gates, the running set, the personas,
+// SwarmStatus is `daisy swarm status [--json] [--waiting | --global]`
+// (docs/swarm.md section 11): with --global, every swarm of the machine
+// (swarmStatusGlobal); else the swarm's stages, gates, the running set, the personas,
 // the throughput from runs/, the active briefs and, last, whose turn it
 // is, under ReadOnly (the forge's GETs and `docker ps` let through:
 // docs/swarm/decisions/0031-status-runs-under-a-widened-readonly.md); with --waiting, what waits for the maintainer
 // alone.
 func SwarmStatus(c *Context) error {
+	if c.Flag(GlobalFlag) {
+		return swarmStatusGlobal(c)
+	}
 	if err := locate(c, false); err != nil {
 		return err
 	}
@@ -1037,6 +1041,12 @@ func pauseSwarm(c *Context) error {
 	if err != nil {
 		return err
 	}
+	return pauseState(c, state)
+}
+
+// pauseState writes state's paused, as pause does: one swarm's, or each
+// of --global's.
+func pauseState(c *Context, state string) error {
 	fs := c.Ops.FS()
 	path := filepath.Join(state, "paused")
 	if b, err := fs.ReadFile(path); err == nil {
@@ -1062,6 +1072,12 @@ func resumeSwarm(c *Context) error {
 	if err != nil {
 		return err
 	}
+	return resumeState(c, state)
+}
+
+// resumeState removes state's files, as resume does: one swarm's, or each
+// of --global's.
+func resumeState(c *Context, state string) error {
 	fs := c.Ops.FS()
 	removed := map[string]bool{}
 	for _, name := range []string{"paused", "owner-held", "qa-held", filepath.Base(reconcile.CapacityFile(state)), filepath.Base(reconcile.UncheckedFile(state))} {

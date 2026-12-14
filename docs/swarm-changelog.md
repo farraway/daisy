@@ -2139,3 +2139,22 @@ they write.
   `repos[].env`, `repos[].services`) and 7.2. Decision
   [193](swarm/decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md),
   As built.
+- 2026-12-14, Step SP1 of the plan implementing the 2026-11-19 swarm
+  roadmap, the platform view (the maintainer's rulings of 2026-12-06, a
+  swarm's boundary is the platform, and of 2026-12-14, the flag
+  `--global`): `swarm status --global` lists, from anywhere and reading
+  this machine alone (no forge, no secret), every `<state>` under
+  `$DAISY_LOCAL/swarm`, live while a process holds its lock (read from
+  the holder's `/proc/<pid>/fd`, the lock never taken) or else stale,
+  with its reservation (`max_members` from the recorded clone's
+  `swarm.json`, or unknown and why), its running members, its pause and
+  the waits its `<state>` records; the live swarms' reservations against
+  every running container; each login slot busy or free. `swarm pause
+  --global` and `swarm resume --global` act on every `<state>`, live or
+  stale. Decision 192's direction (a swarm shared by projects) is
+  superseded; its field placement is kept as hygiene. Sections 1 (Four
+  levels), 2 (`<state>/lock`) and 11 (The platform view, `daisy swarm
+  status`, `daisy swarm list`, `daisy swarm pause` and `daisy swarm
+  resume`). Decision
+  [194](swarm/decisions/0194-the-platform-divided-by-max-members.md),
+  As built.

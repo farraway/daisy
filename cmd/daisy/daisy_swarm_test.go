@@ -453,7 +453,7 @@ func TestSwarmStatusWaitingThroughGitea(t *testing.T) {
 		t.Errorf("--waiting --json: exit %d\n%s\n%s", code, out, errs)
 	}
 	code, out, errs = runWith(o, "swarm", "status", "--waiting", "extra")
-	if code != 2 || out != "" || !strings.Contains(errs, "Usage: daisy swarm status [--json] [--waiting]") {
+	if code != 2 || out != "" || !strings.Contains(errs, "Usage: daisy swarm status [--json] [--waiting | --global]") {
 		t.Errorf("usage: exit %d %q %q", code, out, errs)
 	}
 }

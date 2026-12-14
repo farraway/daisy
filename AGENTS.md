@@ -276,12 +276,12 @@ then replace the block below with the output of `daisy help --markdown`.
 | Swarm | `daisy swarm prompt build [--force] [--dry-run]` | Reseed prompts/ from this Daisy's defaults; an edited prompt is kept |
 | Swarm | `daisy swarm apply [--once]` | Reconcile the forge: launch members, post their output, move labels |
 | Swarm | `daisy swarm metrics --backfill \| --reprice [--dry-run] \| --scorecard [--since <time>] [--until <time>]` | Write each collected run's missing metrics row (--backfill), supersede a row its output now reads otherwise (--reprice), or print a scorecard row per merged slice (--scorecard) |
-| Swarm | `daisy swarm status [--json] [--waiting]` | Stages, gates, running members, what waits for you (--waiting: that alone) (read-only) |
+| Swarm | `daisy swarm status [--json] [--waiting \| --global]` | Stages, gates, running members, what waits for you (--waiting: that alone; --global: every swarm on this machine, from anywhere) (read-only) |
 | Swarm | `daisy swarm list [--json]` | The swarms this machine runs: clone, home, pause; from anywhere (read-only) |
 | Swarm | `daisy swarm journal [--json] [--issue <n>] \| --mark <run>` | The journal since the line marked seen (--issue: one issue's lines); --mark moves the mark, its one write |
 | Swarm | `daisy swarm connect [--json]` | The connect briefing: journal by issue, waits with gate notes, questions, AUTHORITIES.md, metrics (read-only) |
-| Swarm | `daisy swarm pause [<n>] [--type <type>]` | Launch no new member until resumed (with <n>, as the maintainer, on that issue; --type: record the intervention) |
-| Swarm | `daisy swarm resume [<n>] [--type <type>]` | Launch members again and release the owner's held batch (with <n>, that issue; --type: record the intervention) |
+| Swarm | `daisy swarm pause [<n>] [--type <type>] \| --global` | Launch no new member until resumed (with <n>, as the maintainer, on that issue; --type: record the intervention; --global: every swarm on this machine) |
+| Swarm | `daisy swarm resume [<n>] [--type <type>] \| --global` | Launch members again and release the owner's held batch (with <n>, that issue; --type: record the intervention; --global: every swarm on this machine) |
 | Swarm | `daisy swarm restart [--type <type>]` | Have the running apply re-execute itself, onto the installed build, after its next pass (--type: record the intervention) |
 | Swarm | `daisy swarm triage <n> [--type <type>]` | As the maintainer: triage a proposal, proposal-posted to proposal-accepted |
 | Swarm | `daisy swarm accept <n> [--type <type>]` | As the maintainer: accept the plan, plan-0-posted to plan-1-accepted |

@@ -1081,16 +1081,24 @@ func swarmAmend(c *Context, open opener) error {
 	return m.lift()
 }
 
-// SwarmPause is `daisy swarm pause [<n>]`: with <n>, the maintainer's
-// hold on issue n, swarm:paused set (section 6, rule 1); without, the
-// whole swarm paused (pauseSwarm).
+// SwarmPause is `daisy swarm pause [<n>] | --global`: with <n>, the
+// maintainer's hold on issue n, swarm:paused set (section 6, rule 1);
+// without, the whole swarm paused (pauseSwarm); with --global, every swarm
+// of the machine (holdGlobal).
 func SwarmPause(c *Context) error {
+	if c.Flag(GlobalFlag) {
+		return holdGlobal(c, true)
+	}
 	return inSwarm(c, func() error { return maintainerVerb("pause")(c, openForge) })
 }
 
-// SwarmResume is `daisy swarm resume [<n>]`: with <n>, swarm:paused
-// cleared from issue n; without, the whole swarm resumed (resumeSwarm).
+// SwarmResume is `daisy swarm resume [<n>] | --global`: with <n>,
+// swarm:paused cleared from issue n; without, the whole swarm resumed
+// (resumeSwarm); with --global, every swarm of the machine (holdGlobal).
 func SwarmResume(c *Context) error {
+	if c.Flag(GlobalFlag) {
+		return holdGlobal(c, false)
+	}
 	return inSwarm(c, func() error { return maintainerVerb("resume")(c, openForge) })
 }
 

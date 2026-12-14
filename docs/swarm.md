@@ -58,8 +58,8 @@ A point marked *not established as of <date>* is one no recorded run had
 settled by that date; it stays open until a run settles it, and section
 13's Established by the first real run records what the runs settled.
 The commands named are the Swarm group (`swarm init [--defaults] [--api <url>]`,
-`swarm prompt build [--force] [--dry-run]`, `swarm apply [--once]`, `swarm metrics --backfill | --reprice [--dry-run] | --scorecard [--since <time>] [--until <time>]`, `swarm status [--json] [--waiting]`, `swarm list [--json]`, `swarm journal [--json] [--issue <n>] | --mark <run>`, `swarm connect [--json]`, `swarm pause [<n>] [--type <type>]`, `swarm
-resume [<n>] [--type <type>]`, `swarm restart [--type <type>]`, and the maintainer's `swarm triage <n> [--type <type>]`, `swarm accept
+`swarm prompt build [--force] [--dry-run]`, `swarm apply [--once]`, `swarm metrics --backfill | --reprice [--dry-run] | --scorecard [--since <time>] [--until <time>]`, `swarm status [--json] [--waiting | --global]`, `swarm list [--json]`, `swarm journal [--json] [--issue <n>] | --mark <run>`, `swarm connect [--json]`, `swarm pause [<n>] [--type <type>] | --global`, `swarm
+resume [<n>] [--type <type>] | --global`, `swarm restart [--type <type>]`, and the maintainer's `swarm triage <n> [--type <type>]`, `swarm accept
 <n> [--type <type>]`, `swarm class <n> [--type <type>] routine|architecture`, `swarm approve <n> [--type <type>]`, `swarm
 merge <n> [--type <type>]`, `swarm unblock <n> [--cause <word>] [--start base] [--type <type>] <comment...>`, `swarm block <n> --by <m> [--type <type>]`,
 `swarm replan <n> [--type <type>] [direction...]`, `swarm amend <n> [--cause <word>] [--type <type>] <text...>`, `swarm close <n> [--type <type>] [comment...]` and `swarm intervene --type <type> [--issue <n>] <note...>`):
@@ -170,9 +170,15 @@ the clone's files when the maintainer asks, and names no secret.
 **Four levels: brief, job, plan, slice.** A swarm is perpetual and bound
 to one product: one swarm repository holding its `swarm.json` (section
 2), one organization on the forge, the repositories it declares, `apply`'s loop
-as a user service for as long as the product lives. Splitting that bond is direction, not built:
-the issues, briefs, notes, prompts and rules a project, and the reconciler
-and its members a swarm several projects could share (decision
+as a user service for as long as the product lives. One swarm serves one
+project, and its boundary is the platform, the machine it runs on: each
+swarm's `max_members` is its reservation of the platform's capacity, and
+the maintainer divides the platform by choosing which swarms run and each
+one's `max_members`, with no scheduler between swarms; `swarm status
+--global` shows the platform's swarms side by side (The platform view,
+section 11; decision
+[194](swarm/decisions/0194-the-platform-divided-by-max-members.md), which
+supersedes the shared swarm of decision
 [192](swarm/decisions/0192-the-project-and-the-swarm.md)). What the maintainer issues to it
 over that life is a **brief**, not a plan with steps: a goal with
 milestones, each with a persona, an exit criterion observable without
@@ -354,7 +360,7 @@ Every file Daisy writes, and nothing else:
 | `<swarm>/.git` | one commit of the prompts `prompt build` wrote, by the clone's own git identity, its message `swarm: prompts rebuilt from the root at <short sha> (<role>, …)`, pushed to the swarm repository's default branch (section 11) | `swarm prompt build` (`git add`, `git commit` of those paths alone, `git push`) | when a prompt it wrote differs from the clone's `HEAD` |
 | `<state>/commands/<id>` | the answer to the comment command in comment `<id>` (section 6, The comment commands): its outcome `Not known: …` while the verb runs, then the verb's | `swarm apply` | before the command's verb runs and when it returns; never removed: the record that it ran |
 | `<state>/env` | one line `export <VAR>='<value>'` per variable the configuration names (`forge.token_env`, each `keys` `env` in the providers' name order) and `DAISY_MAINTAINER_TOKEN`, each value the process environment's at `init`, single-quoted (a `'` in it written `'\''`); a variable unset or empty there is written commented out, `# <VAR>=`, which assigns nothing, so the environment still supplies it (section 3, Secret values) until the maintainer fills the line in; mode `0600` | `swarm init` | only when the file is absent; the maintainer edits it, and Daisy never rewrites it |
-| `<state>/lock` | one line, the holder: `apply[ --once] since <RFC 3339 time> pid <pid>` | `swarm apply` | on taking the lock; the lock is released, not the file removed, at exit |
+| `<state>/lock` | one line, the holder: `apply[ --once] since <RFC 3339 time> pid <pid>`, the pid `swarm status --global` finds its holder by (section 11, The platform view) | `swarm apply` | on taking the lock; the lock is released, not the file removed, at exit |
 | `<state>/clone` | one line, the absolute path of the clone `apply` runs from, `<swarm>` (section 11, `daisy swarm list`) | `swarm apply` | after taking the lock, when the file names another path or is absent; a refused write is a warning, `⚠ <state>/clone not written: <error>; swarm list will not name this clone` |
 | `<state>/connect-seen` | one line, `<run> <RFC 3339 time>`: the run whose journal line was marked seen, and when (section 11, `daisy swarm journal`) | `swarm journal --mark` | on the command; never by `apply` |
 | `<state>/paused` | one line: `paused <RFC 3339 time>`, or `paused <RFC 3339 time>: <reason>` when `apply` wrote it (`swarm fault: <reason>`; `budget: <per_day\|total> $<limit> reached ($<spent>)` once the budget is enforced, section 3, The budget) | `swarm pause` and `swarm apply` (created), `swarm resume` (removed) | on the command; `apply`: at the second swarm fault in a row (7.7), or, once the budget is enforced, when it is reached (section 3) |
@@ -8639,7 +8645,7 @@ each `by_label` entry under its role's `Personas:` line and its own
 
 | Field | Value |
 |---|---|
-| Usage | `daisy swarm status [--json] [--waiting]` |
+| Usage | `daisy swarm status [--json] [--waiting \| --global]`; with `--global`, The platform view (below), from anywhere; `--global` with `--waiting` is usage (exit 2): what waits is read on each swarm's forge, which `--global` never calls |
 | Reads | `swarm.json` in the clone (validated as `apply` validates it, the prompts included), `<state>/env` (the token), `<state>/paused`, `<state>/restart`, `<state>/owner-held`, `<state>/qa-held`, `<state>/auto`, `<state>/capacity`, `<state>/runs/*/result` and each batch run's `<run>/io/out.md`, the briefs under `resources` in the mirrors at their last fetch (their `Status:` lines and `## ` headings, section 4; `status` fetches nothing), and for Drift (below) the clone's `swarm.json` and `prompts/` against the swarm repository's mirror, and the mirror's `swarm/notes-*` branches (`for-each-ref`), and for the reverted line (Throughput, below) each worker run's mirror's base at its last fetch (`git log`) and its `FETCH_HEAD`'s time; the forge: `Login()`, `Issues(Open, label)` for each of the nine stages and `Issues(Closed, label)` for each of them and the two terminals, `Issue(m)` for each blocker an open issue's newest maintainer comment names (`Blocked by #<m>`), `Milestones()` when a brief is `active`, and for each open issue and each issue the batch prompt counts as recently closed (closed in the last 30 days, at most 20, 7.3) `Issue(n)`, `Pulls(n)`, and `PullComments(m)`, `Reviews(m)` and `ReviewComments(m)` for each of its pull requests: the reads `apply`'s pass makes; `docker ps` as `apply` runs it |
 | Writes | nothing, anywhere |
 | Stdout | `Swarm: <owner>/<repo> on <forge-host> (<kind>), repositories <name>, …`; `State: <state>`, then ` — paused since <time>[: <reason>]`, ` — restart requested at <time>` (`<state>/restart`, The restart, below) and ` — owner batch held: <reason>` when so (`<reason>` `owner-held`'s, followed by ` (released once #<n> … is closed)` or `are closed)` when the hold waits on issues, section 6, G0), and ` — owner batch held: no brief is active` when no brief under `resources` is `active` (section 6), and ` — qa held: <reason>` (`qa-held`'s, section 6, The QA trigger); `Gates: triage <on\|off>, plan <on\|off>, merge <on\|off>`; one line per stage, `  %-26s %d` and the issue numbers (`  proposal-posted            2  #20 #21`); `Running: #<n> <role>, …` or `Running: none` or `Running: unknown (docker: <message>)`; `Personas:` and one line per role (the QA's last, when `swarm.json` declares it), `  %-12s %-10s %s %s` (provider, model, effort); `Capacity:` and its lines (7.10, The slots per role); `Throughput:` and its lines (below); `Briefs:` and one line per `active` brief in path order (below), or `Briefs: none active`; last, nearest the prompt after a long report, `Waiting for you: ` then `triage #…`, `plan #…`, `merge #…`, `next slice #…`, `close #…`, `pull closed #…`, `question #…`, `blocked #…`, `notes swarm/notes-<n>-<role>-<k> …`, `no check <name> …`, `ci differs <name> …` (7.9; from Step R3-5 of the plan implementing the 2026-11-19 swarm roadmap), separated by `; `, each issue `#<n>` under `triage` and `plan` and `#<n> (<class>)` under the others (section 5's list, a `review-2-approved` issue under the one of `merge`, `next slice`, `close` and `pull closed` its current pull request calls for, below), or `nothing`; `Held: ` then `paused #…` and `#<n> blocked by #<m>` for each issue held by an open blocker, separated by `; `, or `nothing`; the report is written whole once every read is made, so a failure prints none of it; with `--waiting`, the `Waiting for you: ` line alone; with `--json`, the same facts as one JSON document, the stderr lines under its `warnings` and nothing on stderr, with `--waiting` too only `waiting` and `warnings` (docs/cli.md, `--json` and `daisy swarm status`) |
@@ -9147,6 +9153,64 @@ writes nothing.
 `init` and `apply` ensure eighteen labels, `swarm:follow-up` among them
 (section 5).
 
+### The platform view
+
+*Built at Step SP1 of the plan implementing the 2026-11-19 swarm roadmap*
+(decision [194](swarm/decisions/0194-the-platform-divided-by-max-members.md)).
+A swarm's boundary is the platform: each swarm's `max_members` is its
+reservation of the machine, and `--global` on `status`, `pause` and
+`resume` acts on every swarm whose `<state>` is under
+`$DAISY_LOCAL/swarm`, from anywhere, reading this machine alone.
+
+| Field | Value |
+|---|---|
+| Usage | `daisy swarm status --global [--json]`, anywhere: in a clone or not, in a Daisy workspace or not; any positional argument, or `--waiting`, is usage (exit 2) |
+| Reads | the `<state>` directories `swarm list` reads (`credentials/` left out); in each, `lock` (its holder's pid) and that process's `/proc/<pid>/fd`, `clone` and that clone's `swarm.json` (its `max_members`, and its forge fields to check it is a clone of that swarm), `paused`, `restart`, `owner-held`, `qa-held`, `capacity` and `main-unchecked`; `docker ps`'s running set, once; the slots' directories under `$DAISY_LOCAL/swarm/credentials/<provider>/<j>` and each one's `auth.json` (`Lstat`, never its content); no secret, no forge call |
+| Writes | nothing, anywhere |
+| Stdout | `Platform: $DAISY_LOCAL/swarm`, then one line per `<state>`, in path order: `  <owner>/<repo> on <forge-host>: ` and, separated by `; `, `live (<the lock's line>)`, `stale (no apply holds its lock)` or `unknown whether an apply runs (<why>)`; `reserves <max_members>` or `reserves unknown (<why>)`, `<why>` `clone not recorded`, `clone <path> is not a clone of it now`, `<swarm.json> declares no max_members` or swarm.json's error; `running <k>: #<n> <role>, …` (`running 0`; `running unknown` when Docker cannot be reached); `not paused` or `paused since <time>[: <reason>]`; then, when it has any, `    waits: ` and, separated by `; `, `restart requested at <time>`, `owner batch held: <reason>[ (released once #<n> … is closed)]`, `qa held: <reason>`, `unavailable <capacity line>` for each line of `<state>/capacity` and `main unchecked <name> <sha>` for each of `<state>/main-unchecked`; with no `<state>`, `  no swarm's state`. Then `Reserved: <r> by <k> live swarm[s]` (`, and <u> live swarm's reservation unknown` or `swarms' reservations unknown` when so) `; running <c>` (every container on the host carrying `daisy.swarm`; ` (<m> of no swarm listed)` when some match no listed swarm) or `; running unknown (<docker's error>)`; `Credentials:` and a line per login slot, `  <provider>/<j> busy: <its container's daisy.swarm label>`, `free` or `unknown` (Docker unreachable), followed by `, no login` when the slot holds no non-empty regular `auth.json` (`Credentials: no login slot` with none); last `Waiting for you: not read (the forge's): daisy swarm status --waiting in a swarm's clone`; with `--json`, the same facts as one JSON document (docs/cli.md, `--json`) |
+| Exit codes | 0, also when Docker cannot be reached; 1 a directory under `$DAISY_LOCAL/swarm` unreadable, or a `<state>`'s `capacity` (or a line of it not of its form) or `main-unchecked` unreadable; 2 usage |
+| Ops | ReadOnly, its `docker ps` let through as for `status` (decision [31](swarm/decisions/0031-status-runs-under-a-widened-readonly.md)) |
+
+**Live and stale.** A swarm is *live* while a process holds its
+`<state>/lock`, read without taking it: taking the flock even for a
+moment could make an `apply` starting then refuse (decision
+[133](swarm/decisions/0133-the-connects-read-helpers.md)). The lock's line
+names its holder's pid (section 2), and `apply` holds the locked file open
+for its life, so the swarm is live when `/proc/<pid>/fd` holds a link to
+that file; it is *stale* when no `apply` holds it now: no lock file (no
+`apply` ever ran here), a pid no process has, or a process that does not
+hold the file (the pid used again). Stale says nothing of age and has no
+threshold: a stopped swarm and a state directory left behind read the
+same. It is *unknown*, with why, on a platform without
+`/proc/self/fd` or when the holder's descriptors cannot be read. Run
+`--global` in the host's process namespace: inside a container or a
+sandbox with its own, the holder is not visible and a live swarm reads
+stale. A stale or unknown swarm is listed with its reservation, pause
+and waits, and its reservation is in no total; its members still
+running (an `apply` that ended leaves its detached containers running,
+section 7.10) are in its line and in the running total, which counts
+every container on the host whoever started it.
+
+**The reservation** is `max_members` as the swarm's own `swarm.json`
+declares it, read from the clone `<state>/clone` records (section 2),
+checked to be a clone of that swarm now as `swarm list` checks it; the
+value is shown as declared (`apply` validates it). `max_members` stays in
+`swarm.json`, so a swarm moves to another platform with its reservation;
+a swarm whose clone is not recorded, moved or unreadable has its
+reservation unknown, and if live is counted apart in the total.
+
+**What `--global` leaves out.** The issues waiting for the maintainer
+(the gates, the questions, the blocks) and each role's queue are read on
+the forge with the swarm's token, which `--global` never reads: the last
+line says so, and `daisy swarm status --waiting` in a swarm's clone
+reads them. An `env` credential has no slots and no label, so it is not
+listed; its runs are in their swarms' running members. A container's
+`daisy.swarm` label names `<owner>/<repo>` without the forge's host, so
+two `<state>` directories of one `<owner>/<repo>` on two forges count the
+same containers. Nothing is scheduled between swarms: the platform
+divides by each swarm's reservation and by which swarms run (decision
+194).
+
 ### daisy swarm list
 
 | Field | Value |
@@ -9164,9 +9228,11 @@ knows where each swarm's verbs run. The clone is the one `apply`
 recorded in `<state>/clone` (section 2), the clone the swarm runs from;
 a swarm `apply` never ran from on this machine has none recorded, and
 its clone is found as every verb finds it, from inside. Whether an
-`apply` holds `<state>/lock` now is not shown: testing a flock takes it
+`apply` holds `<state>/lock` now is not shown here: testing a flock takes it
 for a moment, and `apply` takes its lock without waiting, so a list run
-as the service restarts could refuse it.
+as the service restarts could refuse it; `swarm status --global` shows
+it, read from the holder's descriptors without taking the lock (The
+platform view, above).
 
 ### daisy swarm journal
 
@@ -9224,7 +9290,7 @@ whatever workspace the session is in.
 
 | Field | `pause` | `resume` |
 |---|---|---|
-| Usage | `daisy swarm pause [<n>] [--type <type>]` | `daisy swarm resume [<n>] [--type <type>]` |
+| Usage | `daisy swarm pause [<n>] [--type <type>] \| --global` | `daisy swarm resume [<n>] [--type <type>] \| --global` |
 | Reads | `swarm.json`'s forge fields only (to name `<state>`); no secret, no forge call | the same |
 | Writes | `<state>/paused` (and `<state>` when absent) | removes `<state>/paused`, whoever wrote it, `<state>/owner-held` and `<state>/qa-held`, and (R4, 7.10; built at Step R4-A) `<state>/capacity` |
 | Stdout | `Paused: no new member will launch (<state>/paused); running members finish and are posted`; already paused: `Already paused since <time>[: <reason>]` | `Resumed: members launch at the next pass`, and `Owner batch released` when `owner-held` was present (a hold waiting on issues is released by them too, at the first pass at which all are closed: section 6, G0), and `QA released` when `qa-held` was, and (R4, 7.10; built at Step R4-A of the plan implementing the 2026-11-19 swarm roadmap) `Capacity released: every model is tried again at the next pass` when `capacity` was; none present: `Not paused` |
@@ -9253,6 +9319,22 @@ tried again at the next pass`. *R2* (12.1, The red main), *built at Step R2-C of
 `resume` also removes `<state>/main-unchecked`, so a main check runs again on the
 commits it names, printing `Main checks released: each unchecked base is
 checked again at the next pass`.
+
+**With `--global`** (*built at Step SP1 of the plan implementing the
+2026-11-19 swarm roadmap*; The platform view, above) each runs from
+anywhere and acts on every `<state>` under `$DAISY_LOCAL/swarm` (as
+`swarm list` finds them, `credentials/` left out), live or stale, as the
+bare verb acts on its own: `pause` writes each one's `paused` (one
+already paused is left as it was), and `resume` removes each one's
+files. A stale swarm is paused too, so a swarm started later stays
+paused until resumed. For each, in path order, it prints `<owner>/<repo>
+on <forge-host>:` and the bare verb's lines, each indented two spaces;
+with no `<state>`, `No swarm on this machine ($DAISY_LOCAL/swarm holds no
+swarm's state)`. It reads no `swarm.json` and no secret. `--global` with
+`<n>` is usage (exit 2: an issue is one swarm's), and so is `--global`
+with `--type` (an intervention is recorded in one swarm's home, read from
+its clone). A comment command takes no `--global` (section 6, The comment
+commands): a comment acts on its own swarm alone.
 
 ### daisy swarm restart
 
