@@ -353,31 +353,31 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 				delete(s.live, r.Dir)
 			}
 		}
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return err
 		}
-		if _, done := Has(lines, "collected"); done {
+		if res.Collected() {
 			continue
 		}
 		now := endStamp(s.O.Now())
-		if Ended(lines) == "" && !noMember(r) { // a merge or main check has no member, its steps alone (section 12.1)
-			started, ok := Has(lines, "started")
+		if res.End() == "" && !noMember(r) { // a merge or main check has no member, its steps alone (section 12.1)
+			started, ok := res.Started()
 			if !ok {
 				continue
 			}
 			name := s.containerName(r.N, r.Role, r.K)
 			end, more := "abandoned ", []string(nil)
-			_, detached := Has(lines, "deadline") // launched detached, by this build (section 7.10, rule 2)
+			detached := res.Detached() // launched detached, by this build (section 7.10, rule 2)
 			code, exited := r.exitStatus(fs)
-			deadline, _ := lineTime(lines, "deadline")
+			deadline, _ := res.Deadline()
 			switch {
 			case isRunning(name) && detached && s.O.Now().Before(deadline):
 				// Held to the deadline its record names, by a timer
 				// (section 7.10, rule 2): the loop adopts it.
 				if adopt {
 					warn := runner.Warning{}
-					if at, ok := lineTime(lines, "started"); ok && !hasWarned(lines) {
+					if at, ok := res.StartedAt(); ok && !res.Warned() {
 						warn = s.warning(r, at, deadline, s.O.Now())
 					}
 					s.hold(r.Dir, s.Runner.Watch(name, deadline, warn), "", true)
@@ -394,7 +394,7 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 					return err
 				}
 			case isRunning(name):
-				if !over(strings.TrimPrefix(started, "started ")) {
+				if !over(started) {
 					continue
 				}
 				if err := s.Runner.Stop(name); err != nil {
@@ -410,8 +410,8 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 				}
 			case detached:
 			default:
-				if ended, lines := r.Finished(fs); ended {
-					end, more = "ended ", lines // its member finished: collected from out.md as its own pass would
+				if ended, res := r.Finished(fs); ended {
+					end, more = "ended ", res // its member finished: collected from out.md as its own pass would
 				}
 			}
 			// The end line first: collect restores the issue's stage and
@@ -422,9 +422,10 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 				}
 			}
 		}
-		if step, at := pending(lines); step != "" {
+		if step, at := pending(res); step != "" {
 			name := s.containerName(r.N, stepName(r, step), r.K)
-			deadline, detached := stepDeadline(lines, step)
+			since, _ := res.SinceRerun()
+			deadline, detached := since.StepDeadline(step)
 			switch {
 			case isRunning(name) && detached && s.O.Now().Before(deadline):
 				if adopt {
@@ -446,7 +447,7 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 				// none started again (section 7.10, rule 2).
 				code, ok := r.stepStatus(fs)
 				if !ok {
-					if err := s.startStep(r, lines, step); err != nil {
+					if err := s.startStep(r, res, step); err != nil {
 						errs = append(errs, err)
 					}
 					continue
@@ -464,43 +465,21 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 	return errors.Join(errs...)
 }
 
-// stepDeadline is the deadline of the worker run's step that started
-// last, its `<step> deadline <time>` (section 7.10, rule 2), read from
-// the lines after `check rerun` as pending reads its start; ok is false
-// for a step launched attached, before the line.
-func stepDeadline(lines []string, step string) (time.Time, bool) {
-	lines, _ = sinceRerun(lines)
-	var at string
-	for _, l := range lines {
-		if t, ok := strings.CutPrefix(l, step+" deadline "); ok {
-			at = t
-		}
-	}
-	t, err := time.Parse(time.RFC3339, at)
-	return t, err == nil
-}
-
 // pending is the worker run's step, its dependency step ("deps") or its
 // check, that started and has no end line yet, and when it started; ""
 // when neither is. A rerun's step is read from the lines after `check
 // rerun` (section 7.9).
-func pending(lines []string) (step, at string) {
-	lines, _ = sinceRerun(lines)
+func pending(res Result) (step, at string) {
+	res, _ = res.SinceRerun()
 	for _, step := range []string{"deps", "check"} {
-		l, started := "", false
-		for _, line := range lines {
-			if strings.HasPrefix(line, step+" started ") {
-				l, started = line, true // the last: a step started again
-			}
-		}
+		at, started := res.StepStartedLast(step) // the last: a step started again
 		if !started {
 			continue
 		}
-		_, exited := Has(lines, step+" exited")
-		_, timedOut := Has(lines, step+" timeout")
-		_, fault := Has(lines, "fault")
-		if !exited && !timedOut && !fault {
-			return step, strings.TrimPrefix(l, step+" started ")
+		_, exited := res.StepExited(step)
+		_, fault := res.Fault()
+		if !exited && !res.StepTimedOut(step) && !fault {
+			return step, at
 		}
 	}
 	return "", ""
@@ -534,23 +513,15 @@ func (s *Swarm) faultPause() {
 	}
 	var es []ended
 	for _, r := range runs {
-		lines, _ := r.Result(fs)
-		if _, done := Has(lines, "collected"); !done {
+		res, _ := r.Result(fs)
+		if !res.Collected() {
 			continue
 		}
-		e := ended{dir: r.Dir}
-		for _, l := range lines {
-			f := strings.Fields(l)
-			if len(f) > 1 && slices.Contains(endWords, f[0]) {
-				e.at, _ = time.Parse(time.RFC3339, f[len(f)-1]) // a fraction read if written (endStamp)
-			}
-		}
-		if l, ok := Has(lines, "fault"); ok {
+		e := ended{dir: r.Dir, at: res.LastEnd()}
+		if reason, ok := res.Fault(); ok && !isCapacity(reason) {
 			// A capacity fault counts towards no pause (section 7.10):
 			// it is read as no fault, so neither of two in a row is one.
-			if reason := strings.TrimPrefix(l, "fault: "); !isCapacity(reason) {
-				e.reason = reason
-			}
+			e.reason = reason
 		}
 		es = append(es, e)
 	}
@@ -884,8 +855,8 @@ func busyOn(fs ops.FS, repo string, running []runner.Running, runs []Run, n int)
 		if r.N != n {
 			continue
 		}
-		lines, _ := r.Result(fs)
-		if _, done := Has(lines, "collected"); Ended(lines) != "" && !done {
+		res, _ := r.Result(fs)
+		if done := res.Collected(); res.End() != "" && !done {
 			roles = append(roles, r.Role)
 		}
 	}
@@ -981,11 +952,11 @@ func CheckSection(fs ops.FS, runs []Run, n int, head string, check []string, tim
 		if r.N != n || r.Role != "worker" {
 			continue
 		}
-		lines, _ := r.Result(fs)
-		if !slices.Contains(lines, "pushed "+head) {
+		res, _ := r.Result(fs)
+		if p := res.Pushed(); p == "" || p != head {
 			continue
 		}
-		result, out, _, ok := checkResult(fs, r, lines, timeout)
+		result, out, _, ok := checkResult(fs, r, res, timeout)
 		if !ok {
 			break
 		}
@@ -1011,20 +982,20 @@ func checkLine(check []string, head, result string) string {
 // or the refusal and the services file; ok is false when it has no end.
 // A check run again is read from the lines after `check rerun`, the
 // rerun's result being the check's (section 7.9).
-func checkResult(fs ops.FS, r Run, lines []string, timeout string) (result, out, file string, ok bool) {
+func checkResult(fs ops.FS, r Run, res Result, timeout string) (result, out, file string, ok bool) {
 	const noCheck = "; the check did not run"
-	lines, _ = sinceRerun(lines)
+	res, _ = res.SinceRerun()
 	file = "check.out"
-	if code := depsFailed(lines); code != "" {
+	if code := res.DepsFailed(); code != "" {
 		result, file = "dependency step exited "+code+noCheck, "deps.out"
-	} else if _, ok := Has(lines, "deps timeout"); ok {
+	} else if res.StepTimedOut("deps") {
 		result, file = "dependency step timed out after "+timeout+noCheck, "deps.out"
-	} else if reason := servicesRefused(lines); reason != "" {
+	} else if reason := res.ServicesRefused(); reason != "" {
 		file, _, _ = strings.Cut(reason, ": ")
 		return "test services refused" + noCheck, reason, file, true
-	} else if l, ok := Has(lines, "check exited"); ok {
-		result = "exit " + strings.Fields(l)[2]
-	} else if _, ok := Has(lines, "check timeout"); ok {
+	} else if code, ok := res.StepExited("check"); ok {
+		result = "exit " + code
+	} else if res.StepTimedOut("check") {
 		result = "timeout after " + timeout
 	} else {
 		return "", "", "", false
@@ -1038,16 +1009,6 @@ func checkResult(fs ops.FS, r Run, lines []string, timeout string) (result, out,
 func lastLines(out string) []string {
 	tail := strings.Split(strings.TrimRight(out, "\n"), "\n")
 	return tail[max(0, len(tail)-20):]
-}
-
-// depsFailed is the exit status of the run's dependency step when it
-// exited other than 0, else "".
-func depsFailed(lines []string) string {
-	l, ok := Has(lines, "deps exited")
-	if f := strings.Fields(l); ok && len(f) > 2 && f[2] != "0" {
-		return f[2]
-	}
-	return ""
 }
 
 var (

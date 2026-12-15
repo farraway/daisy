@@ -4,6 +4,9 @@ started 2026-11-01T01:00:00Z
 exited 0 2026-11-01T01:30:00Z
 cost 0 tokens 800/90 turns 3
 posted comment
+relabelled swarm:in-review swarm:approved
+attached 1-worker-1.md https://forge.example.net/attachments/2
+continued 1-worker-1.md 1 of 2
 recorded
 outcome posted
 collected

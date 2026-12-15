@@ -409,7 +409,7 @@ func (w *world) pass() {
 	runs, err := Runs(w.fs, s.state())
 	w.must(err)
 	for _, r := range runs {
-		if lines, _ := r.Result(w.fs); r.Role == "worker" && Ended(lines) != "" && !slices.Contains(lines, "collected") {
+		if res, _ := r.Result(w.fs); r.Role == "worker" && res.Ended() && !res.Collected() {
 			w.t.Fatalf("%s ended uncollected: its collection is world.end's, the real one reaching git", r.Dir)
 		}
 	}
@@ -521,9 +521,9 @@ func (w *world) end(n int, role, outcome string) {
 	}
 	fs := s.O.FS()
 	w.must(r.Append(fs, "ended "+endStamp(s.O.Now())))
-	lines, err := r.Result(fs)
+	res, err := r.Result(fs)
 	w.must(err)
-	branch, head := runBranch(lines), sha(n, k)
+	branch, head := res.Branch(), sha(n, k)
 	ps, err := s.pulls(n)
 	w.must(err)
 	pull := slices.IndexFunc(ps, func(p forge.Pull) bool { return p.Open && p.Head == branch })
@@ -536,8 +536,7 @@ func (w *world) end(n int, role, outcome string) {
 		w.must(err)
 		w.f.Push(forge.Ref{Repo: "app", N: m}, head)
 	}
-	label, _ := Has(lines, "label")
-	c := &collection{s: s, r: r, lines: lines, head: runHead(r), label: strings.TrimPrefix(label, "label "), at: forge.Ref{Repo: "swarm-app", N: n}}
+	c := &collection{s: s, r: r, res: res, head: runHead(r), label: res.Label(), at: forge.Ref{Repo: "swarm-app", N: n}}
 	if c.is, err = s.Forge.Issue(n); err != nil {
 		w.t.Fatal(err)
 	}

@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -89,7 +88,7 @@ func (c *collection) artifacts(secrets []string) (out []artifact, ok bool, err e
 // and records it, once.
 func (c *collection) skip(name, reason string) error {
 	line := fmt.Sprintf("artifact %s skipped: %s", strconv.Quote(name), reason)
-	if slices.Contains(c.lines, line) {
+	if c.res.Done(line) {
 		return nil
 	}
 	fmt.Fprintf(c.s.Err, "⚠ #%d worker run %d: %s\n", c.r.N, c.r.K, line)
@@ -103,7 +102,7 @@ func (c *collection) skip(name, reason string) error {
 // collection retried.
 func (c *collection) attach(pr forge.Ref, arts []artifact) error {
 	for _, a := range arts {
-		if slices.ContainsFunc(c.lines, func(l string) bool { return artifactLine(l, a.name) != "" }) {
+		if c.res.Artifact(a.name) != "" {
 			continue
 		}
 		u, err := c.s.Forge.Attach(pr, a.name, a.data)
@@ -121,18 +120,6 @@ func (c *collection) attach(pr forge.Ref, arts []artifact) error {
 	return nil
 }
 
-// artifactLine is what a result line records of the artifact name: its
-// URL when attached, "-" when the forge refused it, "" for any other line.
-func artifactLine(line, name string) string {
-	if u, ok := strings.CutPrefix(line, "artifact "+name+" attached "); ok {
-		return u
-	}
-	if strings.HasPrefix(line, "artifact "+name+" not attached: ") {
-		return "-"
-	}
-	return ""
-}
-
 // Artifact is a screenshot the worker run that pushed a head saved, as a
 // reviewer's prompt lists it (section 7.3): its name, its URL on the
 // forge ("" when the forge refused it) and the file on the host.
@@ -148,19 +135,17 @@ func Artifacts(fs ops.FS, runs []Run, n int, head string) []Artifact {
 		if r.N != n || r.Role != "worker" {
 			continue
 		}
-		lines, _ := r.Result(fs)
-		if !slices.Contains(lines, "pushed "+head) {
+		res, _ := r.Result(fs)
+		if p := res.Pushed(); p == "" || p != head {
 			continue
 		}
 		var out []Artifact
-		for _, l := range lines {
-			rest, ok := strings.CutPrefix(l, "artifact ")
-			name, _, _ := strings.Cut(rest, " ")
-			if !ok || !artifactName.MatchString(name) {
+		names, urls := res.RecordedArtifacts()
+		for i, name := range names {
+			if !artifactName.MatchString(name) {
 				continue
 			}
-			switch u := artifactLine(l, name); u {
-			case "":
+			switch u := urls[i]; u {
 			case "-":
 				out = append(out, Artifact{Name: name, Src: filepath.Join(r.Dir, "io", "artifacts", name)})
 			default:

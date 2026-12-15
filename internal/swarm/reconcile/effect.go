@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 
 	"daisy/internal/env"
 	"daisy/internal/metrics"
@@ -60,15 +59,15 @@ func (s *Swarm) reviewEffects(r Run, outcome string) ([]runEffect, error) {
 	slices.SortFunc(runs, func(a, b Run) int { return a.K - b.K })
 	rs := make([]reviewRun, len(runs))
 	for i, o := range runs {
-		lines, err := o.Result(fs)
+		res, err := o.Result(fs)
 		if err != nil {
 			return nil, err
 		}
-		got, _ := Has(lines, "outcome")
+		got := res.Outcome()
 		if o.K == r.K && outcome != "" {
-			got = "outcome " + outcome
+			got = outcome
 		}
-		if rs[i].posted = got == "outcome posted"; !rs[i].posted {
+		if rs[i].posted = got == "posted"; !rs[i].posted {
 			continue
 		}
 		out, err := o.Output(fs)
@@ -77,12 +76,8 @@ func (s *Swarm) reviewEffects(r Run, outcome string) ([]runEffect, error) {
 		}
 		rs[i].approves = verdictOf(string(out)) == "approve"
 		rs[i].blocking = len(blockingLines(string(out)))
-		if l, ok := Has(lines, "round"); ok {
-			rs[i].round, _ = strconv.Atoi(strings.TrimPrefix(l, "round "))
-		}
-		if l, ok := Has(lines, "start"); ok {
-			rs[i].head = strings.TrimPrefix(l, "start ")
-		}
+		rs[i].round, _ = strconv.Atoi(res.Round())
+		rs[i].head = res.Start()
 	}
 	out := make([]runEffect, len(runs))
 	for i, o := range runs {

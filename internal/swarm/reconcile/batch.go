@@ -214,15 +214,15 @@ func LastQA(fs ops.FS, runs []Run, product string) (string, error) {
 		if r.N != 0 || r.Role != declare.QARole {
 			continue
 		}
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return "", err
 		}
-		if !slices.Contains(lines, "outcome posted") {
+		if res.Outcome() != "posted" {
 			continue
 		}
-		if l, ok := Has(lines, "start "+product); ok {
-			return strings.TrimPrefix(l, "start "+product+" "), nil
+		if sha, ok := res.StartIn(product); ok {
+			return sha, nil
 		}
 	}
 	return "", nil
@@ -606,8 +606,8 @@ func issueList(ns []int) string {
 func (c *collection) batch() error {
 	s, fs := c.s, c.s.O.FS()
 	qa := c.r.Role == declare.QARole
-	if l, ok := Has(c.lines, "fault"); ok {
-		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, strings.TrimPrefix(l, "fault: "))
+	if reason, ok := c.res.Fault(); ok {
+		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, reason)
 		if err := c.markCapacity(); err != nil {
 			return err
 		}
@@ -631,15 +631,15 @@ func (c *collection) batch() error {
 		return c.end(outcome)
 	}
 	failed := func(reason string) error {
-		if _, ok := Has(c.lines, "failed"); !ok {
+		if _, ok := c.res.Failed(); !ok {
 			if err := c.step("failed: " + reason); err != nil {
 				return err
 			}
 		}
 		return hold(reason, "failed", nil)
 	}
-	if l, ok := Has(c.lines, "failed"); ok {
-		return failed(strings.TrimPrefix(l, "failed: "))
+	if reason, ok := c.res.Failed(); ok {
+		return failed(reason)
 	}
 	out, err := c.r.Output(fs)
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
@@ -648,7 +648,7 @@ func (c *collection) batch() error {
 	if strings.TrimSpace(string(out)) == "" {
 		return failed("no output")
 	}
-	if hit(out, s.secretsOf(c.r, c.lines)) {
+	if hit(out, s.secretsOf(c.r, c.res)) {
 		return failed("secret in output: out.md")
 	}
 	if first, _, _ := strings.Cut(strings.TrimLeft(string(out), "\n"), "\n"); qa && strings.HasPrefix(first, noFailure) {
@@ -656,7 +656,7 @@ func (c *collection) batch() error {
 		return c.end("posted")
 	}
 	if !qa {
-		if reason := badRetitle(string(out), c.lines); reason != "" {
+		if reason := badRetitle(string(out), c.res); reason != "" {
 			return failed(reason)
 		}
 	}
@@ -677,9 +677,7 @@ func (c *collection) batch() error {
 		}
 		return hold("blocked: "+blocked, "blocked", waits)
 	}
-	l, _ := Has(c.lines, "propose")
-	p, _ := strconv.Atoi(strings.TrimPrefix(l, "propose "))
-	if len(ps) > p {
+	if p := c.res.Propose(); len(ps) > p {
 		ps = ps[:p]
 	}
 	if len(ps) == 0 {
@@ -721,12 +719,11 @@ func followUpsLine(followUps []forge.Issue) string {
 
 // badRetitle is the failure of the owner's batch run whose Retitled:
 // lines in out (section 7.5) are not each well formed, for a run whose
-// result lines are lines: the first naming an issue not under the run's
+// result is res: the first naming an issue not under the run's
 // "# Follow-ups" (followUpsLine) or giving an empty title; "" when each
 // is.
-func badRetitle(out string, lines []string) string {
-	l, _ := Has(lines, "follow-ups")
-	under := strings.Fields(strings.TrimPrefix(l, "follow-ups "))
+func badRetitle(out string, res Result) string {
+	under := res.FollowUps()
 	for _, r := range Retitled(out) {
 		if !slices.Contains(under, "#"+strconv.Itoa(r.N)) {
 			return fmt.Sprintf("bad Retitled line: #%d is not under # Follow-ups", r.N)
@@ -764,7 +761,7 @@ func (c *collection) triage(out string, ps []Proposal) error {
 	s := c.s
 	for _, tr := range Triaged(out) {
 		done := fmt.Sprintf("triaged #%d", tr.N)
-		if slices.Contains(c.lines, done) {
+		if c.res.Done(done) {
 			continue
 		}
 		is, err := s.Forge.Issue(tr.N)
@@ -821,7 +818,7 @@ func (c *collection) propose(i int, pr Proposal, label string) error {
 	l := long{text: pr.Body, run: run, file: fmt.Sprintf("%s-%d.md", run, i), what: fmt.Sprintf("proposal %d of %s run %d", i, c.r.Role, c.r.K)}
 	body, more := l.posted("")
 	creating, created := fmt.Sprintf("creating %d", i), fmt.Sprintf("created %d", i)
-	retried := slices.Contains(c.lines, creating)
+	retried := c.res.Done(creating)
 	if !retried {
 		if err := c.step(creating); err != nil {
 			return err
@@ -844,9 +841,8 @@ func (c *collection) propose(i int, pr Proposal, label string) error {
 	if len(more) == 0 {
 		return nil
 	}
-	line, ok := Has(c.lines, created)
-	n, err := strconv.Atoi(strings.TrimPrefix(line, created+" #"))
-	if !ok || err != nil {
+	n, ok := c.res.Created(i)
+	if !ok {
 		fmt.Fprintf(s.Err, "⚠ %sproposal %d's continuations not posted: its issue's number was not recorded (its creation's reply lost)\n", c.head, i)
 		return nil
 	}

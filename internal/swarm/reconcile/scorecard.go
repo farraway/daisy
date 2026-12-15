@@ -480,7 +480,7 @@ func (s *Swarm) approvers(rows []SliceScore, reviews map[slotOf]scoreRecord) err
 	for k, r := range reviews {
 		i := k.i
 		run := Run{Dir: s.state().Run(r.Unit), N: r.n, K: runNumber(r.Unit), Role: r.Role}
-		lines, err := run.Result(fs)
+		res, err := run.Result(fs)
 		if err != nil {
 			return err
 		}
@@ -488,7 +488,7 @@ func (s *Swarm) approvers(rows []SliceScore, reviews map[slotOf]scoreRecord) err
 		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 			return err
 		}
-		if head, _ := Has(lines, "start"); verdictOf(string(out)) == "approve" && strings.TrimPrefix(head, "start ") == rows[i].Head {
+		if verdictOf(string(out)) == "approve" && res.Start() == rows[i].Head {
 			rows[i].Approvers = append(rows[i].Approvers, r.Unit)
 		}
 	}

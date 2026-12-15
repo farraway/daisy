@@ -50,8 +50,8 @@ func (s *Swarm) replan(j *Job) ([]string, error) {
 		return nil, nil
 	}
 	run := Run{Dir: s.state().Run(fmt.Sprintf("%d-architect-%d", j.N, m.Run))}
-	lines, err := run.Result(s.O.FS())
-	if err == nil && lines == nil {
+	res, err := run.Result(s.O.FS())
+	if err == nil && res == nil {
 		err = fmt.Errorf("%s has no result", run.Dir)
 	}
 	if err != nil {
@@ -63,11 +63,11 @@ func (s *Swarm) replan(j *Job) ([]string, error) {
 	}
 	var files []string
 	for _, r := range s.Cfg.Repos {
-		l, ok := Has(lines, "start "+r.Name)
+		start, ok := res.StartIn(r.Name)
 		if len(r.RulingPaths()) == 0 || !ok {
 			continue
 		}
-		changed, err := s.git().Since(r.Name, strings.TrimPrefix(l, "start "+r.Name+" "), s.Cfg.Base)
+		changed, err := s.git().Since(r.Name, start, s.Cfg.Base)
 		if err != nil {
 			fmt.Fprintf(s.Err, "⚠ #%d: rulings not compared: %v\n", j.N, err)
 			return nil, nil

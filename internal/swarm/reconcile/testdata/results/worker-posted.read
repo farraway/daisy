@@ -45,10 +45,17 @@ merge: merge   into  at  false
 main: main   tree  false
 pending:  
 check deadline: 2026-12-01T11:02:00Z true
-since rerun: 27 false
+since rerun: 30 false
 deps failed: 
 fetch failures: []
 in flight: false
 warned: true
 services refused: 
 flagged blocked: false
+span: 2026-12-01T10:00:00Z 2026-12-01T10:50:00Z
+check span: 2026-12-01T10:51:00Z 2026-12-01T10:55:00Z
+cost usd: 1.25 true
+relabels: [[swarm:plan-accepted swarm:in-progress] [swarm:in-progress swarm:review-0-ready]]
+services up: false false
+artifacts: [shot.png wide.png] [https://forge.example.net/attachments/1 -]https://forge.example.net/attachments/1
+attached:  false

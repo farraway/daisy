@@ -651,18 +651,17 @@ func runRef(r Run) string { return fmt.Sprintf("refs/swarm-runs/%d-worker-%d", r
 // check's result. One that cannot start, services included, is a swarm
 // fault; one whose apply died is started again, its services taken down
 // first.
-func (s *Swarm) startStep(r Run, lines []string, step string) error {
+func (s *Swarm) startStep(r Run, res Result, step string) error {
 	fs := s.O.FS()
-	repo, _ := s.repo(branchRepo(lines))
+	repo, _ := s.repo(res.Repo())
 	if step == "deps" && repo.Deps == nil { // swarm.json changed since the step started
 		return r.Append(fs, "fault: deps: "+repo.Name+" declares no deps")
 	}
-	lines, err := s.servicesDown(r, lines)
+	res, err := s.servicesDown(r, res)
 	if err != nil {
 		return err
 	}
-	fetched, _ := Has(lines, "fetched")
-	sha := strings.TrimPrefix(fetched, "fetched ")
+	sha := res.Fetched()
 	dir, stepDir := filepath.Join(r.Dir, "check"), filepath.Join(r.Dir, "step")
 	if err := fs.RemoveAll(dir); err != nil {
 		return err
@@ -675,7 +674,7 @@ func (s *Swarm) startStep(r Run, lines []string, step string) error {
 	if err := fs.MkdirAll(stepDir, 0o755); err != nil {
 		return err
 	}
-	if err := s.git().CheckClone(repo.Name, dir, stepRef(r, lines), sha); err != nil {
+	if err := s.git().CheckClone(repo.Name, dir, stepRef(r, res), sha); err != nil {
 		return err
 	}
 	var ts declare.TestServices
@@ -733,21 +732,6 @@ func (s *Swarm) startStep(r Run, lines []string, step string) error {
 	return nil
 }
 
-// branchRepo is the repository of a worker run's `branch <b> in <name>`
-// line.
-func branchRepo(lines []string) string {
-	l, _ := Has(lines, "branch")
-	_, name, _ := strings.Cut(l, " in ")
-	return name
-}
-
-// runBranch is a worker run's branch.
-func runBranch(lines []string) string {
-	l, _ := Has(lines, "branch")
-	b, _, _ := strings.Cut(strings.TrimPrefix(l, "branch "), " in ")
-	return b
-}
-
 // warning is run r's warning at 80% of its span, from started to
 // deadline, its timer set from now (section 7.10, rule 5): its Write puts
 // <run>/io/deadline, `80% of your time is used (<used> of <timeout>); you
@@ -765,6 +749,3 @@ func (s *Swarm) warning(r Run, started, deadline, now time.Time) runner.Warning 
 		r.Append(fs, "warned "+stamp(s.O.Now()))
 	}}
 }
-
-// hasWarned: the run's record holds its `warned` line.
-func hasWarned(lines []string) bool { _, ok := Has(lines, "warned"); return ok }

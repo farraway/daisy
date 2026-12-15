@@ -100,24 +100,20 @@ func isCapacity(reason string) bool { _, ok := capacityFault(reason); return ok 
 // credential and model. A run without either line (launched by an older
 // Daisy) writes none.
 func (c *collection) markCapacity() error {
-	l, _ := Has(c.lines, "fault")
-	msg, ok := capacityFault(strings.TrimPrefix(l, "fault: "))
+	reason, _ := c.res.Fault()
+	msg, ok := capacityFault(reason)
 	if !ok {
 		return nil
 	}
-	cred, okCred := Has(c.lines, "credential")
-	persona, okPersona := Has(c.lines, "persona")
-	cf, pf := strings.Fields(cred), strings.Fields(persona)
-	if !okCred || !okPersona || len(cf) != 4 || len(pf) != 4 {
+	prov, _, _, okCred := c.res.Credential()
+	credential, _ := c.res.CredentialKey()
+	_, model, _, okPersona := c.res.Persona()
+	if !okCred || !okPersona {
 		return nil
 	}
-	credential := cf[1] + "/" + cf[3] // `credential <p> slot <j>`
-	if cf[2] == "env" {
-		credential = cf[1] + "/env"
-	}
-	u := Unavailable{Credential: credential, Model: pf[2], Until: untilResume, Reason: msg}
-	if p := provider.Providers[cf[1]]; p.Adapter != nil {
-		at, _ := endTime(c.lines)
+	u := Unavailable{Credential: credential, Model: model, Until: untilResume, Reason: msg}
+	if p := provider.Providers[prov]; p.Adapter != nil {
+		at, _ := c.res.EndTime()
 		if t, ok := p.Adapter.Reset(msg, at); ok {
 			u.Until = stamp(t)
 		}
@@ -285,27 +281,20 @@ func readSpent(fs ops.FS, state state.Dir) (map[string][]spent, error) {
 	}
 	out := map[string][]spent{}
 	for _, r := range runs {
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return nil, err
 		}
-		l, _ := Has(lines, "credential")
-		started, ok := lineTime(lines, "started")
-		f := strings.Fields(l)
-		if !ok || len(f) != 4 {
+		started, ok := res.StartedAt()
+		cred, okCred := res.CredentialKey()
+		if !ok || !okCred {
 			continue
 		}
-		cred := f[1] + "/" + f[3]
-		if f[2] == "env" {
-			cred = f[1] + "/env"
-		}
 		sp := spent{started: started}
-		if cl, ok := Has(lines, "cost"); ok {
-			if u, ok := readCost(cl); ok {
-				in, _ := strconv.Atoi(u.in)
-				out, _ := strconv.Atoi(u.out)
-				sp.tokens = in + out
-			}
+		if u, ok := res.Cost(); ok {
+			in, _ := strconv.Atoi(u.in)
+			out, _ := strconv.Atoi(u.out)
+			sp.tokens = in + out
 		}
 		out[cred] = append(out[cred], sp)
 	}
@@ -382,12 +371,12 @@ func (s *Swarm) chain(j *Job) []declare.Entry {
 	return s.Cfg.Personas[j.Role].Chain(labels)
 }
 
-// launchedCoAuthor is the co-author of run r's commits, its lines being
-// lines: the model it launched with (launched), whichever entry of the
+// launchedCoAuthor is the co-author of run r's commits, its result being
+// res: the model it launched with (launched), whichever entry of the
 // role's persona, fallback or by_label named it (section 7.6, The
 // trailer).
-func (s *Swarm) launchedCoAuthor(r Run, lines []string) string {
-	prov, model, _ := s.launched(r, lines)
+func (s *Swarm) launchedCoAuthor(r Run, res Result) string {
+	prov, model, _ := s.launched(r, res)
 	return declare.CoAuthor(prov, model)
 }
 
@@ -424,14 +413,12 @@ func (s *Swarm) capacityNote(j *Job, r Run, capacity []Unavailable) error {
 		if o.N != j.N || o.Role != j.Role || o.K >= j.K || o.K < newest {
 			continue
 		}
-		lines, err := o.Result(s.O.FS())
+		res, err := o.Result(s.O.FS())
 		if err != nil {
 			return err
 		}
-		if l, ok := Has(lines, "persona"); ok {
-			if f := strings.Fields(l); len(f) == 4 {
-				prev, newest = declare.Entry{Provider: f[1], Model: f[2], Effort: f[3]}, o.K
-			}
+		if prov, model, effort, ok := res.Persona(); ok {
+			prev, newest = declare.Entry{Provider: prov, Model: model, Effort: effort}, o.K
 		}
 	}
 	on := j.RunsOn

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	iofs "io/fs"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -95,8 +94,11 @@ func stopCause(out string) (word string, found bool) {
 func (c *collection) cause(outcome string) string {
 	switch outcome {
 	case "fault", "failed":
-		l, _ := Has(c.lines, outcome)
-		return ownCause(outcome, strings.TrimPrefix(l, outcome+": "))
+		reason, _ := c.res.Failed()
+		if outcome == "fault" {
+			reason, _ = c.res.Fault()
+		}
+		return ownCause(outcome, reason)
 	case "blocked", "question":
 	default:
 		return ""
@@ -222,20 +224,20 @@ func (s *Swarm) blockingRun(n int) (Run, error) {
 		if r.N != n {
 			continue
 		}
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return Run{}, err
 		}
-		if t, ok := lineTime(lines, "started"); ok {
+		if t, ok := res.StartedAt(); ok {
 			starts = append(starts, struct {
 				r Run
 				t time.Time
 			}{r, t})
 		}
-		if _, collected := Has(lines, "collected"); !collected || !slices.Contains(lines, "flagged "+forge.Blocked) {
+		if !res.Collected() || !res.Flagged(forge.Blocked) {
 			continue
 		}
-		if t, ok := endTime(lines); ok && (last.Dir == "" || t.After(ended)) {
+		if t, ok := res.EndTime(); ok && (last.Dir == "" || t.After(ended)) {
 			last, ended = r, t
 		}
 	}

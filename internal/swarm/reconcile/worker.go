@@ -30,36 +30,25 @@ func (c *collection) fetch() error {
 	if errors.Is(err, mirror.ErrForeignClone) {
 		// A work failure, read by the collection as any other: nothing
 		// is fetched from the clone, so nothing of it is pushed.
-		if _, failed := Has(c.lines, "failed"); failed {
+		if _, failed := c.res.Failed(); failed {
 			return nil
 		}
 		return c.step("failed: " + err.Error())
 	}
-	if _, fetched := Has(c.lines, "fetched"); err == nil || fetched {
+	if fetched := c.res.Fetched() != ""; err == nil || fetched {
 		return err // fetched, or an error past the fetch (the trailer's log)
 	}
 	reason := c.fetchReason(err)
 	if err := c.step("fetch failed: " + reason); err != nil {
 		return err
 	}
-	if len(fetchFailures(c.lines)) < 2 {
+	if len(c.res.FetchFailures()) < 2 {
 		return err
 	}
-	if _, failed := Has(c.lines, "failed"); failed {
+	if _, failed := c.res.Failed(); failed {
 		return nil // the run's own failure; its note names the fetch's too (keptNote)
 	}
 	return c.step("failed: fetch: " + reason)
-}
-
-// fetchFailures is the reasons of the run's failed fetches, oldest first.
-func fetchFailures(lines []string) []string {
-	var out []string
-	for _, l := range lines {
-		if r, ok := strings.CutPrefix(l, "fetch failed: "); ok {
-			out = append(out, r)
-		}
-	}
-	return out
 }
 
 // fetchReason is a failed fetch's error as the result and the note hold
@@ -69,7 +58,7 @@ func fetchFailures(lines []string) []string {
 // message may quote the clone's own text, which no secret check read).
 func (c *collection) fetchReason(err error) string {
 	reason := oneLine.Replace(strings.ReplaceAll(err.Error(), string(c.s.state()), "<state>"))
-	if hit([]byte(err.Error()), c.s.secretsOf(c.r, c.lines)) {
+	if hit([]byte(err.Error()), c.s.secretsOf(c.r, c.res)) {
 		return "git's message withheld: it holds a secret the member was given"
 	}
 	return reason
@@ -83,27 +72,27 @@ func (c *collection) workerClone() string {
 	if c.r.beforeRunFolder(c.s.O.FS()) {
 		return work
 	}
-	return filepath.Join(work, branchRepo(c.lines))
+	return filepath.Join(work, c.res.Repo())
 }
 
 // fetchRef is fetch but for its failure: a clone that reaches outside
 // itself is ErrForeignClone, nothing fetched or recorded.
 func (c *collection) fetchRef() error {
-	if _, ok := Has(c.lines, "fetched"); ok {
+	if c.res.Fetched() != "" {
 		return nil
 	}
-	sha, err := c.s.git().FetchRun(branchRepo(c.lines), c.workerClone(), runBranch(c.lines), runRef(c.r))
+	sha, err := c.s.git().FetchRun(c.res.Repo(), c.workerClone(), c.res.Branch(), runRef(c.r))
 	if err != nil {
 		return err
 	}
 	if err := c.step("fetched " + sha); err != nil {
 		return err
 	}
-	coAuthor := c.s.launchedCoAuthor(c.r, c.lines) // the launched model's (section 7.6, The trailer)
+	coAuthor := c.s.launchedCoAuthor(c.r, c.res) // the launched model's (section 7.6, The trailer)
 	if !c.commits() {
 		return nil
 	}
-	bad, err := c.s.git().Unstamped(branchRepo(c.lines), c.s.Cfg.Base, sha, coAuthor)
+	bad, err := c.s.git().Unstamped(c.res.Repo(), c.s.Cfg.Base, sha, coAuthor)
 	if err != nil {
 		return err
 	}
@@ -116,16 +105,10 @@ func (c *collection) fetchRef() error {
 	return nil
 }
 
-// fetched is the worker run's fetched commit.
-func (c *collection) fetched() string {
-	l, _ := Has(c.lines, "fetched")
-	return strings.TrimPrefix(l, "fetched ")
-}
-
 // commits: the fetched commit is past the run's start.
 func (c *collection) commits() bool {
-	start, _ := Has(c.lines, "start")
-	return c.fetched() != "" && "start "+c.fetched() != start
+	fetched := c.res.Fetched()
+	return fetched != "" && fetched != c.res.Start()
 }
 
 // toPush: the run has commits to push, its own past its start or, from
@@ -134,8 +117,7 @@ func (c *collection) commits() bool {
 // not the failure no commits (section 7.9, The classification; 7.6,
 // step 1).
 func (c *collection) toPush() bool {
-	_, unpushed := Has(c.lines, "unpushed "+c.fetched())
-	return c.commits() || c.fetched() != "" && unpushed
+	return c.commits() || c.res.Fetched() != "" && c.res.Unpushed() == c.res.Fetched()
 }
 
 // keep is step 2: a worker run that does not push keeps its commits as
@@ -145,13 +127,13 @@ func (c *collection) toPush() bool {
 // its ref too, so its note names them, and leaves kept naming the kept
 // run, its fetched commit not past its start.
 func (c *collection) keep() error {
-	if _, ok := Has(c.lines, "fetched"); !ok {
+	if c.res.Fetched() == "" {
 		return nil
 	}
 	if !c.toPush() {
-		return c.s.git().DropRef(branchRepo(c.lines), runRef(c.r))
+		return c.s.git().DropRef(c.res.Repo(), runRef(c.r))
 	}
-	if _, ok := Has(c.lines, "kept"); !ok {
+	if !c.res.Kept() {
 		if err := c.step("kept " + runRef(c.r)); err != nil {
 			return err
 		}
@@ -173,12 +155,12 @@ func (c *collection) keep() error {
 // The secret check comes first: the protected-path note names paths, and
 // a path is the member's text too.
 func (c *collection) refused() (string, error) {
-	s, name, sha := c.s, branchRepo(c.lines), c.fetched()
+	s, name, sha := c.s, c.res.Repo(), c.res.Fetched()
 	objects, err := s.git().Objects(name, s.Cfg.Base, sha)
 	if err != nil {
 		return "", err
 	}
-	if hit(objects, s.secretsOf(c.r, c.lines)) {
+	if hit(objects, s.secretsOf(c.r, c.res)) {
 		return "secret in output: commits", nil
 	}
 	changed, err := s.git().Changed(name, s.Cfg.Base, sha)
@@ -200,7 +182,7 @@ func (c *collection) refused() (string, error) {
 func (c *collection) postStatus(name, sha string, check []string) {
 	desc := fmt.Sprintf("#%d worker run %d: %s passed", c.r.N, c.r.K, declare.ShellLine(check))
 	if err := c.s.Forge.PostStatus(name, sha, forge.Check{Context: SwarmCheck, State: "success"}, desc); err != nil {
-		fmt.Fprintf(c.s.Err, "⚠ %sstatus %s not posted on %s %s at %s: %s\n", c.head, SwarmCheck, name, runBranch(c.lines), gitx.Short(sha), oneLine.Replace(err.Error()))
+		fmt.Fprintf(c.s.Err, "⚠ %sstatus %s not posted on %s %s at %s: %s\n", c.head, SwarmCheck, name, c.res.Branch(), gitx.Short(sha), oneLine.Replace(err.Error()))
 	}
 }
 
@@ -234,10 +216,10 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 		}
 		return c.end("posted")
 	}
-	name, branch, sha := branchRepo(c.lines), runBranch(c.lines), c.fetched()
+	name, branch, sha := c.res.Repo(), c.res.Branch(), c.res.Fetched()
 	repo, _ := s.repo(name)
-	secrets := s.secretsOf(c.r, c.lines)
-	_, pushed := Has(c.lines, "pushed")
+	secrets := s.secretsOf(c.r, c.res)
+	pushed := c.res.Pushed() != ""
 	if !pushed {
 		if reason, err := c.refused(); err != nil {
 			return err
@@ -251,10 +233,10 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 	}
 	block, passed := noCheckBlock, false
 	if len(repo.Check) > 0 {
-		if step := nextStep(repo, c.lines); step != "" {
+		if step := nextStep(repo, c.res); step != "" {
 			return c.startCheck(step)
 		}
-		result, out, file, _ := checkResult(s.O.FS(), c.r, c.lines, s.Cfg.Timeout)
+		result, out, file, _ := checkResult(s.O.FS(), c.r, c.res, s.Cfg.Timeout)
 		if result != "exit 0" && !pushed {
 			if held, err := c.classify(repo, out); err != nil || held {
 				return err
@@ -386,7 +368,7 @@ func (c *collection) startCheck(step string) error {
 	if err := c.keepFirst(); err != nil {
 		return err
 	}
-	if err := s.startStep(c.r, c.lines, step); err != nil {
+	if err := s.startStep(c.r, c.res, step); err != nil {
 		return err
 	}
 	if s.live[c.r.Dir] == nil {
@@ -408,18 +390,18 @@ func (c *collection) startCheck(step string) error {
 // classify.
 func (c *collection) classify(repo declare.Repo, out string) (held bool, err error) {
 	s, lines := c.s, c.checkLines()
-	if servicesRefused(lines) != "" || !classify.MayClassify([]byte(out)) {
+	if lines.ServicesRefused() != "" || !classify.MayClassify([]byte(out)) {
 		return false, nil
 	}
-	_, checkTimedOut := Has(lines, "check timeout")
-	_, depsTimedOut := Has(lines, "deps timeout")
+	checkTimedOut := lines.StepTimedOut("check")
+	depsTimedOut := lines.StepTimedOut("deps")
 	var cl classify.Classification
-	if depsTimedOut || depsFailed(lines) != "" {
+	if depsTimedOut || lines.DepsFailed() != "" {
 		// The dependency step builds nothing of the change: a signature
 		// alone classifies its failure, whatever the head.
 		cl.Signature = classify.Signature([]byte(out))
 	} else {
-		name, sha := branchRepo(c.lines), c.fetched()
+		name, sha := c.res.Repo(), c.res.Fetched()
 		changed, err := s.git().Changed(name, s.Cfg.Base, sha)
 		if c.r.Role == "main" {
 			changed, err = s.mainChanged(name, sha)
@@ -437,13 +419,13 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 		return false, nil
 	}
 	reason := cl.Reason()
-	if hit([]byte(strings.Join(cl.Untouched, "\n")), s.secretsOf(c.r, c.lines)) {
+	if hit([]byte(strings.Join(cl.Untouched, "\n")), s.secretsOf(c.r, c.res)) {
 		reason = "untouched packages withheld: one holds a secret the member was given"
 		if cl.Signature != "" {
 			reason += "; " + classify.Classification{Signature: cl.Signature}.Reason()
 		}
 	}
-	if _, again := Has(c.lines, rerun); again {
+	if c.res.Rerun() {
 		switch c.r.Role {
 		case "merge":
 			return true, c.mergeEnvironment(reason)
@@ -456,7 +438,7 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 		return true, err
 	}
 	fmt.Fprintf(s.Out, "%scheck failed in the environment (%s): run again\n", c.head, reason)
-	return true, c.startCheck(nextStep(repo, c.lines))
+	return true, c.startCheck(nextStep(repo, c.res))
 }
 
 // rerun begins the line that records a classified failure's one rerun,
@@ -468,35 +450,19 @@ const (
 )
 
 // checkLines is the worker run's lines its check is read from: those
-// after its rerun (sinceRerun).
-func (c *collection) checkLines() []string { l, _ := sinceRerun(c.lines); return l }
-
-// sinceRerun is the lines a worker run's check is read from (section
-// 7.9): those after its `check rerun`, every line when it has none; and
-// whether that rerun is the check's alone, its dependency step having
-// ended 0 before it, so that the step is not run again.
-func sinceRerun(lines []string) (after []string, checkAlone bool) {
-	for i, l := range lines {
-		if strings.HasPrefix(l, rerun+": ") {
-			before := lines[:i]
-			_, depsTimedOut := Has(before, "deps timeout")
-			return lines[i+1:], depsFailed(before) == "" && !depsTimedOut
-		}
-	}
-	return lines, false
-}
+// after its rerun (Result.SinceRerun).
+func (c *collection) checkLines() Result { l, _ := c.res.SinceRerun(); return l }
 
 // keepFirst keeps a classified failure's first output before its rerun
 // starts (section 7.9): <run>/check.out renamed check-1.out, or, for the
 // dependency step's failure, deps.out deps-1.out; once, so a rerun
 // started again after its apply died keeps the first output.
 func (c *collection) keepFirst() error {
-	i := slices.IndexFunc(c.lines, func(l string) bool { return strings.HasPrefix(l, rerun+": ") })
-	if i < 0 {
+	if !c.res.Rerun() {
 		return nil
 	}
 	step := "check"
-	if _, checkAlone := sinceRerun(c.lines); !checkAlone {
+	if _, checkAlone := c.res.SinceRerun(); !checkAlone {
 		step = "deps"
 	}
 	fs := c.s.O.FS()
@@ -513,15 +479,15 @@ func (c *collection) keepFirst() error {
 // started (nor run before a rerun of the check alone); else the check,
 // unless it has started, the dependency step failed or the head's test
 // services file was refused; "" when there is none to start.
-func nextStep(repo declare.Repo, lines []string) string {
-	lines, checkAlone := sinceRerun(lines)
-	_, depsStarted := Has(lines, "deps started")
+func nextStep(repo declare.Repo, res Result) string {
+	res, checkAlone := res.SinceRerun()
+	depsStarted := res.StepStarted("deps")
 	if repo.Deps != nil && !depsStarted && !checkAlone {
 		return "deps"
 	}
-	_, checkStarted := Has(lines, "check started")
-	_, depsTimedOut := Has(lines, "deps timeout")
-	if checkStarted || depsTimedOut || depsFailed(lines) != "" || servicesRefused(lines) != "" {
+	checkStarted := res.StepStarted("check")
+	depsTimedOut := res.StepTimedOut("deps")
+	if checkStarted || depsTimedOut || res.DepsFailed() != "" || res.ServicesRefused() != "" {
 		return ""
 	}
 	return "check"
@@ -807,9 +773,9 @@ func blockingLines(text string) []string { return linesBeginning(text, "[blockin
 // (blockingKind) `unnamed`, or `unclosed` in a run whose result says
 // `round 1`, the list naming `unclosed` from round 2; "" for none.
 func (c *collection) unkinded(review string) string {
-	round, _ := Has(c.lines, "round")
+	round := c.res.Round()
 	for _, l := range blockingLines(review) {
-		if k := blockingKind(l); k == "unnamed" || k == "unclosed" && round == "round 1" {
+		if k := blockingKind(l); k == "unnamed" || k == "unclosed" && round == "1" {
 			return l
 		}
 	}

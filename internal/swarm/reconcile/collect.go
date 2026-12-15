@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
@@ -23,7 +22,7 @@ import (
 type collection struct {
 	s     *Swarm
 	r     Run
-	lines []string
+	res   Result
 	head  string // the run's prefix on stdout
 	label string // the stage the run was launched on, by its current name
 	is    forge.Issue
@@ -34,36 +33,32 @@ type collection struct {
 // 7.6); a worker run whose check is due starts it and is collected once
 // the check has ended.
 func (s *Swarm) collect(r Run) error {
-	lines, err := r.Result(s.O.FS())
+	res, err := r.Result(s.O.FS())
 	if err != nil {
 		return err
 	}
-	if _, done := Has(lines, "collected"); done {
+	if res.Collected() {
 		return nil
 	}
 	switch r.Role { // no member ran (section 12.1, rules 3 and 4)
 	case "merge":
-		return s.collectMerge(r, lines)
+		return s.collectMerge(r, res)
 	case "main":
-		return s.collectMain(r, lines)
+		return s.collectMain(r, res)
 	}
-	if Ended(lines) == "" {
+	if res.End() == "" {
 		return nil
 	}
-	if step, _ := pending(lines); step != "" {
+	if step, _ := pending(res); step != "" {
 		return nil
 	}
 	// No container of the run runs now: its test services go first,
 	// whatever its outcome (section 7.6, step 4).
-	if lines, err = s.servicesDown(r, lines); err != nil {
+	if res, err = s.servicesDown(r, res); err != nil {
 		return err
 	}
-	labelLine, _ := Has(lines, "label")
-	// A run recorded before the stages' rename names its stage by the old
-	// name, which the forge no longer holds (forge.Renamed).
-	c := &collection{s: s, r: r, lines: lines, head: runHead(r), label: forge.Current(strings.TrimPrefix(labelLine, "label ")),
-		at: s.issueRef(r.N)}
-	if Ended(lines) == "abandoned" {
+	c := &collection{s: s, r: r, res: res, head: runHead(r), label: res.Label(), at: s.issueRef(r.N)}
+	if res.End() == "abandoned" {
 		return c.abandoned()
 	}
 	if err := c.notes(); err != nil {
@@ -72,7 +67,7 @@ func (s *Swarm) collect(r Run) error {
 	if r.N == 0 {
 		return c.batch()
 	}
-	worker := r.Role == "worker" && Ended(lines) != "launch-failed"
+	worker := r.Role == "worker" && res.End() != "launch-failed"
 	if worker {
 		if err := c.fetch(); err != nil {
 			return err
@@ -81,8 +76,8 @@ func (s *Swarm) collect(r Run) error {
 	// A worker's second failed fetch is a failure of the work even after
 	// a fault: its issue is blocked, not relaunched on a clone that cannot
 	// be read.
-	if l, ok := Has(c.lines, "fault"); ok && !(worker && len(fetchFailures(c.lines)) >= 2) {
-		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, strings.TrimPrefix(l, "fault: "))
+	if reason, ok := c.res.Fault(); ok && !(worker && len(c.res.FetchFailures()) >= 2) {
+		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, reason)
 		if err := c.markCapacity(); err != nil {
 			return err
 		}
@@ -114,14 +109,14 @@ func (s *Swarm) collect(r Run) error {
 	if r.Role == "worker" || r.Role == "adversary" || r.Role == "sympathetic" {
 		pull = c.runPull(pulls)
 		onPull := r.Role != "worker" || c.label == forge.ChangesRequested
-		if pull != nil && !pull.Open || pull == nil && onPull && Ended(lines) != "launch-failed" {
+		if pull != nil && !pull.Open || pull == nil && onPull && res.End() != "launch-failed" {
 			if err := c.restore(); err != nil {
 				return err
 			}
 			return c.end("discarded")
 		}
-		if start, _ := Has(lines, "start"); !worker && pull != nil && "start "+pull.HeadSHA != start {
-			if _, ok := Has(c.lines, "stale"); !ok {
+		if !worker && pull != nil && pull.HeadSHA != res.Start() {
+			if !c.res.Stale() {
 				if err := c.step("stale " + pull.HeadSHA); err != nil {
 					return err
 				}
@@ -132,8 +127,8 @@ func (s *Swarm) collect(r Run) error {
 			return c.end("stale")
 		}
 	}
-	if l, ok := Has(c.lines, "failed"); ok {
-		return c.fail(strings.TrimPrefix(l, "failed: "))
+	if reason, ok := c.res.Failed(); ok {
+		return c.fail(reason)
 	}
 	out, err := r.Output(s.O.FS())
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
@@ -142,14 +137,14 @@ func (s *Swarm) collect(r Run) error {
 	if len(bytes.TrimSpace(out)) == 0 {
 		return c.fail("no output")
 	}
-	secrets := s.secretsOf(r, c.lines)
+	secrets := s.secretsOf(r, c.res)
 	if hit(out, secrets) {
 		return c.fail("secret in output: out.md")
 	}
 	text := string(out)
 	first, _, _ := strings.Cut(text, "\n")
-	_, questionRun := Has(lines, "question")
-	_, amendmentRun := Has(lines, "amendment")
+	questionRun := res.Question()
+	amendmentRun := res.Amendment()
 	if word := offStage(r.Role, first, c.label, questionRun, amendmentRun); word != "" {
 		return c.fail(word + " off its stage")
 	}
@@ -331,7 +326,7 @@ func (c *collection) step(line string) error {
 	if err := c.r.Append(c.s.O.FS(), line); err != nil {
 		return err
 	}
-	c.lines = append(c.lines, line)
+	c.res = append(c.res, line)
 	return nil
 }
 
@@ -379,7 +374,7 @@ func removeTree(fs ops.FS, dir string) error {
 // dropNotes removes the run's copy of the notes, kept when they were not
 // pushed (`notes kept`), for the maintainer.
 func (c *collection) dropNotes() error {
-	if _, kept := Has(c.lines, "notes kept"); kept {
+	if c.res.NotesKept() {
 		return nil
 	}
 	return c.s.O.FS().RemoveAll(filepath.Join(c.r.Dir, "notes"))
@@ -422,10 +417,7 @@ func (c *collection) sayLong(at forge.Ref, existing []forge.Comment, role string
 // advancing together (decision
 // [163](docs/swarm/decisions/0163-the-sympathetic-reviewer-after-the-adversary-approves.md)).
 func (c *collection) ownNote(e forge.Comment, body string) bool {
-	var started time.Time
-	if l, ok := Has(c.lines, "started"); ok {
-		started, _ = time.Parse(time.RFC3339, strings.TrimPrefix(l, "started "))
-	}
+	started, _ := c.res.StartedAt()
 	return e.Body == body && !e.Created.Before(started)
 }
 
@@ -566,14 +558,14 @@ func (c *collection) abandoned() error {
 // nothing, with the warning, so the run is still collected.
 func (c *collection) abandonedFetch() error {
 	err := c.fetchRef()
-	if _, fetched := Has(c.lines, "fetched"); fetched {
+	if c.res.Fetched() != "" {
 		return errors.Join(err, c.keep())
 	}
 	if !errors.Is(err, mirror.ErrForeignClone) && !errors.Is(err, mirror.ErrNoBranch) {
 		if err := c.step("fetch failed: " + c.fetchReason(err)); err != nil {
 			return err
 		}
-		if len(fetchFailures(c.lines)) < 2 {
+		if len(c.res.FetchFailures()) < 2 {
 			return err
 		}
 	}
@@ -647,7 +639,7 @@ func (c *collection) note(head, resume, kept, outcome string) error {
 // worker's commits kept, the note and T17.
 func (c *collection) fail(reason string) error {
 	reason = oneLine.Replace(reason) // as the result holds it, on stdout and in the note alike
-	if _, ok := Has(c.lines, "failed"); !ok {
+	if _, ok := c.res.Failed(); !ok {
 		if err := c.step("failed: " + reason); err != nil {
 			return err
 		}
@@ -682,7 +674,7 @@ func (c *collection) stoppedOutput() (string, error) {
 	switch {
 	case text == "":
 		return "", nil
-	case hit(out, c.s.secretsOf(c.r, c.lines)):
+	case hit(out, c.s.secretsOf(c.r, c.res)):
 		return " Its output when it was stopped held a secret the member was given and is not posted.", nil
 	}
 	return "\n\nIts output when it was stopped:\n\n" + text + "\n\n", nil
@@ -715,14 +707,14 @@ func (c *collection) blocked(text string, pull *forge.Pull) error {
 // keptNote keeps a worker run's commits (section 7.6, step 2) and is the
 // note's sentence naming their ref; "" when there are none.
 func (c *collection) keptNote() (string, error) {
-	if c.r.Role != "worker" || Ended(c.lines) == "launch-failed" {
+	if c.r.Role != "worker" || c.res.End() == "launch-failed" {
 		return "", nil
 	}
 	if err := c.keep(); err != nil {
 		return "", err
 	}
-	if f := fetchFailures(c.lines); len(f) >= 2 {
-		if l, _ := Has(c.lines, "failed"); strings.HasPrefix(l, "failed: fetch: ") {
+	if f := c.res.FetchFailures(); len(f) >= 2 {
+		if reason, _ := c.res.Failed(); strings.HasPrefix(reason, "fetch: ") {
 			return "", nil // the failure is the fetch's, named already
 		}
 		return " Its commits could not be fetched from its clone: " + f[len(f)-1] + ".", nil
@@ -742,7 +734,7 @@ func (c *collection) runPull(pulls []forge.Pull) *forge.Pull {
 		}
 		return &pulls[len(pulls)-1]
 	}
-	branch := runBranch(c.lines)
+	branch := c.res.Branch()
 	for i := len(pulls) - 1; i >= 0; i-- {
 		if pulls[i].Head == branch {
 			return &pulls[i]
@@ -761,15 +753,14 @@ func hit(data []byte, secrets []string) bool {
 // collection, since the CLI may have refreshed a slot's login during the
 // run and the slot's lock is held through the launch alone (section
 // 7.10, rule 2).
-func (s *Swarm) secretsOf(r Run, lines []string) []string {
+func (s *Swarm) secretsOf(r Run, res Result) []string {
 	given := slices.Clone(s.given[r.Dir])
-	l, _ := Has(lines, "credential")
-	f := strings.Fields(l)
-	switch {
-	case len(f) == 4 && f[2] == "env":
-		return append(given, s.Secret(f[3]))
-	case len(f) == 4 && f[2] == "slot":
-		sec, _ := runner.SlotSecrets(s.O.FS(), filepath.Join(s.slotDir(f[1]), f[3]))
+	prov, kind, name, _ := res.Credential()
+	switch kind {
+	case "env":
+		return append(given, s.Secret(name))
+	case "slot":
+		sec, _ := runner.SlotSecrets(s.O.FS(), filepath.Join(s.slotDir(prov), name))
 		return append(given, sec...)
 	}
 	return given

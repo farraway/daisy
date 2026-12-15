@@ -35,14 +35,14 @@ import (
 // collection retried does not record the run again. A row the home
 // cannot take is a warning: the run is still collected.
 func (c *collection) record(outcome string) error {
-	if _, done := Has(c.lines, "recorded"); done {
+	if c.res.Recorded() {
 		return nil
 	}
 	s := c.s
 	now := s.O.Now().UTC()
 	// The row is dated by the run's end, as a backfill dates it; the
 	// journal line by its collection.
-	when, ok := endTime(c.lines)
+	when, ok := c.res.EndTime()
 	if !ok {
 		when = now
 	}
@@ -63,23 +63,19 @@ func (c *collection) row(outcome string, now time.Time) (metrics.Row, string) {
 	s := c.s
 	r := s.runKey(c.r)
 	r.When, r.Outcome = now.Format(time.RFC3339), outcome
-	r.Provider, r.Model, r.Effort = s.launched(c.r, c.lines)
-	if l, ok := Has(c.lines, "round"); ok {
-		r.ReviewRounds = strings.TrimPrefix(l, "round ")
-	}
+	r.Provider, r.Model, r.Effort = s.launched(c.r, c.res)
+	r.ReviewRounds = c.res.Round()
 	if isReviewer(c.r.Role) {
 		r.ReviewEffect = c.reviewEffect(outcome)
 	}
 	r.Cause = c.cause(outcome)
 	var turns string
-	if l, ok := Has(c.lines, "cost"); ok {
-		if u, ok := readCost(l); ok {
-			if u.usd != "-" && !unreportedZero(c.lines, u.usd) {
-				r.CostReported = u.usd
-			}
-			usage(&r, u.in, u.out, u.cached)
-			turns = u.turns
+	if u, ok := c.res.Cost(); ok {
+		if u.usd != "-" && !c.res.unreportedZero(u.usd) {
+			r.CostReported = u.usd
 		}
+		usage(&r, u.in, u.out, u.cached)
+		turns = u.turns
 	}
 	if b, err := s.O.FS().ReadFile(filepath.Join(c.r.Dir, "io", "system.md")); err == nil {
 		sum := sha256.Sum256(b)
@@ -89,10 +85,10 @@ func (c *collection) row(outcome string, now time.Time) (metrics.Row, string) {
 	// A worker's lines are its pushed commits', start to pushed, counted
 	// in its repository's mirror.
 	var uncounted bool
-	if start, ok := Has(c.lines, "start"); ok && c.r.Role == "worker" {
-		if pushed, ok := Has(c.lines, "pushed"); ok {
-			rng := strings.TrimPrefix(start, "start ") + ".." + strings.TrimPrefix(pushed, "pushed ")
-			if lines, err := metrics.Measure(s.O, s.git().Mirror(branchRepo(c.lines)), rng); err != nil {
+	if start := c.res.Start(); start != "" && c.r.Role == "worker" {
+		if pushed := c.res.Pushed(); pushed != "" {
+			rng := start + ".." + pushed
+			if lines, err := metrics.Measure(s.O, s.git().Mirror(c.res.Repo()), rng); err != nil {
 				fmt.Fprintf(s.Err, "⚠ %slines not counted: %v\n", c.head, err)
 				uncounted = true
 			} else {
@@ -114,16 +110,15 @@ func (c *collection) row(outcome string, now time.Time) (metrics.Row, string) {
 }
 
 // launched is the provider, model and effort run r was launched with,
-// its result's lines being lines: the persona line the launch recorded; a
+// its result being res: the persona line the launch recorded; a
 // run without it (launched by an older Daisy, argvPersona, or refused
 // before its credential) the one its argv launched, else the one
 // swarm.json declares now. The collection reads the run's output with this
 // provider's adapter, never the role's as swarm.json has it by then
 // (section 7.10, The fallback).
-func (s *Swarm) launched(r Run, lines []string) (prov, model, effort string) {
-	persona, _ := Has(lines, "persona")
-	if f := strings.Fields(persona); len(f) == 4 {
-		return f[1], f[2], f[3]
+func (s *Swarm) launched(r Run, res Result) (prov, model, effort string) {
+	if prov, model, effort, ok := res.Persona(); ok {
+		return prov, model, effort
 	}
 	if name, model, effort, ok := r.argvPersona(s.O.FS()); ok {
 		return name, model, effort
@@ -448,26 +443,25 @@ func (s *Swarm) Backfill() (Backfilled, error) {
 	reviewed := map[string]Run{} // a backfilled review's issue and role, by one of its runs
 	undated := 0
 	for _, r := range runs {
-		lines, err := r.Result(s.O.FS())
+		res, err := r.Result(s.O.FS())
 		if err != nil {
 			return b, err
 		}
-		if _, ok := Has(lines, "collected"); !ok || noMember(r) {
+		if !res.Collected() || noMember(r) {
 			continue // a merge or main check has no member, and no row (section 12.1)
 		}
 		b.Collected++
 		if held[s.runKey(r).Key()] {
 			continue
 		}
-		c := &collection{s: s, r: r, lines: lines, head: runHead(r)}
-		when, ok := endTime(lines)
+		c := &collection{s: s, r: r, res: res, head: runHead(r)}
+		when, ok := res.EndTime()
 		if !ok {
 			fmt.Fprintf(s.Err, "⚠ %sno row: its result has no end line or started line to date it\n", c.head)
 			undated++
 			continue
 		}
-		outcome, _ := Has(lines, "outcome")
-		row, _ := c.row(strings.TrimPrefix(outcome, "outcome "), when)
+		row, _ := c.row(res.Outcome(), when)
 		row.Notes += ", backfilled"
 		rows = append(rows, row)
 		if isReviewer(r.Role) {
@@ -560,11 +554,11 @@ func (s *Swarm) Reprice(dryRun bool) (Repriced, error) {
 	}
 	effects := map[string][]runEffect{} // by issue and reviewer
 	for _, r := range runs {
-		lines, err := r.Result(s.O.FS())
+		res, err := r.Result(s.O.FS())
 		if err != nil {
 			return p, err
 		}
-		if _, ok := Has(lines, "collected"); !ok || noMember(r) {
+		if !res.Collected() || noMember(r) {
 			continue // a merge or main check has no member, and no row (section 12.1)
 		}
 		p.Collected++
@@ -658,31 +652,6 @@ type Change struct{ From, To metrics.Row }
 type Backfilled struct {
 	File                                string
 	Written, Collected, Had, Superseded int
-}
-
-// endTime is when the run ended, its end line's time (section 2), else
-// its started line's.
-func endTime(lines []string) (time.Time, bool) {
-	for _, prefix := range []string{Ended(lines), "started"} {
-		if prefix == "" {
-			continue
-		}
-		if t, ok := lineTime(lines, prefix); ok {
-			return t, true
-		}
-	}
-	return time.Time{}, false
-}
-
-// lineTime is the time the result's line beginning prefix ends with.
-func lineTime(lines []string, prefix string) (time.Time, bool) {
-	if l, ok := Has(lines, prefix); ok {
-		f := strings.Fields(l)
-		if t, err := time.Parse(time.RFC3339Nano, f[len(f)-1]); err == nil {
-			return t.UTC(), true
-		}
-	}
-	return time.Time{}, false
 }
 
 // headOf is the commit dir's HEAD is at; "" with a warning when git cannot

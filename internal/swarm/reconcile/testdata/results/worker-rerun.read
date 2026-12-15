@@ -52,3 +52,10 @@ in flight: false
 warned: false
 services refused: 
 flagged blocked: false
+span: 2026-12-02T09:00:00Z 2026-12-02T09:30:00Z
+check span: 2026-12-02T09:41:00Z 2026-12-02T09:40:00Z
+cost usd: 0 false
+relabels: []
+services up: false false
+artifacts: [] []
+attached:  false

@@ -46,16 +46,8 @@ func (s *Swarm) Record() error {
 	return errors.Join(errs...)
 }
 
-// inFlight: a run's result says it started or ended, and it was not
-// collected (rule 2's holders).
-func inFlight(lines []string) bool {
-	_, started := Has(lines, "started")
-	_, done := Has(lines, "collected")
-	return !done && (started || Ended(lines) != "")
-}
-
 // InFlight is the runs on issue n under state that are in flight
-// (inFlight), so a maintainer's verb waits for them (section 11, swarm
+// (Result.InFlight), so a maintainer's verb waits for them (section 11, swarm
 // replan).
 func InFlight(fs ops.FS, state state.Dir, n int) ([]Run, error) {
 	runs, err := Runs(fs, state)
@@ -67,11 +59,11 @@ func InFlight(fs ops.FS, state state.Dir, n int) ([]Run, error) {
 		if r.N != n {
 			continue
 		}
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return nil, err
 		}
-		if inFlight(lines) {
+		if res.InFlight() {
 			out = append(out, r)
 		}
 	}

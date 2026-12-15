@@ -96,11 +96,11 @@ func (o Outputs) Text(run string) (text string, ok bool, err error) {
 	if err != nil {
 		return "", false, err
 	}
-	lines, err := r.Result(o.FS)
+	res, err := r.Result(o.FS)
 	if err != nil {
 		return "", false, err
 	}
-	if slices.ContainsFunc(lines, func(l string) bool { return strings.HasPrefix(l, "failed: secret in output") }) {
+	if reason, _ := res.Failed(); strings.HasPrefix(reason, "secret in output") {
 		return "", false, nil
 	}
 	return string(out), true, nil
@@ -236,8 +236,8 @@ func (c *collection) writeHeld(pulls []forge.Pull) error {
 // kept (section 7.8): the slice's newest worker run whose commits a run
 // may build on.
 func (c *collection) writeKept() error {
-	sl := strings.TrimPrefix(runBranch(c.lines), fmt.Sprintf("swarm/%d-", c.r.N))
-	return c.s.writeWorkspace(c.r.N, filepath.Join("slices", sl, "kept"), []byte(fmt.Sprintf("%d-worker-%d %s\n", c.r.N, c.r.K, c.fetched())))
+	sl := strings.TrimPrefix(c.res.Branch(), fmt.Sprintf("swarm/%d-", c.r.N))
+	return c.s.writeWorkspace(c.r.N, filepath.Join("slices", sl, "kept"), []byte(fmt.Sprintf("%d-worker-%d %s\n", c.r.N, c.r.K, c.res.Fetched())))
 }
 
 // writeCheck writes a check that failed on head to checks/<head>.log

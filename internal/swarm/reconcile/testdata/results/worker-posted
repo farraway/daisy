@@ -20,6 +20,9 @@ check deadline 2026-12-01T11:02:00Z
 check exited 0 2026-12-01T10:55:00Z
 services check down
 pushed bbb222
+artifact shot.png attached https://forge.example.net/attachments/1
+artifact wide.png not attached: too large
+artifact "x y.png" skipped: not a name the collection reads
 created pull 12
 relabelled swarm:in-progress swarm:review-0-ready
 recorded

@@ -98,29 +98,26 @@ func ReadMerges(o ops.Ops, state state.Dir, base string, until time.Time) ([]Mer
 		if r.Role != "worker" {
 			continue
 		}
-		lines, err := r.Result(o.FS())
+		res, err := r.Result(o.FS())
 		if err != nil {
 			return nil, fetched, read, err
 		}
-		repo := branchRepo(lines)
-		if l, ok := Has(lines, "created pull"); ok && repo != "" {
-			k := repo + " " + runBranch(lines)
-			m, _ := strconv.Atoi(strings.TrimPrefix(l, "created pull "))
+		repo := res.Repo()
+		if m, ok := res.CreatedPull(); ok && repo != "" {
+			k := repo + " " + res.Branch()
 			pulls[k] = max(pulls[k], m)
 		}
-		pushed, ok := Has(lines, "pushed")
-		if !ok || repo == "" {
+		pushed := res.Pushed()
+		if pushed == "" || repo == "" {
 			continue
 		}
 		if heads[repo] == nil {
 			heads[repo] = map[string]push{}
 		}
-		p := push{run: filepath.Base(r.Dir), branch: runBranch(lines), n: r.N}
-		if b, ok := Has(lines, "branch"); ok {
-			_, rest, _ := strings.Cut(strings.Fields(b)[1], "-") // swarm/<n>-<s>
-			p.slice, _ = strconv.Atoi(rest)
-		}
-		heads[repo][strings.TrimPrefix(pushed, "pushed ")] = p
+		p := push{run: filepath.Base(r.Dir), branch: res.Branch(), n: r.N}
+		_, rest, _ := strings.Cut(p.branch, "-") // swarm/<n>-<s>
+		p.slice, _ = strconv.Atoi(rest)
+		heads[repo][pushed] = p
 	}
 	g := mirror.Git{O: o, State: state}
 	ref := "refs/heads/" + base

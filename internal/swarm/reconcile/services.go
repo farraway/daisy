@@ -83,36 +83,20 @@ func (s *Swarm) servicesUp(r Run, step string, sv runner.Services) (fault string
 // once the step's container has ended, whatever its outcome, and before
 // a check whose apply died is started again. It returns the result's
 // lines with each `services <step> down` it wrote.
-func (s *Swarm) servicesDown(r Run, lines []string) ([]string, error) {
+func (s *Swarm) servicesDown(r Run, res Result) (Result, error) {
 	for _, step := range []string{r.Role, "check"} {
-		up, down := 0, 0
-		for _, l := range lines {
-			switch {
-			case strings.HasPrefix(l, "services "+step+" up "):
-				up++
-			case l == "services "+step+" down":
-				down++
-			}
-		}
-		if up <= down {
+		if !res.ServicesUp(step) {
 			continue
 		}
 		if err := s.Runner.Down(s.containerName(r.N, stepName(r, step), r.K)); err != nil {
-			return lines, err
+			return res, err
 		}
 		line := "services " + step + " down"
 		if err := r.Append(s.O.FS(), line); err != nil {
-			return lines, err
+			return res, err
 		}
 		fmt.Fprintf(s.Out, "%s%s\n", runHead(r), line)
-		lines = append(lines, line)
+		res = append(res, line)
 	}
-	return lines, nil
-}
-
-// servicesRefused is the reason the check's test services file was
-// refused, "" when it was not.
-func servicesRefused(lines []string) string {
-	l, _ := Has(lines, "services check refused")
-	return strings.TrimPrefix(l, "services check refused: ")
+	return res, nil
 }

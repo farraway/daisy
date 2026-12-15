@@ -53,17 +53,6 @@ func (m mergeLine) String() string {
 	return fmt.Sprintf("merge %s %s into %s at %s", m.name, m.head, m.base, m.sha)
 }
 
-// mergeOf is the merge check's first result line, ok false when lines
-// hold none.
-func mergeOf(lines []string) (m mergeLine, ok bool) {
-	l, ok := Has(lines, "merge")
-	f := strings.Fields(l)
-	if !ok || len(f) != 7 || f[3] != "into" || f[5] != "at" {
-		return mergeLine{}, false
-	}
-	return mergeLine{f[1], f[2], f[4], f[6]}, true
-}
-
 // mergeRef is the mirror's ref of the merge check of branch
 // swarm/<n>-<s>, refs/swarm-merge/<n>-<s>, which its check clones.
 func mergeRef(branch string) string {
@@ -83,17 +72,17 @@ func MergeChecked(fs ops.FS, state state.Dir, n int, head, base string) (string,
 		if r.Role != "merge" || r.N != n || r.K < newest {
 			continue
 		}
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return "", err
 		}
-		if m, ok := mergeOf(lines); !ok || m.head != head || m.base != base {
+		if m, ok := res.Merge(); !ok || m.head != head || m.base != base {
 			continue
 		}
 		newest = r.K
-		_, passed := Has(lines, "passed")
-		_, failed := Has(lines, "failed")
-		_, done := Has(lines, "collected")
+		passed := res.Passed()
+		_, failed := res.Failed()
+		done := res.Collected()
 		switch {
 		case passed:
 			got = "passed"
@@ -123,12 +112,12 @@ func (s *Swarm) mergeChecking(runs []Run) (map[string]bool, error) {
 		if r.Role != "merge" {
 			continue
 		}
-		lines, err := r.Result(s.O.FS())
+		res, err := r.Result(s.O.FS())
 		if err != nil {
 			return nil, err
 		}
-		if _, done := Has(lines, "collected"); !done {
-			if m, ok := mergeOf(lines); ok {
+		if !res.Collected() {
+			if m, ok := res.Merge(); ok {
 				busy[m.name] = true
 			}
 		}
@@ -483,12 +472,12 @@ func (s *Swarm) passedBy(name, tree string, n int, head string, runs []Run) (str
 		return "", err
 	}
 	if r, ok := v.Passed[name+" "+tree]; ok {
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return "", err
 		}
-		if l, ok := Has(lines, "already"); ok {
-			return strings.TrimPrefix(l, "already "), nil
+		if run, ok := res.Already(); ok {
+			return run, nil
 		}
 		return filepath.Base(r.Dir), nil
 	}
@@ -501,14 +490,14 @@ func (s *Swarm) passedBy(name, tree string, n int, head string, runs []Run) (str
 		if r.Role != "worker" || r.N != n {
 			continue
 		}
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return "", err
 		}
-		if !slices.Contains(lines, "fetched "+head) || branchRepo(lines) != name {
+		if f := res.Fetched(); f == "" || f != head || res.Repo() != name {
 			continue
 		}
-		if result, _, _, _ := checkResult(fs, r, lines, s.Cfg.Timeout); result == "exit 0" {
+		if result, _, _, _ := checkResult(fs, r, res, s.Cfg.Timeout); result == "exit 0" {
 			return filepath.Base(r.Dir), nil
 		}
 	}
@@ -523,27 +512,27 @@ func (s *Swarm) passedBy(name, tree string, n int, head string, runs []Run) (str
 // checks/<merge sha>.log and the reconciler's note on the pull request,
 // then the issue relabelled review-3-changes-requested, whichever the
 // merge gate. No member ran: no metrics row, no cause.
-func (s *Swarm) collectMerge(r Run, lines []string) error {
-	if step, _ := pending(lines); step != "" {
+func (s *Swarm) collectMerge(r Run, res Result) error {
+	if step, _ := pending(res); step != "" {
 		return nil
 	}
 	fs := s.O.FS()
-	lines, err := s.servicesDown(r, lines)
+	res, err := s.servicesDown(r, res)
 	if err != nil {
 		return err
 	}
-	m, _ := mergeOf(lines)
+	m, _ := res.Merge()
 	repo, _ := s.repo(m.name)
-	c := &collection{s: s, r: r, lines: lines, head: runHead(r), at: s.issueRef(r.N)}
-	if l, ok := Has(lines, "fault"); ok {
-		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, strings.TrimPrefix(l, "fault: "))
+	c := &collection{s: s, r: r, res: res, head: runHead(r), at: s.issueRef(r.N)}
+	if reason, ok := res.Fault(); ok {
+		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, reason)
 		return c.mergeEnd()
 	}
-	if _, failed := Has(lines, "failed"); !failed {
-		if step := nextStep(repo, lines); step != "" {
+	if _, failed := res.Failed(); !failed {
+		if step := nextStep(repo, res); step != "" {
 			return c.startCheck(step)
 		}
-		result, out, _, _ := checkResult(fs, r, lines, s.Cfg.Timeout)
+		result, out, _, _ := checkResult(fs, r, res, s.Cfg.Timeout)
 		if result == "exit 0" {
 			fmt.Fprintf(s.Out, "%smerge check passed (%s on %s at %s)\n", c.head, gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base))
 			if err := c.step("passed"); err != nil {
@@ -568,19 +557,19 @@ func (s *Swarm) collectMerge(r Run, lines []string) error {
 	// its failed check on the old base being stale. Whichever pass
 	// recorded the failure decides it: a fetch that failed is tried again
 	// the next pass, the head not sent back on a base unread.
-	if _, stale := Has(c.lines, "stale"); !stale {
+	if !c.res.Stale() {
 		if err := s.git().Fetch(repo); err != nil {
 			return err
 		}
 		if now := s.mergeBase(m.name); now != "" && now != m.base {
-			fl, _ := Has(c.lines, "failed")
-			fmt.Fprintf(s.Out, "%smerge check failed (%s) on %s at %s, which has moved to %s: checked again\n", c.head, strings.TrimPrefix(fl, "failed: merge check: "), s.Cfg.Base, gitx.Short(m.base), gitx.Short(now))
+			fl, _ := c.res.Failed()
+			fmt.Fprintf(s.Out, "%smerge check failed (%s) on %s at %s, which has moved to %s: checked again\n", c.head, strings.TrimPrefix(fl, "merge check: "), s.Cfg.Base, gitx.Short(m.base), gitx.Short(now))
 			if err := c.step("stale " + now); err != nil {
 				return err
 			}
 		}
 	}
-	if _, stale := Has(c.lines, "stale"); stale {
+	if c.res.Stale() {
 		return c.mergeEnd()
 	}
 	return c.mergeFailed(m, repo.Check)
@@ -607,7 +596,8 @@ func (c *collection) mergeFailed(m mergeLine, check []string) error {
 // `held`, until the approval (decision 186).
 func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	s, n := c.s, c.r.N
-	result := strings.TrimPrefix(func() string { l, _ := Has(c.lines, "failed"); return l }(), "failed: merge check: ")
+	failed, _ := c.res.Failed()
+	result := strings.TrimPrefix(failed, "merge check: ")
 	is, err := s.Forge.Issue(n)
 	if err != nil {
 		return err
@@ -616,7 +606,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	if err != nil {
 		return err
 	}
-	branch := runBranch(c.lines)
+	branch := c.res.Branch()
 	stage, ok := StageOf(is)
 	cur, has := forge.CurrentPull(pulls)
 	if !is.Open || !ok || !has || !cur.Open || cur.Head != branch {
@@ -655,7 +645,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 func (s *Swarm) heldFailure(q queued, base string, runs []Run) (bool, error) {
 	fs := s.O.FS()
 	var held Run
-	var lines []string
+	var res Result
 	for _, r := range runs {
 		if r.Role != "merge" || r.N != q.is.Number || r.K < held.K {
 			continue
@@ -664,18 +654,16 @@ func (s *Swarm) heldFailure(q queued, base string, runs []Run) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if m, ok := mergeOf(ls); ok && m.head == q.head && m.base == base {
-			held, lines = r, ls
+		if m, ok := ls.Merge(); ok && m.head == q.head && m.base == base {
+			held, res = r, ls
 		}
 	}
-	_, isHeld := Has(lines, "held")
-	_, sent := Has(lines, "sent back")
-	if !isHeld || sent {
+	if !res.Held() || res.SentBack() {
 		return false, nil
 	}
-	m, _ := mergeOf(lines)
+	m, _ := res.Merge()
 	repo, _ := s.repo(m.name)
-	c := &collection{s: s, r: held, lines: lines, head: runHead(held), at: s.issueRef(held.N)}
+	c := &collection{s: s, r: held, res: res, head: runHead(held), at: s.issueRef(held.N)}
 	if err := c.sendBack(m, repo.Check, false); err != nil {
 		return false, err
 	}
@@ -688,7 +676,7 @@ func (s *Swarm) heldFailure(q queued, base string, runs []Run) (bool, error) {
 // on the pull request.
 func (c *collection) mergeEnvironment(reason string) error {
 	s := c.s
-	if _, ok := Has(c.lines, "failed"); !ok {
+	if _, ok := c.res.Failed(); !ok {
 		if err := c.step("failed: " + checkEnvironment + reason); err != nil {
 			return err
 		}
@@ -698,7 +686,7 @@ func (c *collection) mergeEnvironment(reason string) error {
 	if err != nil {
 		return err
 	}
-	m, _ := mergeOf(c.lines)
+	m, _ := c.res.Merge()
 	if stage, ok := StageOf(is); is.Open && ok && stage == forge.ReviewApproved {
 		if err := s.block(is, c.r.K, fmt.Sprintf("The merge check of %s merged into %s at %s failed in the check environment: %s (at %s). Fix the environment, then remove %s to check it again.",
 			gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base), reason, forge.ReviewApproved, forge.Blocked)); err != nil {
@@ -734,10 +722,10 @@ func stepName(r Run, step string) string {
 // stepRef is the mirror's ref a run's step clones: a worker run's
 // refs/swarm-runs/<n>-worker-<k>, a merge check's
 // refs/swarm-merge/<n>-<s>, a main check's refs/swarm-main.
-func stepRef(r Run, lines []string) string {
+func stepRef(r Run, res Result) string {
 	switch r.Role {
 	case "merge":
-		return mergeRef(runBranch(lines))
+		return mergeRef(res.Branch())
 	case "main":
 		return mainRef
 	}

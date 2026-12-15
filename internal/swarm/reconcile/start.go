@@ -108,11 +108,11 @@ func (s *Swarm) start(j *Job, sl int, repo declare.Repo, branch string, open boo
 		return none, nil
 	}
 	none.Kept, none.KeptSHA = filepath.Base(run.Dir), sha
-	lines, err := run.Result(s.O.FS())
+	res, err := run.Result(s.O.FS())
 	if err != nil {
 		return none, err
 	}
-	if ended, known := endTime(lines); known {
+	if ended, known := res.EndTime(); known {
 		by, at, reset, err := j.startBase(ended)
 		if err != nil {
 			return none, err

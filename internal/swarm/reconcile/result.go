@@ -1,0 +1,630 @@
+package reconcile
+
+import (
+	"errors"
+	iofs "io/fs"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"daisy/internal/ops"
+	"daisy/internal/swarm/forge"
+)
+
+// Result is a run's result, `<run>/result` (section 2): the lines `swarm
+// apply` appends at each event, one a line, read whole. Its vocabulary is
+// the keys below, each a line's first word or words; a line is found by
+// its key alone (line), and each value is read by one method here, so
+// that no reader parses a line itself. The file is append-only: each
+// step a collection did is a line, so a collection retried reads what it
+// did (Done) and does the rest (section 7.6).
+type Result []string
+
+// A key is a result line's first word or words: the line is the key
+// alone, the key and a space, or the key and ": ". Keys are made here
+// alone, so that a key misspelt elsewhere is no key.
+type key struct{ word string }
+
+// The keys, in the order of section 2's table.
+var (
+	keyStart      = key{"start"}      // `start <sha>`, or `start <name> <sha>` per repository
+	keyBranch     = key{"branch"}     // a worker's `branch swarm/<n>-<s> in <name>`
+	keyUnpushed   = key{"unpushed"}   // `unpushed <sha>`, the kept commit a worker starts from
+	keyNotes      = key{"notes"}      // `notes`, then a collection's `notes pushed|unchanged|branch …`
+	keyNotesBase  = key{"notes-base"} // `notes-base <sha>`
+	keyNotesKept  = key{"notes kept"} // `notes kept: <reason>`
+	keyLabel      = key{"label"}      // `label swarm:<stage>`, the stage the run was launched on
+	keyQuestion   = key{"question"}   // a run on an issue carrying swarm:question
+	keyAmendment  = key{"amendment"}  // an architect's run on an amendment
+	keyAmended    = key{"amended"}    // `amended <a> <time>`
+	keyPropose    = key{"propose"}    // a batch run's `propose <p>`
+	keyFollowUps  = key{"follow-ups"} // `follow-ups #<f> …`
+	keyStarted    = key{"started"}    // `started <time>`
+	keyDeadline   = key{"deadline"}   // `deadline <time>`
+	keyWarned     = key{"warned"}     // `warned <time>`
+	keyCredential = key{"credential"} // `credential <provider> env <VAR>` or `… slot <j>`
+	keyPersona    = key{"persona"}    // `persona <provider> <model> <effort>`
+	keyRound      = key{"round"}      // a reviewer's `round <r>`
+	keyCost       = key{"cost"}       // `cost <usd> tokens <in>/<out> turns <t>[ cached <c>]`
+	keyFailed     = key{"failed"}     // `failed: <reason>`
+	keyFault      = key{"fault"}      // `fault: <reason>`
+	keyFetched    = key{"fetched"}    // `fetched <sha>`
+	keyPushed     = key{"pushed"}     // `pushed <sha>`
+	keyCreatedPR  = key{"created pull"}
+	keyStale      = key{"stale"} // `stale <sha>`
+	keyKept       = key{"kept"}  // `kept refs/swarm-runs/<n>-worker-<k>`
+	keyRerun      = key{rerun}   // `check rerun: <reason>`
+	keyRecorded   = key{"recorded"}
+	keyOutcome    = key{"outcome"} // `outcome <outcome>`
+	keyCollected  = key{"collected"}
+	// A merge check's and a main check's (section 12.1).
+	keyMerge    = key{"merge"} // `merge <name> <head> into <base> at <sha>`
+	keyMain     = key{"main"}  // `main <name> <sha> tree <tree>`
+	keyTree     = key{"tree"}  // `tree <tree>`
+	keyPassed   = key{"passed"}
+	keyRed      = key{"red"}
+	keyGreen    = key{"green"} // `green <sha>`
+	keyHeld     = key{"held"}
+	keySentBack = key{"sent back"}
+	keyAlready  = key{"already"} // `already <run>`
+	keyRouted   = key{"routed"}
+)
+
+// endWords are the first words of a result's end line (section 2):
+// `ended` a container another apply started, gone, whose member finished
+// (Finished; its streams died with that apply).
+var endWords = []string{"exited", "timeout", "launch-failed", "abandoned", "ended"}
+
+// stepKey is the key of a step's line: `<step> started <time>`, `<step>
+// deadline <time>`, `<step> exited <code> <time>`, `<step> timeout
+// <time>`, `<step>` "deps" or "check".
+func stepKey(step, word string) key { return key{step + " " + word} }
+
+// line is the result's first line of key k, ok false when it holds none.
+func (res Result) line(k key) (string, bool) {
+	for _, l := range res {
+		if l == k.word || strings.HasPrefix(l, k.word+" ") || strings.HasPrefix(l, k.word+": ") {
+			return l, true
+		}
+	}
+	return "", false
+}
+
+// value is the first line of key k past its key and the space or ": "
+// after it, "" for the key alone.
+func (res Result) value(k key) (string, bool) {
+	l, ok := res.line(k)
+	if !ok {
+		return "", false
+	}
+	rest := strings.TrimPrefix(l, k.word)
+	if v, cut := strings.CutPrefix(rest, ": "); cut {
+		return v, true
+	}
+	return strings.TrimPrefix(rest, " "), true
+}
+
+// has: the result holds a line of key k.
+func (res Result) has(k key) bool { _, ok := res.line(k); return ok }
+
+// get is the value of k, "" when the result holds none.
+func (res Result) get(k key) string { v, _ := res.value(k); return v }
+
+// Done: the result holds the line itself, a step a collection did.
+func (res Result) Done(line string) bool { return slices.Contains(res, line) }
+
+// at is the time the first line of key k ends with.
+func (res Result) at(k key) (time.Time, bool) {
+	if l, ok := res.line(k); ok {
+		f := strings.Fields(l)
+		if t, err := time.Parse(time.RFC3339Nano, f[len(f)-1]); err == nil {
+			return t.UTC(), true
+		}
+	}
+	return time.Time{}, false
+}
+
+// End is the run's end line's first word, "" when it has none.
+func (res Result) End() string {
+	for _, l := range res {
+		w, _, _ := strings.Cut(l, " ")
+		if slices.Contains(endWords, w) {
+			return w
+		}
+	}
+	return ""
+}
+
+// Ended: the run has its end line.
+func (res Result) Ended() bool { return res.End() != "" }
+
+// LaunchFailed: the run ended before its container started.
+func (res Result) LaunchFailed() bool { return res.End() == "launch-failed" }
+
+// EndTime is when the run ended, its end line's time, else its started
+// line's.
+func (res Result) EndTime() (time.Time, bool) {
+	if e := res.End(); e != "" {
+		if t, ok := res.at(key{e}); ok {
+			return t, true
+		}
+	}
+	return res.at(keyStarted)
+}
+
+// LastEnd is the time of the run's last end line, to its fraction when
+// written (endStamp); zero when it has none.
+func (res Result) LastEnd() time.Time {
+	var at time.Time
+	for _, l := range res {
+		f := strings.Fields(l)
+		if len(f) > 1 && slices.Contains(endWords, f[0]) {
+			at, _ = time.Parse(time.RFC3339, f[len(f)-1])
+		}
+	}
+	return at
+}
+
+// Span is when the run's container started and when it exited or timed
+// out, as section 11 times a run; zero for either it lacks (a run that
+// failed to launch, was abandoned or ended under another apply has no
+// end of its own).
+func (res Result) Span() (from, to time.Time) {
+	for _, l := range res {
+		f := strings.Fields(l)
+		switch {
+		case len(f) >= 2 && f[0] == keyStarted.word:
+			from, _ = time.Parse(time.RFC3339, f[1])
+		case len(f) == 3 && f[0] == "exited", len(f) == 2 && f[0] == "timeout":
+			to, _ = time.Parse(time.RFC3339, f[len(f)-1])
+		}
+	}
+	return from, to
+}
+
+// CheckSpan is when a worker run's check started and when it exited, as
+// section 11 times it: from its dependency step's start (section 7.6,
+// step 4), or, for a rerun of the check alone, its own.
+func (res Result) CheckSpan() (from, to time.Time) {
+	var deps time.Time
+	for _, l := range res {
+		f := strings.Fields(l)
+		switch {
+		case len(f) == 3 && f[0] == "deps" && f[1] == "started":
+			deps, _ = time.Parse(time.RFC3339, f[2])
+		case len(f) == 3 && f[0] == "check" && f[1] == "started":
+			from, deps = deps, time.Time{}
+			if from.IsZero() {
+				from, _ = time.Parse(time.RFC3339, f[2])
+			}
+		case len(f) == 4 && f[0] == "check" && f[1] == "exited":
+			to, _ = time.Parse(time.RFC3339, f[3])
+		}
+	}
+	return from, to
+}
+
+// Relabels is each move the run's launch and collection made, `from` and
+// `to` by the stages' current names (a run recorded before the rename
+// names the old, forge.Renamed).
+func (res Result) Relabels() [][2]string {
+	var moves [][2]string
+	for _, l := range res {
+		if f := strings.Fields(l); len(f) == 3 && f[0] == "relabelled" {
+			moves = append(moves, [2]string{forge.Current(f[1]), forge.Current(f[2])})
+		}
+	}
+	return moves
+}
+
+// Collected: the run's collection is done, its last line.
+func (res Result) Collected() bool { return res.has(keyCollected) }
+
+// Recorded: the run's record is made (section 7.6, The run's record).
+func (res Result) Recorded() bool { return res.has(keyRecorded) }
+
+// Outcome is the run's outcome, "" before its collection wrote it.
+func (res Result) Outcome() string { return res.get(keyOutcome) }
+
+// Fault is the reason of the run's fault, ok false when it has none.
+func (res Result) Fault() (string, bool) { return res.value(keyFault) }
+
+// Failed is the reason of the run's failure, ok false when it has none.
+func (res Result) Failed() (string, bool) { return res.value(keyFailed) }
+
+// InFlight: the run started, or ended, and is not collected.
+func (res Result) InFlight() bool { return !res.Collected() && (res.has(keyStarted) || res.Ended()) }
+
+// Label is the stage the run was launched on, by its current name: a run
+// recorded before the stages' rename names it by the old name
+// (forge.Renamed).
+func (res Result) Label() string { return forge.Current(res.get(keyLabel)) }
+
+// Start is the commit the run started from, `<sha>` (`<name> <sha>` for
+// a run of every repository); "" when it holds none.
+func (res Result) Start() string { return res.get(keyStart) }
+
+// StartIn is the commit of repository name the run started from, for a
+// run of every repository.
+func (res Result) StartIn(name string) (string, bool) {
+	return res.value(key{keyStart.word + " " + name})
+}
+
+// Started is when the run's container started, as written.
+func (res Result) Started() (string, bool) { return res.value(keyStarted) }
+
+// StartedAt is when the run's container started.
+func (res Result) StartedAt() (time.Time, bool) { return res.at(keyStarted) }
+
+// Deadline is the run's deadline, ok false for a run launched attached,
+// before the line (section 7.10, rule 2).
+func (res Result) Deadline() (time.Time, bool) { return res.at(keyDeadline) }
+
+// Detached: the run was launched detached, by a build that writes its
+// deadline (section 7.10, rule 2).
+func (res Result) Detached() bool { return res.has(keyDeadline) }
+
+// Warned: the run's warning at 80% of its span was written.
+func (res Result) Warned() bool { return res.has(keyWarned) }
+
+// Credential is the credential the run was launched with, its provider
+// and `env <VAR>` or `slot <j>`; ok false for none or a line of another
+// form.
+func (res Result) Credential() (prov, kind, name string, ok bool) {
+	l, _ := res.line(keyCredential)
+	if f := strings.Fields(l); len(f) == 4 {
+		return f[1], f[2], f[3], true
+	}
+	return "", "", "", false
+}
+
+// CredentialKey is the credential as <state>/capacity names it,
+// `<provider>/<j>` for a slot, `<provider>/env` for an env variable.
+func (res Result) CredentialKey() (string, bool) {
+	prov, kind, name, ok := res.Credential()
+	if kind == "env" {
+		return prov + "/env", ok
+	}
+	return prov + "/" + name, ok
+}
+
+// Persona is the persona the run was launched with; ok false for none
+// (launched by an older Daisy, argvPersona) or a line of another form.
+func (res Result) Persona() (prov, model, effort string, ok bool) {
+	l, _ := res.line(keyPersona)
+	if f := strings.Fields(l); len(f) == 4 {
+		return f[1], f[2], f[3], true
+	}
+	return "", "", "", false
+}
+
+// Round is a reviewer's round, as written; "" for none.
+func (res Result) Round() string { return res.get(keyRound) }
+
+// Cost is the run's usage as its cost line reports it (readCost); ok
+// false for none or a line of another form.
+func (res Result) Cost() (costUsage, bool) {
+	l, ok := res.line(keyCost)
+	if !ok {
+		return costUsage{}, false
+	}
+	return readCost(l)
+}
+
+// CostUSD is the cost its cost line reports, ok false for none or `-`,
+// a cost the CLI did not report.
+func (res Result) CostUSD() (float64, bool) {
+	l, _ := res.line(keyCost)
+	if f := strings.Fields(l); len(f) >= 2 {
+		if v, err := strconv.ParseFloat(f[1], 64); err == nil {
+			return v, true
+		}
+	}
+	return 0, false
+}
+
+// Branch is a worker run's branch, swarm/<n>-<s>.
+func (res Result) Branch() string {
+	b, _, _ := strings.Cut(res.get(keyBranch), " in ")
+	return b
+}
+
+// Repo is the repository of a worker run's branch.
+func (res Result) Repo() string {
+	l, _ := res.line(keyBranch)
+	_, name, _ := strings.Cut(l, " in ")
+	return name
+}
+
+// Unpushed is the kept commit a worker run started from, not yet on its
+// slice's branch (section 7.9).
+func (res Result) Unpushed() string { return res.get(keyUnpushed) }
+
+// Fetched is the commit fetched from a worker run's clone, "" before
+// the fetch.
+func (res Result) Fetched() string { return res.get(keyFetched) }
+
+// FetchFailures is the error of each fetch from a worker's clone that
+// failed.
+func (res Result) FetchFailures() []string {
+	var out []string
+	for _, l := range res {
+		if r, ok := strings.CutPrefix(l, "fetch failed: "); ok {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// Pushed is the commit the run pushed, "" when it pushed none.
+func (res Result) Pushed() string { return res.get(keyPushed) }
+
+// CreatedPull is the number of the pull request the run created.
+func (res Result) CreatedPull() (int, bool) {
+	v, ok := res.value(keyCreatedPR)
+	m, _ := strconv.Atoi(v)
+	return m, ok
+}
+
+// Stale: the run's pull request moved on during it.
+func (res Result) Stale() bool { return res.has(keyStale) }
+
+// Kept: a worker run's commits are kept in the mirror.
+func (res Result) Kept() bool { return res.has(keyKept) }
+
+// Question: the run was launched on an issue carrying swarm:question.
+func (res Result) Question() bool { return res.has(keyQuestion) }
+
+// Amendment: the run was launched on an amendment.
+func (res Result) Amendment() bool { return res.has(keyAmendment) }
+
+// Amended is the run's `amended` line.
+func (res Result) Amended() (string, bool) { return res.line(keyAmended) }
+
+// Propose is the number of proposals a batch run's pacing allowed.
+func (res Result) Propose() int { p, _ := strconv.Atoi(res.get(keyPropose)); return p }
+
+// FollowUps is the issues, `#<f>`, a batch run's prompt holds under its
+// `# Follow-ups`.
+func (res Result) FollowUps() []string { return strings.Fields(res.get(keyFollowUps)) }
+
+// Created is the number of the issue a batch run's proposal i created,
+// recorded after a body continued.
+func (res Result) Created(i int) (int, bool) {
+	l, ok := res.line(key{"created " + strconv.Itoa(i)})
+	n, err := strconv.Atoi(strings.TrimPrefix(l, "created "+strconv.Itoa(i)+" #"))
+	return n, ok && err == nil
+}
+
+// NotesBase is the commit of the notes' clone the run's copy was made
+// from.
+func (res Result) NotesBase() (string, bool) { return res.value(keyNotesBase) }
+
+// NotesDone: the run's notes were collected, pushed, unchanged, branched
+// or kept.
+func (res Result) NotesDone() bool { return res.has(keyNotes) }
+
+// NotesKept: the run's notes were kept, not pushed.
+func (res Result) NotesKept() bool { return res.has(keyNotesKept) }
+
+// Merge is a merge check's first line, ok false when it holds none.
+func (res Result) Merge() (m mergeLine, ok bool) {
+	l, ok := res.line(keyMerge)
+	f := strings.Fields(l)
+	if !ok || len(f) != 7 || f[3] != "into" || f[5] != "at" {
+		return mergeLine{}, false
+	}
+	return mergeLine{f[1], f[2], f[4], f[6]}, true
+}
+
+// Main is a main check's first line, ok false when it holds none.
+func (res Result) Main() (m mainLine, ok bool) {
+	l, ok := res.line(keyMain)
+	f := strings.Fields(l)
+	if !ok || len(f) != 5 || f[3] != "tree" {
+		return mainLine{}, false
+	}
+	return mainLine{f[1], f[2], f[4]}, true
+}
+
+// Tree is the tree a merge check checked; "" for one recorded before its
+// tree line was written.
+func (res Result) Tree() string { return res.get(keyTree) }
+
+// Passed: the merge check or main check passed.
+func (res Result) Passed() bool { return res.has(keyPassed) }
+
+// Red: the main check made its base red.
+func (res Result) Red() bool { return res.has(keyRed) }
+
+// Green: the main check's base was told green again.
+func (res Result) Green() bool { return res.has(keyGreen) }
+
+// Held: the merge check's failure was held.
+func (res Result) Held() bool { return res.has(keyHeld) }
+
+// SentBack: the held merge check's failure was sent back.
+func (res Result) SentBack() bool { return res.has(keySentBack) }
+
+// Already is the run whose check of the same tree the merge check stands
+// on, ok false when it ran its own.
+func (res Result) Already() (string, bool) { return res.value(keyAlready) }
+
+// Routed: the main check's failure was routed.
+func (res Result) Routed() bool { return res.has(keyRouted) }
+
+// Rerun: a classified failure was run again (section 7.9).
+func (res Result) Rerun() bool { return res.has(keyRerun) }
+
+// SinceRerun is the lines a run's check is read from (section 7.9):
+// those after its `check rerun`, every line when it has none; and
+// whether that rerun is the check's alone, its dependency step having
+// ended 0 before it, so that the step is not run again.
+func (res Result) SinceRerun() (after Result, checkAlone bool) {
+	for i, l := range res {
+		if strings.HasPrefix(l, rerun+": ") {
+			before := res[:i]
+			return res[i+1:], before.DepsFailed() == "" && !before.StepTimedOut("deps")
+		}
+	}
+	return res, false
+}
+
+// StepStarted: the step started.
+func (res Result) StepStarted(step string) bool { return res.has(stepKey(step, "started")) }
+
+// StepStartedLast is when the step last started, ok false when it has
+// not: a step started again is read from its last start.
+func (res Result) StepStartedLast(step string) (at string, ok bool) {
+	for _, l := range res {
+		if t, cut := strings.CutPrefix(l, step+" started "); cut {
+			at, ok = t, true
+		}
+	}
+	return at, ok
+}
+
+// StepDeadline is the deadline the step last started with, ok false for
+// a step launched attached, before the line.
+func (res Result) StepDeadline(step string) (time.Time, bool) {
+	var at string
+	for _, l := range res {
+		if t, ok := strings.CutPrefix(l, step+" deadline "); ok {
+			at = t
+		}
+	}
+	t, err := time.Parse(time.RFC3339, at)
+	return t, err == nil
+}
+
+// StepExited is the status the step exited with, ok false when it has
+// not exited.
+func (res Result) StepExited(step string) (code string, ok bool) {
+	v, ok := res.value(stepKey(step, "exited"))
+	code, _, _ = strings.Cut(v, " ")
+	return code, ok
+}
+
+// StepTimedOut: the step timed out.
+func (res Result) StepTimedOut(step string) bool { return res.has(stepKey(step, "timeout")) }
+
+// DepsFailed is the exit status of the run's dependency step when it
+// exited other than 0, else "".
+func (res Result) DepsFailed() string {
+	if code, ok := res.StepExited("deps"); ok && code != "0" && code != "" {
+		return code
+	}
+	return ""
+}
+
+// ServicesRefused is the reason the check's test services file was not
+// run, "" when it was not refused.
+func (res Result) ServicesRefused() string { return res.get(key{"services check refused"}) }
+
+// ServicesUp: the step's test services were started more often than
+// taken down (section 7.6, step 4).
+func (res Result) ServicesUp(step string) bool {
+	up, down := 0, 0
+	for _, l := range res {
+		switch {
+		case strings.HasPrefix(l, "services "+step+" up "):
+			up++
+		case l == "services "+step+" down":
+			down++
+		}
+	}
+	return up > down
+}
+
+// Artifact is what the result records of the artifact name (section
+// 7.6, The screenshots): its URL when attached, "-" when the forge
+// refused it, "" when it records neither.
+func (res Result) Artifact(name string) string {
+	for _, l := range res {
+		if u := artifactLine(l, name); u != "" {
+			return u
+		}
+	}
+	return ""
+}
+
+// RecordedArtifacts is each artifact the result records attached or
+// refused, in its order: its name and its URL, "-" when refused.
+func (res Result) RecordedArtifacts() (names, urls []string) {
+	for _, l := range res {
+		rest, ok := strings.CutPrefix(l, "artifact ")
+		name, _, _ := strings.Cut(rest, " ")
+		if !ok {
+			continue
+		}
+		if u := artifactLine(l, name); u != "" {
+			names, urls = append(names, name), append(urls, u)
+		}
+	}
+	return names, urls
+}
+
+// artifactLine is what a result line records of the artifact name: its
+// URL when attached, "-" when the forge refused it, "" for any other line.
+func artifactLine(line, name string) string {
+	if u, ok := strings.CutPrefix(line, "artifact "+name+" attached "); ok {
+		return u
+	}
+	if strings.HasPrefix(line, "artifact "+name+" not attached: ") {
+		return "-"
+	}
+	return ""
+}
+
+// Attached is the URL the text's whole file was attached at, or, known
+// with no URL, the forge's refusal of it (section 7.5, The posting
+// rule); known false when the result records neither.
+func (res Result) Attached(file string) (url string, known bool) {
+	for _, l := range res {
+		if u, ok := strings.CutPrefix(l, "attached "+file+" "); ok {
+			url, known = u, true
+		}
+		known = known || strings.HasPrefix(l, "not attached "+file+": ")
+	}
+	return url, known
+}
+
+// Flagged: the run's collection flagged the issue with flag.
+func (res Result) Flagged(flag string) bool { return res.Done("flagged " + flag) }
+
+// Result is the run's result; none when it has no result yet.
+func (r Run) Result(fs ops.FS) (Result, error) {
+	b, err := fs.ReadFile(filepath.Join(r.Dir, "result"))
+	if errors.Is(err, iofs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, r.unusable("result", err)
+	}
+	return strings.Split(strings.TrimSuffix(string(b), "\n"), "\n"), nil
+}
+
+// Append adds lines to the run's result.
+func (r Run) Append(fs ops.FS, lines ...string) error {
+	appending.Lock() // a warning's line is appended from its wait's goroutine (section 7.10, rule 5)
+	defer appending.Unlock()
+	old, err := fs.ReadFile(filepath.Join(r.Dir, "result"))
+	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
+		return err
+	}
+	// One line each, whatever a line quotes (a member's path may hold a
+	// newline): the file is read line by line.
+	var b strings.Builder
+	for _, l := range lines {
+		b.WriteString(oneLine.Replace(l) + "\n")
+	}
+	return fs.WriteFile(filepath.Join(r.Dir, "result"), append(old, b.String()...), 0o644)
+}
+
+// appending serializes Append's read and write of a result.
+var appending sync.Mutex
+
+var oneLine = strings.NewReplacer("\r", `\r`, "\n", `\n`)

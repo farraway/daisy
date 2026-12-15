@@ -34,7 +34,7 @@ var amendedLine = regexp.MustCompile(`^amended ([1-9][0-9]*) at (\S+)$`)
 func (c *collection) amend(text string) error {
 	s, n := c.s, c.r.N
 	a, at := 0, ""
-	if l, ok := Has(c.lines, "amended"); ok {
+	if l, ok := c.res.Amended(); ok {
 		if m := amendedLine.FindStringSubmatch(l); m != nil {
 			a, _ = strconv.Atoi(m[1])
 			at = m[2]

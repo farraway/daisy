@@ -39,17 +39,6 @@ type mainLine struct{ name, sha, tree string }
 
 func (m mainLine) String() string { return fmt.Sprintf("main %s %s tree %s", m.name, m.sha, m.tree) }
 
-// mainOf is the main check's first result line, ok false when lines hold
-// none.
-func mainOf(lines []string) (m mainLine, ok bool) {
-	l, ok := Has(lines, "main")
-	f := strings.Fields(l)
-	if !ok || len(f) != 5 || f[3] != "tree" {
-		return mainLine{}, false
-	}
-	return mainLine{f[1], f[2], f[4]}, true
-}
-
 // noMember: the run is one no member runs, a merge check or a main check
 // (section 12.1): its steps alone, no metrics row, no cause.
 func noMember(r Run) bool { return r.Role == "merge" || r.Role == "main" }
@@ -79,33 +68,33 @@ func ReadVerdicts(fs ops.FS, state state.Dir) (Verdicts, error) {
 		if !noMember(r) {
 			continue
 		}
-		lines, err := r.Result(fs)
+		res, err := r.Result(fs)
 		if err != nil {
 			return v, err
 		}
-		_, passed := Has(lines, "passed")
+		passed := res.Passed()
 		var key string
 		if r.Role == "merge" {
-			m, ok := mergeOf(lines)
+			m, ok := res.Merge()
 			if ok {
 				v.Recorded[m.name+" "+m.base] = true
 			}
-			t, _ := Has(lines, "tree")
+			t := res.Tree()
 			if !ok || t == "" {
 				continue
 			}
-			key = m.name + " " + strings.TrimPrefix(t, "tree ")
+			key = m.name + " " + t
 		} else {
-			m, ok := mainOf(lines)
+			m, ok := res.Main()
 			if !ok {
 				continue
 			}
 			v.Recorded[m.name+" "+m.sha] = true
 			key = m.name + " " + m.tree
-			if _, done := Has(lines, "collected"); !done {
+			if !res.Collected() {
 				v.Running[m.name] = true
 			}
-			if l, _ := Has(lines, "failed"); strings.HasPrefix(l, "failed: main check: ") {
+			if reason, _ := res.Failed(); strings.HasPrefix(reason, "main check: ") {
 				v.Failed[key] = true
 			}
 		}
@@ -242,18 +231,18 @@ func (st *MainState) breaking(fs ops.FS, state state.Dir, line []parentCommit, v
 			if r.Role != "worker" {
 				continue
 			}
-			lines, err := r.Result(fs)
+			res, err := r.Result(fs)
 			if err != nil {
 				return err
 			}
-			if p, ok := Has(lines, "pushed"); ok && branchRepo(lines) == st.Name {
-				pushed[strings.TrimPrefix(p, "pushed ")] = r
+			if p := res.Pushed(); p != "" && res.Repo() == st.Name {
+				pushed[p] = r
 			}
 		}
 		for i, m := range merges {
 			if r, ok := pushed[m.Head]; ok {
-				lines, _ := r.Result(fs)
-				merges[i].N, merges[i].Slice = r.N, sliceOf(forge.Pull{Head: runBranch(lines)}, r.N)
+				res, _ := r.Result(fs)
+				merges[i].N, merges[i].Slice = r.N, sliceOf(forge.Pull{Head: res.Branch()}, r.N)
 				if st.Job == 0 {
 					st.Job = r.N
 				}
@@ -404,12 +393,12 @@ func (s *Swarm) greenAgain(st MainState) error {
 		return nil
 	}
 	fs := s.O.FS()
-	lines, err := st.By.Result(fs)
+	res, err := st.By.Result(fs)
 	if err != nil {
 		return err
 	}
-	_, red := Has(lines, "red")
-	if _, told := Has(lines, "green"); !red || told {
+	red := res.Red()
+	if told := res.Green(); !red || told {
 		return nil
 	}
 	if err := st.By.Append(fs, "green "+st.SHA); err != nil {
@@ -468,37 +457,37 @@ func (s *Swarm) startMain(st MainState) (bool, error) {
 // the whole output kept as the run's check.out, the journal line
 // `0-main-<k>: <name> red at <short sha>`, then the fix routed
 // (routeFix). A fault is checked again at the next pass.
-func (s *Swarm) collectMain(r Run, lines []string) error {
-	if step, _ := pending(lines); step != "" {
+func (s *Swarm) collectMain(r Run, res Result) error {
+	if step, _ := pending(res); step != "" {
 		return nil
 	}
-	lines, err := s.servicesDown(r, lines)
+	res, err := s.servicesDown(r, res)
 	if err != nil {
 		return err
 	}
-	m, _ := mainOf(lines)
+	m, _ := res.Main()
 	repo, _ := s.repo(m.name)
-	c := &collection{s: s, r: r, lines: lines, head: runHead(r), at: s.issueRef(0)}
-	if l, ok := Has(lines, "fault"); ok {
-		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, strings.TrimPrefix(l, "fault: "))
+	c := &collection{s: s, r: r, res: res, head: runHead(r), at: s.issueRef(0)}
+	if reason, ok := res.Fault(); ok {
+		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, reason)
 		return c.mainEnd()
 	}
-	if l, failed := Has(lines, "failed"); failed { // recorded, the rest not done
-		if reason, env := strings.CutPrefix(l, "failed: "+checkEnvironment); env {
+	if failed, ok := res.Failed(); ok { // recorded, the rest not done
+		if reason, env := strings.CutPrefix(failed, checkEnvironment); env {
 			return c.mainEnvironment(reason)
 		}
 		return c.mainFailed(m)
 	}
-	if step := nextStep(repo, lines); step != "" {
+	if step := nextStep(repo, res); step != "" {
 		return c.startCheck(step)
 	}
-	result, out, _, _ := checkResult(s.O.FS(), r, lines, s.Cfg.Timeout)
+	result, out, _, _ := checkResult(s.O.FS(), r, res, s.Cfg.Timeout)
 	if result == "exit 0" {
 		fmt.Fprintf(s.Out, "%smain check of %s passed (%s at %s)\n", c.head, m.name, s.Cfg.Base, gitx.Short(m.sha))
 		if err := c.step("passed"); err != nil {
 			return err
 		}
-		if _, red := Has(lines, "red"); red {
+		if res.Red() {
 			if err := s.QueueJournal(filepath.Base(r.Dir), fmt.Sprintf("%s green at %s", m.name, gitx.Short(m.sha))); err != nil {
 				return err
 			}
@@ -525,8 +514,8 @@ func (s *Swarm) collectMain(r Run, lines []string) error {
 // queued, then the fix routed, then the run collected.
 func (c *collection) mainFailed(m mainLine) error {
 	s := c.s
-	l, _ := Has(c.lines, "failed")
-	fmt.Fprintf(s.Out, "%smain check of %s failed (%s): %s red at %s\n", c.head, m.name, strings.TrimPrefix(l, "failed: main check: "), s.Cfg.Base, gitx.Short(m.sha))
+	reason, _ := c.res.Failed()
+	fmt.Fprintf(s.Out, "%smain check of %s failed (%s): %s red at %s\n", c.head, m.name, strings.TrimPrefix(reason, "main check: "), s.Cfg.Base, gitx.Short(m.sha))
 	if err := s.QueueJournal(filepath.Base(c.r.Dir), fmt.Sprintf("%s red at %s", m.name, gitx.Short(m.sha))); err != nil {
 		return err
 	}
@@ -546,12 +535,12 @@ const mainLog = "check.log"
 // added to <state>/main-unchecked, no note and no block.
 func (c *collection) mainEnvironment(reason string) error {
 	s, fs := c.s, c.s.O.FS()
-	if _, ok := Has(c.lines, "failed"); !ok {
+	if _, ok := c.res.Failed(); !ok {
 		if err := c.step("failed: " + checkEnvironment + reason); err != nil {
 			return err
 		}
 	}
-	m, _ := mainOf(c.lines)
+	m, _ := c.res.Main()
 	fmt.Fprintf(s.Out, "%sfailed (%s%s): %s of %s unchecked at %s\n", c.head, checkEnvironment, reason, s.Cfg.Base, m.name, gitx.Short(m.sha))
 	lines, err := readUnchecked(fs, s.state())
 	if err != nil {
@@ -666,8 +655,8 @@ func (s *Swarm) redHolds(j *Job, name string) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if lines, err := r.Result(s.O.FS()); err == nil && r.Dir != "" {
-			m, _ := mainOf(lines)
+		if res, err := r.Result(s.O.FS()); err == nil && r.Dir != "" {
+			m, _ := res.Main()
 			j.Red = &RedMain{Name: name, SHA: m.sha}
 		}
 	}
@@ -680,7 +669,7 @@ func (s *Swarm) redHolds(j *Job, name string) (bool, error) {
 // owner's next proposal (routeToOwner).
 func (c *collection) routeFix(m mainLine) error {
 	s, fs := c.s, c.s.O.FS()
-	if _, done := Has(c.lines, "routed"); done {
+	if c.res.Routed() {
 		return nil
 	}
 	st, err := s.redAt(m)
@@ -835,11 +824,11 @@ func (s *Swarm) redMains() ([]RedMain, error) {
 		if r.Dir == "" {
 			continue
 		}
-		lines, err := r.Result(s.O.FS())
+		res, err := r.Result(s.O.FS())
 		if err != nil {
 			return nil, err
 		}
-		m, _ := mainOf(lines)
+		m, _ := res.Main()
 		log, err := s.O.FS().ReadFile(filepath.Join(r.Dir, mainLog))
 		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 			return nil, err
@@ -861,12 +850,12 @@ func (s *Swarm) newestFailed(name string) (Run, error) {
 		if r.Role != "main" || r.K < newest.K {
 			continue
 		}
-		lines, err := r.Result(s.O.FS())
+		res, err := r.Result(s.O.FS())
 		if err != nil {
 			return Run{}, err
 		}
-		m, ok := mainOf(lines)
-		if l, _ := Has(lines, "failed"); ok && m.name == name && strings.HasPrefix(l, "failed: main check: ") {
+		m, ok := res.Main()
+		if reason, _ := res.Failed(); ok && m.name == name && strings.HasPrefix(reason, "main check: ") {
 			newest = r
 		}
 	}
@@ -940,8 +929,8 @@ func (s *Swarm) mainItems(repo string) ([]waitItem, error) {
 			sha := st.SHA
 			if f, err := s.newestFailed(r.Name); err != nil {
 				return nil, err
-			} else if lines, _ := f.Result(s.O.FS()); f.Dir != "" {
-				m, _ := mainOf(lines)
+			} else if res, _ := f.Result(s.O.FS()); f.Dir != "" {
+				m, _ := res.Main()
 				sha = m.sha
 			}
 			out = append(out, waitItem{"main red " + r.Name + " " + sha, repo + " waits for you: main red " + r.Name})

@@ -6,7 +6,6 @@ import (
 	"io"
 	iofs "io/fs"
 	"maps"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -821,56 +820,23 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 		if m := runName.FindStringSubmatch(e.Name()); !e.IsDir() || m != nil && (m[2] == "merge" || m[2] == "main") {
 			continue // a merge or main check is no member's run (section 12.1)
 		}
-		data, err := o.FS().ReadFile(filepath.Join(state.Run(e.Name()), "result"))
-		if errors.Is(err, iofs.ErrNotExist) {
-			continue
-		}
+		res, err := Run{Dir: state.Run(e.Name())}.Result(o.FS())
 		if err != nil {
 			return t, err
 		}
-		t.Runs.Total++
-		var outcome string
-		var started, ended, depsStarted, checkStarted, checkEnded time.Time
-		stage := "batch"
-		cost, costed := 0.0, false
-		var model, costLine string
-		var moves [][2]string // the run's relabels, by the stages' current names
-		lines := strings.Split(string(data), "\n")
-		for _, line := range lines {
-			f := strings.Fields(line)
-			at := func(i int) time.Time { t, _ := time.Parse(time.RFC3339, f[i]); return t }
-			switch {
-			case len(f) == 2 && f[0] == "outcome":
-				outcome = f[1]
-			case len(f) == 2 && f[0] == "label":
-				stage = strings.TrimPrefix(forge.Current(f[1]), "swarm:") // a run recorded before the rename by its old name
-			case len(f) == 3 && f[0] == "relabelled":
-				moves = append(moves, [2]string{forge.Current(f[1]), forge.Current(f[2])})
-			case len(f) >= 2 && f[0] == "started":
-				started = at(1)
-			case len(f) == 3 && f[0] == "exited", len(f) == 2 && f[0] == "timeout":
-				ended = at(len(f) - 1)
-			case len(f) == 3 && f[0] == "deps" && f[1] == "started":
-				depsStarted = at(2)
-			case len(f) == 3 && f[0] == "check" && f[1] == "started":
-				// The check's time counts the dependency step before it
-				// (section 7.6, step 4); a rerun of the check alone, its
-				// own.
-				checkStarted, depsStarted = depsStarted, time.Time{}
-				if checkStarted.IsZero() {
-					checkStarted = at(2)
-				}
-			case len(f) == 4 && f[0] == "check" && f[1] == "exited":
-				checkEnded = at(3)
-			case len(f) >= 2 && f[0] == "cost":
-				if v, err := strconv.ParseFloat(f[1], 64); err == nil {
-					cost, costed = v, true
-				}
-				costLine = line
-			case len(f) == 4 && f[0] == "persona":
-				model = f[2]
-			}
+		if res == nil {
+			continue
 		}
+		t.Runs.Total++
+		outcome := res.Outcome()
+		stage := "batch"
+		if l := res.Label(); l != "" {
+			stage = strings.TrimPrefix(l, "swarm:")
+		}
+		started, ended := res.Span()
+		checkStarted, checkEnded := res.CheckSpan()
+		cost, costed := res.CostUSD()
+		_, model, _, _ := res.Persona()
 		for _, span := range []struct {
 			stage    string
 			from, to time.Time
@@ -902,7 +868,7 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 		// none for a run with no persona line, which names the model, or
 		// no cached count.
 		est := metrics.Row{Model: model}
-		if u, ok := readCost(costLine); ok && model != "" {
+		if u, ok := res.Cost(); ok && model != "" {
 			usage(&est, u.in, u.out, u.cached)
 		}
 		if v, err := strconv.ParseFloat(est.CostEstimated, 64); err == nil {
@@ -914,7 +880,7 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 		// before the in-progress stages names in-review) or
 		// review-1-in-progress; the round limit's second time is its flag,
 		// or, recorded before blocked was a flag, a move to it.
-		for _, m := range moves {
+		for _, m := range res.Relabels() {
 			if m[0] != forge.ReviewReady && m[0] != forge.ReviewInProgress {
 				continue
 			}
@@ -928,7 +894,7 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 				t.Approved.BlockedThere++
 			}
 		}
-		if outcome == "posted" && slices.Contains(lines, "flagged "+forge.Blocked) {
+		if outcome == "posted" && res.Flagged(forge.Blocked) {
 			t.Approved.AtRoundLimit++
 			t.Approved.BlockedThere++
 		}

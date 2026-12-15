@@ -468,15 +468,14 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 			newest[r.N] = r.K
 		}
 	}
-	asked := func(r Run, lines []string) bool {
-		_, ok := Has(lines, "outcome question")
-		return ok && r.K == newest[r.N]
+	asked := func(r Run, res Result) bool {
+		return res.Outcome() == "question" && r.K == newest[r.N]
 	}
 	for _, r := range runs {
 		if r.Role != "worker" || r.N != j.N {
 			continue
 		}
-		if lines, _ := r.Result(t.out.FS); asked(r, lines) {
+		if res, _ := r.Result(t.out.FS); asked(r, res) {
 			return 0, nil // the asker's relaunch: the claim its question kept is its own
 		}
 	}
@@ -484,11 +483,11 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 		if r.Role != "worker" || r.N == j.N {
 			continue
 		}
-		lines, _ := r.Result(t.out.FS)
-		if _, done := Has(lines, "collected"); done && !asked(r, lines) || branchRepo(lines) != repo {
+		res, _ := r.Result(t.out.FS)
+		if res.Collected() && !asked(r, res) || res.Repo() != repo {
 			continue
 		}
-		branch := runBranch(lines)
+		branch := res.Branch()
 		add(openSlice{r.N, sliceOf(forge.Pull{Head: branch}, r.N), filesOf(branch)})
 	}
 	slices.SortFunc(open, func(a, b openSlice) int {

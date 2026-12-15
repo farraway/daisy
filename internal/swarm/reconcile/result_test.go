@@ -3,11 +3,15 @@ package reconcile
 import (
 	"flag"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
@@ -41,6 +45,9 @@ var resultRecords = []struct {
 		{"check exited 0 2026-12-01T10:55:00Z"},
 		{"services check down"},
 		{"pushed bbb222"},
+		{"artifact shot.png attached https://forge.example.net/attachments/1"},
+		{"artifact wide.png not attached: too large"},
+		{`artifact "x y.png" skipped: not a name the collection reads`},
 		{"created pull 12"},
 		{"relabelled swarm:in-progress swarm:review-0-ready"},
 		{"recorded"},
@@ -133,6 +140,8 @@ var resultRecords = []struct {
 		{"exited 0 2026-11-01T01:30:00Z"},
 		{"cost 0 tokens 800/90 turns 3"},
 		{"posted comment"},
+		{"relabelled swarm:in-review swarm:approved"},
+		{"attached 1-worker-1.md https://forge.example.net/attachments/2", "continued 1-worker-1.md 1 of 2"},
 		{"recorded"},
 		{"outcome posted", "collected"},
 	}},
@@ -200,47 +209,149 @@ func TestResultFileFormat(t *testing.T) {
 }
 
 // readResult is everything the readers take from r's result, one value a
-// line.
+// line, each read through Result and written as the line it was read
+// from where the value is a line's.
 func readResult(t *testing.T, r Run) string {
 	t.Helper()
-	lines, err := r.Result(ops.Real().FS())
+	res, err := r.Result(ops.Real().FS())
 	if err != nil {
 		t.Fatal(err)
 	}
 	var b strings.Builder
 	put := func(k string, v any) { fmt.Fprintf(&b, "%s: %v\n", k, v) }
-	get := func(key string) string { l, _ := Has(lines, key); return l }
-	put("end", Ended(lines))
-	for _, k := range []string{"collected", "recorded", "question", "amendment", "stale", "kept", "passed", "red", "green", "held", "routed", "warned", "notes", "notes kept", "deadline", "unpushed ccc333"} {
-		_, ok := Has(lines, k)
-		put("has "+k, ok)
+	// as is the line the value v of key word was read from.
+	as := func(word, sep, v string, ok bool) string {
+		switch {
+		case !ok:
+			return ""
+		case v == "":
+			return word
+		}
+		return word + sep + v
 	}
-	for _, k := range []string{"outcome", "fault", "failed", "start", "start app", "start lib", "started", "round", "credential", "persona", "fetched", "pushed", "created pull", "propose", "follow-ups", "notes-base", "tree", "already", "amended", "services check refused", "created 1"} {
-		put(k, get(k))
+	words := func(word string, f ...string) string {
+		if f[len(f)-1] == "false" {
+			return ""
+		}
+		return strings.Join(append([]string{word}, f[:len(f)-1]...), " ")
 	}
-	put("label", forge.Current(strings.TrimPrefix(get("label"), "label ")))
-	put("branch", runBranch(lines)+" in "+branchRepo(lines))
-	u, ok := readCost(get("cost"))
-	put("cost", fmt.Sprintf("%+v %v unreported-zero=%v", u, ok, unreportedZero(lines, u.usd)))
-	at, ok := endTime(lines)
+	put("end", res.End())
+	for _, h := range []struct {
+		k  string
+		ok bool
+	}{
+		{"collected", res.Collected()}, {"recorded", res.Recorded()}, {"question", res.Question()}, {"amendment", res.Amendment()},
+		{"stale", res.Stale()}, {"kept", res.Kept()}, {"passed", res.Passed()}, {"red", res.Red()}, {"green", res.Green()},
+		{"held", res.Held()}, {"routed", res.Routed()}, {"warned", res.Warned()}, {"notes", res.NotesDone()},
+		{"notes kept", res.NotesKept()}, {"deadline", res.Detached()}, {"unpushed ccc333", res.Unpushed() == "ccc333"},
+	} {
+		put("has "+h.k, h.ok)
+	}
+	outcome := res.Outcome()
+	put("outcome", as("outcome", " ", outcome, outcome != ""))
+	fault, ok := res.Fault()
+	put("fault", as("fault", ": ", fault, ok))
+	failed, ok := res.Failed()
+	put("failed", as("failed", ": ", failed, ok))
+	put("start", as("start", " ", res.Start(), res.Start() != ""))
+	for _, name := range []string{"app", "lib"} {
+		sha, ok := res.StartIn(name)
+		put("start "+name, as("start "+name, " ", sha, ok))
+	}
+	started, ok := res.Started()
+	put("started", as("started", " ", started, ok))
+	put("round", as("round", " ", res.Round(), res.Round() != ""))
+	prov, kind, name, ok := res.Credential()
+	put("credential", words("credential", prov, kind, name, fmt.Sprint(ok)))
+	prov, model, effort, ok := res.Persona()
+	put("persona", words("persona", prov, model, effort, fmt.Sprint(ok)))
+	put("fetched", as("fetched", " ", res.Fetched(), res.Fetched() != ""))
+	put("pushed", as("pushed", " ", res.Pushed(), res.Pushed() != ""))
+	m, ok := res.CreatedPull()
+	put("created pull", as("created pull", " ", fmt.Sprint(m), ok))
+	propose := ""
+	if res.Propose() != 0 {
+		propose = fmt.Sprint("propose ", res.Propose())
+	}
+	put("propose", propose)
+	put("follow-ups", words("follow-ups", append(res.FollowUps(), fmt.Sprint(len(res.FollowUps()) > 0))...))
+	base, ok := res.NotesBase()
+	put("notes-base", as("notes-base", " ", base, ok))
+	put("tree", as("tree", " ", res.Tree(), res.Tree() != ""))
+	already, ok := res.Already()
+	put("already", as("already", " ", already, ok))
+	amended, _ := res.Amended()
+	put("amended", amended)
+	refused := res.ServicesRefused()
+	put("services check refused", as("services check refused", ": ", refused, refused != ""))
+	created, ok := res.Created(1)
+	put("created 1", as("created 1", " #", fmt.Sprint(created), ok))
+	put("label", res.Label())
+	put("branch", res.Branch()+" in "+res.Repo())
+	u, ok := res.Cost()
+	put("cost", fmt.Sprintf("%+v %v unreported-zero=%v", u, ok, res.unreportedZero(u.usd)))
+	at, ok := res.EndTime()
 	put("end time", fmt.Sprintf("%s %v", at.Format("2006-01-02T15:04:05.999999999Z"), ok))
-	dl, ok := lineTime(lines, "deadline")
+	dl, ok := res.Deadline()
 	put("deadline time", fmt.Sprintf("%s %v", dl.Format("2006-01-02T15:04:05Z"), ok))
-	m, ok := mergeOf(lines)
-	put("merge", fmt.Sprintf("%+v %v", m, ok))
-	mn, ok := mainOf(lines)
+	mg, ok := res.Merge()
+	put("merge", fmt.Sprintf("%+v %v", mg, ok))
+	mn, ok := res.Main()
 	put("main", fmt.Sprintf("%+v %v", mn, ok))
-	step, sat := pending(lines)
+	step, sat := pending(res)
 	put("pending", step+" "+sat)
-	sdl, ok := stepDeadline(lines, "check")
+	since, _ := res.SinceRerun()
+	sdl, ok := since.StepDeadline("check")
 	put("check deadline", fmt.Sprintf("%s %v", sdl.Format("2006-01-02T15:04:05Z"), ok))
-	after, alone := sinceRerun(lines)
+	after, alone := res.SinceRerun()
 	put("since rerun", fmt.Sprintf("%d %v", len(after), alone))
-	put("deps failed", depsFailed(lines))
-	put("fetch failures", fetchFailures(lines))
-	put("in flight", inFlight(lines))
-	put("warned", hasWarned(lines))
-	put("services refused", servicesRefused(lines))
-	put("flagged blocked", slices.Contains(lines, "flagged "+forge.Blocked))
+	put("deps failed", res.DepsFailed())
+	put("fetch failures", res.FetchFailures())
+	put("in flight", res.InFlight())
+	put("warned", res.Warned())
+	put("services refused", refused)
+	put("flagged blocked", res.Flagged(forge.Blocked))
+	// Read since the type: status's times and moves (section 11), the
+	// collection's records of its test services, screenshots and
+	// attachments.
+	from, to := res.Span()
+	put("span", from.Format(time.RFC3339)+" "+to.Format(time.RFC3339))
+	from, to = res.CheckSpan()
+	put("check span", from.Format(time.RFC3339)+" "+to.Format(time.RFC3339))
+	usd, ok := res.CostUSD()
+	put("cost usd", fmt.Sprint(usd, " ", ok))
+	put("relabels", res.Relabels())
+	put("services up", fmt.Sprint(res.ServicesUp("worker"), res.ServicesUp("check")))
+	names, urls := res.RecordedArtifacts()
+	put("artifacts", fmt.Sprint(names, urls, res.Artifact("shot.png")))
+	url, known := res.Attached("1-worker-1.md")
+	put("attached", fmt.Sprint(url, " ", known))
 	return b.String()
+}
+
+// A result's keys are made in result.go alone, so that the file's
+// vocabulary reads in one place: a key literal elsewhere fails here.
+func TestResultKeysMadeInResultGo(t *testing.T) {
+	fset := token.NewFileSet()
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range files {
+		if name == "result.go" {
+			continue
+		}
+		f, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			if lit, ok := n.(*ast.CompositeLit); ok {
+				if id, ok := lit.Type.(*ast.Ident); ok && id.Name == "key" {
+					t.Errorf("%s: a result key made outside result.go", fset.Position(lit.Pos()))
+				}
+			}
+			return true
+		})
+	}
 }

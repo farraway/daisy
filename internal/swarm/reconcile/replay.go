@@ -77,21 +77,20 @@ func postedText(n int, m Mark, p post) (text string, cut bool) {
 }
 
 // jobRun is a run a replay reads: one collected here, with its result's
-// lines, or one known by its post alone (lines nil), collected on
+// result, or one known by its post alone (res nil), collected on
 // another machine or its <run> pruned; post is the first entry its mark
 // marks among the threads read, nil when there is none.
 type jobRun struct {
 	Run
-	lines []string
-	post  *post
-	at    time.Time
+	res  Result
+	post *post
+	at   time.Time
 }
 
 func (jr jobRun) name() string { return filepath.Base(jr.Dir) }
 
 func (jr jobRun) outcome() string {
-	l, _ := Has(jr.lines, "outcome")
-	return strings.TrimPrefix(l, "outcome ")
+	return jr.res.Outcome()
 }
 
 // jobRuns is issue n's runs under o in the order they ended: each run
@@ -109,18 +108,18 @@ func (o Outputs) jobRuns(n int, swarmLogin string, posts []post) ([]jobRun, erro
 		if r.N != n {
 			continue
 		}
-		lines, err := r.Result(o.FS)
+		res, err := r.Result(o.FS)
 		if err != nil {
 			return nil, err
 		}
 		name := filepath.Base(r.Dir)
-		if _, done := Has(lines, "collected"); !done {
+		if !res.Collected() {
 			here[name] = -1
 			continue
 		}
-		at, _ := endTime(lines)
+		at, _ := res.EndTime()
 		here[name] = len(out)
-		out = append(out, jobRun{Run: r, lines: lines, at: at})
+		out = append(out, jobRun{Run: r, res: res, at: at})
 	}
 	for i := range posts {
 		p := &posts[i]
@@ -155,11 +154,11 @@ func (o Outputs) jobRuns(n int, swarmLogin string, posts []post) ([]jobRun, erro
 // run's io, which a run known by its post alone has none of.
 func (o Outputs) planOf(n int, jr jobRun) (text string, builder []byte, plan, cut bool, err error) {
 	questionRun := false
-	if jr.lines != nil {
+	if jr.res != nil {
 		if jr.outcome() != "posted" {
 			return "", nil, false, false, nil
 		}
-		_, questionRun = Has(jr.lines, "question")
+		questionRun = jr.res.Question()
 	}
 	if jr.Role != "architect" || questionRun {
 		return "", nil, false, false, nil
@@ -326,7 +325,7 @@ func (s *Swarm) replay(is forge.Issue, pulls []forge.Pull) (blocked bool, err er
 				cut = &jr
 			}
 		}
-		col := &collection{s: s, r: jr.Run, lines: jr.lines}
+		col := &collection{s: s, r: jr.Run, res: jr.res}
 		if text, ok, err := col.replayedText(jr); err != nil {
 			return false, fmt.Errorf("output %s: %w", jr.name(), err)
 		} else if ok {
@@ -334,7 +333,7 @@ func (s *Swarm) replay(is forge.Issue, pulls []forge.Pull) (blocked bool, err er
 				return false, err
 			}
 		}
-		if jr.lines == nil {
+		if jr.res == nil {
 			continue
 		}
 		if err := col.replayedWork(); err != nil {
@@ -377,7 +376,7 @@ func (s *Swarm) replay(is forge.Issue, pulls []forge.Pull) (blocked bool, err er
 // as its post holds it (postedText). ok is false for a run that posted
 // no text, and for a review, which writeReviews writes with its round.
 func (c *collection) replayedText(jr jobRun) (text string, ok bool, err error) {
-	if jr.lines != nil {
+	if jr.res != nil {
 		switch jr.outcome() {
 		case "posted", "question", "blocked":
 		default:
@@ -403,7 +402,7 @@ func (c *collection) replayedText(jr jobRun) (text string, ok bool, err error) {
 // for its output out (collect's switch on textKind); ok is false for a
 // review.
 func (c *collection) textOf(out string) (string, bool) {
-	_, questionRun := Has(c.lines, "question")
+	questionRun := c.res.Question()
 	switch textKind(c.r.Role, out, questionRun) {
 	case textAnswer:
 		return answerText(out), true
@@ -421,15 +420,15 @@ func (c *collection) textOf(out string) (string, bool) {
 	if !c.toPush() {
 		return out, true // NO CHANGE:, posted as it is
 	}
-	repo, _ := c.s.repo(branchRepo(c.lines))
+	repo, _ := c.s.repo(c.res.Repo())
 	block := noCheckBlock
 	if len(repo.Check) > 0 {
 		// A run that records no check result was collected while its
 		// repository declared none, and posted the no-check block: it is
 		// replayed with it, whatever the repository declares since
 		// (section 7.8, Rollout; the maintainer's answer of 2026-11-20).
-		if result, checked, _, ok := checkResult(c.s.O.FS(), c.r, c.lines, c.s.Cfg.Timeout); ok {
-			block = checkBlock(repo.Check, c.fetched(), result, strings.Join(lastLines(checked), "\n"))
+		if result, checked, _, ok := checkResult(c.s.O.FS(), c.r, c.res, c.s.Cfg.Timeout); ok {
+			block = checkBlock(repo.Check, c.res.Fetched(), result, strings.Join(lastLines(checked), "\n"))
 		}
 	}
 	text, tail := report(out, block)
@@ -444,27 +443,27 @@ func (c *collection) textOf(out string) (string, bool) {
 // or, not pushed, they fail the secret check or change a protected path
 // (refused).
 func (c *collection) replayedWork() error {
-	if c.r.Role != "worker" || Ended(c.lines) == "launch-failed" || c.fetched() == "" {
+	if c.r.Role != "worker" || c.res.End() == "launch-failed" || c.res.Fetched() == "" {
 		return nil
 	}
-	s, name, sha := c.s, branchRepo(c.lines), c.fetched()
+	s, name, sha := c.s, c.res.Repo(), c.res.Fetched()
 	repo, _ := s.repo(name)
-	_, fault := Has(c.lines, "fault") // its collection ended at the fault, before step 4
+	_, fault := c.res.Fault() // its collection ended at the fault, before step 4
 	// A check that failed classified again wrote no checks/ file (section 7.9).
-	failed, _ := Has(c.lines, "failed")
-	environment := strings.HasPrefix(failed, "failed: "+checkEnvironment)
-	if result, out, _, ok := checkResult(s.O.FS(), c.r, c.lines, s.Cfg.Timeout); ok && !fault && !environment && result != "exit 0" && !hit([]byte(out), s.secretsOf(c.r, c.lines)) {
+	failed, _ := c.res.Failed()
+	environment := strings.HasPrefix(failed, checkEnvironment)
+	if result, out, _, ok := checkResult(s.O.FS(), c.r, c.res, s.Cfg.Timeout); ok && !fault && !environment && result != "exit 0" && !hit([]byte(out), s.secretsOf(c.r, c.res)) {
 		if err := c.writeCheck(sha, checkLine(repo.Check, sha, result), out); err != nil {
 			return err
 		}
 	}
-	if l, _ := Has(c.lines, "outcome"); !c.commits() || l == "outcome discarded" {
+	if !c.commits() || c.res.Outcome() == "discarded" {
 		return nil
 	}
 	if held, err := s.git().Holds(name, sha); err != nil || !held {
 		return err
 	}
-	if _, pushed := Has(c.lines, "pushed"); !pushed {
+	if c.res.Pushed() == "" {
 		if reason, err := c.refused(); err != nil || reason != "" {
 			return err
 		}

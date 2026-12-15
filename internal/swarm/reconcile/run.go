@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/state"
@@ -160,69 +159,6 @@ func (r Run) exitStatus(fs ops.FS) (code int, ok bool) {
 	}
 	code, err = strconv.Atoi(strings.TrimSpace(string(b)))
 	return code, err == nil
-}
-
-// Result is the run's result lines; none when it has no result yet.
-func (r Run) Result(fs ops.FS) ([]string, error) {
-	b, err := fs.ReadFile(filepath.Join(r.Dir, "result"))
-	if errors.Is(err, iofs.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, r.unusable("result", err)
-	}
-	return strings.Split(strings.TrimSuffix(string(b), "\n"), "\n"), nil
-}
-
-// Append adds lines to the run's result.
-func (r Run) Append(fs ops.FS, lines ...string) error {
-	appending.Lock() // a warning's line is appended from its wait's goroutine (section 7.10, rule 5)
-	defer appending.Unlock()
-	old, err := fs.ReadFile(filepath.Join(r.Dir, "result"))
-	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
-		return err
-	}
-	// One line each, whatever a line quotes (a member's path may hold a
-	// newline): the file is read line by line.
-	var b strings.Builder
-	for _, l := range lines {
-		b.WriteString(oneLine.Replace(l) + "\n")
-	}
-	return fs.WriteFile(filepath.Join(r.Dir, "result"), append(old, b.String()...), 0o644)
-}
-
-// appending serializes Append's read and write of a result.
-var appending sync.Mutex
-
-var oneLine = strings.NewReplacer("\r", `\r`, "\n", `\n`)
-
-// endWords are the first words of a result's end line (section 2):
-// `ended` a container another apply started, gone, whose member finished
-// (Finished; its streams died with that apply).
-var endWords = []string{"exited", "timeout", "launch-failed", "abandoned", "ended"}
-
-// Ended is the run's end line's first word, "" when it has none.
-func Ended(lines []string) string {
-	for _, l := range lines {
-		w, _, _ := strings.Cut(l, " ")
-		for _, e := range endWords {
-			if w == e {
-				return w
-			}
-		}
-	}
-	return ""
-}
-
-// Has: the result holds the line, or a line beginning with prefix+" " or
-// prefix+": ".
-func Has(lines []string, prefix string) (string, bool) {
-	for _, l := range lines {
-		if l == prefix || strings.HasPrefix(l, prefix+" ") || strings.HasPrefix(l, prefix+": ") {
-			return l, true
-		}
-	}
-	return "", false
 }
 
 // NextK is a run's number (section 6): one more than the largest among

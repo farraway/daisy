@@ -250,13 +250,7 @@ func (c *collection) prepare(l long) (string, []string, error) {
 		body, _ := l.posted("")
 		return body, nil, nil
 	}
-	url, known := "", false
-	for _, line := range c.lines {
-		if u, ok := strings.CutPrefix(line, "attached "+l.file+" "); ok {
-			url, known = u, true
-		}
-		known = known || strings.HasPrefix(line, "not attached "+l.file+": ")
-	}
+	url, known := c.res.Attached(l.file)
 	if !known {
 		u, refused := c.s.attachWhole(c.at, l)
 		line := "attached " + l.file + " " + u
@@ -282,7 +276,7 @@ func (c *collection) prepare(l long) (string, []string, error) {
 func (c *collection) continued(at forge.Ref, existing []forge.Comment, l long, more []string) error {
 	for i, body := range more {
 		line := fmt.Sprintf("continued %s %d of %d", l.file, i+1, len(more))
-		if slices.Contains(c.lines, line) {
+		if c.res.Done(line) {
 			continue
 		}
 		if !slices.ContainsFunc(existing, func(e forge.Comment) bool {

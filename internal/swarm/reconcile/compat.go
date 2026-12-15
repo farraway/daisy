@@ -48,13 +48,10 @@ func (r Run) argvPersona(fs ops.FS) (name, model, effort string, ok bool) {
 	return provider.Persona(strings.Split(string(argv), "\n"))
 }
 
-// unreportedZero: the cost usd, on the result lines of a run launched
-// before the persona line, is the 0 that run wrote for a cost its CLI did
-// not report (codex's always), where a run now writes `-`.
-func unreportedZero(lines []string, usd string) bool {
-	_, persona := Has(lines, "persona")
-	return !persona && usd == "0"
-}
+// unreportedZero: the cost usd, on the result of a run launched before
+// the persona line, is the 0 that run wrote for a cost its CLI did not
+// report (codex's always), where a run now writes `-`.
+func (res Result) unreportedZero(usd string) bool { return !res.has(keyPersona) && usd == "0" }
 
 // cachedNote is the notes' part a row recorded before 2026-11-16 held
 // its cached input in, `<c> cached input`, which tokens_cached now holds.
