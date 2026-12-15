@@ -790,7 +790,7 @@ func writeThroughput(out io.Writer, t reconcile.StatusThroughput) {
 	if t.Budget == nil {
 		fmt.Fprintf(out, "  %-12s none\n", "budget")
 	} else {
-		fmt.Fprintf(out, "  %-12s $%.2f per day, $%.2f in all\n", "budget", t.Budget.PerDay, t.Budget.Total)
+		fmt.Fprintf(out, "  %-12s $%.2f per day, $%.2f in all (declared, not enforced)\n", "budget", t.Budget.PerDay, t.Budget.Total)
 	}
 	fmt.Fprintf(out, "  %-12s %d pull requests; at the round limit %d, blocked there %d\n", "approved", t.Approved.PullRequests, t.Approved.AtRoundLimit, t.Approved.BlockedThere)
 	fetched := "no mirror fetched"

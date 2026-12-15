@@ -590,7 +590,8 @@ yet or not (Step 6 of revision 6's plan; decision [109](swarm/decisions/0109-ini
 
 **The budget** is specified ahead of its build (section 1): `swarm.json`
 validates it (required when a gate is off, the table above) and `status`
-prints it beside the spend, but no pass reads the spend against it, so
+prints it beside the spend, marked `(declared, not enforced)` until R4c
+builds its enforcement (7.10), but no pass reads the spend against it, so
 nothing pauses on it; the step that builds it waits for a run that needs
 it. As specified: spend is the sum of the `cost` lines in `<run>/result`
 over `<state>/runs/`: `per_day` counts the runs started since 00:00 UTC,
@@ -8729,7 +8730,7 @@ forge:
 Throughput:
   runs         <r> (<posted> posted, <blocked> blocked, <question> questions, <failed> failed, <fault> faults, <other> other)
   cost         $<today> today, $<all> in all (<u> runs without a cost); estimated $<e> in all at list price (<v> runs without an estimate)
-  budget       $<per_day> per day, $<total> in all        (or: none)
+  budget       $<per_day> per day, $<total> in all (declared, not enforced)        (or: none)
   approved     <a> pull requests; at the round limit <b>, blocked there <c>
   reverted     <k> of <m> merged pull requests (as of the mirrors' last fetch, <time>)        (or: (fetch time unknown), (no mirror fetched))
   auto         <t+p> gates passed for routine jobs (triage <t>, plan <p>)

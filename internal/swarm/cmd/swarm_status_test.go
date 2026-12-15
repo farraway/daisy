@@ -274,7 +274,7 @@ Running: #0 owner, #8 adversary, #12 check
 	}
 	for _, line := range []string{"Gates: triage off, plan off, merge off\n", "Waiting for you: blocked #7 (architecture); no check app lib\n",
 		"Running: unknown (docker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?)\n",
-		"  budget       $10.00 per day, $100.00 in all\n"} {
+		"  budget       $10.00 per day, $100.00 in all (declared, not enforced)\n"} {
 		if !strings.Contains(s.stdout.String(), line) {
 			t.Errorf("gates off: no %q in\n%s", line, s.stdout.String())
 		}
