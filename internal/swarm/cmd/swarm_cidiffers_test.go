@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/ci"
 	"daisy/internal/swarm/declare"
 )
 
@@ -96,7 +97,7 @@ func breakTree(t *testing.T, m string) func() {
 // svcs: what each surface must show.
 func (a *applyWS) ciLines(workflow string, svcs *declare.TestServices) []string {
 	a.t.Helper()
-	return declare.CompareCI("gitea", a.config().Repos[0], svcs, []declare.Workflow{{Path: ".gitea/workflows/ci.yml", Data: []byte(workflow)}})
+	return ci.Compare("gitea", a.config().Repos[0], svcs, []ci.Workflow{{Path: ".gitea/workflows/ci.yml", Data: []byte(workflow)}})
 }
 
 // told is the comparison's lines in out, in order.
@@ -313,7 +314,7 @@ func TestSwarmCIDiffersLaterDirectory(t *testing.T) {
 	pushUp(t, a.upstream("lib"), map[string]string{".github/workflows/ci.yml": ciWorkflow, ".gitea/workflows/README.md": "Not here.\n"})
 	a.fetchProduct("lib")
 	a.pass()
-	want := declare.CompareCI("gitea", a.config().Repos[1], nil, []declare.Workflow{{Path: ".github/workflows/ci.yml", Data: []byte(ciWorkflow)}})
+	want := ci.Compare("gitea", a.config().Repos[1], nil, []ci.Workflow{{Path: ".github/workflows/ci.yml", Data: []byte(ciWorkflow)}})
 	if len(want) == 0 || want[0] != "⚠ lib: CI differs from the declared check environment: no dockerfile is declared, so CI does not build the check's image" {
 		t.Fatalf("the fixture's lines: %q", want)
 	}
@@ -390,7 +391,7 @@ func TestSwarmInitReadinessCIDiffers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := declare.CompareCI("gitea", c.Repos[0], nil, []declare.Workflow{{Path: ".gitea/workflows/ci.yml", Data: []byte(ciWorkflow)}})
+	lines := ci.Compare("gitea", c.Repos[0], nil, []ci.Workflow{{Path: ".gitea/workflows/ci.yml", Data: []byte(ciWorkflow)}})
 	if len(lines) == 0 || lines[0] != ciDiffers+"no dockerfile is declared, so CI does not build the check's image" {
 		t.Fatalf("the fixture's lines: %q", lines)
 	}

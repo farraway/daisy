@@ -40,7 +40,7 @@ otherwise see.
 parsers written by hand, the shell subset of `.env.sh`
 (`internal/env/shellenv.go`; a workflow step's `run` is split into
 words the same way, without expansion, by
-`internal/swarm/declare/ci.go`), and the YAML subset of a test
+`internal/swarm/ci`), and the YAML subset of a test
 services file and a workflow
 (`internal/yamlsub`, about 670 lines, refusing a whole file it does not
 read in full); another non-JSON format is the trigger
@@ -59,6 +59,7 @@ dependency it avoids.
 | `internal/yamlsub` | the YAML subset read by hand (Standard library only, above): a services file's and a workflow's reader |
 | `internal/health` | `daisy healthcheck`: the checks, the TTL stamp and the publication scan |
 | `internal/swarm/declare` | `swarm.json`, its validation and `init`'s wizard; the secrets file, `<state>/env` |
+| `internal/swarm/ci` | the declared check compared with the forge's CI workflows: a warning per difference |
 | `internal/swarm/forge` | the forge seam: `Adapter`, `gitea`, `Fake` |
 | `internal/swarm/provider` | each agent CLI's argv and what its output reports |
 | `internal/swarm/runner` | the containers: `Docker`, the login slots, `Fake` |

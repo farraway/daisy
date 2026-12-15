@@ -1,11 +1,17 @@
-package declare
+// Package ci is the comparison of a repository's declared check with the
+// forge's CI (docs/swarm.md section 7.9, The comparison with CI): the
+// workflows the forge kind runs on a pull request, read with the YAML
+// subset, their jobs' services, environment and steps, the shell words of
+// each step's run and the docker argv in them, against the repository's
+// check, image and test services. A difference is a warning.
+package ci
 
 import (
+	"daisy/internal/swarm/declare"
 	"daisy/internal/yamlsub"
 	"fmt"
 	"maps"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 )
@@ -48,22 +54,6 @@ func WorkflowFiles(kind string, paths []string) []string {
 	return nil
 }
 
-var safeWord = regexp.MustCompile(`^[A-Za-z0-9_./:=@%+,-]+$`)
-
-// ShellLine is argv as one shell line, each word that is not plainly safe
-// in single quotes.
-func ShellLine(argv []string) string {
-	q := make([]string, len(argv))
-	for i, a := range argv {
-		if safeWord.MatchString(a) {
-			q[i] = a
-		} else {
-			q[i] = "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
-		}
-	}
-	return strings.Join(q, " ")
-}
-
 // A ciCmd is one command of a step's run: its words and the variables its
 // step's env, over its job's, over its workflow's, sets.
 type ciCmd struct {
@@ -85,23 +75,23 @@ type ciJob struct {
 	runs     []ciCmd // the image's runs; with dockerfile absent, every command
 }
 
-// CompareCI is section 7.9's comparison of a repository's CI with its
+// Compare is section 7.9's comparison of a repository's CI with its
 // declared check environment: r, its forge's kind, its test services file
 // (nil when it has none) and its workflow files as read, all at one
 // commit; each file is compared when WorkflowFiles names it. It is each
 // difference's line, none when CI agrees or no workflow runs on a pull
 // request. It reads nothing but its arguments.
-func CompareCI(kind string, r Repo, svcs *TestServices, files []Workflow) []string {
+func Compare(kind string, r declare.Repo, svcs *declare.TestServices, files []Workflow) []string {
 	diffs, _ := compareCI(kind, r, svcs, files)
 	return ciLines(r.Name, diffs)
 }
 
-// CompareCIRefused is CompareCI for a repository whose test services file
+// CompareRefused is Compare for a repository whose test services file
 // was refused for reason (section 7.9, As built): the refusal's line,
 // `<file>: not compared: <reason>`, first, then the lines of the
 // comparison made without the file; none when no workflow file the kind
-// runs is read on a pull request or refused, as CompareCI tells none.
-func CompareCIRefused(kind string, r Repo, reason string, files []Workflow) []string {
+// runs is read on a pull request or refused, as Compare tells none.
+func CompareRefused(kind string, r declare.Repo, reason string, files []Workflow) []string {
 	diffs, compared := compareCI(kind, r, nil, files)
 	if !compared && len(diffs) == 0 {
 		return nil
@@ -109,9 +99,9 @@ func CompareCIRefused(kind string, r Repo, reason string, files []Workflow) []st
 	return ciLines(r.Name, append([]string{r.ServicesPath() + ": not compared: " + reason}, diffs...))
 }
 
-// compareCI is CompareCI's differences, and whether a workflow file was
+// compareCI is Compare's differences, and whether a workflow file was
 // compared.
-func compareCI(kind string, r Repo, svcs *TestServices, files []Workflow) (out []string, compared bool) {
+func compareCI(kind string, r declare.Repo, svcs *declare.TestServices, files []Workflow) (out []string, compared bool) {
 	var jobs []ciJob
 	for _, p := range WorkflowFiles(kind, workflowPaths(files)) {
 		i := slices.IndexFunc(files, func(f Workflow) bool { return f.Path == p })
@@ -209,11 +199,11 @@ func compareCI(kind string, r Repo, svcs *TestServices, files []Workflow) (out [
 		}
 		out = append(out, extra...)
 	} else if len(checks) == 0 {
-		out = append(out, "no workflow step runs "+ShellLine(r.Check))
+		out = append(out, "no workflow step runs "+declare.ShellLine(r.Check))
 	}
 
 	// The services.
-	var file []TestService
+	var file []declare.TestService
 	var xenv []string
 	if svcs != nil {
 		file, xenv = svcs.Services, svcs.Env
@@ -246,7 +236,7 @@ func compareCI(kind string, r Repo, svcs *TestServices, files []Workflow) (out [
 	}
 	for _, j := range image {
 		for _, c := range j.services {
-			if !slices.ContainsFunc(file, func(s TestService) bool { return s.Name == c.name }) {
+			if !slices.ContainsFunc(file, func(s declare.TestService) bool { return s.Name == c.name }) {
 				out = append(out, fmt.Sprintf("%s, job %s: service %s is not in the test services file", j.file, j.id, c.name))
 			}
 		}

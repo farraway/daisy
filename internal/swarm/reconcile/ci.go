@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"daisy/internal/swarm/ci"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/mirror"
 )
@@ -47,10 +48,10 @@ func CIDifferNames(ds []CIDiffer) []string {
 }
 
 // compareCI is r's comparison with CI at base in its mirror: the
-// workflow files the kind runs (declare.WorkflowFiles, of the regular
+// workflow files the kind runs (ci.WorkflowFiles, of the regular
 // files in its directories) and the test services file, at the one
 // commit; a refused services file is the refusal's line, the comparison
-// made without it (declare.CompareCIRefused).
+// made without it (ci.CompareRefused).
 func compareCI(g mirror.Git, kind string, r declare.Repo, base string, secrets []declare.Secret) ([]string, error) {
 	m := g.Mirror(r.Name)
 	commit := g.Head(m, "refs/heads/"+base)
@@ -59,7 +60,7 @@ func compareCI(g mirror.Git, kind string, r declare.Repo, base string, secrets [
 	}
 	var paths []string
 	objects := map[string]string{}
-	for _, dir := range declare.WorkflowDirs(kind) {
+	for _, dir := range ci.WorkflowDirs(kind) {
 		entries, err := g.Tree(m, commit, strings.TrimSuffix(dir, "/"))
 		if err != nil {
 			return nil, err
@@ -71,24 +72,24 @@ func compareCI(g mirror.Git, kind string, r declare.Repo, base string, secrets [
 			}
 		}
 	}
-	var files []declare.Workflow
-	for _, p := range declare.WorkflowFiles(kind, paths) {
+	var files []ci.Workflow
+	for _, p := range ci.WorkflowFiles(kind, paths) {
 		data, err := g.Blob(m, objects[p])
 		if err != nil {
 			return nil, err
 		}
-		files = append(files, declare.Workflow{Path: p, Data: data})
+		files = append(files, ci.Workflow{Path: p, Data: data})
 	}
 	ts, ok, refused, err := TestServices(g, r, commit, secrets)
 	switch {
 	case err != nil:
 		return nil, err
 	case refused != "":
-		return declare.CompareCIRefused(kind, r, strings.TrimPrefix(refused, r.ServicesPath()+": "), files), nil
+		return ci.CompareRefused(kind, r, strings.TrimPrefix(refused, r.ServicesPath()+": "), files), nil
 	case ok:
-		return declare.CompareCI(kind, r, &ts, files), nil
+		return ci.Compare(kind, r, &ts, files), nil
 	}
-	return declare.CompareCI(kind, r, nil, files), nil
+	return ci.Compare(kind, r, nil, files), nil
 }
 
 // warnCI is apply's telling of the comparison with CI (section 7.9), in

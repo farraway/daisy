@@ -1,6 +1,7 @@
-package declare
+package ci
 
 import (
+	"daisy/internal/swarm/declare"
 	"os"
 	"slices"
 	"strings"
@@ -52,14 +53,28 @@ func ciLines_(ds ...string) []string {
 
 // ciRepo is the reference job's repository: its placeholders as the
 // declaration, the check gridapp's.
-func ciRepo() Repo {
-	return Repo{Name: "<name>", Check: []string{"make", "check", "test", "test-integration"}, Dockerfile: new("<dockerfile>")}
+func ciRepo() declare.Repo {
+	return declare.Repo{Name: "<name>", Check: []string{"make", "check", "test", "test-integration"}, Dockerfile: new("<dockerfile>")}
 }
 
-// ciDraft is section 7.9's draft of gridapp's test services file, read.
-func ciDraft(t *testing.T) *TestServices {
+// ciServices is section 7.9's draft of the app's test services file.
+const ciServices = `services:
+  mongo:
+    image: mongo:7
+    tmpfs: [/data/db]
+    ulimits:
+      nofile: 64000
+  redis:
+    image: redis:7
+x-daisy-env:
+  APP_TEST_MONGO_URI: mongodb://mongo:27017
+  APP_TEST_REDIS_URI: redis://redis:6379
+`
+
+// ciDraft is ciServices, read.
+func ciDraft(t *testing.T) *declare.TestServices {
 	t.Helper()
-	s, err := ParseServices([]byte(gridappDraft))
+	s, err := declare.ParseServices([]byte(ciServices))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +125,7 @@ func TestCompareCIReference(t *testing.T) {
 	if !strings.Contains(string(doc), "```yaml"+ciReferenceJob+"```\n") {
 		t.Fatal("ciReferenceJob is not section 7.9's job in reference form")
 	}
-	if got := CompareCI("gitea", ciRepo(), ciDraft(t), ciWorkflow(ciReferenceJob)); got != nil {
+	if got := Compare("gitea", ciRepo(), ciDraft(t), ciWorkflow(ciReferenceJob)); got != nil {
 		t.Errorf("the reference job: got %q, want none", got)
 	}
 }
@@ -119,10 +134,10 @@ func TestCompareCIReference(t *testing.T) {
 // the lines section 7.9 names for it.
 func TestCompareCIMutations(t *testing.T) {
 	ref := ciReferenceJob
-	repo := func(f func(*Repo)) Repo { r := ciRepo(); f(&r); return r }
+	repo := func(f func(*declare.Repo)) declare.Repo { r := ciRepo(); f(&r); return r }
 	for _, c := range []struct {
 		name string
-		repo Repo
+		repo declare.Repo
 		job  func(t *testing.T) string
 		want []string
 	}{
@@ -151,7 +166,7 @@ func TestCompareCIMutations(t *testing.T) {
 		{"--env passed through, the job's env lacking it", ciRepo(), func(t *testing.T) string {
 			return swap(t, ref, "      APP_TEST_REDIS_URI: redis://redis:6379\n", "")
 		}, []string{"variable APP_TEST_REDIS_URI is set by no job that runs the check's targets"}},
-		{"no dockerfile", repo(func(r *Repo) { r.Dockerfile = nil }), func(*testing.T) string { return ref }, []string{
+		{"no dockerfile", repo(func(r *declare.Repo) { r.Dockerfile = nil }), func(*testing.T) string { return ref }, []string{
 			"no dockerfile is declared, so CI does not build the check's image",
 			"the check runs make check, which no workflow step runs",
 			"the check runs make test, which no workflow step runs",
@@ -178,7 +193,7 @@ func TestCompareCIMutations(t *testing.T) {
 		{"--env-file is not read", ciRepo(), func(t *testing.T) string {
 			return swap(t, ref, "--env APP_TEST_REDIS_URI ", "--env-file APP_TEST_REDIS_URI ")
 		}, []string{"variable APP_TEST_REDIS_URI is set by no job that runs the check's targets"}},
-		{"a variable of env", repo(func(r *Repo) { r.Env = map[string]string{"APP_MODE": "test", "APP_TEST_REDIS_URI": "ignored"} }),
+		{"a variable of env", repo(func(r *declare.Repo) { r.Env = map[string]string{"APP_MODE": "test", "APP_TEST_REDIS_URI": "ignored"} }),
 			func(*testing.T) string { return ref },
 			[]string{"variable APP_MODE is set by no job that runs the check's targets"}},
 		{"a service's image", ciRepo(), func(t *testing.T) string { return swap(t, ref, "image: redis:7", "image: redis:6") },
@@ -204,7 +219,7 @@ func TestCompareCIMutations(t *testing.T) {
 		}, []string{"service redis: environment none in the test services file, REDIS_ARGS=--save '' in " + ciPath + ", job check"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			got := CompareCI("gitea", c.repo, ciDraft(t), ciWorkflow(c.job(t)))
+			got := Compare("gitea", c.repo, ciDraft(t), ciWorkflow(c.job(t)))
 			if want := ciLines_(c.want...); !slices.Equal(got, want) {
 				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 			}
@@ -213,12 +228,12 @@ func TestCompareCIMutations(t *testing.T) {
 	// The workflow's env, under the job's: the job's given; without the
 	// job's, the workflow's.
 	wenv := "on: pull_request\nenv:\n  APP_TEST_REDIS_URI: redis://redis:6380\njobs:"
-	if got := CompareCI("gitea", ciRepo(), ciDraft(t), []Workflow{{Path: ciPath, Data: []byte(wenv + ref)}}); got != nil {
+	if got := Compare("gitea", ciRepo(), ciDraft(t), []Workflow{{Path: ciPath, Data: []byte(wenv + ref)}}); got != nil {
 		t.Errorf("the workflow's env under the job's: got %q, want none", got)
 	}
 	noJobs := swap(t, ref, "      APP_TEST_REDIS_URI: redis://redis:6379\n", "")
 	want := ciLines_("variable APP_TEST_REDIS_URI is redis://redis:6379 in the declaration, redis://redis:6380 in " + ciPath + ", job check")
-	if got := CompareCI("gitea", ciRepo(), ciDraft(t), []Workflow{{Path: ciPath, Data: []byte(wenv + noJobs)}}); !slices.Equal(got, want) {
+	if got := Compare("gitea", ciRepo(), ciDraft(t), []Workflow{{Path: ciPath, Data: []byte(wenv + noJobs)}}); !slices.Equal(got, want) {
 		t.Errorf("the workflow's env: got %q, want %q", got, want)
 	}
 }
@@ -261,7 +276,7 @@ func TestCompareCICommands(t *testing.T) {
 		{"cut at |", ciRun, "cat x | " + ciRun + " | tee log", nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			got := CompareCI("gitea", ciRepo(), ciDraft(t), ciWorkflow(swap(t, ciReferenceJob, c.old, c.new)))
+			got := Compare("gitea", ciRepo(), ciDraft(t), ciWorkflow(swap(t, ciReferenceJob, c.old, c.new)))
 			if want := ciLines_(c.want...); !slices.Equal(got, want) {
 				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 			}
@@ -272,14 +287,14 @@ func TestCompareCICommands(t *testing.T) {
 	before = swap(t, before, build, "        run: "+ciRun+" && docker build -f <dockerfile> .\n")
 	want := ciLines_(ciNoImageJob[1:4]...)
 	want = append(want, ciLines_(ciNoImageJob[6:]...)...)
-	if got := CompareCI("gitea", ciRepo(), ciDraft(t), ciWorkflow(before)); !slices.Equal(got, want) {
+	if got := Compare("gitea", ciRepo(), ciDraft(t), ciWorkflow(before)); !slices.Equal(got, want) {
 		t.Errorf("a run before the build: got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	// Without -f, docker build reads the context's Dockerfile: an image
 	// job when that is the declared path.
 	r := ciRepo()
 	r.Dockerfile = new("Dockerfile")
-	if got := CompareCI("gitea", r, ciDraft(t), ciWorkflow(swap(t, ciReferenceJob, ciBuild, "."))); got != nil {
+	if got := Compare("gitea", r, ciDraft(t), ciWorkflow(swap(t, ciReferenceJob, ciBuild, "."))); got != nil {
 		t.Errorf("no -f, Dockerfile declared: got %q, want none", got)
 	}
 }
@@ -320,7 +335,7 @@ func TestCompareCIWorkflows(t *testing.T) {
 		{"on:\n  pull_request_target:\n", nil},
 		{"", nil},
 	} {
-		got := CompareCI("gitea", ciRepo(), ciDraft(t), []Workflow{{Path: ciPath, Data: []byte(c.on + jobs)}})
+		got := Compare("gitea", ciRepo(), ciDraft(t), []Workflow{{Path: ciPath, Data: []byte(c.on + jobs)}})
 		if !slices.Equal(got, c.want) {
 			t.Errorf("%q: got %q, want %q", c.on, got, c.want)
 		}
@@ -338,19 +353,19 @@ func TestCompareCIWorkflows(t *testing.T) {
 		".gitea/workflows/a.yml: not compared: line 2: an anchor, alias or tag (&, *, !) is not read",
 		".gitea/workflows/c.yml: not compared: line 3: unexpected indentation",
 	)
-	if got := CompareCI("gitea", ciRepo(), ciDraft(t), files); !slices.Equal(got, want) {
+	if got := Compare("gitea", ciRepo(), ciDraft(t), files); !slices.Equal(got, want) {
 		t.Errorf("refused files: got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	// Refused alone: nothing else compared.
-	if got := CompareCI("gitea", ciRepo(), ciDraft(t), files[:1]); !slices.Equal(got, want[:1]) {
+	if got := Compare("gitea", ciRepo(), ciDraft(t), files[:1]); !slices.Equal(got, want[:1]) {
 		t.Errorf("one refused file: got %q, want %q", got, want[:1])
 	}
 	// No workflow on a pull request: no line, whatever is declared.
 	push := []Workflow{{Path: ciPath, Data: []byte("on: push\njobs:\n  a:\n    steps:\n      - run: make build\n")}}
-	if got := CompareCI("gitea", Repo{Name: "<name>", Check: []string{"make", "check"}}, ciDraft(t), push); got != nil {
+	if got := Compare("gitea", declare.Repo{Name: "<name>", Check: []string{"make", "check"}}, ciDraft(t), push); got != nil {
 		t.Errorf("no workflow on a pull request: got %q, want none", got)
 	}
-	if got := CompareCI("github", ciRepo(), ciDraft(t), nil); got != nil {
+	if got := Compare("github", ciRepo(), ciDraft(t), nil); got != nil {
 		t.Errorf("no workflow: got %q, want none", got)
 	}
 }
@@ -370,7 +385,7 @@ func TestCompareCITwoImageJobs(t *testing.T) {
 		{Path: ".gitea/workflows/c.yml", Data: []byte("on: push\n" + other)},
 	}
 	want := ciLines_("service mongo: image mongo:7 in the test services file, mongo:6 in .gitea/workflows/b.yml, job check-b")
-	if got := CompareCI("gitea", ciRepo(), ciDraft(t), files); !slices.Equal(got, want) {
+	if got := Compare("gitea", ciRepo(), ciDraft(t), files); !slices.Equal(got, want) {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
@@ -381,7 +396,7 @@ func TestCompareCICheckNotMake(t *testing.T) {
 	r := ciRepo()
 	r.Check = []string{"go", "test", "./..."}
 	job := swap(t, ciReferenceJob, "make check test test-integration", "go test ./...")
-	if got := CompareCI("gitea", r, ciDraft(t), ciWorkflow(job)); got != nil {
+	if got := Compare("gitea", r, ciDraft(t), ciWorkflow(job)); got != nil {
 		t.Errorf("its argv run: got %q, want none", got)
 	}
 	r.Check = []string{"sh", "-c", "go test ./..."}
@@ -390,7 +405,7 @@ func TestCompareCICheckNotMake(t *testing.T) {
 		"variable APP_TEST_MONGO_URI is set by no job that runs the check's targets",
 		"variable APP_TEST_REDIS_URI is set by no job that runs the check's targets",
 	)
-	if got := CompareCI("gitea", r, ciDraft(t), ciWorkflow(job)); !slices.Equal(got, want) {
+	if got := Compare("gitea", r, ciDraft(t), ciWorkflow(job)); !slices.Equal(got, want) {
 		t.Errorf("not run: got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
@@ -501,7 +516,7 @@ x-daisy-env:
 // otherwise); once it builds the image, it gives what still differs, a
 // target the check does not run.
 func TestCompareCIRealistic(t *testing.T) {
-	r := Repo{Name: "app", Check: []string{"make", "check", "test", "test-integration"}, Dockerfile: new("ci/check.Dockerfile")}
+	r := declare.Repo{Name: "app", Check: []string{"make", "check", "test", "test-integration"}, Dockerfile: new("ci/check.Dockerfile")}
 	line := func(d string) string { return "⚠ app: CI differs from the declared check environment: " + d }
 	files := []Workflow{{Path: ".github/workflows/ci.yml", Data: []byte(ciApp)}}
 	want := []string{
@@ -510,17 +525,17 @@ func TestCompareCIRealistic(t *testing.T) {
 		line("the check runs make test, which no workflow step runs in the declared image"),
 		line("the check runs make test-integration, which no workflow step runs in the declared image"),
 	}
-	if got := CompareCI("gitea", r, nil, files); !slices.Equal(got, want) {
+	if got := Compare("gitea", r, nil, files); !slices.Equal(got, want) {
 		t.Errorf("before:\n got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
-	s, err := ParseServices([]byte(ciAppServices))
+	s, err := declare.ParseServices([]byte(ciAppServices))
 	if err != nil {
 		t.Fatal(err)
 	}
 	r.Env = map[string]string{"APP_MODE": "test"}
 	files[0].Data = []byte(ciAppAdopted)
 	want = []string{line(".github/workflows/ci.yml, job integration runs make build, which the check does not")}
-	if got := CompareCI("gitea", r, &s, files); !slices.Equal(got, want) {
+	if got := Compare("gitea", r, &s, files); !slices.Equal(got, want) {
 		t.Errorf("adopted:\n got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	// With dockerfile absent, every job and command is read as if in the
@@ -535,7 +550,7 @@ func TestCompareCIRealistic(t *testing.T) {
 		line(".github/workflows/ci.yml, job lint runs make lint, which the check does not"),
 		line("variable APP_MODE is set by no job that runs the check's targets"),
 	}
-	if got := CompareCI("gitea", before, &s, files); !slices.Equal(got, want) {
+	if got := Compare("gitea", before, &s, files); !slices.Equal(got, want) {
 		t.Errorf("no dockerfile:\n got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	files[0].Data = []byte(ciAppAdopted)
@@ -546,7 +561,7 @@ func TestCompareCIRealistic(t *testing.T) {
 		line(".github/workflows/ci.yml, job integration: service postgres is not in the test services file"),
 		line(".github/workflows/ci.yml, job integration: service cache is not in the test services file"),
 	}
-	if got := CompareCI("gitea", r, nil, files); !slices.Equal(got, want) {
+	if got := Compare("gitea", r, nil, files); !slices.Equal(got, want) {
 		t.Errorf("no file:\n got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

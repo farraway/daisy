@@ -5870,10 +5870,10 @@ then (when a file was compared) the image's, the targets' (the check's
 in its order, then each job's in file, job and step order), the
 services' (the file's in name order, then each job's not in the file,
 then the network's), the variables' (by name). The function is
-`declare.CompareCI`, reading nothing but what it is given: the forge's
+`ci.Compare`, reading nothing but what it is given: the forge's
 kind, the repository's declaration, its test services file (none when
 absent) and the workflow files' paths and contents; which of them it
-reads is `declare.WorkflowFiles`. A difference is **a warning,
+reads is `ci.WorkflowFiles`. A difference is **a warning,
 never a block** (a block would be a new stop, which is the
 maintainer's to make), told as a repository with no check is (section
 3, A merge with no check; decision
