@@ -256,7 +256,7 @@ func TestCopyTreeKeepsLinksAndModes(t *testing.T) {
 }
 
 // CopyTreeUnderUmask is `cp -r`: each file and directory takes the
-// source's mode under the umask (a new home, a skill's copy, L517), a
+// source's mode under the umask (a new home, a skill's copy), a
 // read-only directory still filled; links stay links.
 func TestCopyTreeUnderUmask(t *testing.T) {
 	src, dst := t.TempDir(), filepath.Join(t.TempDir(), "copy")
@@ -313,7 +313,7 @@ func TestMkdirIsExclusive(t *testing.T) {
 // One mode rule for every write: a new file gets perm under the umask, as
 // `>` and `cp` make one; an existing file keeps its mode exactly, as `>`
 // and `>>` keep it (WriteFile and Rewrite alike); CopyTree copies modes
-// exactly, as `cp -a` (Step 22, D37).
+// exactly, as `cp -a` (D37).
 func TestRealWriteFileHonoursTheUmask(t *testing.T) {
 	old := syscall.Umask(0o077)
 	defer syscall.Umask(old)

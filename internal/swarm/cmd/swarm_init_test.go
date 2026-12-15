@@ -15,9 +15,9 @@ import (
 	"daisy/internal/swarm/runner"
 )
 
-// The claim of revision 6's plan, Step 6 (section 11, init; section 13,
-// its row): `init --defaults` in a folder holding the products' clones and
-// no swarm repository's clone creates acme/swarm-app with the maintainer's
+// The claim (section 11, init; section 13, revision 6's Step 6): `init
+// --defaults` in a folder holding the products' clones and no swarm
+// repository's clone creates acme/swarm-app with the maintainer's
 // token, private, gives the swarm's account write access, clones it
 // beside the products', seeds the tree, commits it as the maintainer and
 // pushes it, writes <state>/env 0600, makes the mirrors (the swarm
@@ -25,7 +25,7 @@ import (
 // each write's line naming its token; a second run, from the clone,
 // writes nothing; then `apply --once` runs a pass that reads what init
 // pushed. A variable unset at init is written commented out, so the
-// environment supplies it at apply (revision 6's plan, Step 6a).
+// environment supplies it at apply.
 func TestSwarmInitCreatesTheSwarmRepository(t *testing.T) {
 	t.Parallel()
 	s := newSwarmWS(t)
@@ -286,13 +286,12 @@ func TestSwarmInitCommitsWhatAFailedRunLeft(t *testing.T) {
 	}
 }
 
-// The claim of revision 6's plan, Step 6b (section 11, init's question
-// 3): with the products' SSH origins, which carry neither scheme nor
-// port, `init --defaults` opens the forge at `--api`'s address, else at
-// $GITEA_API_URL's, else at the guess https://<host>/api/v1; swarm.json
-// records it, and <state> is under its host and port. Once swarm.json
-// exists its forge.api is the default: the variable does not move it,
-// the flag does.
+// The claim (section 11, init's question 3): with the products' SSH
+// origins, which carry neither scheme nor port, `init --defaults` opens
+// the forge at `--api`'s address, else at $GITEA_API_URL's, else at the
+// guess https://<host>/api/v1; swarm.json records it, and <state> is
+// under its host and port. Once swarm.json exists its forge.api is the
+// default: the variable does not move it, the flag does.
 func TestSwarmInitForgeAPI(t *testing.T) {
 	t.Parallel()
 	const port, other = "http://forge.example.net:3000/api/v1", "http://forge.example.net:3001/api/v1"

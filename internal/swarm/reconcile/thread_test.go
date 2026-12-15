@@ -240,8 +240,8 @@ func TestIssueBodyInThePromptByItsOpener(t *testing.T) {
 
 // The round limit's later note is told by its start, never by its words
 // inside another note's quoted text (a member's path); a note posted
-// before Step 19 of the plan that clears the Deferred list says "a
-// second time" where the note now says "again" (section 7.6).
+// before 2026-11-13 says "a second time" where the note now says
+// "again" (section 7.6).
 func TestAtTheRoundLimit(t *testing.T) {
 	note := func(text string) forge.Issue {
 		return forge.Issue{Author: "jane", Body: "job", Comments: []forge.Comment{{Author: "swarm-bot", Body: marker("reconciler", 1) + text, Created: time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC)}}}

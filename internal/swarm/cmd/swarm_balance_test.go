@@ -16,9 +16,8 @@ import (
 	"daisy/internal/swarm/reconcile"
 )
 
-// The balance (section 7.11, rule 7; Step R6-C of the plan implementing
-// the 2026-11-19 swarm roadmap): the scorecard reads each merged slice's
-// escapes and its follow-up items beside its cost.
+// The balance (section 7.11, rule 7): the scorecard reads each merged
+// slice's escapes and its follow-up items beside its cost.
 
 // readScorecard is the scorecard `swarm metrics --scorecard` reads with
 // the values given, over the scratch state and the Fake forge.
@@ -87,8 +86,7 @@ func (r *balanceRepo) mirror() {
 	gitIn(r.a.t, r.a.state("git/app"), "fetch", "-q", r.work, "+refs/heads/*:refs/heads/*")
 }
 
-// TestEscapes: the claim of Step R6-C of the plan implementing the
-// 2026-11-19 swarm roadmap, escapes (section 7.11, The balance): a
+// TestEscapes: the claim of escapes (section 7.11, The balance): a
 // merged swarm pull request, `<name>#<m>` as its worker run's `created
 // pull <m>` names it, has escaped once for its merge reverted, once for
 // each issue of forge.repo, open or closed, a line of whose body is
@@ -189,8 +187,7 @@ func TestEscapes(t *testing.T) {
 	}
 }
 
-// TestFollowUpsProvedReal: the claim of Step R6-C of the plan
-// implementing the 2026-11-19 swarm roadmap, follow-up items proved real
+// TestFollowUpsProvedReal: the claim of follow-up items proved real
 // (section 7.11, The balance): a merged slice's follow-up is the issue
 // carrying swarm:follow-up, open or closed, that the reconciler filed for
 // its pull request (one without the flag is none), its items each raised by the run it names (`<n>-<role>-<k>`);
@@ -263,15 +260,14 @@ func TestFollowUpsProvedReal(t *testing.T) {
 	}
 }
 
-// TestScorecardEscapesAndFollowUps: the claim of Step R6-C of the plan
-// implementing the 2026-11-19 swarm roadmap, the scorecard shows escapes
-// and follow-ups (section 11, The scorecard; section 7.11, The balance):
-// each slice's line ends `; escapes <e>`, with ` (reverted, <b> filed,
-// <h> fixed by hand)`, each part it holds, when it has one, and `;
-// follow-up <k> items, <p> proved real`, `follow-up none` with no
-// follow-up; the summary ends `; escapes <e> on <m> merged slices (<rv>
-// reverted, <b> filed, <h> fixed by hand); follow-up items <f>, <p>
-// proved real`, the totals of the window's slices.
+// TestScorecardEscapesAndFollowUps: the claim that the scorecard shows
+// escapes and follow-ups (section 11, The scorecard; section 7.11, The
+// balance): each slice's line ends `; escapes <e>`, with ` (reverted,
+// <b> filed, <h> fixed by hand)`, each part it holds, when it has one,
+// and `; follow-up <k> items, <p> proved real`, `follow-up none` with
+// no follow-up; the summary ends `; escapes <e> on <m> merged slices
+// (<rv> reverted, <b> filed, <h> fixed by hand); follow-up items <f>,
+// <p> proved real`, the totals of the window's slices.
 func TestScorecardEscapesAndFollowUps(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -332,8 +328,7 @@ func TestScorecardEscapesAndFollowUps(t *testing.T) {
 	}
 }
 
-// TestScorecardEscapesByConfiguration: the claim of Step R6-C of the
-// plan implementing the 2026-11-19 swarm roadmap, escapes by
+// TestScorecardEscapesByConfiguration: the claim of escapes by
 // configuration (section 11, The scorecard, By configuration; section
 // 7.11, The balance): an adversary's or a sympathetic reviewer's line
 // adds `; merged heads approved <a>, escaped <e>; follow-up items raised
@@ -436,8 +431,7 @@ func TestScorecardEscapesByConfiguration(t *testing.T) {
 	}
 }
 
-// TestScorecardBlockingByKind: the claim of Step R6-C of the plan
-// implementing the 2026-11-19 swarm roadmap, blocking findings by kind
+// TestScorecardBlockingByKind: the claim of blocking findings by kind
 // (section 11, The scorecard; section 7.11, The list, in the Task): the
 // summary ends `; blocking findings by kind <kind> <k>, …`, the
 // `[blocking]` lines of the window's posted reviews (a reviewer run's

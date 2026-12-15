@@ -73,7 +73,7 @@ func promptHash(t *testing.T, a *applyWS, run string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Step 16b's claim (section 7.6, The run's record): two architect runs
+// The claim (section 7.6, The run's record): two architect runs
 // collected in one pass, the first's CLI reporting its cost and the
 // second's not: two lines in the day's journal file, pushed to the swarm
 // repository by the reconciler's identity, and two rows in the home
@@ -145,14 +145,12 @@ func TestSwarmApplyRecordsEachRun(t *testing.T) {
 	}
 }
 
-// Step 11b's claim (plan for the inbox requests F27-F35; sections 2,
-// 7.6 and 9): an architect on codex whose output is a live run's usage
-// (93-worker-1, gpt-6.1-sol: input_tokens 3476833 holding
-// cached_input_tokens 3390208, output_tokens 12969) records the cached
-// count on its cost line, keeps tokens_in as codex reports it, puts the
-// cached count in the row's tokens_cached (Step 28 of the plan
-// remediating the 2026-11-15 design review; before it, the notes) and
-// the journal line, and estimates
+// The claim (sections 2, 7.6 and 9): an architect on codex whose output
+// is a live run's usage (93-worker-1, gpt-6.1-sol: input_tokens 3476833
+// holding cached_input_tokens 3390208, output_tokens 12969) records the
+// cached count on its cost line, keeps tokens_in as codex reports it,
+// puts the cached count in the row's tokens_cached (decision 140;
+// before 2026-11-16, the notes) and the journal line, and estimates
 // 86625 uncached at $2, 3390208 cached at $0.10 and 12969 out at $10 per
 // million: $0.641961.
 func TestSwarmApplyPricesCachedInputApart(t *testing.T) {
@@ -192,10 +190,10 @@ func TestSwarmApplyPricesCachedInputApart(t *testing.T) {
 
 // A worker's row carries its pushed commits' lines per class, start to
 // pushed in its repository's mirror, and a reviewer's its round; with no
-// <state>/home, the journal alone is written. From Step 7 of the plan
-// implementing the 2026-11-19 swarm roadmap (L329): the row is dated by
-// the run's end, its exited line's time, as a backfill dates it, though
-// its check ran a minute past it; the journal line by its collection.
+// <state>/home, the journal alone is written. Since 2026-11-19: the row
+// is dated by the run's end, its exited line's time, as a backfill
+// dates it, though its check ran a minute past it; the journal line by
+// its collection.
 func TestSwarmApplyRecordsWorkerLinesAndReviewRounds(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -362,9 +360,9 @@ func (a *applyWS) backfill() error {
 	return a.at(c, false, func(c *Context) error { return swarmMetrics(c, openForge) })
 }
 
-// oldRun writes run as a run collected before Step 16b of the plan that
-// clears the Deferred list left it: its argv, launching the CLI argv cli
-// (under the exit script when wrapped), its result, and its io/system.md.
+// oldRun writes run as a collection before 2026-11-12 left it: its
+// argv, launching the CLI argv cli (under the exit script when
+// wrapped), its result, and its io/system.md.
 func (a *applyWS) oldRun(run string, wrapped bool, cli, result string) {
 	a.t.Helper()
 	argv := "docker\nrun\n--rm\n--name\ndaisy-swarm.acme.swarm-app." + strings.ReplaceAll(run, "-", ".") + "\n--user\n1000:1000\n--workdir\n/work/app\ndaisy-member-app:1\n"
@@ -376,17 +374,16 @@ func (a *applyWS) oldRun(run string, wrapped bool, cli, result string) {
 	os.WriteFile(a.state("runs/"+run+"/io/system.md"), []byte("# "+run+"\n"), 0o644)
 }
 
-// Step 5's claim (plan for the inbox requests F27-F35; section 11, swarm
-// metrics): over a scratch state with one run recorded live and three
-// collected before Step 16b, with no persona line, a backfill writes
-// three rows, the persona read from each run's argv (not swarm.json's),
-// the old `cost 0` of codex, which reports no cost, as no cost, a
-// worker's lines from start to pushed in its mirror, the time the run's
-// end line's, the root's and home's commits empty and the notes
-// `backfilled`; a cost line without its cached count, written before
-// Step 28 of the plan remediating the 2026-11-15 design review, gets no
-// estimate; a run not collected gets none; the rows' costs sum to
-// status's; a second backfill writes nothing.
+// The claim (section 11, swarm metrics): over a scratch state with one
+// run recorded live and three collected before 2026-11-12, with no
+// persona line, a backfill writes three rows, the persona read from
+// each run's argv (not swarm.json's), the old `cost 0` of codex, which
+// reports no cost, as no cost, a worker's lines from start to pushed in
+// its mirror, the time the run's end line's, the root's and home's
+// commits empty and the notes `backfilled`; a cost line without its
+// cached count, written before 2026-11-16, gets no estimate; a run not
+// collected gets none; the rows' costs sum to status's; a second
+// backfill writes nothing.
 func TestSwarmMetricsBackfill(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -472,11 +469,11 @@ func TestSwarmMetricsBackfill(t *testing.T) {
 		t.Errorf("second backfill: stdout:\n%s\ncsv:\n%s", a.stdout.String(), after)
 	}
 
-	// From Step 7 of the plan implementing the 2026-11-19 swarm roadmap
-	// (L381): a review requesting changes is backfilled with its effect
-	// unknown; its next review, approving a new head in the next round,
-	// backfilled later, supersedes the first's row with its two blocking
-	// findings, as a collection would, every other cell carried over.
+	// Since 2026-11-19: a review requesting changes is backfilled with its
+	// effect unknown; its next review, approving a new head in the next
+	// round, backfilled later, supersedes the first's row with its two
+	// blocking findings, as a collection would, every other cell carried
+	// over.
 	h1, h2 := strings.Repeat("a", 40), strings.Repeat("b", 40)
 	review := func(round, head string) string {
 		return "start " + head + "\nround " + round + "\nstarted 2026-11-05T13:00:00Z\nexited 0 2026-11-05T13:10:00Z\nposted review\noutcome posted\ncollected\n"
@@ -547,22 +544,21 @@ func (a *applyWS) metricsVerb(flags ...string) error {
 	return a.at(c, false, func(c *Context) error { return swarmMetrics(c, openForge) })
 }
 
-// Step 28's claim (the plan remediating the 2026-11-15 design review,
-// P22; section 11, swarm metrics): over a fixture CSV under the first
-// header, holding a codex worker's row recorded before gpt-6.1-sol was
-// priced (93-worker-1's usage: no estimate, no cached count) and a
-// claude architect's whose tokens_in left the cache out (44), a reprice
-// reads each run's stdout through its provider's adapter and appends a
-// row superseding each: the codex row's tokens_cached 3390208,
-// tokens_total and its estimate, $0.641961; the claude row's tokens_in
-// with the cache's 852044 and its estimate, $1.17044 (52044 uncached at
-// $10, 800000 cached at $0.25, 9000 out at $50, where the held row priced
-// the 44 alone); every other cell carried over, the notes ending
-// `repriced`. A run without stdout is unread, one without a row or not
-// collected not counted; --dry-run writes nothing; a second reprice
-// writes nothing. From Step 7 of the plan implementing the 2026-11-19
-// swarm roadmap (L381): the codex row's notes, recorded before Step 28
-// with `3390208 cached input`, lose that part once tokens_cached holds it.
+// The claim (decision 140; section 11, swarm metrics): over a fixture
+// CSV under the first header, holding a codex worker's row recorded
+// before gpt-6.1-sol was priced (93-worker-1's usage: no estimate, no
+// cached count) and a claude architect's whose tokens_in left the cache
+// out (44), a reprice reads each run's stdout through its provider's
+// adapter and appends a row superseding each: the codex row's
+// tokens_cached 3390208, tokens_total and its estimate, $0.641961; the
+// claude row's tokens_in with the cache's 852044 and its estimate,
+// $1.17044 (52044 uncached at $10, 800000 cached at $0.25, 9000 out at
+// $50, where the held row priced the 44 alone); every other cell
+// carried over, the notes ending `repriced`. A run without stdout is
+// unread, one without a row or not collected not counted; --dry-run
+// writes nothing; a second reprice writes nothing. Since 2026-11-19:
+// the codex row's notes, recorded before 2026-11-16 with `3390208
+// cached input`, lose that part once tokens_cached holds it.
 func TestSwarmMetricsReprice(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -659,16 +655,15 @@ func TestSwarmMetricsReprice(t *testing.T) {
 	}
 }
 
-// Step 30's claim, the swarm's side (the plan remediating the 2026-11-15
-// design review, P29; section 7.6, The run's record): a pull request
-// reviewed in two rounds, the adversary requesting changes with one
-// blocking finding, which completes round 1 alone (decision 163), the
-// worker pushing v2, both reviewers approving it, the sympathetic
-// reviewer once the adversary approved: the adversary's first row is
-// written with its effect unknown, and the collection of its second
-// review supersedes it with effect 1, every other cell carried over;
-// each approving review's effect is 0, the worker's row has none;
-// `daisy metrics` sums them by role and model.
+// The claim, the swarm's side (decision 142; section 7.6, The run's
+// record): a pull request reviewed in two rounds, the adversary
+// requesting changes with one blocking finding, which completes round 1
+// alone (decision 163), the worker pushing v2, both reviewers approving
+// it, the sympathetic reviewer once the adversary approved: the
+// adversary's first row is written with its effect unknown, and the
+// collection of its second review supersedes it with effect 1, every
+// other cell carried over; each approving review's effect is 0, the
+// worker's row has none; `daisy metrics` sums them by role and model.
 func TestSwarmApplyRecordsReviewEffect(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -730,14 +725,14 @@ func TestSwarmApplyRecordsReviewEffect(t *testing.T) {
 	}
 }
 
-// R3-12's claim (the plan implementing the 2026-11-19 swarm roadmap;
-// section 7.6, The run's record): with the sympathetic reviewer after
-// the adversary's approval (decision 163), the sympathetic reviewer
-// requests changes with one blocking finding in round 1, the worker
-// pushes v2, the adversary requests changes alone in round 2, the worker
-// pushes v3, both approve it in round 3: the sympathetic reviewer's
-// first review is credited its finding, 1, read from its role's next
-// review on the pull request though that review is of round 3, not 2.
+// The claim (section 7.6, The run's record): with the sympathetic
+// reviewer after the adversary's approval (decision 163), the
+// sympathetic reviewer requests changes with one blocking finding in
+// round 1, the worker pushes v2, the adversary requests changes alone
+// in round 2, the worker pushes v3, both approve it in round 3: the
+// sympathetic reviewer's first review is credited its finding, 1, read
+// from its role's next review on the pull request though that review is
+// of round 3, not 2.
 func TestSwarmReviewEffectAcrossAnAdversaryOnlyRound(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -774,15 +769,15 @@ func TestSwarmReviewEffectAcrossAnAdversaryOnlyRound(t *testing.T) {
 	}
 }
 
-// Step 30's reprice (section 11, swarm metrics): over a fixture CSV
-// under Step 28's header, holding the rows a collection wrote before the
-// review_effect column for one issue's three reviews (the adversary's
-// request with two blocking findings, then its approval of the worker's
-// new head; the sympathetic reviewer's approval), a reprice supersedes
-// each with the effect the runs give, 2, 0 and 0, its usage cells as
-// they were when its output reports none; the dry run names the effect;
-// a second reprice writes nothing; an unknown effect keeps one set by
-// hand.
+// The review effect's reprice (section 11, swarm metrics): over a
+// fixture CSV under the header before review_effect, holding the rows a
+// collection wrote before the review_effect column for one issue's
+// three reviews (the adversary's request with two blocking findings,
+// then its approval of the worker's new head; the sympathetic
+// reviewer's approval), a reprice supersedes each with the effect the
+// runs give, 2, 0 and 0, its usage cells as they were when its output
+// reports none; the dry run names the effect; a second reprice writes
+// nothing; an unknown effect keeps one set by hand.
 func TestSwarmMetricsRepriceReviewEffect(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -833,10 +828,9 @@ func TestSwarmMetricsRepriceReviewEffect(t *testing.T) {
 		t.Errorf("second reprice: stdout:\n%s\ncsv:\n%s", a.stdout.String(), after)
 	}
 
-	// From Step 7 of the plan implementing the 2026-11-19 swarm roadmap
-	// (L381): a review whose effect the runs read unknown (changes
-	// requested, no next review) keeps the effect its row holds, set by
-	// hand: nothing written.
+	// Since 2026-11-19: a review whose effect the runs read unknown
+	// (changes requested, no next review) keeps the effect its row holds,
+	// set by hand: nothing written.
 	held3 := string(b) + "2026-11-12T11:00:00Z,swarm-run,acme/swarm-app,3-adversary-1,adversary,xai,grok-4.7,high,,,,posted,1,100,10,110,,,,,,,,,,,\"#3, 3 turns\",,1,\n"
 	os.WriteFile(csvFile, []byte(held3), 0o644)
 	a.runResult("3-adversary-1", result("1", h1), "VERDICT: request-changes\n\n[blocking] main.go:1 wrong.\n")
@@ -848,16 +842,15 @@ func TestSwarmMetricsRepriceReviewEffect(t *testing.T) {
 	}
 }
 
-// Step 4's claim (the plan implementing the 2026-11-19 swarm roadmap,
-// R0; section 7.5, The stop's cause): a member's stop, BLOCKED: or
-// QUESTION:, records the word of the Cause: line under it in its row's
-// cause column; a word outside the vocabulary records it empty with a
-// warning, and a stop without the line records it empty without one.
-// The owner's batch reads the line under its BLOCKED:, after any Met:
-// lines; a run that did not stop records none, though its text holds
-// the lines (an architect's QUESTION: on a stage that reads no question
-// is the failure off its stage, whose cause is empty: Step S12). Every
-// Task text asks for the line.
+// The claim (decision 153; section 7.5, The stop's cause): a member's
+// stop, BLOCKED: or QUESTION:, records the word of the Cause: line
+// under it in its row's cause column; a word outside the vocabulary
+// records it empty with a warning, and a stop without the line records
+// it empty without one. The owner's batch reads the line under its
+// BLOCKED:, after any Met: lines; a run that did not stop records none,
+// though its text holds the lines (an architect's QUESTION: on a stage
+// that reads no question is the failure off its stage, whose cause is
+// empty). Every Task text asks for the line.
 func TestSwarmApplyRecordsTheStopsCause(t *testing.T) {
 	t.Parallel()
 	warning := `⚠ #1 worker run 1: cause left empty: "whim" is not one of plan, prerequisite, main-red, environment, forge-fact, kept-work, ruling, scope, capacity` + "\n"
@@ -939,14 +932,13 @@ const causeSentence = "Write one line `Cause: <word>` under any line beginning `
 	"`scope` (whether you may change what the plan or the job leaves out), " +
 	"or `capacity` (a provider's limit, quota or credit stopped the work)."
 
-// Step 5's claim, (a) (the plan implementing the 2026-11-19 swarm
-// roadmap, R0; section 7.5, The stop's cause, Daisy's own stops): a run
-// that ends in a stop of Daisy's own records the cause section 7.5 names
-// for it, read from its fault: or failed: line: a check that cannot
-// start, and any fault of the machine, `environment`; a provider's
-// limit `capacity`, its sign-in `environment`; a worker's protected path
-// `scope`; an architect's bad slices `plan`; a failure no word names (a
-// non-zero exit) none.
+// The claim, (a) (section 7.5, The stop's cause, Daisy's own stops): a
+// run that ends in a stop of Daisy's own records the cause section 7.5
+// names for it, read from its fault: or failed: line: a check that
+// cannot start, and any fault of the machine, `environment`; a
+// provider's limit `capacity`, its sign-in `environment`; a worker's
+// protected path `scope`; an architect's bad slices `plan`; a failure
+// no word names (a non-zero exit) none.
 func TestSwarmApplyRecordsDaisysOwnCause(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -993,7 +985,7 @@ func TestSwarmApplyRecordsDaisysOwnCause(t *testing.T) {
 	}
 }
 
-// Step 5's claim, (b) (section 11, unblock): `swarm unblock <n> --cause
+// The claim, (b) (section 11, unblock): `swarm unblock <n> --cause
 // <word>` supersedes the metrics row of the run whose stop it releases
 // by the CSV's own rule, a later row of the run's key: the held row with
 // the word in its cause cell and its notes ending `retagged`, every

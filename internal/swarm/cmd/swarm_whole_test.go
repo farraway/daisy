@@ -60,9 +60,9 @@ func rejoin(t *testing.T, post, what string, conts []string) string {
 // its rest takes more than one continuation.
 var hugePlan = oneSlice + "\n## For the builder\n\n" + strings.Repeat("Write main.go so that it says v1, then run the check again.\n", 2300) + "Last: the builder's final step.\n"
 
-// The claim of Step 38d (request F40, the forge's side): a 70 KB plan is
-// posted cut, and the comment ends in a link to the whole plan, attached
-// to the issue as 1-architect-1.md; a collection interrupted after the
+// The claim (request F40, the forge's side): a 70 KB plan is posted
+// cut, and the comment ends in a link to the whole plan, attached to
+// the issue as 1-architect-1.md; a collection interrupted after the
 // file was attached attaches it once (its `attached` line in the result
 // read at the retry), and the comment is posted once (section 7.5).
 func TestSwarmLongTextIsAttachedWhole(t *testing.T) {
@@ -270,12 +270,12 @@ func TestSwarmLongGateNote(t *testing.T) {
 	}
 }
 
-// The claim of Step R1-14 (an upload that fails): with every Attach
-// failing as a forge's 5xx does, not refused, the architect's long plan
-// and the plan gate's long note are each posted cut at the first pass,
-// their rest in continuations, the failure warned of and, for the run,
-// recorded `not attached`: the run is collected and the gate note posted
-// on its first gating (section 7.5).
+// The claim (an upload that fails): with every Attach failing as a
+// forge's 5xx does, not refused, the architect's long plan and the plan
+// gate's long note are each posted cut at the first pass, their rest in
+// continuations, the failure warned of and, for the run, recorded
+// `not attached`: the run is collected and the gate note posted on its
+// first gating (section 7.5).
 func TestGateNotePostedWhenAttachFails(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -367,13 +367,13 @@ func TestSwarmShortTextIsPostedAsBefore(t *testing.T) {
 	}
 }
 
-// The claim of Step R1-14b (the merge step's notes): T26's note naming
-// more failed checks than one comment holds is posted cut on the pull
-// request, its last sentence kept after the note, its whole text
-// attached to the issue as 1-merge-<time>.md or, the file refused, its
-// rest continued on the pull request; a merge step interrupted after the
-// note (its relabel refused) posts neither again at the next pass
-// (sections 7.5 and 12).
+// The claim (the merge step's notes): T26's note naming more failed
+// checks than one comment holds is posted cut on the pull request, its
+// last sentence kept after the note, its whole text attached to the
+// issue as 1-merge-<time>.md or, the file refused, its rest continued
+// on the pull request; a merge step interrupted after the note (its
+// relabel refused) posts neither again at the next pass (sections 7.5
+// and 12).
 func TestLongMergeNoteAttached(t *testing.T) {
 	t.Parallel()
 	for _, refused := range []bool{false, true} {
@@ -433,11 +433,11 @@ func TestLongMergeNoteAttached(t *testing.T) {
 // created: issue n exists on the forge.
 func (a *applyWS) created(n int) bool { _, err := a.forge.Issue(n); return err == nil }
 
-// The claim of Step R1-14b (a proposal's body): the owner's proposal
-// longer than one comment opens its issue cut, its note naming the batch
-// run, its rest in a continuation on the new issue, posted once across a
-// collection retried after it failed; the body and the continuation hold
-// the proposal whole, and the architect's prompt shows it whole, with no
+// The claim (a proposal's body): the owner's proposal longer than one
+// comment opens its issue cut, its note naming the batch run, its rest
+// in a continuation on the new issue, posted once across a collection
+// retried after it failed; the body and the continuation hold the
+// proposal whole, and the architect's prompt shows it whole, with no
 // note and no continuation (sections 6, 7.3 and 7.5).
 func TestLongProposalBodyContinued(t *testing.T) {
 	t.Parallel()

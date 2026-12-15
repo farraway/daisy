@@ -196,9 +196,10 @@ func (m *machine) swarm(t *testing.T, g *giteaServer) string {
 
 // `swarm init --defaults` through the cli and the gitea adapter over an
 // in-memory forge: the labels created once, the second run, from the
-// clone, creating none; an organization of Step 14's, its eleven labels
-// under the old names: the seven old stage names renamed in place, by
-// id, issue 1 reading its new stage, and the six new labels created.
+// clone, creating none; an organization of the old vocabulary's, its
+// eleven labels under the old names (decision 74): the seven old stage
+// names renamed in place, by id, issue 1 reading its new stage, and the
+// six new labels created.
 func TestSwarmInitLabelsThroughGitea(t *testing.T) {
 	m := newMachine(t)
 	g := newGitea(t)
@@ -242,9 +243,8 @@ func TestSwarmInitCreatesThroughGitea(t *testing.T) {
 	g.accounts["token jane-456"] = "jane"
 	dir, swarmUp := m.swarmFolder(t)
 
-	// The forge's API at the address --api names (revision 6's plan, Step
-	// 6b), where the products' SSH origins would guess https without the
-	// port.
+	// The forge's API at the address --api names, where the products' SSH
+	// origins would guess https without the port.
 	code, out, errs := runWith(m.swarmOps(dir, g), "swarm", "init", "--defaults", "--api", "http://forge.example.net:3000/api/v1")
 	clone := filepath.Join(dir, "swarm-app")
 	head := "✓ Maintainer jane: acme/swarm-app created\n✓ Maintainer jane: swarm-bot may write to acme/swarm-app\n✓ Cloned acme/swarm-app into " + clone + "\n✓ Token $GITEA_TOKEN reads acme/swarm-app as swarm-bot\n✓ Wrote swarm.json\n"
@@ -420,11 +420,10 @@ func TestSwarmStatusJSONThroughGitea(t *testing.T) {
 	}
 }
 
-// Step 14's claim (the plan remediating the 2026-11-15 design review,
-// P11), through the cli and the gitea adapter: `swarm status` ends with
-// Waiting for you and Held, nearest the prompt; with --waiting it prints
-// the Waiting for you line alone, and with --json too the document
-// {waiting, warnings}, waiting as the whole report gives it.
+// The claim, through the cli and the gitea adapter: `swarm status` ends
+// with Waiting for you and Held, nearest the prompt; with --waiting it
+// prints the Waiting for you line alone, and with --json too the
+// document {waiting, warnings}, waiting as the whole report gives it.
 func TestSwarmStatusWaitingThroughGitea(t *testing.T) {
 	m := newMachine(t)
 	g := newGitea(t)
@@ -458,11 +457,11 @@ func TestSwarmStatusWaitingThroughGitea(t *testing.T) {
 	}
 }
 
-// Step 14's claim for the journal: `swarm journal --issue 7` prints the
-// lines it would print, since the mark or of the newest day, that name
-// issue 7 (`7-<role>-<k>`, `7-command-<id>`), never #17's or a line of
-// no issue (`0-owner-…`, `0-restart-…`), and no Mark line: the mark is
-// the whole journal's. --json gives the same lines; --issue 0 and --issue
+// The claim for the journal: `swarm journal --issue 7` prints the lines
+// it would print, since the mark or of the newest day, that name issue
+// 7 (`7-<role>-<k>`, `7-command-<id>`), never #17's or a line of no
+// issue (`0-owner-…`, `0-restart-…`), and no Mark line: the mark is the
+// whole journal's. --json gives the same lines; --issue 0 and --issue
 // with --mark are usage; nothing is written.
 func TestSwarmJournalIssue(t *testing.T) {
 	m := newMachine(t)
@@ -601,13 +600,13 @@ func TestSwarmVerbsEmptyIssueWord(t *testing.T) {
 	}
 }
 
-// The swarm verbs need no Daisy workspace (revision 6, Step 2): through
-// the cli, in a swarm repository's clone outside any workspace, pause and
+// The swarm verbs need no Daisy workspace (revision 6): through the
+// cli, in a swarm repository's clone outside any workspace, pause and
 // resume act on its <state>, and check-secrets reports the swarm's
 // variables from <state>/env, refusing one others may read. A workspace
-// holding the old layout's swarm.json in its swarm/ holds no swarm
-// (revision 6's plan, Step 7): check-secrets reports the workspace's
-// .env.sh alone, and a swarm verb there finds none.
+// holding the old layout's swarm.json in its swarm/ holds no swarm:
+// check-secrets reports the workspace's .env.sh alone, and a swarm verb
+// there finds none.
 func TestSwarmVerbsWithoutAWorkspace(t *testing.T) {
 	m := newMachine(t)
 	g := newGitea(t)
@@ -638,7 +637,7 @@ func TestSwarmVerbsWithoutAWorkspace(t *testing.T) {
 	env := filepath.Join(state, "env")
 	// A variable init found unset is its commented line, `# NAME=`: no
 	// assignment, so the row is the environment's value, else not
-	// configured (revision 6's plan, Step 6a).
+	// configured.
 	if err := os.WriteFile(env, []byte("export GITEA_TOKEN=\"tok-456\"\n# CLAUDE_CODE_OAUTH_TOKEN=\nexport DAISY_MAINTAINER_TOKEN=\"jane-456\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -664,11 +663,10 @@ func TestSwarmVerbsWithoutAWorkspace(t *testing.T) {
 	}
 }
 
-// Step 33's keys (the plan remediating the 2026-11-15 design review,
-// P21): `swarm connect --json` through the cli and the gitea adapter, run
-// read-only, is one document whose keys are pinned, every one present
-// with no AUTHORITIES.md (null) and no home (the metrics' problem); the
-// text names the same; an argument is usage.
+// The keys: `swarm connect --json` through the cli and the gitea
+// adapter, run read-only, is one document whose keys are pinned, every
+// one present with no AUTHORITIES.md (null) and no home (the metrics'
+// problem); the text names the same; an argument is usage.
 func TestSwarmConnectThroughGitea(t *testing.T) {
 	m := newMachine(t)
 	g := newGitea(t)

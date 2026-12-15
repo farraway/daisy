@@ -428,7 +428,7 @@ func (a *applyWS) recordedMerge(sha string) {
 // commit any check recorded on base's first-parent line (a main check's
 // commit or a merge check's base, the newest of the line aside, a commit
 // off the line ignored), and with none recorded the newest merge alone
-// (the maintainer's ruling of 2026-11-27 on R2-C's open question 2).
+// (the maintainer's ruling of 2026-11-27).
 func TestSwarmMainListsMergesToTheOldestRecordedCommit(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {

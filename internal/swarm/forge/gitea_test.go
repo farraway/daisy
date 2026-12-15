@@ -29,16 +29,17 @@ import (
 // merge_commit_sha, labels, created_at). Error bodies are APIError
 // (`{"message", "url"}`). A 403 on orgCreateLabel is not in the Swagger:
 // the route requires the organization's ownership, which answers 403 to a
-// member (confirmed on the instance at Step 1's smoke).
+// member (confirmed on the instance).
 //
-// Step 15's, from the same Swagger: orgEditLabel (`PATCH
-// /orgs/{org}/labels/{id}`, EditLabelOption: name, color, description,
-// exclusive, is_archived, each optional; 200 Label), which renames a
-// label in place, keeping its id and so every issue that carries it. Its
-// route requires the organization's ownership too, as orgCreateLabel's
-// does: a member's token is answered 403, recorded as the create's.
+// The label rename's (decision 74), from the same Swagger: orgEditLabel
+// (`PATCH /orgs/{org}/labels/{id}`, EditLabelOption: name, color,
+// description, exclusive, is_archived, each optional; 200 Label), which
+// renames a label in place, keeping its id and so every issue that
+// carries it. Its route requires the organization's ownership too, as
+// orgCreateLabel's does: a member's token is answered 403, recorded as
+// the create's.
 //
-// Step 4's, from the same Swagger: issueGetIssue (`GET
+// The lifecycle's, from the same Swagger: issueGetIssue (`GET
 // /repos/{owner}/{repo}/issues/{index}`, 200 Issue); issueGetComments
 // (`GET …/issues/{index}/comments`, query since and before only, no page:
 // 200 Comment list; Comment: id, body, user, created_at, …);
@@ -57,12 +58,12 @@ import (
 // repoGetPullReviewComments (`GET …/pulls/{index}/reviews/{id}/comments`,
 // no page; PullReviewComment: body, path, position, commit_id, user,
 // created_at); repoCreatePullReview (`POST …/pulls/{index}/reviews`,
-// CreatePullReviewOptions: event, body, and from Step 10 commit_id, read
-// in the Swagger of version 29.0.0+dev-160; 200, 404, 422); repoMergePullRequest
-// (`POST …/pulls/{index}/merge`, MergePullRequestOption: do required,
-// head_commit_id; 200, 405, 409).
+// CreatePullReviewOptions: event, body, and, added later, commit_id,
+// read in the Swagger of version 29.0.0+dev-160; 200, 404, 422);
+// repoMergePullRequest (`POST …/pulls/{index}/merge`,
+// MergePullRequestOption: do required, head_commit_id; 200, 405, 409).
 //
-// Step 9's, from the same Swagger (version 29.0.0+dev-160, read
+// The milestones', from the same Swagger (version 29.0.0+dev-160, read
 // 2026-11-07): issueGetMilestonesList (`GET
 // /repos/{owner}/{repo}/milestones`, query state "open, closed and all.
 // Defaults to open", name, page, limit; 200 Milestone list; Milestone: id,
@@ -73,9 +74,9 @@ import (
 // 201 Issue, whose milestone is a Milestone or null). issueGetMilestone
 // (`GET …/milestones/{id}`) is not used: the list carries the counts.
 //
-// Step 6 of revision 6's plan's, from the same Swagger (version
-// 29.0.0+dev-160): repoGet (`GET /repos/{owner}/{repo}`, 200 Repository,
-// 404; Repository: id, owner, name, full_name, private, empty, ssh_url,
+// Revision 6's init's, from the same Swagger (version 29.0.0+dev-160):
+// repoGet (`GET /repos/{owner}/{repo}`, 200 Repository, 404;
+// Repository: id, owner, name, full_name, private, empty, ssh_url,
 // clone_url, default_branch, …); createOrgRepo (`POST /orgs/{org}/repos`,
 // CreateRepoOption: name required, private, auto_init, default_branch, …;
 // 201 Repository, 400, 403, 404, 409 when the name exists, 422); and
@@ -83,10 +84,10 @@ import (
 // AddCollaboratorOption: permission, `read`, `write` or `admin`; 204, 403,
 // 404, 422).
 //
-// Step 1 of the plan for the inbox requests F27–F35's, from the Swagger of
-// version 29.0.0+dev-160 (read 2026-11-14): repoGetCombinedStatusByRef
-// (`GET /repos/{owner}/{repo}/commits/{ref}/status`, query page, limit;
-// 200 CombinedStatus, 400, 404; CombinedStatus: commit_url, repository,
+// The checks', from the Swagger of version 29.0.0+dev-160 (read
+// 2026-11-14): repoGetCombinedStatusByRef (`GET
+// /repos/{owner}/{repo}/commits/{ref}/status`, query page, limit; 200
+// CombinedStatus, 400, 404; CombinedStatus: commit_url, repository,
 // sha, state, statuses, total_count, url; CommitStatus: context,
 // created_at, creator, description, id, status, target_url, updated_at,
 // url; both states one of pending, success, error, failure, warning,
@@ -98,8 +99,9 @@ import (
 // recorded here as an empty CombinedStatus, its state "" and its
 // statuses null, *not established as of 2026-11-14*.
 
-// Step 38's, from the Swagger of version 29.0.0+dev-160-g55186ca39b
-// (read 2026-11-17): issueCreateIssueAttachment (`POST
+// The screenshots', from the Swagger of version
+// 29.0.0+dev-160-g55186ca39b (read 2026-11-17):
+// issueCreateIssueAttachment (`POST
 // /repos/{owner}/{repo}/issues/{index}/assets`, consumes
 // multipart/form-data: the file in the form field attachment, query name;
 // 201 Attachment, 400, 404, 413, 422, 423; Attachment: id, name, size,
@@ -251,7 +253,8 @@ func TestGiteaEnsureLabels(t *testing.T) {
 	for i := range fifty {
 		fifty[i] = "other-" + itoa(i)
 	}
-	// The eleven of Step 14, by their names before Step 15, ids 1 to 11.
+	// The eleven of the old vocabulary, by their names before decision
+	// 74's rename, ids 1 to 11.
 	before := []string{"swarm:proposed", "swarm:ready", "swarm:planning", "swarm:planned", "swarm:in-review", "swarm:reviewed", "swarm:approved", "swarm:blocked", "swarm:gated", "swarm:done", "swarm:rejected"}
 	rename := func(id int, name string, status int, resp string) pair {
 		return pair{"PATCH", orgLabels + "/" + itoa(id), `{"name":"` + name + `"}`, status, resp}

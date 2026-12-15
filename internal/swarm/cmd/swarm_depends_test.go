@@ -597,10 +597,9 @@ func TestSwarmHeldJobReadsNoPullThread(t *testing.T) {
 
 // An issue the forge does not hold holds nothing, for the owner's batch
 // hold as for a dependency (section 6, The hold released by its issues;
-// section 12.1, rules 1 and 5; the maintainer's ruling of 2026-11-26 on
-// R2-A's second open question): a hold waiting on #1 and on a #9 that
-// names no issue is released once #1 is closed, the pass warning that #9
-// is not waited on.
+// section 12.1, rules 1 and 5; the maintainer's ruling of 2026-11-26):
+// a hold waiting on #1 and on a #9 that names no issue is released once
+// #1 is closed, the pass warning that #9 is not waited on.
 func TestSwarmOwnerHoldIgnoresAMissingIssue(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

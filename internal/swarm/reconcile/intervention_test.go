@@ -4,8 +4,7 @@ import "testing"
 
 // The intervention types are the catalogue's I1 to I18, written as
 // strconv writes the number (section 11, The interventions' record):
-// I15 to I17 since Step SF-5 of the plan implementing the 2026-11-19
-// swarm roadmap, I18 since its Step SF2.
+// I15 to I18 since 2026-11-22.
 func TestIsInterventionType(t *testing.T) {
 	for word, want := range map[string]bool{
 		"I1": true, "I7": true, "I14": true, "I15": true, "I16": true, "I17": true, "I18": true,

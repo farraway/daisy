@@ -112,17 +112,17 @@ func told(out string) []string {
 
 const ciDiffers = "⚠ app: CI differs from the declared check environment: "
 
-// Step R3-5's claim (plan implementing the 2026-11-19 swarm roadmap):
-// the comparison with CI at app's base, as its mirror holds it, is told
-// on every surface section 7.9 names, each showing CompareCI's lines and
-// writing nothing: apply prints them on stderr at the process's first
-// pass and again only when the set changes, reading app's mirror with
-// git's read commands alone (the pass's fetch aside, the main check's,
-// section 12.1, rule 4); notify tells `ci differs app` once; status
-// lists it under Waiting for you after `no check` (waiting.ci_differs
-// with --json), as connect does; a workflow that runs on no pull request
-// tells nothing and takes the item away. The kind's first directory
-// holding a workflow is read alone (.gitea's, not .github's broken one).
+// The claim: the comparison with CI at app's base, as its mirror holds
+// it, is told on every surface section 7.9 names, each showing
+// CompareCI's lines and writing nothing: apply prints them on stderr at
+// the process's first pass and again only when the set changes, reading
+// app's mirror with git's read commands alone (the pass's fetch aside,
+// the main check's, section 12.1, rule 4); notify tells
+// `ci differs app` once; status lists it under Waiting for you after
+// `no check` (waiting.ci_differs with --json), as connect does; a
+// workflow that runs on no pull request tells nothing and takes the
+// item away. The kind's first directory holding a workflow is read
+// alone (.gitea's, not .github's broken one).
 func TestSwarmCIDiffersTold(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -421,9 +421,9 @@ func TestSwarmInitReadinessCIDiffers(t *testing.T) {
 }
 
 // A test services file whose x-daisy-env names a secret's variable is
-// refused where the comparison reads it too (section 3; Step Q41): one
-// line of its own, first, the reason naming the variable and the
-// secret, the comparison made without the file.
+// refused where the comparison reads it too (section 3): one line of
+// its own, first, the reason naming the variable and the secret, the
+// comparison made without the file.
 func TestSwarmCIDiffersServicesNamingASecret(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

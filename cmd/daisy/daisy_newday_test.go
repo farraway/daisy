@@ -490,7 +490,7 @@ func TestRotate(t *testing.T) {
 
 // A month window that would close into a month file already on disk (a
 // day-block of June after July's) is refused: the file is not replaced,
-// nothing is written (L513).
+// nothing is written.
 func TestRotateKeepsAClosedMonthFile(t *testing.T) {
 	m := newMachine(t)
 	m.initHomeRepo(t)
@@ -726,7 +726,7 @@ func TestNewDayAfterAFreshHomesFirstWeek(t *testing.T) {
 // A home file that is a symbolic link (kept with the user's dotfiles, say)
 // is written through, never replaced by a file: log, done, new-day and
 // new-week, with and without a rotation, write today.md, todo.txt,
-// done.txt and journal.md so (L518).
+// done.txt and journal.md so.
 func TestDayWritesGoThroughLinks(t *testing.T) {
 	m := newMachine(t)
 	m.seed(t)

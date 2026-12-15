@@ -21,14 +21,14 @@ func csvRow(cells map[string]string) string {
 	return strings.Join(row, ",") + "\n"
 }
 
-// Step 10's claim (the plan remediating the 2026-11-15 design review,
-// P1b): each read-only command `--json` was added to, status, list,
-// tasks, projects, metrics, swarm list and swarm journal, prints through
-// the cli one JSON document on stdout, decoded here whole against a
-// literal (every key, null for an absent value, [] for none, the lines
-// the text writes on stderr under warnings, stderr empty); a failure is
-// the text form's exit with no document; `swarm journal --json --mark`
-// is a usage error, and a command without the flag refuses it.
+// The claim: each read-only command `--json` was added to, status,
+// list, tasks, projects, metrics, swarm list and swarm journal, prints
+// through the cli one JSON document on stdout, decoded here whole
+// against a literal (every key, null for an absent value, [] for none,
+// the lines the text writes on stderr under warnings, stderr empty); a
+// failure is the text form's exit with no document; `swarm journal
+// --json --mark` is a usage error, and a command without the flag
+// refuses it.
 func TestReadOnlyJSON(t *testing.T) {
 	m := newMachine(t)
 	real, err := filepath.EvalSymlinks(m.home)

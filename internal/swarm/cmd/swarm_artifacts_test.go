@@ -48,10 +48,10 @@ const (
 	reviewerArtifacts = `The worker saved screenshots of pages the change alters, listed under "# Artifacts": open each from /job/io/artifacts/ (the URL beside it is the pull request's copy, and "not attached" means the forge refused the file) and judge what the page shows against what the plan and the slice claim, as you judge the diff. A page that does not show what is claimed is a finding, naming the screenshot and the file and line that render what it shows. If you cannot open an image, say so in the review and judge that page from the diff alone.`
 )
 
-// The claim of Step 38 (talk A16): a worker run that saved a screenshot
-// under /job/io/artifacts/ has it attached to its pull request
-// (Attach, section 10) and recorded, and each reviewer's prompt lists it
-// under # Artifacts, the file copied to the reviewer's own
+// The claim (talk A16): a worker run that saved a screenshot under
+// /job/io/artifacts/ has it attached to its pull request (Attach,
+// section 10) and recorded, and each reviewer's prompt lists it under
+// # Artifacts, the file copied to the reviewer's own
 // /job/io/artifacts/, with the Task text's sentence; the worker's
 // Task text asks for screenshots in every case (section 7.4).
 func TestSwarmWorkerArtifactsReachThePullAndTheReviewers(t *testing.T) {

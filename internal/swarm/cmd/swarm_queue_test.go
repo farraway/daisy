@@ -218,9 +218,9 @@ func TestSwarmQueuedHeadRecheckedWhenBaseMoves(t *testing.T) {
 }
 
 // A required context that has not reported on the approved head holds
-// the merge as a pending one does (section 12, The checks, folding in L346): main requires
-// `ci / *`, the head reports only lint; once ci / test reports success,
-// the head merges.
+// the merge as a pending one does (section 12, The checks): main
+// requires `ci / *`, the head reports only lint; once ci / test reports
+// success, the head merges.
 func TestSwarmMergeWaitsForAnUnreportedRequiredContext(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -372,11 +372,10 @@ func TestSwarmMergeQueueSerialOneMergePerPass(t *testing.T) {
 
 // A merge check that failed on a base that has since moved is checked
 // again on base as it is now before the head goes back to the worker
-// (section 12.1, rule 3; the maintainer's ruling of 2026-11-27 on
-// R2-B's open question): main moves while the check runs, the failure
-// is recorded stale, nothing is posted and the issue stays approved; the
-// next pass checks it again on the moved main, and once that passes it
-// merges.
+// (section 12.1, rule 3; the maintainer's ruling of 2026-11-27): main
+// moves while the check runs, the failure is recorded stale, nothing is
+// posted and the issue stays approved; the next pass checks it again on
+// the moved main, and once that passes it merges.
 func TestSwarmMergeCheckFailedOnAMovedBaseCheckedAgain(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

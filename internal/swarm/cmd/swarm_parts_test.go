@@ -8,12 +8,11 @@ import (
 	"daisy/internal/swarm/runner"
 )
 
-// R3-13's claim (the plan implementing the 2026-11-19 swarm roadmap;
-// sections 3, prompt_parts, and 7.3): a part naming the worker and the
-// adversary, prompts/parts/css.md, is in both runs' system.md after the
-// role's prompt, its own section, and in no other role's (the
-// architect's, the sympathetic reviewer's); a second part naming the
-// worker alone follows it, in the list's order.
+// The claim (sections 3, prompt_parts, and 7.3): a part naming the
+// worker and the adversary, prompts/parts/css.md, is in both runs'
+// system.md after the role's prompt, its own section, and in no other
+// role's (the architect's, the sympathetic reviewer's); a second part
+// naming the worker alone follows it, in the list's order.
 func TestSwarmPromptParts(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

@@ -13,11 +13,11 @@ import (
 )
 
 // Every swarm verb from a swarm repository's clone (section 13, Step 2's
-// rows; revision 6's plan, Step 2's claim): no .daisy/ in it or above it,
-// swarm.json and prompts/ at its top, the verbs finding it from a folder
-// inside it and from its top; init names its files relative to the clone
-// and prints the unit for the clone, %f the clone; apply's docker and id
-// run in the clone; status, pause and resume run there.
+// rows): no .daisy/ in it or above it, swarm.json and prompts/ at its
+// top, the verbs finding it from a folder inside it and from its top;
+// init names its files relative to the clone and prints the unit for
+// the clone, %f the clone; apply's docker and id run in the clone;
+// status, pause and resume run there.
 func TestSwarmVerbsFromAClone(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -149,15 +149,15 @@ func TestSwarmSecretsFile(t *testing.T) {
 	}
 }
 
-// The claim of revision 6's plan, Step 3 (section 13, its first row):
-// with no clone of any product repository on the machine (the fixture
-// removes them once init has run), the products named by forge name, a
-// pass fetches each mirror at the URL beside the swarm repository's
-// clone's origin, recorded in the mirror's config with lib's
-// ssh_command; a worker's branch is pushed to app; the notes publish to
-// the swarm repository at its clone's origin; and an ssh_command changed
-// and removed in swarm.json is changed and unset in the mirror's config
-// at the next fetch.
+// The claim (section 13, revision 6's Step 3, the first row): with no
+// clone of any product repository on the machine (the fixture removes
+// them once init has run), the products named by forge name, a pass
+// fetches each mirror at the URL beside the swarm repository's clone's
+// origin, recorded in the mirror's config with lib's ssh_command; a
+// worker's branch is pushed to app; the notes publish to the swarm
+// repository at its clone's origin; and an ssh_command changed and
+// removed in swarm.json is changed and unset in the mirror's config at
+// the next fetch.
 func TestSwarmProductsByForgeName(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

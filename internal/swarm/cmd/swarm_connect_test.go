@@ -64,14 +64,13 @@ func snapshot(t *testing.T, dirs ...string) map[string]string {
 	return files
 }
 
-// Step 15's claim (plan for the inbox requests F27-F35; docs/swarm.md
-// section 11, swarm list and swarm journal): the briefing's commands,
-// `swarm list` from outside any clone and from inside one, `swarm
-// journal`, `swarm status` and `metrics --swarm --since`, run on a scratch
-// swarm whose journal has a line pushed and one still queued, and change
-// no file of the state, the clone or the home; `swarm journal --mark`
-// then moves the mark, so the next connect shows the line collected after
-// it alone.
+// The claim (docs/swarm.md section 11, swarm list and swarm journal):
+// the briefing's commands, `swarm list` from outside any clone and from
+// inside one, `swarm journal`, `swarm status` and `metrics --swarm
+// --since`, run on a scratch swarm whose journal has a line pushed and
+// one still queued, and change no file of the state, the clone or the
+// home; `swarm journal --mark` then moves the mark, so the next connect
+// shows the line collected after it alone.
 func TestSwarmConnectBriefing(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -220,18 +219,17 @@ func TestSwarmListStates(t *testing.T) {
 // indentation, trailing blanks, no newline at its end.
 const authorities = "  # Authorities\n\nA1. Accept a plan whose `## Research` names only files under app/.\n   A2. Merge a routine job's pull request.  \n\nNothing else.\t "
 
-// Step 33's claim (the plan remediating the 2026-11-15 design review,
-// P21; docs/swarm.md section 11, swarm connect): over a fake swarm,
-// `swarm connect` prints prompts/swarm-connect.md rule 2's briefing as
-// one report, under ReadOnly: the State and Running lines; the journal
-// since the mark grouped by issue, the lines of no issue last, and the
-// Mark line; Waiting for you with each waiting issue's gate note, its
-// Decide: line among it; Held; the runs; the open questions the swarm
-// answers; AUTHORITIES.md quoted byte for byte; the metrics of the swarm's
-// runs in the home <state>/home names, since the clone's newest commit to
-// swarm.json or prompts/ and in all. --json carries the same facts. No
-// file changes. Without AUTHORITIES.md nothing is granted; without a
-// home the metrics say so.
+// The claim (docs/swarm.md section 11, swarm connect): over a fake
+// swarm, `swarm connect` prints prompts/swarm-connect.md rule 2's
+// briefing as one report, under ReadOnly: the State and Running lines;
+// the journal since the mark grouped by issue, the lines of no issue
+// last, and the Mark line; Waiting for you with each waiting issue's
+// gate note, its Decide: line among it; Held; the runs; the open
+// questions the swarm answers; AUTHORITIES.md quoted byte for byte; the
+// metrics of the swarm's runs in the home <state>/home names, since the
+// clone's newest commit to swarm.json or prompts/ and in all. --json
+// carries the same facts. No file changes. Without AUTHORITIES.md
+// nothing is granted; without a home the metrics say so.
 func TestSwarmConnect(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

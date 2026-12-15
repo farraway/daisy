@@ -7,8 +7,7 @@ import (
 	"daisy/internal/swarm/runner"
 )
 
-// Step E2's claim, the delta review (the plan implementing the
-// 2026-11-19 swarm roadmap; section 7.4; decision 168): a reviewer's
+// The claim, the delta review (section 7.4; decision 168): a reviewer's
 // round 1 reviews the whole change, "git diff main...HEAD", as before;
 // its round 2, after the worker's revision, is given the previous
 // round's findings, its file in the job's workspace, and the change

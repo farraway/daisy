@@ -80,13 +80,12 @@ func reviewerRuns(t *testing.T) map[string]string {
 	return runs
 }
 
-// The verdict fix's claim (the plan implementing the 2026-11-19 swarm
-// roadmap; sections 7.3 and 7.4, decision 167 as amended): a reviewer's
-// system.md, in round 1 and in a delta round alike, holds its output
-// contract as the first `# ` block after `# Persona`, `# Output`, with
-// the literal verdict lines and a finding line, and its Task ends with
-// the line restating the verdict line, the Task stating the verdict
-// nowhere else.
+// The verdict fix's claim (sections 7.3 and 7.4, decision 167 as
+// amended): a reviewer's system.md, in round 1 and in a delta round
+// alike, holds its output contract as the first `# ` block after
+// `# Persona`, `# Output`, with the literal verdict lines and a finding
+// line, and its Task ends with the line restating the verdict line, the
+// Task stating the verdict nowhere else.
 func TestRenderReviewerOutputContractFirst(t *testing.T) {
 	const reminder = `Write your output to /job/io/out.md, not in your final message. Begin your output with the line "VERDICT: approve" or "VERDICT: request-changes".`
 	runs := reviewerRuns(t)
@@ -124,9 +123,9 @@ func TestRenderReviewerOutputContractFirst(t *testing.T) {
 	}
 }
 
-// R6-E's first claim (decision 172): both reviewers' # Output asks an
-// approval for a `[checked] claim <n>:` line per claim of the Test Plan
-// and, from round 2, a `[closed]` line per earlier blocking finding it
+// Decision 172's first claim: both reviewers' # Output asks an approval
+// for a `[checked] claim <n>:` line per claim of the Test Plan and,
+// from round 2, a `[closed]` line per earlier blocking finding it
 // judges closed, its approval template showing both right after the
 // verdict line; every reviewer Task's last line reminds of the
 // `[checked]` lines, and from round 2 of the `[closed]` lines too.
@@ -270,11 +269,10 @@ func TestRenderOutputContractsEveryRole(t *testing.T) {
 }
 
 // Every role's `# Output` and every Task's last line name the output's
-// file (Step SF-1 of the plan implementing the 2026-11-19 swarm roadmap;
-// section 7.4, decision 167 as amended), in each kind of Task the texts
-// have: `# Output` begins with the sentence naming it, one for every
-// role, and the Task ends with a line of its own beginning with the
-// sentence naming it, then the reminder where its first line is
+// file (section 7.4, decision 167 as amended), in each kind of Task the
+// texts have: `# Output` begins with the sentence naming it, one for
+// every role, and the Task ends with a line of its own beginning with
+// the sentence naming it, then the reminder where its first line is
 // required. A member that missed it in the closing paragraph gave its
 // review as its final message and wrote no file.
 func TestRenderNamesTheOutputFile(t *testing.T) {

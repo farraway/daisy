@@ -294,10 +294,10 @@ func TestRenderWorkerFastLane(t *testing.T) {
 	has(t, "prompt.md", prompt, []string{"\n- Plan: none: there is no plan.\n", "# Direction\n\n## jane at", "- Clone /job/work/app: acme/app, branch swarm/1-1,"}, "# Plan")
 }
 
-// deltaTask is a delta review's text (section 7.4; Step E2) for round r
-// of lib#1, slice 1 of issue #1, since prev, the previous round's
-// findings at findings, with what blocks (section 7.11); the verdict is
-// the role's # Output and the Task's last line
+// deltaTask is a delta review's text (section 7.4) for round r of
+// lib#1, slice 1 of issue #1, since prev, the previous round's findings
+// at findings, with what blocks (section 7.11); the verdict is the
+// role's # Output and the Task's last line
 // (TestRenderReviewerOutputContractFirst).
 func deltaTask(r int, prev, findings string) string {
 	return `This is round ` + itoa(r) + ` of pull request lib#1, slice 1 of issue #1: review what changed since ` + prev + `, the head you last reviewed. ` +
@@ -308,7 +308,7 @@ func deltaTask(r int, prev, findings string) string {
 		blockingList("1", defaultBoundaries) + "\n\n" + convergence("1")
 }
 
-// Each reviewer's delta starts from its own last review (Step E2;
+// Each reviewer's delta starts from its own last review (section 7.4;
 // decision 163's order): with the sympathetic reviewer's last review on
 // aaa and the adversary's on bbb, which it alone sent back, each reviews
 // the change since its own head on ccc, and both are sent to the
@@ -332,7 +332,7 @@ func TestRenderDeltaFromEachReviewersOwnHead(t *testing.T) {
 	}
 }
 
-// The adversary on round 2, a delta review (Step E2): the other
+// The adversary on round 2, a delta review (section 7.4): the other
 // reviewer's review of the head left out, its own of the previous head
 // in; its Task the previous round's findings and the change since the
 // head it last reviewed, not the whole change; the named-test sentence.
@@ -701,7 +701,8 @@ func TestRenderWorkerChecksFailed(t *testing.T) {
 	has(t, "prompt.md", prompt, []string{"The checks on pull request [acme/lib#1]"})
 }
 
-// The worker's first slice of a plan: no pin sentence; lib, protecting nothing of its own, protects its test services file (Step R3-3c).
+// The worker's first slice of a plan: no pin sentence; lib, protecting
+// nothing of its own, protects its test services file.
 func TestRenderWorkerFirstSlice(t *testing.T) {
 	f, at := fixture()
 	f.Comment(at, marker("architect", 1)+archPlan)
@@ -713,10 +714,9 @@ func TestRenderWorkerFirstSlice(t *testing.T) {
 // Praxis and the testing skill, as the launch read them from the
 // installed root, are the architect's and the worker's system.md only
 // (section 7.3): after the persona and before the repository notes and
-// # Task (Step E1), praxis
-// whole and the skill without its frontmatter, each shifted under its
-// heading; the owner's, the adversary's and the sympathetic's carry
-// neither.
+// # Task, praxis whole and the skill without its frontmatter, each
+// shifted under its heading; the owner's, the adversary's and the
+// sympathetic's carry neither.
 func TestRenderPraxisAndTesting(t *testing.T) {
 	f, at := fixture()
 	const firstRule = "1. **Read before inventing.**"
@@ -758,10 +758,10 @@ func TestRenderPraxisAndTesting(t *testing.T) {
 }
 
 // system.md's # Resources (section 7.3), the last block every run of
-// the role shares, before the run's header and # Task (Step E1), for
-// every role: a line per resource in swarm.json's order, its mount, its
-// index page when it has one and its note, or None. when none is
-// declared; prompt.md names no resource.
+// the role shares, before the run's header and # Task, for every role:
+// a line per resource in swarm.json's order, its mount, its index page
+// when it has one and its note, or None. when none is declared;
+// prompt.md names no resource.
 func TestRenderResources(t *testing.T) {
 	f, at := fixture()
 	listed := []Listed{

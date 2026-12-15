@@ -570,16 +570,16 @@ func (a *applyWS) built(n int) bool {
 	return err == nil
 }
 
-// The claim of Step R1-4 (section 7.8, Rollout): a job's workspace
-// replayed over its runs is byte-identical to the one its collections
-// wrote. A job runs through a plan with a builder plan (two slices), a
-// worker's question and the architect's answer, a report whose check
-// failed, a round requesting changes, a revision and an approving round,
-// to the merge gate, where no role runs. Its workspace, removed whole,
-// is built again by the next pass, file for file; `status` before it
-// writes none. Removed but for texts/, as a job the R1-1 build collected
-// holds it, it is completed the same way, nothing in texts/ duplicated;
-// a replay that cannot read an out.md blocks the issue and writes no
+// The claim (section 7.8, Rollout): a job's workspace replayed over its
+// runs is byte-identical to the one its collections wrote. A job runs
+// through a plan with a builder plan (two slices), a worker's question
+// and the architect's answer, a report whose check failed, a round
+// requesting changes, a revision and an approving round, to the merge
+// gate, where no role runs. Its workspace, removed whole, is built
+// again by the next pass, file for file; `status` before it writes
+// none. Removed but for texts/, as a job an older Daisy collected holds
+// it, it is completed the same way, nothing in texts/ duplicated; a
+// replay that cannot read an out.md blocks the issue and writes no
 // built marker, which it writes last, and once the file is readable and
 // the block removed, the pass after it completes the workspace.
 func TestWorkspaceReplay(t *testing.T) {
@@ -707,9 +707,9 @@ func TestWorkspaceReplayFaultedCheck(t *testing.T) {
 // one that says the rest is not available, and blocks the issue beside
 // its stage, the reconciler's note naming the missing file, rather than
 // count its slices short. Another pass posts no second note. A workspace
-// whose texts/ holds the plan whole, as a collection since R1-1 wrote
-// it, is completed from it: the whole plan, its text left as it is, and
-// no block.
+// whose texts/ holds the plan whole, as a collection since 2026-11-19
+// writes it, is completed from it: the whole plan, its text left as it
+// is, and no block.
 func TestWorkspaceReplayCutPlan(t *testing.T) {
 	t.Parallel()
 	t.Run("texts/ holds it whole", func(t *testing.T) {
@@ -783,18 +783,17 @@ func unusableNote(n, k int, file, cause string) string {
 	return mark("reconciler", k) + "Daisy cannot use " + file + ": " + cause + " (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/" + strconv.Itoa(n) + "/, which the replay writes again; then remove swarm:blocked to resume.\n\ncc @jane"
 }
 
-// The claim of Step R1-4b (sections 7.7 and 7.8, Rollout; the
-// maintainer's rule of 2026-11-18): an out.md that cannot be read blocks
-// its issue alone. Two issues wait for their worker; the first's plan,
-// cut on the forge, has an out.md that cannot be read. Read by the
-// replay of a job without its workspace, it blocks the first issue with
-// the reconciler's note naming the file, writes no built marker,
-// launches nothing for it, and the pass goes on: the second issue's
-// worker is launched and apply exits 0. The next pass posts no second
-// note. So does a workspace directory that cannot be read, its built
-// marker's read failing. For a job built, nothing reads that out.md any
-// more, the plan being in plan.md and texts/ (Step R1-10b of the plan
-// implementing the 2026-11-19 swarm roadmap): its worker is launched.
+// The claim (sections 7.7 and 7.8, Rollout; the maintainer's rule of
+// 2026-11-18): an out.md that cannot be read blocks its issue alone.
+// Two issues wait for their worker; the first's plan, cut on the forge,
+// has an out.md that cannot be read. Read by the replay of a job
+// without its workspace, it blocks the first issue with the
+// reconciler's note naming the file, writes no built marker, launches
+// nothing for it, and the pass goes on: the second issue's worker is
+// launched and apply exits 0. The next pass posts no second note. So
+// does a workspace directory that cannot be read, its built marker's
+// read failing. For a job built, nothing reads that out.md any more,
+// the plan being in plan.md and texts/: its worker is launched.
 func TestUnreadableOutputBlocksItsIssueAlone(t *testing.T) {
 	testenv.SkipAsRoot(t)
 	t.Parallel()

@@ -254,9 +254,8 @@ func TestSwarmApplyGateNotes(t *testing.T) {
 // to another gated stage with the flag left on (a hand relabel, or two
 // transitions within one --once pass) gets one at its new stage; a pass
 // that finds nothing new posts none; an issue blocked while gated gets
-// the blocked gate's (Step S7b of the plan implementing the 2026-11-19
-// swarm roadmap; until then none, the note that blocked it being the
-// word).
+// the blocked gate's (since 2026-11-22; until then none, the note that
+// blocked it being the word).
 func TestSwarmApplyGateNoteOnEachGating(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

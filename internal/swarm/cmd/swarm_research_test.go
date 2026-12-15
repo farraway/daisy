@@ -68,8 +68,9 @@ func boardNote(pin string) string {
 	return "Subject: the board model\nSource: app " + pin + "\nWritten: 2026-11-06 by architect run 1 on #1\nChecked: 2026-11-06\n\n## Findings\n\nThe board is a grid.\n"
 }
 
-// The claim of Step 19 (docs/swarm/decisions/0079-the-research-wiki.md): an architect
-// that researches writes a note into /job/notes, writable for it, which
+// The claim of decision 79
+// (docs/swarm/decisions/0079-the-research-wiki.md): an architect that
+// researches writes a note into /job/notes, writable for it, which
 // Daisy commits by the role's identity with the marker in the message and
 // pushes after the run; a second architect, on another issue, is given
 // the note in its prompt's # Research notes, with the commits its source
@@ -270,13 +271,13 @@ func TestSwarmApplyResearchNotesMerges(t *testing.T) {
 	}
 }
 
-// The claim of Step 8 of the plan for the inbox requests F27-F35 (F32;
-// docs/swarm.md section 7.6, The notes, and section 11, Waiting for
-// you): two architects that add different sections to one note in one
-// pass both land on main, the second's commit put on the first's, as
-// two runs appending at a note's end do; two that change the same line
-// make the second's branch, which status lists under Waiting for you
-// once a pass has fetched it, and no more once it is deleted.
+// The claim (F32; docs/swarm.md section 7.6, The notes, and section 11,
+// Waiting for you): two architects that add different sections to one
+// note in one pass both land on main, the second's commit put on the
+// first's, as two runs appending at a note's end do; two that change
+// the same line make the second's branch, which status lists under
+// Waiting for you once a pass has fetched it, and no more once it is
+// deleted.
 func TestSwarmApplyResearchNotesRebased(t *testing.T) {
 	t.Parallel()
 	const old = "Subject: the board model\nSource: app main\nWritten: 2026-11-05 by hand\nChecked: 2026-11-05\n\n## Findings\n\nThe board is a grid.\n"

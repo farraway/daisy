@@ -77,7 +77,7 @@ var (
 	// stating no reset (section 9).
 	claudeQuota = runner.Canned{Code: 1, Stdout: `{"type":"result","is_error":true,"result":"Claude AI usage limit reached"}`}
 	// claudeCredits is claude's result for a model whose usage credits are
-	// spent (Step SF-2), a capacity fault stating no reset.
+	// spent, a capacity fault stating no reset.
 	claudeCredits = runner.Canned{Code: 1, Stdout: `{"type":"result","subtype":"success","is_error":true,"api_error_status":429,"api_error":"model_requires_usage_credits","num_turns":1,"result":"You're out of usage credits. Switch to another model to continue.","total_cost_usd":0,"usage":{"input_tokens":0,"output_tokens":0}}`}
 	// codexLimit is codex's usage limit as the live journal holds it
 	// (2026-11-19), stating its reset.
@@ -309,8 +309,8 @@ func TestSwarmCapacityNoteOnTheIssue(t *testing.T) {
 
 // After the maintainer changes a persona's model, with no fallback
 // naming the old one, the next run's note names the new model and the
-// one the last run ran on, not "again" (Step OQ-F, RO part 4 (3);
-// section 7.10, The note): the role never ran on the new one there.
+// one the last run ran on, not "again" (section 7.10, The note): the
+// role never ran on the new one there.
 func TestSwarmCapacityNoteAfterAModelChange(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

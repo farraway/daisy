@@ -99,10 +99,10 @@ func TestArgs(t *testing.T) {
 }
 
 // A member's declared variables (repos[].env, x-daisy-env) never
-// override its slot (section 7.2; Step R3-3c): a slot's `--env
-// <home>=/credential` comes after every declared --env, so the last
-// value for <home> is the slot's. One naming an env credential's
-// variable is refused before a launch (decision 193), not here.
+// override its slot (section 7.2): a slot's `--env <home>=/credential`
+// comes after every declared --env, so the last value for <home> is the
+// slot's. One naming an env credential's variable is refused before a
+// launch (decision 193), not here.
 func TestArgsCredentialAfterDeclaredEnv(t *testing.T) {
 	declared := []string{"CODEX_HOME=/elsewhere", "APP_TEST_REDIS_URI=redis://redis:6379"}
 	head := []string{"run", "--detach", "--rm", "--pull", "never", "--name", "daisy-swarm.acme.app.3.architect.1", "--label", "daisy.swarm=acme/app#3/architect",

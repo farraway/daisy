@@ -361,10 +361,11 @@ func TestFakePullAuthor(t *testing.T) {
 }
 
 // The one-time migration (docs/swarm/decisions/0074-the-label-vocabulary.md): a Fake holding the eleven
-// labels of Step 14 under their old names renames the seven old stage
-// names in place, every issue and pull request carrying one, open or
-// closed, reading its new name, and creates the four the set lacks; a
-// second run makes nothing; a refused one names what is left to make.
+// labels of the old vocabulary under their old names renames the seven
+// old stage names in place, every issue and pull request carrying one,
+// open or closed, reading its new name, and creates the four the set
+// lacks; a second run makes nothing; a refused one names what is left
+// to make.
 func TestFakeEnsureLabelsRenamesTheOldNames(t *testing.T) {
 	o := &ops.Fake{NowFn: func() time.Time { return at(2026, 11, 7, 23, 0) }}
 	f := NewFake(o, "acme/app", []string{"app"}, Account{Login: "swarm-bot"})

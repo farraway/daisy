@@ -12,9 +12,8 @@ import (
 // row), on real temp folders: a swarm repository's clone with no .daisy/
 // anywhere, found from its top and from a folder inside it, its .git a
 // directory or a worktree's file; a clone inside a Daisy workspace; the
-// old layout's swarm.json in <ws>/swarm/ no swarm (revision 6's plan, Step
-// 7); init's folder, in a workspace or outside any; the not-found
-// message.
+// old layout's swarm.json in <ws>/swarm/ no swarm (revision 6); init's
+// folder, in a workspace or outside any; the not-found message.
 func TestFind(t *testing.T) {
 	mk := func(p string) string {
 		t.Helper()

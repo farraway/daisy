@@ -95,15 +95,14 @@ func TestSwarmVerbRecordsItsIntervention(t *testing.T) {
 	}
 }
 
-// The claim of Step SF-5 of the plan implementing the 2026-11-19 swarm
-// roadmap (section 11, The interventions' record): the catalogue's three
-// new types, I15 (a round limit extended), I16 (a bad verdict) and I17 (a
-// prompt changed), are each taken by every verb that takes --type, the
-// maintainer's verbs, restart and intervene, none refusing it as usage;
-// each is recorded with its type in cause, and the scorecard counts the
-// records among the interventions as it counts the other types'. I18 (a
-// persona's model or effort changed), Step SF2 of the same plan, is
-// claimed alike.
+// The claim (section 11, The interventions' record): the catalogue's
+// three new types, I15 (a round limit extended), I16 (a bad verdict)
+// and I17 (a prompt changed), are each taken by every verb that takes
+// --type, the maintainer's verbs, restart and intervene, none refusing
+// it as usage; each is recorded with its type in cause, and the
+// scorecard counts the records among the interventions as it counts the
+// other types'. I18 (a persona's model or effort changed), added the
+// same day, is claimed alike.
 func TestSwarmNewInterventionTypes(t *testing.T) {
 	t.Parallel()
 	a, m, home := interventionWS(t)
@@ -175,13 +174,13 @@ func TestSwarmIntervene(t *testing.T) {
 	}
 }
 
-// The claim of Step R0-7 of the plan implementing the 2026-11-19 swarm
-// roadmap (section 11, The interventions' record): swarm intervene with
-// --issue <n>, leading in either order with --type, records on issue n,
-// `<n>-intervention-<k>` numbered after the issue's verbs' records, its
-// notes and journal line ending `#<n>`, with no forge call (an issue
-// the forge does not hold recorded as well); --issue that is not a
-// positive issue number, or given twice, is usage, nothing written.
+// The claim (section 11, The interventions' record): swarm intervene
+// with --issue <n>, leading in either order with --type, records on
+// issue n, `<n>-intervention-<k>` numbered after the issue's verbs'
+// records, its notes and journal line ending `#<n>`, with no forge call
+// (an issue the forge does not hold recorded as well); --issue that is
+// not a positive issue number, or given twice, is usage, nothing
+// written.
 func TestSwarmInterveneIssue(t *testing.T) {
 	t.Parallel()
 	a, m, home := interventionWS(t)

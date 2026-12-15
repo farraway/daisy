@@ -93,10 +93,10 @@ func writeFile(t *testing.T, path, content string) {
 	}
 }
 
-// SP1's claims C1 and C3 (docs/swarm.md section 11, The platform view):
-// from a folder in no clone, under ReadOnly, `swarm status --global`
-// lists every <state> under $DAISY_LOCAL/swarm: live while a process
-// holds its lock, else stale; its reservation from the clone <state>/clone
+// The claims (docs/swarm.md section 11, The platform view): from a
+// folder in no clone, under ReadOnly, `swarm status --global` lists
+// every <state> under $DAISY_LOCAL/swarm: live while a process holds
+// its lock, else stale; its reservation from the clone <state>/clone
 // records, unknown with the reason when none is recorded or it is no
 // clone of that swarm; its running members from the one `docker ps`; its
 // pause and its waits. The total reserved sums the live swarms' alone (a
@@ -191,7 +191,7 @@ func TestSwarmStatusGlobal(t *testing.T) {
 	}
 }
 
-// SP1's claim C4: --global reads this machine alone. Docker unreachable
+// The claim: --global reads this machine alone. Docker unreachable
 // leaves the running members and the slots unknown, and the command
 // succeeds; no state at all says so.
 func TestSwarmStatusGlobalOffline(t *testing.T) {
@@ -220,9 +220,9 @@ func TestSwarmStatusGlobalOffline(t *testing.T) {
 	}
 }
 
-// SP1's claim C2: whether an apply holds a lock is read without taking
-// it: held by a process, live, with the lock's line; no lock file, a pid
-// no process has, or a process (this one) that names itself but does not
+// The claim: whether an apply holds a lock is read without taking it:
+// held by a process, live, with the lock's line; no lock file, a pid no
+// process has, or a process (this one) that names itself but does not
 // hold the lock, stale; a line naming no pid, or a platform without
 // <proc>/self/fd, unknown. Under ReadOnly, which refuses Lock.
 func TestSwarmGlobalLiveness(t *testing.T) {
@@ -253,7 +253,7 @@ func TestSwarmGlobalLiveness(t *testing.T) {
 	check("no pid", procDir, unknown, "", filepath.Join(state, "lock")+" names no pid")
 }
 
-// SP1's claim C5: `pause --global` pauses every <state>, live or stale,
+// The claim: `pause --global` pauses every <state>, live or stale,
 // saying so per swarm, and one already paused stays as it was; `resume
 // --global` resumes each as the bare resume does; the slots' directory is
 // no swarm's.
@@ -304,10 +304,10 @@ func TestSwarmPauseGlobal(t *testing.T) {
 	}
 }
 
-// SP1's claim C5, its edges: --global with an issue, with --type, or on
-// status with --waiting is usage, and writes nothing; a forge comment's
-// `/swarm pause --global` is refused, so a comment acts on its own swarm
-// alone.
+// The claim of `pause --global`, its edges: --global with an issue,
+// with --type, or on status with --waiting is usage, and writes
+// nothing; a forge comment's `/swarm pause --global` is refused, so a
+// comment acts on its own swarm alone.
 func TestSwarmGlobalUsage(t *testing.T) {
 	t.Parallel()
 	local := t.TempDir()

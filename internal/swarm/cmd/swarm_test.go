@@ -128,7 +128,7 @@ const swarmURL = "git@forge.example.net:acme/swarm-app.git"
 
 // cloned is the swarm once init has written it: the verbs find it from
 // prompts/, a folder inside it, with no product's clone left on the
-// machine (revision 6's plan, Step 3's claim).
+// machine (revision 6).
 func (s *swarmWS) cloned() {
 	s.cwd = filepath.Join(s.ws, "prompts")
 	for _, name := range []string{"app", "lib"} {

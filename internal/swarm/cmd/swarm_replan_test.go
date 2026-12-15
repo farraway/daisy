@@ -43,12 +43,13 @@ func (a *applyWS) replans() []string {
 	return out
 }
 
-// S4's acceptance (docs/swarm.md section 6, The re-plan): between slices,
-// `swarm replan 1 <direction>` posts the direction as the maintainer's
-// comment, the stage kept, and the next pass runs the architect, not the
-// worker, with the direction in its prompt and Step 9's revision Task
-// text, slice 1's merged pull request kept; no block or unblock. Its
-// STANDS: keeps the plan, and the pass after runs the worker on slice 2.
+// The acceptance (docs/swarm.md section 6, The re-plan): between
+// slices, `swarm replan 1 <direction>` posts the direction as the
+// maintainer's comment, the stage kept, and the next pass runs the
+// architect, not the worker, with the direction in its prompt and the
+// revision Task text, slice 1's merged pull request kept; no block or
+// unblock. Its STANDS: keeps the plan, and the pass after runs the
+// worker on slice 2.
 func TestSwarmReplan(t *testing.T) {
 	t.Parallel()
 	for _, sameSecond := range []bool{false, true} {

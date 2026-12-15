@@ -177,7 +177,7 @@ func TestHomeOf(t *testing.T) {
 		want = append(want, identity.Pair{Identity: p[0], Home: p[1]})
 	}
 	// beta's identities/alpha is never resolved: the home alpha wins its
-	// name, so it is listed shadowed (L504) — as is a file named like a
+	// name, so it is listed shadowed — as is a file named like a
 	// registered home that cannot be read (away), which wins it as well.
 	want[3].Shadowed = true
 	if !reflect.DeepEqual(got, want) {

@@ -60,16 +60,16 @@ func (s *swarmWS) promptBuild(args ...string) error {
 	return s.at(c, false, promptBuild)
 }
 
-// The claim of Step 7 of the plan that clears the Deferred list
-// (docs/swarm.md section 11, prompt build): in a swarm repository's clone
-// whose owner prompt is an earlier default, whose sympathetic prompt is
-// gone and whose worker prompt the maintainer edited, `swarm prompt build`
-// rewrites the owner's and writes the sympathetic's, commits the two as
-// the clone's identity and pushes them to the bare remote's default
-// branch, keeps the worker's byte for byte with its diff from the default
-// printed, and fails naming it; --dry-run writes nothing, --force with
-// it included; --force rewrites the edited prompt; a last run finds
-// nothing to write and commits nothing.
+// The claim (docs/swarm.md section 11, prompt build): in a swarm
+// repository's clone whose owner prompt is an earlier default, whose
+// sympathetic prompt is gone and whose worker prompt the maintainer
+// edited, `swarm prompt build` rewrites the owner's and writes the
+// sympathetic's, commits the two as the clone's identity and pushes
+// them to the bare remote's default branch, keeps the worker's byte for
+// byte with its diff from the default printed, and fails naming it;
+// --dry-run writes nothing, --force with it included; --force rewrites
+// the edited prompt; a last run finds nothing to write and commits
+// nothing.
 func TestSwarmPromptBuild(t *testing.T) {
 	t.Parallel()
 	s := newSwarmWS(t)
@@ -218,12 +218,12 @@ func TestSwarmPromptBuildWritesTheQAPrompt(t *testing.T) {
 	}
 }
 
-// The claim of Step R1-6 of the plan implementing the 2026-11-19 swarm
-// roadmap (docs/swarm.md sections 4 and 11, prompt build): a swarm whose
-// five prompts are the defaults as they stood before the run's folder
-// (testdata/prompts-8fbb98a, each `git show 8fbb98a:…/prompts.go`'s
-// DefaultPrompts[role], naming /work) has `swarm prompt build` rewrite
-// each as an earlier default, to the current one, which names no /work.
+// The claim (docs/swarm.md sections 4 and 11, prompt build): a swarm
+// whose five prompts are the defaults as they stood before the run's
+// folder (testdata/prompts-8fbb98a, each `git show
+// 8fbb98a:…/prompts.go`'s DefaultPrompts[role], naming /work) has
+// `swarm prompt build` rewrite each as an earlier default, to the
+// current one, which names no /work.
 func TestSwarmPromptBuildRewritesTheDefaultsBeforeTheRunsFolder(t *testing.T) {
 	t.Parallel()
 	s := newSwarmWS(t)

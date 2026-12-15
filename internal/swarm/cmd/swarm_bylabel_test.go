@@ -166,7 +166,7 @@ func TestSwarmStatusShowsByLabel(t *testing.T) {
 // stamped `claude-opus-5-5 <noreply@anthropic.com>`, the unhooked one
 // reported as lacking it. The entry is the same as a fallback entry,
 // whose co-author, derived from the same model, is the same (section
-// 7.6, The trailer; R4-L's case of one entry stamping another's).
+// 7.6, The trailer; the case of one entry stamping another's).
 func TestSwarmByLabelCommitsCarryItsModel(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

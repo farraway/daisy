@@ -17,8 +17,8 @@ import (
 
 // configText is the configuration's text of a run's system.md as section
 // 7.6 names it: from its `# Persona` line up to the block after its
-// prompt parts, here the architect's `# Praxis` (Step E1), less its
-// `# Output` block (the verdict fix).
+// prompt parts, here the architect's `# Praxis`, less its `# Output`
+// block (the verdict fix).
 func configText(t *testing.T, sys string) string {
 	t.Helper()
 	at, out, part, next := strings.Index(sys, "# Persona\n"), strings.Index(sys, "\n# Output\n"), strings.Index(sys, "\n# Prompt part: "), strings.Index(sys, "\n# Praxis\n")
@@ -53,16 +53,16 @@ func writeRows(t *testing.T, home string, rs []map[string]string) {
 	}
 }
 
-// Step R3-12b's claim (the plan implementing the 2026-11-19 swarm
-// roadmap; sections 7.6, The run's record, and 11, The scorecard): two
-// architect runs with the same persona and prompt part on issues 1 and 2
-// record one config_hash, the sha256 of their system.md's text from
-// `# Persona` to `# Task` (their prompt_hash, over the whole file,
-// differs), and read as one line of the scorecard by configuration; a
-// changed part gives issue 3's run another config_hash and a second
-// line. An earlier row without the cell reads as `config unknown`; a
-// reprice fills it from the run's kept system.md, and a backfill writes
-// it, each matching the hash a new run of the same text records.
+// The claim (decision 165; sections 7.6, The run's record, and 11, The
+// scorecard): two architect runs with the same persona and prompt part
+// on issues 1 and 2 record one config_hash, the sha256 of their
+// system.md's text from `# Persona` to `# Task` (their prompt_hash,
+// over the whole file, differs), and read as one line of the scorecard
+// by configuration; a changed part gives issue 3's run another
+// config_hash and a second line. An earlier row without the cell reads
+// as `config unknown`; a reprice fills it from the run's kept
+// system.md, and a backfill writes it, each matching the hash a new run
+// of the same text records.
 func TestSwarmConfigHash(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

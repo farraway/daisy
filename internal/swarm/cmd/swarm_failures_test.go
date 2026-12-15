@@ -719,8 +719,8 @@ func fileExists(path string) bool {
 // which is none.
 const threeClaims = "## Steps\n\n1. app: change main.go.\n\n## Test Plan\n\n1. main.go says v1.\n   Probe: main.go says v0.\n2. main.go ends in a newline.\n3. the check passes.\n\n```text\n4. not a claim\n```\n\n## Decisions\n\n5. not a claim either.\n"
 
-// R6-E's second claim (decision 172; section 7.5): an approval that lacks
-// the `[checked]` line of a claim of the plan's Test Plan is a bad verdict,
+// Decision 172's second claim (section 7.5): an approval that lacks the
+// `[checked]` line of a claim of the plan's Test Plan is a bad verdict,
 // the run failed and the issue blocked as any bad verdict (7.7), its reason
 // naming the claims missing; no review is posted.
 func TestSwarmApprovalWithoutCheckedLinesFails(t *testing.T) {
@@ -752,8 +752,8 @@ func TestSwarmApprovalWithoutCheckedLinesFails(t *testing.T) {
 	}
 }
 
-// R6-E's second claim (decision 172): an approval holding the `[checked]`
-// line of every claim of the Test Plan, the fenced numbered line and the
+// Decision 172's second claim: an approval holding the `[checked]` line
+// of every claim of the Test Plan, the fenced numbered line and the
 // later section's none, is collected as before and posted, and the pair's
 // two such approvals take the issue to review-2-approved. It guards kept
 // behaviour: its probe is a check that asks for a line no claim has.
@@ -775,8 +775,8 @@ func TestSwarmApprovalWithCheckedLinesCounts(t *testing.T) {
 	}
 }
 
-// R6-E's third claim, the maintainer's ruling A2 (decision 172; section
-// 7.5): a review whose `[blocking]` line names no kind of the blocking
+// Decision 172's third claim, the maintainer's ruling A2 (section 7.5):
+// a review whose `[blocking]` line names no kind of the blocking
 // sentence's list (its first word after the marker, case and a trailing
 // colon aside) is a bad verdict, its reason quoting the line, the run
 // failed and the issue blocked, no review posted; `unclosed` is of the

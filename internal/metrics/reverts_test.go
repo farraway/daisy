@@ -9,12 +9,12 @@ import (
 	"daisy/internal/ops"
 )
 
-// The claim of L425 (the plan implementing the 2026-11-19 swarm roadmap,
-// Step 7; the maintainer's answer of 2026-11-18): a revert that a later revert
-// takes back (a reapply) no longer counts, and a chain is followed: a
-// commit reverted once is reverted; one reverted then reapplied is not;
-// one reverted, reapplied and reverted again is; a reapply in effect
-// reverts the revert it names, and one reverted itself does not.
+// The claim (the maintainer's answer of 2026-11-18): a revert that a
+// later revert takes back (a reapply) no longer counts, and a chain is
+// followed: a commit reverted once is reverted; one reverted then
+// reapplied is not; one reverted, reapplied and reverted again is; a
+// reapply in effect reverts the revert it names, and one reverted
+// itself does not.
 func TestRevertedReapplyCancelsTheRevert(t *testing.T) {
 	o := ops.Real()
 	dir := t.TempDir()

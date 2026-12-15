@@ -66,7 +66,7 @@ func TestPromptBuildForTheWorkspace(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(m.home, "AGENTS.md")); err == nil {
 		t.Error("the home's AGENTS.md was written too")
 	}
-	// --output went with the bash init (Step 21): it is no flag now.
+	// --output went with the bash init: it is no flag now.
 	if code, _, _ := m.run(t, m.ws, "prompt", "build", "--output", filepath.Join(t.TempDir(), "x.md")); code != 2 {
 		t.Errorf("--output: exit %d", code)
 	}
@@ -284,10 +284,10 @@ func TestHelpAgreesForEveryGoCommand(t *testing.T) {
 	}
 }
 
-// Step 15's claim (plan for the inbox requests F27-F35): a workspace whose
-// home is the template's lists swarm-connect lazily, by its trigger's
-// first line, and the workspace's AGENTS.md built from it carries the
-// trigger, pointing at the root's prompt.
+// The claim: a workspace whose home is the template's lists
+// swarm-connect lazily, by its trigger's first line, and the
+// workspace's AGENTS.md built from it carries the trigger, pointing at
+// the root's prompt.
 func TestTemplateListsSwarmConnect(t *testing.T) {
 	m := templateMachine(t)
 	code, out, errs := m.run(t, m.ws, "list")
@@ -315,11 +315,11 @@ func templateMachine(t *testing.T) *machine {
 	return m
 }
 
-// Step 21's claim (plan remediating the 2026-11-15 design review, talk
-// A9): a workspace whose home is the template's carries praxis's whole
-// ## Trigger in the AGENTS.md built from it, lazily: the trigger and none
-// of the rules. The trigger names its prompt as the other lazy ones do,
-// `$DAISY_ROOT/prompts/praxis.md`, which the build resolves to the root's.
+// The claim: a workspace whose home is the template's carries praxis's
+// whole ## Trigger in the AGENTS.md built from it, lazily: the trigger
+// and none of the rules. The trigger names its prompt as the other lazy
+// ones do, `$DAISY_ROOT/prompts/praxis.md`, which the build resolves to
+// the root's.
 func TestTemplateListsPraxis(t *testing.T) {
 	m := templateMachine(t)
 	src, err := os.ReadFile(filepath.Join("prompts", "praxis.md"))

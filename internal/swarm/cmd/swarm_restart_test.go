@@ -60,13 +60,13 @@ func (a *applyWS) signalAt(last int, step func(pass int)) {
 	}
 }
 
-// The claim of Step R4-B (docs/swarm.md section 7.10, rule 2, The
-// restart): the installed binary swapped under a running apply while
-// #1's architect runs is re-executed at the end of the pass after the one
-// that saw it, the member still running, with the lock still held, the
-// same arguments, a stdout line and a journal line naming the one
-// running; the run is held by its record, and the next apply collects
-// it once its member has ended.
+// The claim (docs/swarm.md section 7.10, rule 2, The restart): the
+// installed binary swapped under a running apply while #1's architect
+// runs is re-executed at the end of the pass after the one that saw it,
+// the member still running, with the lock still held, the same
+// arguments, a stdout line and a journal line naming the one running;
+// the run is held by its record, and the next apply collects it once
+// its member has ended.
 func TestSwarmApplyRestartsWithMembersRunning(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -118,7 +118,7 @@ func TestSwarmApplyRestartsWithMembersRunning(t *testing.T) {
 
 // A new build copied over the running one with its size and modification
 // time kept (`cp -p` of a build the same length): its change time tells
-// it (triage item L345), and the loop re-executes onto it.
+// it, and the loop re-executes onto it.
 func TestSwarmApplyRestartSeesAPreservedTimesCopy(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

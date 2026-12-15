@@ -141,8 +141,8 @@ func TestDrift(t *testing.T) {
 }
 
 // Fill writes name= and email= where the template has them commented out
-// and keeps every other line, the sshkey= hint among them (L503); a key
-// with no commented line is appended.
+// and keeps every other line, the sshkey= hint among them; a key with
+// no commented line is appended.
 func TestFill(t *testing.T) {
 	id := identity.Identity{Name: "Jane Doe", Email: "jane@example.net"}
 	cases := []struct{ template, want string }{

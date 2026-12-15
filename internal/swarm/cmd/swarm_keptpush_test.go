@@ -18,18 +18,18 @@ func nothing(text string) runner.Canned {
 }
 
 // A kept start pushed without new commits (section 7.9, The
-// classification; 7.6, step 1; the maintainer's answer of 2026-11-19 at
-// the plan's Step 12 checkpoint): a worker run that starts from kept
-// commits not yet on the slice's branch (for a slice not yet pushed, on
-// no branch) and fetches its start unchanged has those commits to push,
-// so it is not the failure no commits: its collection goes on to the
-// secret check, the check and the push, the pull request opened on the
-// kept commit or moved forward to it, and its report posted as any. Its
-// fetched commit is not past its start, so kept still names the kept
-// run, as the replay writes it. A NO CHANGE: answer from such a start is
-// a revision, pushed. A start the branch already holds (the kept commit
-// pushed, or the branch moved past it) has nothing to push: no commits
-// as before, with a pull request open or not.
+// classification; 7.6, step 1; the maintainer's answer of 2026-11-19):
+// a worker run that starts from kept commits not yet on the slice's
+// branch (for a slice not yet pushed, on no branch) and fetches its
+// start unchanged has those commits to push, so it is not the failure
+// no commits: its collection goes on to the secret check, the check and
+// the push, the pull request opened on the kept commit or moved forward
+// to it, and its report posted as any. Its fetched commit is not past
+// its start, so kept still names the kept run, as the replay writes it.
+// A NO CHANGE: answer from such a start is a revision, pushed. A start
+// the branch already holds (the kept commit pushed, or the branch moved
+// past it) has nothing to push: no commits as before, with a pull
+// request open or not.
 func TestSwarmKeptStartPushedWithoutNewCommits(t *testing.T) {
 	t.Parallel()
 	pushedKept := func(t *testing.T, a *applyWS, run, kept string) {

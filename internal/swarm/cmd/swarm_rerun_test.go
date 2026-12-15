@@ -136,7 +136,7 @@ func TestSwarmCheckRerunOnceThenPosted(t *testing.T) {
 	t.Run("a Go head's dependency step, on a signature", func(t *testing.T) {
 		// The dependency step builds nothing of the change: a signature
 		// classifies its failure whatever the head, though its output
-		// names no failing package (Step R3-3c).
+		// names no failing package.
 		a := newApplyWS(t)
 		a.withDeps(goDeps)
 		a.goApp()

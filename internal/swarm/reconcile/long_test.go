@@ -93,7 +93,7 @@ func TestLongNote(t *testing.T) {
 	}
 }
 
-// cutRun reads the note's every form, the form before Step 38d among
+// cutRun reads the note's every form, the form before 2026-11-17 among
 // them, on the text's last such line, and nothing else: a note naming
 // another run, one with a tail of another shape or text after it on its
 // line, and an entry of a kind (a continuation's) are not the cut.

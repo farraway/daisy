@@ -11,14 +11,11 @@ import (
 	"daisy/internal/ops"
 )
 
-// The step's claim (Step 29 of the plan remediating the 2026-11-15
-// design review, talk A13): a swarm whose mirror holds N merged swarm
-// pull requests, one of them reverted on base, reads 1 of N. Not
-// counted: a merge of a branch no worker run pushed, its revert, a
-// revert on a branch that is not base, a merge reverted then reapplied
-// (a revert of its revert, Step 7 of the plan implementing the
-// 2026-11-19 swarm roadmap), a pushed head never merged, and, with
-// since, a merge made before it.
+// The claim: a swarm whose mirror holds N merged swarm pull requests,
+// one of them reverted on base, reads 1 of N. Not counted: a merge of a
+// branch no worker run pushed, its revert, a revert on a branch that is
+// not base, a merge reverted then reapplied (a revert of its revert), a
+// pushed head never merged, and, with since, a merge made before it.
 func TestPullReverts(t *testing.T) {
 	o := ops.Real()
 	git := func(dir string, args ...string) string {

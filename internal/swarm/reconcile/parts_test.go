@@ -11,13 +11,13 @@ import (
 	"daisy/internal/swarm/forge"
 )
 
-// R3-13's claim, the prompt hash (the plan implementing the 2026-11-19
-// swarm roadmap; section 7.3): a run's prompt parts follow its persona
-// in system.md, after its # Output (the verdict fix), each its own
-// section in list order, its headings shifted, before the blocks after
-// them (# Resources here; # Task before Step E1); system.md, whose sha256 is the run's
-// prompt_hash (7.6), changes with a part's text and with nothing else
-// of the job changed.
+// The prompt parts' claim, the prompt hash (section 7.3): a run's
+// prompt parts follow its persona in system.md, after its # Output (the
+// verdict fix), each its own section in list order, its headings
+// shifted, before the blocks after them (# Resources here; # Task
+// before 2026-11-21); system.md, whose sha256 is the run's prompt_hash
+// (7.6), changes with a part's text and with nothing else of the job
+// changed.
 func TestRenderPromptParts(t *testing.T) {
 	f, at := fixture()
 	render := func(css string) string {
@@ -39,13 +39,12 @@ func TestRenderPromptParts(t *testing.T) {
 	}
 }
 
-// R3-12b's hash (the plan implementing the 2026-11-19 swarm roadmap;
-// section 7.6, The run's record): configHash reads system.md from its
-// `# Persona` line up to its `# Task` line, so two runs of one role on
-// other issues and times, their Task and header otherwise, hash alike;
-// a part's text changed, or a persona line after a fenced `# Task`
-// (a line Render does not shift), hashes otherwise; a file without
-// both headings has none.
+// The configuration hash (decision 165; section 7.6, The run's record):
+// configHash reads system.md from its `# Persona` line up to its
+// `# Task` line, so two runs of one role on other issues and times,
+// their Task and header otherwise, hash alike; a part's text changed,
+// or a persona line after a fenced `# Task` (a line Render does not
+// shift), hashes otherwise; a file without both headings has none.
 func TestConfigHash(t *testing.T) {
 	f, at := fixture()
 	other, _ := f.CreateIssue("Lint check", "Check the lint.", []string{"swarm:plan-1-accepted"})
@@ -82,12 +81,12 @@ func TestConfigHash(t *testing.T) {
 	}
 }
 
-// Step E1's claim (the plan implementing the 2026-11-19 swarm roadmap;
-// section 7.3): Render writes the blocks every run of a role shares
-// first, the persona, its parts, praxis, testing, the repository notes
-// and the resources, and the run's own header and # Task last, so two
-// runs of one role on different issues share every byte of system.md
-// up to the header, the prefix a provider's prompt cache keeps.
+// The claim (section 7.3): Render writes the blocks every run of a role
+// shares first, the persona, its parts, praxis, testing, the repository
+// notes and the resources, and the run's own header and # Task last, so
+// two runs of one role on different issues share every byte of
+// system.md up to the header, the prefix a provider's prompt cache
+// keeps.
 func TestRenderStableBlocksFirst(t *testing.T) {
 	f, at := fixture()
 	f.Comment(at, marker("architect", 1)+archPlan)
@@ -129,10 +128,10 @@ func TestRenderStableBlocksFirst(t *testing.T) {
 	}
 }
 
-// Step E1's hash: config_hash covers the persona and its parts, from
+// The order's hash: config_hash covers the persona and its parts, from
 // `# Persona` to the first block after them, so a system.md written in
-// the order before Step E1 (# Task after the parts) and one written in
-// the order after it (# Praxis, # Repository notes or # Resources after
+// the order before 2026-11-21 (# Task after the parts) and one written
+// in the order since (# Praxis, # Repository notes or # Resources after
 // them) hash alike for the same persona and parts: the sha256 of that
 // region, given here as text.
 func TestConfigHashAcrossTheOrders(t *testing.T) {

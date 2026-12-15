@@ -23,14 +23,13 @@ func notesOf(sys string) []string {
 	return out
 }
 
-// The claim of revision 6's plan, Step 5, its first half (section 13,
-// Step 5's row; section 4, The swarm's notes about a repository): a
-// worker in lib gets repos/lib.md and not repos/app.md, as pushed (an
-// edit in the clone not pushed reaches no member), under `# Repository
-// notes: lib` after `# Task`, its headings shifted; its reviewers get
-// lib's; the architect and the owner every declared repository's, in
-// repos' order; a file absent at the pass's commit, or a link there, adds
-// nothing.
+// The claim, its first half (section 13, Step 5's row; section 4, The
+// swarm's notes about a repository): a worker in lib gets repos/lib.md
+// and not repos/app.md, as pushed (an edit in the clone not pushed
+// reaches no member), under `# Repository notes: lib` after `# Task`,
+// its headings shifted; its reviewers get lib's; the architect and the
+// owner every declared repository's, in repos' order; a file absent at
+// the pass's commit, or a link there, adds nothing.
 func TestSwarmRepositoryNotes(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -50,7 +49,7 @@ func TestSwarmRepositoryNotes(t *testing.T) {
 	}
 	task := strings.Index(sys, "\n# Task\n")
 	app := strings.Index(sys, "\n# Repository notes: app\n\n## App\n\nApp's notes.\n\n# Repository notes: lib\n\n## Lib\n\nLib's notes.\n\n### Testing\n\nRun go test.\n")
-	if app < 0 || task < app || !strings.Contains(sys, "Run go test.\n\n# Resources\n") || strings.Contains(sys, "UNPUSHED") { // the notes before the run's # Task (Step E1)
+	if app < 0 || task < app || !strings.Contains(sys, "Run go test.\n\n# Resources\n") || strings.Contains(sys, "UNPUSHED") { // the notes before the run's # Task (section 7.3)
 		t.Errorf("architect's system.md:\n%s", sys)
 	}
 
@@ -103,8 +102,7 @@ func seedBoundaries(name string) string {
 
 // init seeds the heading `## Trust boundaries` in each repos/<name>.md it
 // writes, after its list, holding the default the blocking sentence
-// states (Step R6-A of the plan implementing the 2026-11-19 swarm
-// roadmap; sections 4 and 7.11, rule 2); a file that is there keeps what
+// states (sections 4 and 7.11, rule 2); a file that is there keeps what
 // the maintainer wrote, with the heading or without it.
 func TestInitSeedsTrustBoundaries(t *testing.T) {
 	t.Parallel()
@@ -186,12 +184,12 @@ func TestSwarmInitSeedsRepositoryNotes(t *testing.T) {
 	}
 }
 
-// The claim of revision 6's plan, Step 5, its second half (section 11,
-// Drift; section 13, Step 5's row): status prints a line per drifting
-// path of swarm.json and prompts/ each time, a file git ignores never;
-// apply's loop prints them at its first pass and again only when the set
-// changes, then, once a commit and a push clear it, `✓ Drift cleared`
-// once; nothing changes an exit code.
+// The claim, its second half (section 11, Drift; section 13, Step 5's
+// row): status prints a line per drifting path of swarm.json and
+// prompts/ each time, a file git ignores never; apply's loop prints
+// them at its first pass and again only when the set changes, then,
+// once a commit and a push clear it, `✓ Drift cleared` once; nothing
+// changes an exit code.
 func TestSwarmDrift(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

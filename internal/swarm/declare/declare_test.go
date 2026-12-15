@@ -245,7 +245,7 @@ func TestValidateNamesTheField(t *testing.T) {
 		}
 	}
 	// A path naming no .git component, edged by no space, is a file's
-	// path however close it comes (Step R3-3c).
+	// path however close it comes.
 	near := valid()
 	near.Repos[0].Services, near.Repos[0].Dockerfile = ptr(".gitea/compose test.yaml"), ptr("images/.github/x.git/Dockerfile")
 	if err := Validate(ops.Real(), p, near, 0); err != nil {
@@ -394,7 +394,7 @@ func TestParseNamesTheField(t *testing.T) {
 		{`"resources": ["docs/"],`, `"resources": [{"note": "the docs"}],`, "swarm.json: resources[0].path: missing"},
 		{`"resources": ["docs/"],`, `"resources": [{"path": "docs/", "notes": "the docs"}],`, "swarm.json: resources[0].notes: unknown field"},
 		{`"resources": ["docs/"],`, `"resources": ["docs/", {"path": "x", "note": 1}],`, "swarm.json: resources[1].note: cannot unmarshal number into Go value of type string"},
-		// The old layout's fields, retired (revision 6's plan, Step 7).
+		// The old layout's fields, retired (revision 6).
 		{`"repo": "acme/lib",`, `"repo": "acme/lib", "path": "lib",`, "swarm.json: repos[1].path: unknown field"},
 		{`"resources": ["docs/"],`, `"resources": ["docs/"], "wiki": true,`, "swarm.json: wiki: unknown field"},
 	} {

@@ -10,12 +10,11 @@ import (
 	"daisy/internal/ops"
 )
 
-// R3-13's claim, its validation (the plan implementing the 2026-11-19
-// swarm roadmap; section 3, prompt_parts): each bad entry is refused,
-// naming its field, byte for byte: a path outside the clone (absolute,
-// or through ..), a file missing or empty, an unknown role, an empty
-// roles; a valid list passes, and the file is not read when the prompts
-// are skipped (init's first validation).
+// The validation of prompt_parts (section 3): each bad entry is
+// refused, naming its field, byte for byte: a path outside the clone
+// (absolute, or through ..), a file missing or empty, an unknown role,
+// an empty roles; a valid list passes, and the file is not read when
+// the prompts are skipped (init's first validation).
 func TestValidatePromptParts(t *testing.T) {
 	_, clone := cloneFolder(t)
 	p := Clone(clone)

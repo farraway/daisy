@@ -380,11 +380,11 @@ func TestWizardDefaultsRefused(t *testing.T) {
 	}
 }
 
-// Question 3's default (section 11; revision 6's plan, Step 6b): `init
-// --api <url>`, else $GITEA_API_URL or $GITHUB_API_URL by the kind
-// answered, else the guess from an SSH origin, which carries neither
-// scheme nor port; a file's forge.api over the environment, the flag
-// over the file; interactively the chosen value is the default shown.
+// Question 3's default (section 11): `init --api <url>`, else
+// $GITEA_API_URL or $GITHUB_API_URL by the kind answered, else the
+// guess from an SSH origin, which carries neither scheme nor port; a
+// file's forge.api over the environment, the flag over the file;
+// interactively the chosen value is the default shown.
 func TestWizardForgeAPI(t *testing.T) {
 	dir, _ := cloneFolder(t)
 	const port, other = "http://forge.example.net:3000/api/v1", "https://elsewhere.example.net/api/v1"

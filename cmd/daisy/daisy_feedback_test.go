@@ -275,7 +275,7 @@ func TestFeedback(t *testing.T) {
 		t.Errorf("unknown tag: exit %d err %q", code, errs)
 	}
 	// No word and nothing piped is no message given: the usage and the
-	// tags, as on a terminal (L108).
+	// tags, as on a terminal.
 	for _, piped := range []string{"", "\n\n"} {
 		var so, se bytes.Buffer
 		code := cli.Run(l.ops(), strings.NewReader(piped), &so, &se, []string{"feedback"})
@@ -306,7 +306,7 @@ func TestEval(t *testing.T) {
 	if want := "Available eval cases:\n\n  a                     \n  new-day               New day starts\n\n  Usage: daisy eval <case>                           # display criteria\n         daisy eval --record <case> pass|fail        # record a result\n"; code != 0 || out != want {
 		t.Errorf("list: exit %d\n%q\nwant\n%q", code, out, want)
 	}
-	// Step OQ-F (CLI A (4)): the usage line shows the optional notes.
+	// The usage line shows the optional notes.
 	if code, out, _ := l.run("eval", "--help"); code != 0 || !strings.HasPrefix(out, "Usage: daisy eval [--record] [<case> [<result> [<notes>]]]\n") {
 		t.Errorf("help: exit %d %q", code, out)
 	}
@@ -434,7 +434,7 @@ func TestOptimizeSaysWhatItCannotRead(t *testing.T) {
 }
 
 // An existing target keeps its mode through apply and through a rollback
-// (the Step 22 rule for WriteFile, reached through writeAll).
+// (WriteFile's mode rule, reached through writeAll).
 func TestOptimizeApplyKeepsModes(t *testing.T) {
 	l := newLoop(t)
 	target := filepath.Join(l.home, "prompts", "widgetflow.md")

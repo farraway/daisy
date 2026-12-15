@@ -77,8 +77,7 @@ var absPath = regexp.MustCompile("(?:^|[\\s(`\"'])(/[A-Za-z0-9._/<>-]*[A-Za-z0-9
 // the resources listed below, system.md's # Resources, which Daisy writes
 // from swarm.json (section 7.3). Every path a default names is under
 // /job, the run's folder (sections 7.2 and 7.8), where a member's
-// checkouts, /job/work/<name>, are (Step R1-6 of the plan implementing
-// the 2026-11-19 swarm roadmap).
+// checkouts, /job/work/<name>, are.
 func TestDefaultPromptsNameNoResourcePath(t *testing.T) {
 	seen := 0
 	for _, role := range AllRoles {
@@ -106,10 +105,9 @@ func TestDefaultPromptsNameNoResourcePath(t *testing.T) {
 // regardless of the Task: since a delta review (decision 168), a later
 // round's Task names the change since the reviewer's last head and says
 // reviewing the whole change again is not the task, so each reviewer's
-// reading instruction yields to it, the whole diff in round 1 (Step E2b
-// of the plan implementing the 2026-11-19 swarm roadmap). A sentence
-// that names the whole diff names round 1 too, and the instruction reads
-// what the Task names in a later round.
+// reading instruction yields to it, the whole diff in round 1 (section
+// 7.4). A sentence that names the whole diff names round 1 too, and the
+// instruction reads what the Task names in a later round.
 func TestDefaultReviewersReadWhatTheTaskNames(t *testing.T) {
 	for _, role := range []string{"adversary", "sympathetic"} {
 		text := strings.Join(strings.Fields(DefaultPrompts[role]), " ")
@@ -127,8 +125,8 @@ func TestDefaultReviewersReadWhatTheTaskNames(t *testing.T) {
 // The default owner proposes a job whose dependencies are still open,
 // naming them on its "Depends:" line, which holds the job until they are
 // closed (docs/swarm.md section 12.1, rule 5; the maintainer's ruling of
-// 2026-11-26 on R2-A's first open question): no sentence of its default
-// waits for them to close before proposing.
+// 2026-11-26): no sentence of its default waits for them to close
+// before proposing.
 func TestDefaultOwnerProposesDependentWork(t *testing.T) {
 	text := strings.Join(strings.Fields(DefaultPrompts["owner"]), " ")
 	if !strings.Contains(text, "A job that depends on open jobs may be proposed all the same, naming them on its \"Depends:\" line") {
@@ -154,12 +152,12 @@ func TestDefaultWorkerLeavesTheFullCheckToDaisy(t *testing.T) {
 	}
 }
 
-// Step OQ-F (the maintainer's rulings of 2026-12-06): neither reviewer's
-// default has a failing check request changes (R6-A (2): Daisy's check
-// already gates); the adversary's says Daisy ran the whole check only
-// where "# Check" gives its result (R6-A (3)), and reads an untrusted
-// input as realistic only when it gives an attacker something or
-// corrupts data or behaviour, not whatever it holds (R6-F; 7.11, rule 2).
+// The maintainer's rulings of 2026-12-06: neither reviewer's default
+// has a failing check request changes (Daisy's check already gates);
+// the adversary's says Daisy ran the whole check only where "# Check"
+// gives its result, and reads an untrusted input as realistic only when
+// it gives an attacker something or corrupts data or behaviour, not
+// whatever it holds (section 7.11, rule 2).
 func TestReviewerDefaultsOQF(t *testing.T) {
 	flat := func(role string) string { return strings.Join(strings.Fields(DefaultPrompts[role]), " ") }
 	for _, role := range []string{"adversary", "sympathetic"} {

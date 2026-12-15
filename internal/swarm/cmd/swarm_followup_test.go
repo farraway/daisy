@@ -458,9 +458,8 @@ func TestSwarmRetitledRetitlesTheFollowUp(t *testing.T) {
 }
 
 // The findings the architect overruled at the round limit are filed in
-// the follow-up, marked "outstanding at the round limit" (Step R6-D of
-// the plan implementing the 2026-11-19 swarm roadmap; section 7.11, rule
-// 8 and Follow-ups): at the merge step's merge of the head the
+// the follow-up, marked "outstanding at the round limit" (section 7.11,
+// rule 8 and Follow-ups): at the merge step's merge of the head the
 // sympathetic reviewer approved after the overruling, the last round's
 // blocking finding is an item of its round and review, before the
 // review's non-blocking one; an earlier round's blocking finding, which

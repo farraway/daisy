@@ -388,11 +388,11 @@ func TestSwarmStatusWaiting(t *testing.T) {
 	}
 }
 
-// Throughput, from runs/ only. From Step 7 of the plan implementing the
-// 2026-11-19 swarm roadmap (L329, L362): a run ending in a question is
-// counted under questions, not other; the cost line adds the runs'
-// estimate at list price, from each run's persona and cost lines, the
-// runs with no persona line or no cached count counted without one.
+// Throughput, from runs/ only. Since 2026-11-19: a run ending in a
+// question is counted under questions, not other; the cost line adds
+// the runs' estimate at list price, from each run's persona and cost
+// lines, the runs with no persona line or no cached count counted
+// without one.
 func TestSwarmStatusThroughput(t *testing.T) {
 	t.Parallel()
 	s := newStatusWS(t)
@@ -409,7 +409,8 @@ func TestSwarmStatusThroughput(t *testing.T) {
 		"0-owner-1":       today + "outcome blocked\ncollected\n",
 		"6-architect-1":   today,
 		"7-sympathetic-1": today + "relabelled swarm:review-0-ready swarm:proposal-accepted\noutcome failed\ncollected\n",
-		// Recorded before Step 15: the old names, read as the new.
+		// Recorded before decision 74's rename: the old names, read as the
+		// new.
 		"9-sympathetic-1": today + "relabelled swarm:in-review swarm:approved\noutcome posted\ncollected\n",
 		"9-adversary-2":   today + "relabelled swarm:in-review swarm:planning\noutcome posted\ncollected\n",
 		// From review-1-in-progress; the round limit's second time a flag.
@@ -465,8 +466,7 @@ func TestSwarmStatusRefusals(t *testing.T) {
 	}
 }
 
-// The Throughput's reverted line (Step 29 of the plan remediating the
-// 2026-11-15 design review, talk A13): the swarm pull requests merged on
+// The Throughput's reverted line: the swarm pull requests merged on
 // base in app's mirror, by a merge commit whose second parent a worker
 // run pushed, and the one a revert on base names, as the mirror's last
 // fetch left them; a merge of a head no run pushed is not one.
@@ -578,13 +578,14 @@ func inMilestone(t *testing.T, f *forge.Fake, title string, ns ...int) {
 
 const m0 = "Brief: docs/briefs/m0.md — lib measured against upstream 2.0.0\n\nMeasure it.\n"
 
-// Status on Step 7's swarm (the first real issue, docs/swarm.md section
-// 13): batch 1's five proposals closed unanswered; batch 2's two
-// proposals naming the brief; #6 planned once, built in two slices in
-// lib, slice 1 reviewed in two rounds with one revision, slice 2 in one;
-// the maintainer's only acts the relabels and the merges. Each count is
-// the one the forge shows by hand, and the Waiting line follows the
-// merges: merge, then next slice, then close.
+// Status on the first real run's swarm (docs/swarm.md section 13,
+// Established by the first real run): batch 1's five proposals closed
+// unanswered; batch 2's two proposals naming the brief; #6 planned
+// once, built in two slices in lib, slice 1 reviewed in two rounds with
+// one revision, slice 2 in one; the maintainer's only acts the relabels
+// and the merges. Each count is the one the forge shows by hand, and
+// the Waiting line follows the merges: merge, then next slice, then
+// close.
 func TestSwarmStatusStep7(t *testing.T) {
 	t.Parallel()
 	s := newStatusWS(t)
@@ -651,8 +652,9 @@ func TestSwarmStatusStep7(t *testing.T) {
 	inMilestone(t, f, "m0: Drift checks in CI")
 	inMilestone(t, f, "m0: A second port")
 
-	// Step 7's runs, recorded before Step 15 under the old stage names,
-	// which status reads under the new (forge.Renamed).
+	// The first real run's runs, recorded before decision 74's rename
+	// under the old stage names, which status reads under the new
+	// (forge.Renamed).
 	s.runResult("0-owner-1", ran("", "08:26:22", "2m32s", "propose 5\nposted\noutcome posted\ncollected\n"), "## a guess\n")
 	s.runResult("0-owner-2", ran("", "09:16:00", "2m57s", "propose 5\noutcome posted\ncollected\n"), "## lib: pin to v2.0.0\n"+m0)
 	s.runResult("6-architect-1", ran("ready", "10:06:00", "6m9s", "posted comment\nrelabelled swarm:proposal-accepted swarm:plan-0-posted\noutcome posted\ncollected\n"), "")

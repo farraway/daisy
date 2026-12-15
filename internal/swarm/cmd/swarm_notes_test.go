@@ -35,16 +35,17 @@ func ruleslibNote(by string) string {
 	return "Subject: ruleslib's rules\nSource: https://example.net/ruleslib v2.0.0\nWritten: 2026-11-06 by " + by + "\nChecked: 2026-11-06\n\n## Rules\n\nThree.\n"
 }
 
-// The claim of Step 23 (docs/swarm/decisions/0083-the-swarms-own-repository-issues-briefs-and-notes-in-owner.md), in the swarm
-// repository acme/swarm-app with `notes: true`: the owner's batch reads
-// the brief from its briefs/ and proposes there, its milestone mirrored
-// there; the batch's note and the architect's land in its notes/ on main,
-// by each role's identity with the marker, the maintainer's files beside
-// them untouched; the architect's plan is a comment on the issue there and
-// its prompt indexes the batch's note but not notes/README.md; the worker
-// builds in app, its pull request referring to acme/swarm-app#1; the
-// host's clone is <state>/notes and the maintainer's clone is never
-// written.
+// The claim of decision 83
+// (docs/swarm/decisions/0083-the-swarms-own-repository-issues-briefs-and-notes-in-owner.md),
+// in the swarm repository acme/swarm-app with `notes: true`: the
+// owner's batch reads the brief from its briefs/ and proposes there,
+// its milestone mirrored there; the batch's note and the architect's
+// land in its notes/ on main, by each role's identity with the marker,
+// the maintainer's files beside them untouched; the architect's plan is
+// a comment on the issue there and its prompt indexes the batch's note
+// but not notes/README.md; the worker builds in app, its pull request
+// referring to acme/swarm-app#1; the host's clone is <state>/notes and
+// the maintainer's clone is never written.
 func TestSwarmApplyNotesInTheSwarmRepository(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

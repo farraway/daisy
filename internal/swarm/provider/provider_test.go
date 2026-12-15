@@ -53,11 +53,10 @@ func TestCommand(t *testing.T) {
 // JSON result or error object (the shapes of grok 1.0.70's headless
 // guide; its messages from the binary); a fault only when the error names
 // authentication, a quota or a rate limit. The input is every token of
-// it, the cache's included (Step 28 of the plan remediating the
-// 2026-11-15 design review): claude's and grok's input_tokens, their
-// cache_creation_input_tokens and their cache_read_input_tokens added,
-// the last the cached part (none when absent), codex's input_tokens,
-// which holds its cached_input_tokens.
+// it, the cache's included (decision 140): claude's and grok's
+// input_tokens, their cache_creation_input_tokens and their
+// cache_read_input_tokens added, the last the cached part (none when
+// absent), codex's input_tokens, which holds its cached_input_tokens.
 func TestReport(t *testing.T) {
 	for _, tc := range []struct {
 		name, provider, stdout string
@@ -134,8 +133,7 @@ func TestReport(t *testing.T) {
 
 // claude's result for a model that runs on usage credits the account has
 // spent (a 429, `model_requires_usage_credits`) reads as a capacity fault
-// naming no reset (Step SF-2 of the plan implementing the 2026-11-19
-// swarm roadmap; section 9 and section 7.10, rule 1), through Report:
+// naming no reset (section 9 and section 7.10, rule 1), through Report:
 // the status and the code are fields of their own, so its message alone
 // says what it is. The texts are Claude Code 2.1.328's (its binary's
 // strings), without and with where to manage the credits (its URL a

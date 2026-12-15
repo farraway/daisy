@@ -440,9 +440,8 @@ func (p fakeProcess) Wait() (int, error) { return p.code, nil }
 func (p fakeProcess) Kill() error        { return nil }
 
 // Off a terminal, or under NO_COLOR, healthcheck's marks are the marks
-// alone: no escape byte on either stream (Step 15 of the plan remediating
-// the 2026-11-15 design review, P12). On terminals, with neither, the
-// colours are there, so the plain runs are not plain by accident.
+// alone: no escape byte on either stream. On terminals, with neither,
+// the colours are there, so the plain runs are not plain by accident.
 func TestHealthcheckPlainOffATerminalAndUnderNoColor(t *testing.T) {
 	m := newMachine(t)
 	for _, c := range []struct {

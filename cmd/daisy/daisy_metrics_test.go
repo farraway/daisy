@@ -185,13 +185,12 @@ func TestMetricsAddRefusals(t *testing.T) {
 	sameFiles(t, "refused metrics add", before, snapshot(t, m.home, m.ws))
 }
 
-// Step 28's claim (the plan remediating the 2026-11-15 design review,
-// P22): the orchestrator's row of a step, `--role orchestrator` with no
-// tokens (it often cannot count its own), sits beside the step's and the
-// review's rows, in the CSV and in the plan's table; `daisy metrics`
-// prints each plan's tokens per code line it added, over every role's
-// rows: 1500 + 300 tokens over main.go's 3 code lines, 600, over the two
-// of the three rows that report tokens, (2/3).
+// The claim: the orchestrator's row of a step, `--role orchestrator`
+// with no tokens (it often cannot count its own), sits beside the
+// step's and the review's rows, in the CSV and in the plan's table;
+// `daisy metrics` prints each plan's tokens per code line it added,
+// over every role's rows: 1500 + 300 tokens over main.go's 3 code
+// lines, 600, over the two of the three rows that report tokens, (2/3).
 func TestMetricsTokensPerCodeLine(t *testing.T) {
 	m := newMachine(t)
 	o := m.metricsOps(m.ws)
@@ -226,13 +225,13 @@ func TestMetricsTokensPerCodeLine(t *testing.T) {
 	}
 }
 
-// Step 30's claim, the plan's side (the plan remediating the 2026-11-15
-// design review, P29): `metrics add --role review --review-effect <n>`
-// records a step's review passes' findings fixed in review_effect, the
-// CSV's 29th column; `daisy metrics` sums the review rows by role and
-// model, the effect over the rows that record one (a row recorded
-// without it counted apart), and the tokens per effect over the rows
-// with both: 1200 + 800 tokens over 3 + 1 findings, 500.
+// The claim, the plan's side (decision 142): `metrics add --role review
+// --review-effect <n>` records a step's review passes' findings fixed
+// in review_effect, the CSV's 29th column; `daisy metrics` sums the
+// review rows by role and model, the effect over the rows that record
+// one (a row recorded without it counted apart), and the tokens per
+// effect over the rows with both: 1200 + 800 tokens over 3 + 1
+// findings, 500.
 func TestMetricsReviewEffect(t *testing.T) {
 	m := newMachine(t)
 	o := m.metricsOps(m.ws)
@@ -273,11 +272,9 @@ func TestMetricsReviewEffect(t *testing.T) {
 	}
 }
 
-// Step 29's claim (the plan remediating the 2026-11-15 design review,
-// talk A13): a plan whose steps' ranges are in the root, one of the
+// The claim: a plan whose steps' ranges are in the root, one of the
 // three reverted by `git revert`, reads 1 of 3, a third reverted and
-// reapplied (its revert reverted, Step 7 of the plan implementing the
-// 2026-11-19 swarm roadmap) not counted; a fourth step, measured
+// reapplied (its revert reverted) not counted; a fourth step, measured
 // in a repository neither the working directory nor $DAISY_ROOT is in,
 // is not found; a range two roles record counts once.
 func TestMetricsStepReverts(t *testing.T) {
@@ -326,12 +323,12 @@ func TestMetricsStepReverts(t *testing.T) {
 	}
 }
 
-// Step 29's claim for a swarm: its state's mirror of app holds three
-// merges of heads its worker runs pushed and a fourth of a branch none
-// pushed; the revert of one of the three and of the fourth on base, the
-// base the swarm repository's mirrored swarm.json names, reads 1 of 3,
-// as of the mirror's last fetch; a swarm the CSV names with no state on
-// this machine has no count.
+// The claim for a swarm: its state's mirror of app holds three merges
+// of heads its worker runs pushed and a fourth of a branch none pushed;
+// the revert of one of the three and of the fourth on base, the base
+// the swarm repository's mirrored swarm.json names, reads 1 of 3, as of
+// the mirror's last fetch; a swarm the CSV names with no state on this
+// machine has no count.
 func TestMetricsSwarmReverts(t *testing.T) {
 	m := newMachine(t)
 	o := m.metricsOps(m.ws)

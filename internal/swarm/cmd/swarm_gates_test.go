@@ -565,14 +565,14 @@ func TestSwarmApplyCopiesTheLabel(t *testing.T) {
 // check, with the merge gate off (section 3).
 const uncheckedWarning = "⚠ swarm.json: repos[1] (lib) has no check and gates.merge is false: no check of Daisy's runs on its pull requests before the merge step merges them\n"
 
-// Step 35's claim (plan remediating the 2026-11-15 design review, talk
-// A6): with the merge gate off, a repository with no check merges with no
-// check of Daisy's runs on its head, the forge's own checks read as for
-// any (section 12), and the maintainer sees it without
-// being stopped by it: apply --once warns of lib and not of app, which
-// declares one, and goes on; status lists it under Waiting for you (with
-// --json under waiting.no_check), notify tells it once, and connect
-// shows status's line. With the gate on, none of them names it.
+// The claim (talk A6): with the merge gate off, a repository with no
+// check merges with no check of Daisy's runs on its head, the forge's
+// own checks read as for any (section 12), and the maintainer sees it
+// without being stopped by it: apply --once warns of lib and not of
+// app, which declares one, and goes on; status lists it under Waiting
+// for you (with --json under waiting.no_check), notify tells it once,
+// and connect shows status's line. With the gate on, none of them names
+// it.
 func TestSwarmMergeWithoutACheck(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -648,9 +648,9 @@ func TestSwarmMergeWithoutACheck(t *testing.T) {
 }
 
 // The round-limit note in its form before the pull request was linked in
-// it (`on app#1`, Step 7 of the plan for the inbox requests F27–F35) is
-// the first time's (section 5, T11): with it on the issue, the round
-// limit reached again blocks the issue with the second note.
+// it (`on app#1`, since 2026-11-14) is the first time's (section 5,
+// T11): with it on the issue, the round limit reached again blocks the
+// issue with the second note.
 func TestRoundLimitReadsTheUnlinkedNote(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -666,9 +666,8 @@ func TestRoundLimitReadsTheUnlinkedNote(t *testing.T) {
 	}
 }
 
-// The claim of Step S7b of the plan implementing the 2026-11-19 swarm
-// roadmap (section 5, one note per gating event): an issue flagged at a
-// gate and then blocked, its newest gate note not the blocked gate's,
+// The claim (section 5, one note per gating event): an issue flagged at
+// a gate and then blocked, its newest gate note not the blocked gate's,
 // gets the blocked gate's note at the next pass, once; with no gate note
 // on it (the flag set by hand) it gets none, as before.
 func TestSwarmBlockedWhileGatedGetsTheBlockedNote(t *testing.T) {
@@ -706,8 +705,7 @@ func TestSwarmBlockedWhileGatedGetsTheBlockedNote(t *testing.T) {
 // blocking findings at the round limit (section 7.11, rule 8).
 const overruling = "OVERRULED: claim main.go:1 asks for v2, which the plan does not claim; it does not qualify.\n"
 
-// The architect overrules at the round limit (Step R6-D of the plan
-// implementing the 2026-11-19 swarm roadmap; section 7.11, rule 8;
+// The architect overrules at the round limit (section 7.11, rule 8;
 // section 5, T33): at the limit's first time, with the plan gate on and
 // off, an architect's output beginning OVERRULED: is posted on the pull
 // request, not the issue, no plan is written, and the issue returns to

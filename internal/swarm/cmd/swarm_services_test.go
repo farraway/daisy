@@ -103,7 +103,7 @@ func TestSwarmServicesBesideTheCheck(t *testing.T) {
 // Without a services file, nothing of this: no network, no service, the
 // worker launched on Docker's default network without variables, the
 // check offline as before (its argv is TestSwarmCheckWithoutDepsUnchanged's),
-// and the reviewers launched as before Step R3-3, byte for byte.
+// and the reviewers launched as before 2026-11-20, byte for byte.
 func TestSwarmNoServicesFile(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -122,9 +122,10 @@ func TestSwarmNoServicesFile(t *testing.T) {
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary approves
 	a.pass() // the sympathetic reviewer, once the adversary approved
-	// The reviewers', without services or env, as before R3-3, byte for
-	// byte to their image but for --detach (R4-B): the adversary's slot, the sympathetic
-	// reviewer's env credential, and no --network or --env of their own.
+	// The reviewers', without services or env, as before 2026-11-20, byte
+	// for byte to their image but for --detach: the adversary's slot, the
+	// sympathetic reviewer's env credential, and no --network or --env of
+	// their own.
 	slot := filepath.Join(a.local, "swarm", "credentials", "openai", "1")
 	for _, tc := range []struct{ role, credential string }{
 		{"adversary", "--label\ndaisy.credential=openai/1\n--mount\ntype=bind,src=" + slot + ",dst=/credential\n--env\nCODEX_HOME=/credential\n"},
@@ -328,7 +329,7 @@ func TestSwarmServicesBesideAReviewer(t *testing.T) {
 				t.Errorf("%s run %d: network %q, env %q", role, k, r.Network, r.Env)
 			}
 			// The adversary's slot home after the declared variables
-			// (section 7.2; Step R3-3c).
+			// (section 7.2).
 			after := "--mount\n"
 			if role == "adversary" {
 				after = "--env\nCODEX_HOME=/credential\n--mount\n"
@@ -440,8 +441,8 @@ func TestSwarmServicesOfAReviewerRemoved(t *testing.T) {
 }
 
 // The test services file is protected by default (section 3,
-// repos[].services; 7.6, step 3; Step R3-3c), as a declared dockerfile
-// is: a worker's change to the file its repository runs, the default
+// repos[].services; 7.6, step 3), as a declared dockerfile is: a
+// worker's change to the file its repository runs, the default
 // compose.test.yaml or the one services names, changed or created, is
 // the failure "protected path changed", nothing pushed, so no run beside
 // it reads a variable the worker wrote; with another file declared,
@@ -496,8 +497,8 @@ func TestSwarmServicesFileIsProtected(t *testing.T) {
 	}
 }
 
-// No declared variable overrides a credential (section 7.2; Step
-// R3-3c): an x-daisy-env naming the adversary's slot home leaves
+// No declared variable overrides a credential (section 7.2): an
+// x-daisy-env naming the adversary's slot home leaves
 // `CODEX_HOME=/credential` the last value for it on the adversary's
 // argv.
 func TestSwarmCredentialAfterDeclaredEnv(t *testing.T) {
@@ -530,12 +531,12 @@ func TestSwarmCredentialAfterDeclaredEnv(t *testing.T) {
 }
 
 // A declared variable over an env credential refuses the services file
-// (sections 3 and 7.2; Step Q41, Open Question 41, reversing R3-3c's
-// omission): an x-daisy-env naming the variable keys.anthropic.env names
-// is refused as any file outside the subset is, the reason naming the
-// file, the variable and the credential; the worker is launched without
-// the file, never given the variable, and the check does not run, its
-// result the refusal, posted for the reviewers.
+// (sections 3 and 7.2): an x-daisy-env naming the variable
+// keys.anthropic.env names is refused as any file outside the subset
+// is, the reason naming the file, the variable and the credential; the
+// worker is launched without the file, never given the variable, and
+// the check does not run, its result the refusal, posted for the
+// reviewers.
 func TestSwarmServicesNamingAnEnvCredential(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -562,9 +563,9 @@ func TestSwarmServicesNamingAnEnvCredential(t *testing.T) {
 }
 
 // x-daisy-env refuses every secret's variable repos[].env refuses
-// (section 3, Secret values; Step Q41, Open Question 41): the swarm's
-// token's and the maintainer's token's, as an env credential's, the
-// file refused and the check not run.
+// (section 3, Secret values): the swarm's token's and the maintainer's
+// token's, as an env credential's, the file refused and the check not
+// run.
 func TestSwarmServicesNamingASecret(t *testing.T) {
 	t.Parallel()
 	for name, source := range map[string]string{"GITEA_TOKEN": "the swarm's token forge.token_env", "DAISY_MAINTAINER_TOKEN": "the maintainer's token"} {

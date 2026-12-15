@@ -10,16 +10,15 @@ import (
 	"daisy/internal/swarm/declare"
 )
 
-// Step 30's swarm-side definition (the plan remediating the 2026-11-15
-// design review, P29; decision 142): over scratch runs, a review not
-// posted or approving has effect 0; one requesting changes is credited
-// its [blocking] findings when its role's next posted review on the
-// issue is of the next round, on another head, and approves; 0 when
-// that review is on the same head or requests changes again; unknown
-// while there is none, or when the next is of another round; the other
-// reviewer's runs and another issue's are not read as next; a run being
-// collected, its outcome not yet in its result, counts as posted when
-// the collection says so.
+// The swarm-side definition (decision 142): over scratch runs, a review
+// not posted or approving has effect 0; one requesting changes is
+// credited its [blocking] findings when its role's next posted review
+// on the issue is of the next round, on another head, and approves; 0
+// when that review is on the same head or requests changes again;
+// unknown while there is none, or when the next is of another round;
+// the other reviewer's runs and another issue's are not read as next; a
+// run being collected, its outcome not yet in its result, counts as
+// posted when the collection says so.
 func TestReviewEffects(t *testing.T) {
 	s := &Swarm{O: ops.Real(), Local: t.TempDir(), Cfg: declare.Config{Forge: declare.Forge{Kind: "gitea", API: "https://forge.example.net/api/v1", Repo: "acme/swarm-app"}}}
 	rc := func(n int) string {

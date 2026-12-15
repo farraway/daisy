@@ -247,10 +247,9 @@ func TestSwarmMaintainerMergeBackRunAgain(t *testing.T) {
 	}
 }
 
-// The claim of Step SF-4 of the plan implementing the 2026-11-19 swarm
-// roadmap (section 11): `swarm unblock` says, in every case, whether its
-// comment went to the issue or to the pull request: on the issue at a
-// review stage where the pull request is open but not its worker's
+// The claim (section 11): `swarm unblock` says, in every case, whether
+// its comment went to the issue or to the pull request: on the issue at
+// a review stage where the pull request is open but not its worker's
 // thread (review-0-ready) and at an issue-thread stage, on the pull
 // request at review-3-changes-requested with that pull request open, on
 // the issue at it with none open (none, or closed), and, run again with

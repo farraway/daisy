@@ -262,11 +262,10 @@ func TestSwarmApplyHolds(t *testing.T) {
 	})
 }
 
-// The claim of Step SF-3 of the plan implementing the 2026-11-19 swarm
-// roadmap (section 6, rule 1): `swarm block <n> --by <m>` holds whether
-// placed before or after `swarm unblock <n>`: in neither order does a
-// member launch on <n> while #m is open, and once #m is closed both
-// issues' roles run, each reading the unblock's comment.
+// The claim (section 6, rule 1): `swarm block <n> --by <m>` holds
+// whether placed before or after `swarm unblock <n>`: in neither order
+// does a member launch on <n> while #m is open, and once #m is closed
+// both issues' roles run, each reading the unblock's comment.
 func TestSwarmBlockHoldsBeforeOrAfterUnblock(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -432,9 +431,9 @@ func TestSwarmSecondReviewerGoesHome(t *testing.T) {
 	}
 }
 
-// Step SF-3's `unblock` of a held issue, run again after a write of its
-// own was refused, posts its comment once and keeps the hold (section 11:
-// a verb run again posts its comment once): after the flag's removal was
+// An `unblock` of a held issue, run again after a write of its own was
+// refused, posts its comment once and keeps the hold (section 11: a
+// verb run again posts its comment once): after the flag's removal was
 // refused, and after the second `Blocked by #<m>` was.
 func TestSwarmUnblockRunAgainKeepsTheHold(t *testing.T) {
 	t.Parallel()

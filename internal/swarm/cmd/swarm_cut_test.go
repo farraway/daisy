@@ -43,18 +43,17 @@ func (a *applyWS) forgeNote(run string) string {
 	return ""
 }
 
-// The claim of Step 38b (request F40), as the switch keeps it (Step
-// R1-10 of the plan implementing the 2026-11-19 swarm roadmap): an
-// accepted plan longer than the forge's comment is posted cut, as
-// before, and each member that acts on it, the worker and each reviewer
-// of its slice, finds it whole in the job's workspace, /job/memory/plan.md,
+// The claim (request F40), as the job's workspace keeps it: an accepted
+// plan longer than the forge's comment is posted cut, as before, and
+// each member that acts on it, the worker and each reviewer of its
+// slice, finds it whole in the job's workspace, /job/memory/plan.md,
 // which its prompt's # Job points to, with no cut note in its prompt and
 // no copy in its io; so the worker's report the reviewers check, at
 // /job/memory/texts/<run>.md (# Job's Report), and a reviewer's review
 // the worker answers, whose [blocking] lines the prompt lists whole and
 // whose round's file points to its text whole (section 7.8, The prompt).
 // It holds as well where the forge refuses the files and the texts' rest
-// follows in continuations (Step 38d), which no prompt shows.
+// follows in continuations (since 2026-11-17), which no prompt shows.
 func TestSwarmCutTextReachesTheMemberWhole(t *testing.T) {
 	t.Parallel()
 	for _, refused := range []bool{false, true} {
@@ -146,7 +145,7 @@ func cutTextReachesTheMemberWhole(t *testing.T, refused bool) {
 
 	// Round 2: each reviewer sees the previous round's blocking lines
 	// alone, read by Daisy from the cut review whole, the finding past
-	// the cut among them (Step 38c).
+	// the cut among them.
 	a.runner.Script(1, "adversary", runner.Canned{Out: approve})
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary approves
@@ -201,17 +200,16 @@ func TestSwarmUncutTextIsNotCopied(t *testing.T) {
 var bigSlices = "## Research\n\n" + strings.Repeat("- /work/app/main.go: the entry point, read line after line.\n", 1200) +
 	strings.TrimPrefix(twoSlices, "## Research\n\n- /work/app/main.go: the entry point.\n")
 
-// The claim of Step 38c (request F40, Daisy's side): Daisy reads a plan
-// it cut on the forge whole, from its run's out.md, wherever it acts on
-// it. With `## Steps` past the cut, the plan gate's note counts two
-// slices, the worker is given slice 1 of 2, the merge step merges it
-// and hands the issue back for slice 2 instead of closing it, and the
-// worker is given slice 2 of 2. With the run's out.md deleted after the
-// gate's note, the same: Daisy's own reads of the plan, its slices
-// counted for the worker's slice and Task text, the prompt's heading
-// and the merge step, read the job's workspace, plan.md, which its
-// collection wrote whole (section 7.8, Daisy's own reads; Step R1-9 of
-// the plan implementing the 2026-11-19 swarm roadmap).
+// The claim (request F40, Daisy's side): Daisy reads a plan it cut on
+// the forge whole, from its run's out.md, wherever it acts on it. With
+// `## Steps` past the cut, the plan gate's note counts two slices, the
+// worker is given slice 1 of 2, the merge step merges it and hands the
+// issue back for slice 2 instead of closing it, and the worker is given
+// slice 2 of 2. With the run's out.md deleted after the gate's note,
+// the same: Daisy's own reads of the plan, its slices counted for the
+// worker's slice and Task text, the prompt's heading and the merge
+// step, read the job's workspace, plan.md, which its collection wrote
+// whole (section 7.8, Daisy's own reads).
 func TestSwarmCutPlanIsReadWhole(t *testing.T) {
 	t.Parallel()
 	for _, gone := range []bool{false, true} {

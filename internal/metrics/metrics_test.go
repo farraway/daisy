@@ -270,18 +270,17 @@ func TestSummarizeFilter(t *testing.T) {
 	}
 }
 
-// firstHeader is the header the CSV had from Step 16a to Step 28 of the
-// plan remediating the 2026-11-15 design review: tokens_cached not yet
-// added.
+// firstHeader is the header the CSV had from 2026-11-12 to 2026-11-16:
+// tokens_cached not yet added.
 const firstHeader = "when,kind,plan_or_swarm,step_or_run,role,provider,model,effort,root_sha,home_sha,prompt_hash,outcome,review_rounds," +
 	"tokens_in,tokens_out,tokens_total,cost_reported,cost_estimated,code_added,code_removed,tests_added,tests_removed,prose_added,prose_removed," +
 	"binary_files,range,notes\n"
 
-// Step 28's schema change: a CSV under the first header is read, each
-// row's tokens_cached empty; appending to it rewrites the header line
-// alone, to this Daisy's, every row's bytes kept and the new row whole
-// under it; a row with fewer cells than the first header, or more than
-// its file's header, is refused, named.
+// The tokens_cached schema change (decision 140): a CSV under the first
+// header is read, each row's tokens_cached empty; appending to it
+// rewrites the header line alone, to this Daisy's, every row's bytes
+// kept and the new row whole under it; a row with fewer cells than the
+// first header, or more than its file's header, is refused, named.
 func TestFirstHeaderReadAndExtended(t *testing.T) {
 	old := firstHeader + "2026-11-12T14:05:00+01:00,plan-step,p,1,step,,m,,,,,,,,,10,,,,,,,,,,,\n"
 	s, err := Summarize([]byte(old), Filter{})
@@ -321,18 +320,18 @@ func TestFirstHeaderReadAndExtended(t *testing.T) {
 	}
 }
 
-// step28Header is the header the CSV had from Step 28 to Step 30 of the
-// plan remediating the 2026-11-15 design review: review_effect not yet
-// added.
+// step28Header is the header the CSV had on 2026-11-16, between the
+// tokens_cached and review_effect changes: review_effect not yet added.
 const step28Header = "when,kind,plan_or_swarm,step_or_run,role,provider,model,effort,root_sha,home_sha,prompt_hash,outcome,review_rounds," +
 	"tokens_in,tokens_out,tokens_total,cost_reported,cost_estimated,code_added,code_removed,tests_added,tests_removed,prose_added,prose_removed," +
 	"binary_files,range,notes,tokens_cached\n"
 
-// Step 30's schema change, as Step 28's: a CSV under Step 28's header,
-// holding a row of each width it allows (27 cells, written under the
-// first header, and 28), is read, review_effect empty; an append
-// rewrites the header line alone, every row's bytes kept and the new
-// row whole under it, its review_effect read back.
+// The review_effect schema change (decision 142), as tokens_cached's: a
+// CSV under step28Header, holding a row of each width it allows (27
+// cells, written under the first header, and 28), is read,
+// review_effect empty; an append rewrites the header line alone, every
+// row's bytes kept and the new row whole under it, its review_effect
+// read back.
 func TestStep28HeaderReadAndExtended(t *testing.T) {
 	rows := "2026-11-12T14:05:00+01:00,plan-step,p,1,review,,m,,,,,,,,,10,,,,,,,,,,,\n" +
 		"2026-11-13T14:05:00+01:00,plan-step,p,2,review,,m,,,,,,,,,20,,,,,,,,,,,,5\n"
@@ -361,18 +360,17 @@ func TestStep28HeaderReadAndExtended(t *testing.T) {
 	}
 }
 
-// step30Header is the header the CSV had from Step 30 of the plan
-// remediating the 2026-11-15 design review to Step 4 of the plan
-// implementing the 2026-11-19 swarm roadmap: cause not yet added.
+// step30Header is the header the CSV had from 2026-11-16 to 2026-11-19:
+// cause not yet added.
 const step30Header = "when,kind,plan_or_swarm,step_or_run,role,provider,model,effort,root_sha,home_sha,prompt_hash,outcome,review_rounds," +
 	"tokens_in,tokens_out,tokens_total,cost_reported,cost_estimated,code_added,code_removed,tests_added,tests_removed,prose_added,prose_removed," +
 	"binary_files,range,notes,tokens_cached,review_effect\n"
 
-// Step 4's schema change (the plan implementing the 2026-11-19 swarm
-// roadmap), as Step 30's: a CSV under Step 30's header, holding a row of
-// each width it allows (27, 28 and 29 cells), is read, cause empty; an
-// append rewrites the header line alone, every row's bytes kept and the
-// new row whole under it, its cause read back.
+// The cause schema change (decision 153), as review_effect's: a CSV
+// under step30Header, holding a row of each width it allows (27, 28 and
+// 29 cells), is read, cause empty; an append rewrites the header line
+// alone, every row's bytes kept and the new row whole under it, its
+// cause read back.
 func TestStep30HeaderReadAndExtended(t *testing.T) {
 	rows := "2026-11-12T14:05:00+01:00,swarm-run,acme/app,1-worker-1,worker,,m,,,,,blocked,,,,10,,,,,,,,,,,\n" +
 		"2026-11-13T14:05:00+01:00,swarm-run,acme/app,1-worker-2,worker,,m,,,,,blocked,,,,20,,,,,,,,,,,,5\n" +
@@ -405,17 +403,16 @@ func TestStep30HeaderReadAndExtended(t *testing.T) {
 	}
 }
 
-// causeHeader is the header the CSV had from Step 4 of the plan
-// implementing the 2026-11-19 swarm roadmap to its Step R3-12b:
+// causeHeader is the header the CSV had from 2026-11-19 to 2026-11-21:
 // config_hash not yet added.
 const causeHeader = "when,kind,plan_or_swarm,step_or_run,role,provider,model,effort,root_sha,home_sha,prompt_hash,outcome,review_rounds," +
 	"tokens_in,tokens_out,tokens_total,cost_reported,cost_estimated,code_added,code_removed,tests_added,tests_removed,prose_added,prose_removed," +
 	"binary_files,range,notes,tokens_cached,review_effect,cause\n"
 
-// Step R3-12b's schema change, as Step 4's: a CSV under Step 4's header
-// is read, config_hash empty; an append rewrites the header line alone,
-// the row's bytes kept and the new row whole under it, its config_hash
-// read back.
+// The config_hash schema change (decision 165), as cause's: a CSV under
+// causeHeader is read, config_hash empty; an append rewrites the header
+// line alone, the row's bytes kept and the new row whole under it, its
+// config_hash read back.
 func TestCauseHeaderReadAndExtended(t *testing.T) {
 	rows := "2026-11-12T14:05:00+01:00,swarm-run,acme/app,1-worker-1,worker,,m,,,,ph,blocked,,,,10,,,,,,,,,,,,,,plan\n"
 	old := causeHeader + rows
@@ -443,12 +440,12 @@ func TestCauseHeaderReadAndExtended(t *testing.T) {
 	}
 }
 
-// Step 28's per-plan figure: a plan's plan-step rows, every role's (the
+// The per-plan figure: a plan's plan-step rows, every role's (the
 // step's, its review's, the orchestrator's), a superseded row left out:
 // their tokens over the code lines their measured rows added; a plan
-// with no code added has no figure; a swarm's rows are no plan's. Step
-// 29's: a plan's ranges, each once, a superseded row's left out, and the
-// swarms named.
+// with no code added has no figure; a swarm's rows are no plan's. The
+// reverts' inputs: a plan's ranges, each once, a superseded row's left
+// out, and the swarms named.
 func TestSummarizePlans(t *testing.T) {
 	var b []byte
 	ranges := map[string]string{"9999": "x..y", "1000": "a..b", "500": "a..b", "": "c^!"}
@@ -494,13 +491,12 @@ func TestSummarizePlans(t *testing.T) {
 	}
 }
 
-// Step 30's claim (the plan remediating the 2026-11-15 design review,
-// P29): the review rows, those of a reviewer's role (a plan's review,
-// a swarm's adversary and sympathetic) or recording a review_effect,
-// summed by role and model, a superseded row left out: their rows, the
-// effect over the rows that record one, the tokens over those that
-// report them, and the tokens per effect over the rows that have both;
-// a step's row without an effect is no review.
+// The claim (decision 142): the review rows, those of a reviewer's role
+// (a plan's review, a swarm's adversary and sympathetic) or recording a
+// review_effect, summed by role and model, a superseded row left out:
+// their rows, the effect over the rows that record one, the tokens over
+// those that report them, and the tokens per effect over the rows that
+// have both; a step's row without an effect is no review.
 func TestSummarizeReviews(t *testing.T) {
 	var b []byte
 	add := func(kind Kind, source, unit, role, model, tokens, effect string) {

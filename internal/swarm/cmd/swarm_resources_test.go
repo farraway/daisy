@@ -73,13 +73,13 @@ func tree(t *testing.T, dir string) map[string]string {
 	return out
 }
 
-// The claim of revision 6's plan, Step 4 (section 13, its row): an edit
-// to a brief in the swarm repository's clone, not pushed, reaches no
-// prompt and no mount, and pushed it reaches the next pass's; the brief
-// mounted at /job/resources/<repo>/<path>, a checkout without .git,
-// the run's result naming the commit it was read at, the checkout gone
-// once the run is collected; status reads the briefs in the mirror as the
-// last pass fetched it.
+// The claim (section 13, revision 6's Step 4): an edit to a brief in
+// the swarm repository's clone, not pushed, reaches no prompt and no
+// mount, and pushed it reaches the next pass's; the brief mounted at
+// /job/resources/<repo>/<path>, a checkout without .git, the run's
+// result naming the commit it was read at, the checkout gone once the
+// run is collected; status reads the briefs in the mirror as the last
+// pass fetched it.
 func TestSwarmMembersReadPushedContent(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -158,9 +158,9 @@ func TestSwarmMembersReadPushedContent(t *testing.T) {
 // repository's commit in the result; a reference fetched once, so its
 // tag moved or its upstream gone changes nothing; a brief in a declared repository named
 // <name>:<path>. The architect's system.md lists each (section 7.3;
-// F35's Step 4): its mount, its README.md as its index when the commit
-// mounted holds one as a regular file (a link, or one pushed after the
-// pin, is none), and its note.
+// F35): its mount, its README.md as its index when the commit mounted
+// holds one as a regular file (a link, or one pushed after the pin, is
+// none), and its note.
 func TestSwarmResourcesAtTheirCommits(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -214,7 +214,8 @@ func TestSwarmResourcesAtTheirCommits(t *testing.T) {
 		"- /job/resources/lib/guide\n" +
 		"- /job/resources/spec/SPEC.md — the standard\n" +
 		"- /job/resources/std/lib\n"
-	// The last block every run shares, before the run's header (Step E1).
+	// The last block every run shares, before the run's header (section
+	// 7.3).
 	if system := a.file("1-architect-1", "io/system.md"); !strings.Contains(system, listed+"\n<!-- daisy-swarm system: ") {
 		t.Errorf("system.md:\n%s\nwant it to end its shared blocks with:%s", system, listed)
 	}
@@ -302,9 +303,9 @@ func TestSwarmResourceRefused(t *testing.T) {
 
 // An issue opened before the swarm moved names its brief by the old
 // layout's workspace path, swarm-app/<path>; the old layout retired
-// (revision 6's plan, Step 7), that path names no brief: the milestone
-// step leaves the issue out of the brief's milestone, and a Met: line
-// naming it so marks no brief met in status.
+// (revision 6), that path names no brief: the milestone step leaves the
+// issue out of the brief's milestone, and a Met: line naming it so
+// marks no brief met in status.
 func TestSwarmOldBriefPathRetired(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)

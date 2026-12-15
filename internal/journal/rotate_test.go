@@ -190,7 +190,7 @@ func TestRotateKeepsALeadingRetrospective(t *testing.T) {
 // A month or year window never closes into a file of its name that exists
 // already, in the directory or written earlier in the same run: blocks out
 // of date order would replace it, so the rotation is refused, nothing
-// written (L513).
+// written.
 func TestRotateNeverReplacesAClosedWindow(t *testing.T) {
 	retained := []string{"2026-10-10", "2026-10-11", "2026-10-12", "2026-10-13", "2026-10-14"}
 	for _, tc := range []struct {

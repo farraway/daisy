@@ -246,9 +246,9 @@ func TestSwarmApplyRulingNotedOnce(t *testing.T) {
 	}
 }
 
-// The claim of Step R1-14b (the rulings note): rulings changed in more
-// files than one comment names post the reconciler's note cut, its last
-// sentence kept after the note, its whole text attached to the issue as
+// The claim (the rulings note): rulings changed in more files than one
+// comment names post the reconciler's note cut, its last sentence kept
+// after the note, its whole text attached to the issue as
 // 1-rulings-<time>.md, once, and the architect runs (sections 6 and 7.5).
 func TestLongRulingsNote(t *testing.T) {
 	t.Parallel()

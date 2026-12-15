@@ -474,12 +474,12 @@ func FuzzParseServices(f *testing.F) {
 }
 
 // x-daisy-env refuses exactly the secrets' variables (section 3, Secret
-// values; Step Q41): forge.token_env's, each keys env's and, for a keys
-// provider on slots, each variable its CLI reads its credential from
-// (Step OQ-F), in the providers' name order, then DAISY_MAINTAINER_TOKEN,
-// each once, naming the first that names it; names are case-sensitive
-// and a value holding `=` is not a name. The slots' variables hold no
-// value of the swarm's, so ValueNames leaves them out.
+// values): forge.token_env's, each keys env's and, for a keys provider
+// on slots, each variable its CLI reads its credential from, in the
+// providers' name order, then DAISY_MAINTAINER_TOKEN, each once, naming
+// the first that names it; names are case-sensitive and a value holding
+// `=` is not a name. The slots' variables hold no value of the swarm's,
+// so ValueNames leaves them out.
 func TestOverSecret(t *testing.T) {
 	cfg := Config{
 		Forge: Forge{TokenEnv: "GITEA_TOKEN"},

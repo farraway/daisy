@@ -92,7 +92,7 @@ func TestDeclaredDockerfileIsProtected(t *testing.T) {
 			if got := a.Cfg().Repos[0].Protected; strings.Join(got, ",") != strings.Join(declared, ",") || strings.Contains(strings.Join(got, ","), df) {
 				t.Errorf("protected changed: %q", got)
 			}
-			// The dockerfile, then the test services file (Step R3-3c).
+			// The dockerfile, then the test services file.
 			want := "These paths are protected: " + strings.Join(append(declared, df, "compose.test.yaml"), ", ") + "."
 			if tc.protected != nil {
 				want = "These paths are protected: " + strings.Join(append(declared, "compose.test.yaml"), ", ") + "."

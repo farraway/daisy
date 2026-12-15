@@ -28,8 +28,8 @@ func blockingList(s, realistic string) string {
 }
 
 // realisticFor is the blocking sentence's paragraph that bounds every
-// kind by what is realistic (section 7.11, rule 1 as built at Step R6-F;
-// the maintainer's ruling A4 of 2026-11-22), "realistic" as given.
+// kind by what is realistic (section 7.11, rule 1 as built; the
+// maintainer's ruling A4 of 2026-11-22), "realistic" as given.
 func realisticFor(realistic string) string {
 	return `A finding of any kind blocks only when a realistic user, input or repository state meets it, "realistic" as ` + realistic + `; for tooling that builds or tests the code, a case the repository has today, not one it could have. ` +
 		`A test that survives the probe the plan names for it still blocks: the plan named that case.`
@@ -118,11 +118,10 @@ func sameHead(t *testing.T, role string) *Job {
 	return later(t, role, func(f *forge.Fake, pr forge.Ref) { f.Say(pr, "jane", "x.go:1 is right.") })
 }
 
-// The blocking sentence (Step R6-A of the plan implementing the
-// 2026-11-19 swarm roadmap; section 7.11, rules 1, 2 and 4; decision
-// 171): every reviewer's Task holds the four kinds of finding that
-// block, "realistic" read by the repository notes' trust boundaries and
-// the slice's unsupported setups, one text for both reviewers in every
+// The blocking sentence (section 7.11, rules 1, 2 and 4; decision 171):
+// every reviewer's Task holds the four kinds of finding that block,
+// "realistic" read by the repository notes' trust boundaries and the
+// slice's unsupported setups, one text for both reviewers in every
 // round, a paragraph of its own after the row's text and before the
 // slice sentence; the # Output block, the same for every run of the
 // role, defers to it and shows a blocking finding's line with its kind
@@ -183,8 +182,7 @@ func TestTaskTextBlockingSentenceWithoutTrustBoundaries(t *testing.T) {
 	inSpec(t, defaultBoundaries)
 }
 
-// Every kind of blocking finding is bound by what is realistic (Step
-// R6-F of the plan implementing the 2026-11-19 swarm roadmap; section
+// Every kind of blocking finding is bound by what is realistic (section
 // 7.11, rule 1 as built; the maintainer's ruling A4 of 2026-11-22): the
 // blocking sentence says so for every kind, in a paragraph of its own
 // after the list, not in the defect's item alone, build and test tooling
@@ -236,8 +234,7 @@ func TestTaskTextRealisticForEveryKind(t *testing.T) {
 }
 
 // On a slice that changes only documentation, a claim blocks only on a
-// false statement the slice added or changed (Step R6-F of the plan
-// implementing the 2026-11-19 swarm roadmap; section 7.11, rule 1 as
+// false statement the slice added or changed (section 7.11, rule 1 as
 // built; the maintainer's ruling A3 of 2026-11-22): Daisy does not read
 // which paths the head changes, so every reviewer's Task says it in the
 // claim's item of the list, for the reviewer to apply, in every round,
@@ -272,8 +269,7 @@ func lateFirst(r, s string) string {
 	return `This is round ` + r + ` of the pull request: a new finding blocks only when it is a claim of slice ` + s + ` that the head does not show, or a fault the latest revision introduced, each as the paragraphs above bound it; any other is non-blocking.`
 }
 
-// The convergence sentence (Step R6-A of the plan implementing the
-// 2026-11-19 swarm roadmap; section 7.11, rule 5): a delta round's Task
+// The convergence sentence (section 7.11, rule 5): a delta round's Task
 // narrows the list of what blocks, in the paragraph after it, for both
 // reviewers, in place of the sentence on code changed since the previous
 // head; round 1 and the rounds on an unchanged head are not narrowed by
@@ -345,8 +341,7 @@ const planLines = `The plan holds two lines the worker and the reviewers read:
 - in each slice's item under "## Steps", "Unsupported: <the setups the slice does not support>", or "Unsupported: none".`
 
 // The plan names its tests' probes and its slices' unsupported setups
-// (Step R6-A of the plan implementing the 2026-11-19 swarm roadmap;
-// section 7.11, rules 3 and 4): each architect's text that asks for a
+// (section 7.11, rules 3 and 4): each architect's text that asks for a
 // plan or a revised plan asks for the two lines, after the text that
 // asks for the plan and before the builder sentence, whose slice section
 // holds both; its answer to a question asks for neither.
@@ -413,11 +408,10 @@ func TestTaskTextAdversaryChecksTheNamedProbes(t *testing.T) {
 	inSpec(t, want)
 }
 
-// Every worker's Task says which gates are Daisy's (Step R6-A of the plan
-// implementing the 2026-11-19 swarm roadmap; section 7.11, rule 9), a
-// paragraph of its own after its check sentence: the declared check and
-// the forge's checks, what the container cannot run being no reason to
-// stop, or, with no check declared, the forge's alone.
+// Every worker's Task says which gates are Daisy's (section 7.11, rule
+// 9), a paragraph of its own after its check sentence: the declared
+// check and the forge's checks, what the container cannot run being no
+// reason to stop, or, with no check declared, the forge's alone.
 func TestTaskTextWorkerGatesSentence(t *testing.T) {
 	gates := func(check string) string {
 		return `Daisy runs "` + check + `" on the head you push, in the repository's declared check environment with its test services, and the forge's required checks run before the merge: those gates are Daisy's, and a failure of theirs comes back to you. A part of them your container cannot run (a service or a network it lacks) goes under "Not established:"; it is no reason to write BLOCKED:.`
@@ -469,10 +463,9 @@ func TestTaskTextSympatheticReadsItsClone(t *testing.T) {
 	}
 }
 
-// The owner's and the QA's batch texts ask for a `Defect in:` line (Step
-// R6-A of the plan implementing the 2026-11-19 swarm roadmap; section
-// 7.11, rule 7), a paragraph of its own after the row's text; the owner's
-// other texts and the other roles' do not.
+// The owner's and the QA's batch texts ask for a `Defect in:` line
+// (section 7.11, rule 7), a paragraph of its own after the row's text;
+// the owner's other texts and the other roles' do not.
 func TestTaskTextsAskForDefectIn(t *testing.T) {
 	const want = `When you find that a failure's cause is the change of a merged swarm pull request, name it in the job's body with a line "Defect in: <name>#<m>".`
 	for role, row := range map[string]string{
@@ -505,8 +498,7 @@ func judgement(pull, s, realistic string) string {
 		`When none qualifies, write "OVERRULED: <why, finding by finding>" as the first line of your output instead of a plan: Daisy posts it on the pull request, the sympathetic reviewer reviews the head as it would after the adversary's approval, and the findings you overrule are filed for the owner, marked "outstanding at the round limit". When any qualifies, revise the plan as above.`
 }
 
-// The architect judges at the round limit (Step R6-D of the plan
-// implementing the 2026-11-19 swarm roadmap; section 7.11, rule 8; the
+// The architect judges at the round limit (section 7.11, rule 8; the
 // maintainer's ruling 1 of 2026-11-22, option (b) of decision 171): when
 // the newest counted entry of the issue is the round limit's first note
 // on the open pull request, the architect's Task holds the judgement, a

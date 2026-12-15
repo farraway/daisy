@@ -1535,7 +1535,7 @@ func TestInitStartsARepositoryOnMain(t *testing.T) {
 
 // What Daisy copies for the user to keep, a new home from the template and
 // a skill installed in a workspace, takes the umask as `cp -r` did, not
-// the source's modes (L517): under umask 077 nothing of it is readable by
+// the source's modes: under umask 077 nothing of it is readable by
 // group or others, though the template and the root's skill are; so too a
 // root skill under a home's layered override, the root's files and the
 // home's both.
@@ -1704,10 +1704,10 @@ func (m *machine) stamped(t *testing.T, cwd, rev string, args ...string) (int, s
 	return code, out.String(), errb.String()
 }
 
-// Step C4a's claim: init stamps the workspace with the commit `daisy
-// version` reports, .daisy/version, and its AGENTS.md's rebuild line
-// names `daisy init`; clean removes the stamp with .daisy/. A binary
-// carrying no commit writes no stamp, and a re-init by it leaves none.
+// The claim: init stamps the workspace with the commit `daisy version`
+// reports, .daisy/version, and its AGENTS.md's rebuild line names
+// `daisy init`; clean removes the stamp with .daisy/. A binary carrying
+// no commit writes no stamp, and a re-init by it leaves none.
 func TestInitStampsTheWorkspace(t *testing.T) {
 	m := initMachine(t)
 	const rev = "4fc70edd373e6e960399537f18ad76f218567a1c"
@@ -1739,10 +1739,10 @@ func TestInitStampsTheWorkspace(t *testing.T) {
 	}
 }
 
-// Step C4b's claim: status notices a stamp that is not the running
-// binary's commit, naming `daisy init`, exit 0, on stderr (under
-// `warnings` with --json); a missing stamp too; a current stamp, or a
-// binary carrying no commit to compare, prints none.
+// The claim: status notices a stamp that is not the running binary's
+// commit, naming `daisy init`, exit 0, on stderr (under `warnings` with
+// --json); a missing stamp too; a current stamp, or a binary carrying
+// no commit to compare, prints none.
 func TestStatusNoticesAStaleStamp(t *testing.T) {
 	m := initMachine(t)
 	const old, now = "1111111111111111111111111111111111111111", "2222222222222222222222222222222222222222"

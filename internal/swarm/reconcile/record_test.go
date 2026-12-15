@@ -33,8 +33,7 @@ func TestQueueHoldsARunOnce(t *testing.T) {
 
 // A run whose persona is not known (no persona line, no argv, a role
 // swarm.json does not declare) has its journal line say so, never an
-// empty part (Step 7 of the plan implementing the 2026-11-19 swarm
-// roadmap, L329); a known one is written as before.
+// empty part; a known one is written as before.
 func TestJournalLineUnknownPersona(t *testing.T) {
 	at := time.Date(2026, 11, 12, 15, 4, 0, 0, time.UTC)
 	for _, c := range []struct {

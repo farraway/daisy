@@ -259,8 +259,7 @@ func TestCommandReferenceIsAgentsMd(t *testing.T) {
 }
 
 // tests/run.sh takes one filter, as `daisy test` does: run directly with
-// two arguments, it is usage on stderr, exit 2, before any case runs
-// (L418).
+// two arguments, it is usage on stderr, exit 2, before any case runs.
 func TestRunShTakesOneFilter(t *testing.T) {
 	cmd := exec.Command("tests/run.sh", "a", "b")
 	cmd.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + t.TempDir()}

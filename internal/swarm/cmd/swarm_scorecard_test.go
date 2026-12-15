@@ -58,8 +58,7 @@ const scorecardCSV = "" +
 	"2026-11-07T11:00:00Z,swarm-run,acme/swarm-app,3-architect-1,architect,anthropic,claude-fable-5-2,high,,,,posted,,50,5,55,,0.005,,,,,,,,,#3,0,,\n" +
 	"2026-11-06T17:00:00Z,swarm-run,other/swarm,1-worker-9,worker,xai,grok-4.7,low,,,,blocked,,9000,900,9900,,9,,,,,,,,,#1,0,,plan\n"
 
-// The claim of Step 7 of the plan implementing the 2026-11-19 swarm
-// roadmap (R0; section 11, The scorecard): over a fixture CSV of runs,
+// The claim (section 11, The scorecard): over a fixture CSV of runs,
 // stops, interventions and a retag, merges in app's mirror (#1's slice 1
 // at 18:00, #2's at 19:00, #1's slice 2 the next morning) and the Fake
 // forge's issue openings, the scorecard prints a row per merged slice
@@ -68,10 +67,10 @@ const scorecardCSV = "" +
 // retag's, a question's, Daisy's own capacity stop) and the
 // interventions by type (the merge verb's on the slice it merged), and
 // the summary over every record; with --since, the slices merged since
-// then and a summary over the records since; with --until (Step 8a),
-// neither the merges nor the records after it, in the rows or the
-// summary, the window ending at it or now, whichever is earlier;
-// dropping one run's row changes its slice's row; nothing is written.
+// then and a summary over the records since; with --until, neither the
+// merges nor the records after it, in the rows or the summary, the
+// window ending at it or now, whichever is earlier; dropping one run's
+// row changes its slice's row; nothing is written.
 func TestScorecardRowPerMergedSlice(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -235,14 +234,13 @@ func TestScorecardRefusals(t *testing.T) {
 	}
 }
 
-// R3-12's claim, the scorecard's side (the plan implementing the
-// 2026-11-19 swarm roadmap; section 11, The scorecard): the window's
-// runs grouped by role and configuration (provider, model, effort,
-// config hash since R3-12b), the roles in their order and each role's
-// configurations in the order of their first run: the adversary's runs
-// under two config hashes are two rows, each with its runs, tokens,
-// estimate, stops and review effect (its known effects summed, and how
-// many are known); a run before --since is no row's.
+// The claim, the scorecard's side (section 11, The scorecard): the
+// window's runs grouped by role and configuration (provider, model,
+// effort, config hash since 2026-11-21), the roles in their order and
+// each role's configurations in the order of their first run: the
+// adversary's runs under two config hashes are two rows, each with its
+// runs, tokens, estimate, stops and review effect (its known effects
+// summed, and how many are known); a run before --since is no row's.
 func TestScorecardByConfiguration(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
