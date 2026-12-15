@@ -6,7 +6,7 @@ From Step 10 of the plan implementing the 2026-11-19 swarm roadmap (R3, one chec
 declares its check environment once (its image, its dependency step,
 its test services and its environment variables); the worker's run,
 Daisy's check and CI all use it, and Daisy verifies the CI workflow
-against the declaration; gridapp adopts `compose.test.yaml`, so that its
+against the declaration; app adopts `compose.test.yaml`, so that its
 integration lane runs in Daisy's check before review. Resources and
 notes mount outside the checkout. "The check" ran in four places that
 disagreed: the worker's container (image `:9`, with `PATH` and
@@ -25,19 +25,19 @@ declared four of the five parts once; what was missing was variables
 for every run that executes the product's code (`deps.env` reaches the
 dependency step and the check alone, by decision
 [122](0122-a-dependency-step-and-the-swarms-cache.md), since it names
-the cache's place) and one resource limit CI gives gridapp's MongoDB
+the cache's place) and one resource limit CI gives app's MongoDB
 that the services subset could not say. So `repos[].env`, a mapping of
 variable to value, is given to the worker's run, the reviewers' runs,
 the dependency step and the check; a name in both `env` and `deps.env`
 is refused, so a variable has one declared value; and the services
 subset gains `ulimits` (Compose's own key, one integer or `soft` and
-`hard`), run as `--ulimit`, because gridapp's CI runs `mongo:7` with
+`hard`), run as `--ulimit`, because app's CI runs `mongo:7` with
 `nofile=64000` after mongod aborted at Docker's default ("too many
-open files", gridapp#201) and the file would otherwise declare an
+open files", app#201) and the file would otherwise declare an
 environment CI's integration lane does not have. A new declaration
 file holding all five parts was the alternative: it would move fields
 the maintainer edits today and split the services from the product,
-where the maintainer placed them ("it should be attached to gridapp
+where the maintainer placed them ("it should be attached to app
 rather than the swarm", decision 134); `env` in the product's file, as
 an `x-daisy-env` allowed without `services`, was the other, but
 `x-daisy-env` is the services' address book, given only beside them,
@@ -48,7 +48,7 @@ image runs the product, as `image` is.
 so the dependency step fills the swarm's cache for it (decision 122);
 the worker and the reviewers are on the network and fetch with their
 tool into the image's own cache, which the product's image makes
-writable by the run's uid (gridapp's is not yet: a fix to its image,
+writable by the run's uid (app's is not yet: a fix to its image,
 the maintainer's). Giving the members the swarm's cache read-only was the
 alternative: the tool's first fetch of a module the change adds would
 fail; read-write would let a member write what other jobs' checks
@@ -121,12 +121,12 @@ registry its runner pulls. The ruling's "CI uses it" holds for the
 targets, the services and the variables, which the comparison keeps
 equal; the toolchain is the product's to pin in both.
 
-**gridapp adopts the file** as the product's own change, made by its
+**app adopts the file** as the product's own change, made by its
 maintainer: `compose.test.yaml` with `mongo:7` (its data on a `tmpfs`,
-`nofile` at 64000) and `redis:7` and the two `GRIDAPP_TEST_*`
+`nofile` at 64000) and `redis:7` and the two `EXAMPLE_TEST_*`
 variables, and a check that runs the integration lane
 (`make test-integration`) beside them. Then the workarounds in the
-swarm's notes about gridapp, a `PATH` and a `GOMODCACHE` to set by
+swarm's notes about app, a `PATH` and a `GOMODCACHE` to set by
 hand, an image to rebuild for each module, and the rule to say in a
 pull request that only CI runs a MongoDB-only test, are deleted (R3d).
 
@@ -209,7 +209,7 @@ same reader: a flow mapping left open after `{` or a `,` at the end of
 its line (`mongo: {`) panicked; it is refused as any flow collection
 not closed on its line, and `FuzzParseServices` keeps the reader
 without a panic. Tests: `TestParseServices` (section 7.9's draft of
-gridapp's file), `TestParseServicesRefused`,
+app's file), `TestParseServicesRefused`,
 `TestParseYAMLBlockScalars`, `TestServicesArgs`,
 `FuzzParseServices`.
 

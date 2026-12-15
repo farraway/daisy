@@ -3,12 +3,12 @@
 Moved verbatim from `docs/swarm.md` section 14, item 134, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **A product's test services beside its check (Step 16 of the plan
-for the inbox requests F27–F35, 2026-11-15; request F29).** gridapp's
+for the inbox requests F27–F35, 2026-11-15; request F29).** app's
 contract tests against a real MongoDB and Redis read two variables
 and skip without them, so the check, with no network, never ran
 them, and a head that failed one passed its check and both reviews
 and failed CI at merge. **The product declares them**, not the swarm
-(the maintainer: "it should be attached to gridapp rather than the
+(the maintainer: "it should be attached to app rather than the
 swarm"): a Compose file in the product's repository,
 `compose.test.yaml` at its root unless `repos[].services` names
 another, read at the commit run, so a job may add a service with

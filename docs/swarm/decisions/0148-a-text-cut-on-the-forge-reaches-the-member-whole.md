@@ -9,7 +9,7 @@ the 2026-11-15 design review, 2026-11-17; request F40).** Daisy posts at
 most 60 000 bytes of a text and ends a longer one with
 `[truncated by Daisy; the whole output is in runs/<n>-<role>-<k>]`
 (section 7.5), a path on the host. Every member reads the earlier
-members' texts from the forge's threads, so on swarm-gridapp#143 the
+members' texts from the forge's threads, so on swarm-app#143 the
 worker read a 70 333-byte plan without its last third, its own
 `## For the builder` section among it, and blocked asking for a
 directory it cannot reach. **The principle, not the case:** any swarm

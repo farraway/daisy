@@ -10,7 +10,7 @@ Daisy's own reads on the forge's text, so a plan whose `## Steps` the
 cut reaches was read with fewer slices: none, so one slice, and the
 merge step closed the job after its first slice, or, with two
 repositories declared, the worker's launch failed as bad slices
-(swarm-gridapp#143's plan is 70 333 bytes). **The principle, not the
+(swarm-app#143's plan is 70 333 bytes). **The principle, not the
 case:** a text Daisy cut reaches whoever acts on it whole, Daisy
 included. One accessor reads a swarm entry's text so (`Job.whole`; the
 accepted plan through `Job.PlanText`), with item 148's rules: the run

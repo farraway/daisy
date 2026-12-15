@@ -3,7 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 135, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **The owner's hold released by its issues (Step 17 of the plan
-for the inbox requests F27–F35, 2026-11-15; S1).** The chessgrid
+for the inbox requests F27–F35, 2026-11-15; S1).** The app
 session's watch released the owner's batch with `swarm resume`
 about nine times in two days, each after the issues the hold's
 reason named had closed: the hold Daisy wrote said what it waited

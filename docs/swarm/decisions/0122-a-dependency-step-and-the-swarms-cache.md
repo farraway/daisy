@@ -5,7 +5,7 @@ Moved verbatim from `docs/swarm.md` section 14, item 122, on 2026-11-16. In the 
 **A dependency step and the swarm's cache (Step 2 of the plan for
 the inbox requests F27–F35, 2026-11-14; requests F28 and F30, by
 F30's (a), the maintainer's choice).** The check runs offline, so a
-product image had to hold every dependency each head needs: gridapp's
+product image had to hold every dependency each head needs: app's
 was rebuilt six times as jobs adopted libraries, and the cache it
 held was not writable by the check's uid (F28). Now a repository
 declares `deps` (section 3), and before each check Daisy runs it on

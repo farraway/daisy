@@ -304,9 +304,9 @@ func TestResolve(t *testing.T) {
 		{
 			name: "an explicit .daisy/project replaces the convention",
 			setup: func(f *fx) string {
-				d := filepath.Join(f.ws, "chessgrid.260807")
+				d := filepath.Join(f.ws, "app.260807")
 				f.bind(d, "testhome")
-				f.write(filepath.Join(f.home, "projects", "chessgrid.md"), "# chessgrid\n")
+				f.write(filepath.Join(f.home, "projects", "app.md"), "# app\n")
 				f.write(filepath.Join(f.home, "projects", "jobsearch.md"), "# jobsearch\n")
 				f.write(filepath.Join(f.home, "projects", "other.md"), "# other\n")
 				f.write(filepath.Join(d, ".daisy", "project"), "jobsearch\n# a comment\n\n  other  # trailing\n")
@@ -340,13 +340,13 @@ func TestResolve(t *testing.T) {
 		{
 			name: "the directory name before the first dot is the project by convention",
 			setup: func(f *fx) string {
-				d := filepath.Join(f.ws, "chessgrid.260807")
+				d := filepath.Join(f.ws, "app.260807")
 				f.bind(d, "testhome")
-				f.write(filepath.Join(f.home, "projects", "chessgrid.md"), "# chessgrid\n")
+				f.write(filepath.Join(f.home, "projects", "app.md"), "# app\n")
 				return d
 			},
 			want: func(t *testing.T, f *fx, e env.Env) {
-				if strings.Join(e.Projects, ",") != "chessgrid" || e.ProjectsSource != env.ConventionProjects {
+				if strings.Join(e.Projects, ",") != "app" || e.ProjectsSource != env.ConventionProjects {
 					t.Errorf("projects %v %v", e.Projects, e.ProjectsSource)
 				}
 			},

@@ -15,10 +15,10 @@ failure in a touched package always goes to the worker.
 
 **CI builds the image.** The product's CI builds the image the swarm
 runs, from the same Dockerfile, and runs the check's targets in it.
-What made it possible is where gridapp's CI runs: a Gitea runner on the
+What made it possible is where app's CI runs: a Gitea runner on the
 swarm's host, its jobs given the host's Docker socket, so a job's
 `docker build` runs on the daemon that holds the swarm's images,
-`daisy-member-gridapp:1` among them. Four facts fix the form:
+`daisy-member-app:1` among them. Four facts fix the form:
 
 - *The base is local.* The Dockerfile builds `FROM` the member base or
   a product base built from it, which no registry holds; a `docker
@@ -72,7 +72,7 @@ archives copied beside it by hand. Keeping it in the swarm repository
 and having CI fetch it was the alternative: the product's CI would
 need a credential for the swarm repository and would change when the
 swarm's did, and decision 134 put the product's environment with the
-product ("it should be attached to gridapp rather than the swarm"). A
+product ("it should be attached to app rather than the swarm"). A
 `{"dockerfile", "context"}` pair was the other: a context other than
 the root was not needed, and one path is one field to compare. Daisy
 builds nothing from the field in this revision: the maintainer builds

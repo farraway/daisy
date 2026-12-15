@@ -480,7 +480,7 @@ and that `init` in a subdirectory of a linked worktree is allowed.
 | Legacy | `daisy status` → built in to `daisy.sh` (`cmd_status`), deleted in Step 24 |
 | Usage | `daisy status [--json]` |
 | Exit codes | 0; 1 outside a workspace or when the home does not resolve (`cannot be a home` [68], `not registered` [68]); 2 with any positional argument (the bash ignored them) |
-| Stdout | line 1 `Daisy \| home: <home> \| identity: <identity> \| workspace: <path>` (asserted below; `home: second` [68], `workspace: ` [78]); `Projects: <+tags> (from .daisy/project)` / `(from directory name)` or `Projects: (none)` (`+chessgrid` [45]); blank; `Tasks:  N pending, N completed today`, `Log:    N entries`, `Backlog: N tasks in todo.txt`; `Plan:   <title>` and its path when `PLAN.md` is a symlink; or `  No today.md — run 'daisy new-day' to start.`. With `--json`: one document (below) |
+| Stdout | line 1 `Daisy \| home: <home> \| identity: <identity> \| workspace: <path>` (asserted below; `home: second` [68], `workspace: ` [78]); `Projects: <+tags> (from .daisy/project)` / `(from directory name)` or `Projects: (none)` (`+app` [45]); blank; `Tasks:  N pending, N completed today`, `Log:    N entries`, `Backlog: N tasks in todo.txt`; `Plan:   <title>` and its path when `PLAN.md` is a symlink; or `  No today.md — run 'daisy new-day' to start.`. With `--json`: one document (below) |
 | Stderr | drift warnings (Common behaviour); the stale-stamp notice, exit still 0, when the binary carries a commit (`daisy version`'s) and `.daisy/version` is not it: `⚠️  The workspace was initialized by Daisy <stamp>, not this one (<commit>): run 'daisy init' here to refresh it`, or, with no stamp (a workspace bound before init wrote one), `⚠️  The workspace has no .daisy/version stamp, so it was initialized before this Daisy (<commit>): run 'daisy init' here to refresh it`; none when the stamp is the commit, or the binary carries none (`TestStatusNoticesAStaleStamp`); empty on a clean, current binding; with `--json`, empty, the warnings under `warnings` |
 | Ops | ReadOnly |
 | Writes | none |
@@ -502,8 +502,8 @@ line, as `files --json` gives it; `today`, `{"pending", "completed",
 {
   "home": "work",
   "identity": "work",
-  "workspace": "/srv/ws/chessgrid.260807",
-  "workspace_projects": {"names": ["chessgrid"], "source": "convention"},
+  "workspace": "/srv/ws/app.260807",
+  "workspace_projects": {"names": ["app"], "source": "convention"},
   "today": {"pending": 2, "completed": 1, "log_entries": 2},
   "backlog": 2,
   "plan": {"title": "The Plan", "path": "/srv/homes/work/plans/261116.the-plan.plan.md"},
@@ -520,7 +520,7 @@ line, as `files --json` gives it; `today`, `{"pending", "completed",
 | Usage | `daisy files [--json\|<name>]` |
 | Arguments | `<name>`, one of `identity`, `today`, `journal`, `todo`, `done`, `alias`, `projects`, `projects-archive`, `feedback`, `plans`, `plans-archive`, `plan`, `metrics`, `prompts`, `agents`, in the listing's order: one per row it always prints (the identity file, `today.md`, `journal.md`, `todo.txt`, `done.txt`, `alias.txt`, projects `active` and `archived`, `feedback.md`, `plans/` and `archive/`, `metrics.csv`, the home's `prompts/`, `AGENTS.md`) and `plan`, its `current plan`; each its file's stem or its directory's, `-archive` after the directory an archive sits in; a row whose name varies or that is printed only when its file exists (the journal's windows, `pre-rotation`, the feedback `archive.md`) has none |
 | Exit codes | 0 (a project that does not exist is not fatal, case 44); 1 outside a workspace, and for `plan` when the workspace has no current plan: no `PLAN.md` (`Error: no current plan: this workspace has no PLAN.md` and `  Start one: daisy plan new <description> [+project]`), a `PLAN.md` that is not a link (move it aside, then the same), a broken link (remove it, then the same; when the binding link `.daisy/plans` has drifted, that drift is named first, with `Re-run 'daisy init <identity>'`, since `PLAN.md` reaches the home through it; another link's drift is the listing's to report), or a link to a directory or to a file not named `*.plan.md` (`Error: no current plan: <ws>/PLAN.md links to <target>, which is not a plan file (*.plan.md)`, then remove it, then the same) *(decided: a well-formed request the workspace cannot answer is a failure, Common behaviour's 1, not a usage error)*; 2 for a name not in the list (`Error: unknown name: <name>; one of <the names, in the order above>`, then the usage), a second argument, or `--json` with a name (`Error: --json lists every path; with <name>, its path alone is printed`, then the usage: the one path is already the whole output) |
-| Stdout | with `<name>`: that row's real path and a newline, nothing else, whether or not the file exists yet; for `plan`, the plan file `PLAN.md` resolves to (`TestFilesNamePrintsOnePath`). Without: the same first line as `status` (`identity: testhome` [76], `identity: pelicanmoor` [77]); sections `Identity:` (the resolved identity file: the home's `gitconfig` [76] or `identities/pelicanmoor` [77], ` (missing)` when absent), `Journal:`, `Tasks:`, `Projects:` (`workspace` row: `+chessgrid` [43] `(from ` `directory name` [43] `)`, `+chessgrid +jobsearch` [43] in file order, `+jobsearch` [42] `(from ` `.daisy/project` [42] `)`, or `(none)` (`none` [44])), `Feedback:`, `Plans:` (with `current plan` when `PLAN.md` links to a plan file, as `files plan` finds one), `Metrics:` (`metrics.csv`, which `metrics add` writes, listed whether or not it exists yet), `Prompts:`; each row `  %-12s <real path>`; last `AGENTS.md:    <real path>` (`%-14s`). With `--json`: the listing as one document (below) |
+| Stdout | with `<name>`: that row's real path and a newline, nothing else, whether or not the file exists yet; for `plan`, the plan file `PLAN.md` resolves to (`TestFilesNamePrintsOnePath`). Without: the same first line as `status` (`identity: testhome` [76], `identity: pelicanmoor` [77]); sections `Identity:` (the resolved identity file: the home's `gitconfig` [76] or `identities/pelicanmoor` [77], ` (missing)` when absent), `Journal:`, `Tasks:`, `Projects:` (`workspace` row: `+app` [43] `(from ` `directory name` [43] `)`, `+app +jobsearch` [43] in file order, `+jobsearch` [42] `(from ` `.daisy/project` [42] `)`, or `(none)` (`none` [44])), `Feedback:`, `Plans:` (with `current plan` when `PLAN.md` links to a plan file, as `files plan` finds one), `Metrics:` (`metrics.csv`, which `metrics add` writes, listed whether or not it exists yet), `Prompts:`; each row `  %-12s <real path>`; last `AGENTS.md:    <real path>` (`%-14s`). With `--json`: the listing as one document (below) |
 | Stderr | with `--json`: empty on success, drift and a missing project's warning under `warnings`. With `<name>`: empty on success, even when the binding has drifted (every name's path but `plan`'s comes from the home, not through the `.daisy/` links; the listing reports drift); the error on a failure. Without: empty when the convention default matches nothing (asserted `""`, case 44); a declared project with no file is named (`typoed-name` [44]); drift warnings |
 | Ops | ReadOnly |
 | Writes | none |
@@ -544,7 +544,7 @@ of `explicit` (`.daisy/project`), `convention` (the directory name) and
 {
   "home": "work",
   "identity": "work",
-  "workspace": "/srv/ws/chessgrid.260807",
+  "workspace": "/srv/ws/app.260807",
   "paths": {
     "identity": "/srv/homes/work/gitconfig",
     "today": "/srv/homes/work/journal/today.md",
@@ -558,7 +558,7 @@ of `explicit` (`.daisy/project`), `convention` (the directory name) and
     {"name": "journal-2025.md", "path": "/srv/homes/work/journal/journal-2025.md"}
   ],
   "feedback_archive": null,
-  "workspace_projects": {"names": ["chessgrid"], "source": "convention"},
+  "workspace_projects": {"names": ["app"], "source": "convention"},
   "warnings": []
 }
 ```

@@ -61,7 +61,7 @@ since a failure counted the change's reaches the worker as before,
 while one wrongly counted untouched would be withheld from it. Running
 `go list -deps -test` in the image was the alternative: exact for the
 default tags, but a container per classification, and blind to the
-`integration` tag gridapp's lane builds with. **The limit:** for any
+`integration` tag app's lane builds with. **The limit:** for any
 other language Daisy knows no package, so only a signature classifies
 its failure; a Go module below the root, or a `go.work`, counts its
 packages touched.

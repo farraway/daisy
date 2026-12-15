@@ -35,7 +35,7 @@ func TestReadOnlyJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	proj := filepath.Join(m.ws, "chessgrid.260807")
+	proj := filepath.Join(m.ws, "app.260807")
 	writeFile(t, filepath.Join(proj, ".daisy", "home"), "testhome\n")
 	for _, l := range env.Links {
 		os.Symlink(filepath.Join(m.home, l.Target), filepath.Join(proj, ".daisy", l.Link))
@@ -43,11 +43,11 @@ func TestReadOnlyJSON(t *testing.T) {
 
 	// The day: today's counts, the backlog, the tasks and the projects.
 	writeFile(t, filepath.Join(m.home, "journal", "today.md"), "### 2026-11-16 Monday\n\n#### Tasks\n\n"+
-		"- [ ] Write the spec +chessgrid\n- [x] Water the plants +garden\n- [ ] Call the vet\n\n"+
+		"- [ ] Write the spec +app\n- [x] Water the plants +garden\n- [ ] Call the vet\n\n"+
 		"#### Log\n\n- 0900 New day started\n- 1015 Spec drafted\n\n#### Retrospective\n- 1100 not a log entry\n")
-	writeFile(t, filepath.Join(m.home, "tasks", "todo.txt"), "(A) 2026-11-01 Write the spec +chessgrid\n(B) 2026-11-02 Water the plants +garden\nx 2026-11-03 2026-11-01 Order pieces +chessgrid\n")
-	writeFile(t, filepath.Join(m.home, "tasks", "done.txt"), "x 2026-10-01 2026-09-01 Ship v1 +chessgrid\n")
-	writeFile(t, filepath.Join(m.home, "projects", "chessgrid.md"), "# chessgrid\n")
+	writeFile(t, filepath.Join(m.home, "tasks", "todo.txt"), "(A) 2026-11-01 Write the spec +app\n(B) 2026-11-02 Water the plants +garden\nx 2026-11-03 2026-11-01 Order pieces +app\n")
+	writeFile(t, filepath.Join(m.home, "tasks", "done.txt"), "x 2026-10-01 2026-09-01 Ship v1 +app\n")
+	writeFile(t, filepath.Join(m.home, "projects", "app.md"), "# app\n")
 	writeFile(t, filepath.Join(m.home, "projects", "garden.md"), "# garden\n")
 	writeFile(t, filepath.Join(m.home, "projects", "_archive", "old.md"), "# old\n")
 	writeFile(t, filepath.Join(m.home, "plans", "p.plan.md"), "## The Plan\n\nbody\n")
@@ -102,21 +102,21 @@ func TestReadOnlyJSON(t *testing.T) {
 	}{
 		{name: "status", cwd: proj, args: []string{"status", "--json"}, want: `{
 			"home": "testhome", "identity": "testhome", "workspace": "<proj>",
-			"workspace_projects": {"names": ["chessgrid"], "source": "convention"},
+			"workspace_projects": {"names": ["app"], "source": "convention"},
 			"today": {"pending": 2, "completed": 1, "log_entries": 2},
 			"backlog": 2,
 			"plan": {"title": "The Plan", "path": "<real>/plans/p.plan.md"},
 			"warnings": []}`},
 		{name: "tasks", cwd: proj, args: []string{"tasks", "--json"}, want: `{
-			"tasks": ["(A) 2026-11-01 Write the spec +chessgrid", "x 2026-11-03 2026-11-01 Order pieces +chessgrid", "x 2026-10-01 2026-09-01 Ship v1 +chessgrid"],
+			"tasks": ["(A) 2026-11-01 Write the spec +app", "x 2026-11-03 2026-11-01 Order pieces +app", "x 2026-10-01 2026-09-01 Ship v1 +app"],
 			"warnings": []}`},
 		{name: "tasks with no project", cwd: m.ws, args: []string{"tasks", "--todo", "--json"}, want: `{
-			"tasks": ["(A) 2026-11-01 Write the spec +chessgrid", "(B) 2026-11-02 Water the plants +garden", "x 2026-11-03 2026-11-01 Order pieces +chessgrid"],
+			"tasks": ["(A) 2026-11-01 Write the spec +app", "(B) 2026-11-02 Water the plants +garden", "x 2026-11-03 2026-11-01 Order pieces +app"],
 			"warnings": ["⚠️  This workspace resolves to no project; listing every project's tasks.", "  Bind it by creating .daisy/project, or pass --all to ask for this deliberately."]}`},
 		{name: "tasks matching none", cwd: proj, args: []string{"tasks", "--json", "nomatch"}, code: 1, want: "No tasks match: nomatch\n"},
 		{name: "projects", cwd: proj, args: []string{"projects", "--json"}, want: `{
 			"archived": false,
-			"projects": [{"name": "chessgrid", "path": "<real>/projects/chessgrid.md"}, {"name": "garden", "path": "<real>/projects/garden.md"}],
+			"projects": [{"name": "app", "path": "<real>/projects/app.md"}, {"name": "garden", "path": "<real>/projects/garden.md"}],
 			"warnings": []}`},
 		{name: "projects archived", cwd: proj, args: []string{"projects", "--archived", "--json"}, want: `{
 			"archived": true, "projects": [{"name": "old", "path": "<real>/projects/_archive/old.md"}], "warnings": []}`},

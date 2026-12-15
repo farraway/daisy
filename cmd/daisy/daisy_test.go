@@ -132,12 +132,12 @@ func TestStatusCountsAndPlan(t *testing.T) {
 
 func TestFilesListsRealPaths(t *testing.T) {
 	m := newMachine(t)
-	proj := filepath.Join(m.ws, "chessgrid.260807")
+	proj := filepath.Join(m.ws, "app.260807")
 	writeFile(t, filepath.Join(proj, ".daisy", "home"), "testhome\n")
 	for _, l := range env.Links {
 		os.Symlink(filepath.Join(m.home, l.Target), filepath.Join(proj, ".daisy", l.Link))
 	}
-	writeFile(t, filepath.Join(m.home, "projects", "chessgrid.md"), "# chessgrid\n")
+	writeFile(t, filepath.Join(m.home, "projects", "app.md"), "# app\n")
 	writeFile(t, filepath.Join(m.home, "journal", "journal-20260101-last14.md"), "")
 	writeFile(t, filepath.Join(m.home, "journal", "journal-2025.md"), "")
 	writeFile(t, filepath.Join(m.home, "journal", "journal-202601.md"), "")
@@ -152,7 +152,7 @@ func TestFilesListsRealPaths(t *testing.T) {
 		"Daisy | home: testhome | identity: testhome | workspace: " + proj + "\n",
 		"Identity:\n  testhome     " + real + "/gitconfig\n",
 		"  todo.txt     " + real + "/tasks/todo.txt\n",
-		"  workspace    +chessgrid (from directory name)\n",
+		"  workspace    +app (from directory name)\n",
 		"  journal-20260101-last14.md " + real + "/journal/journal-20260101-last14.md\n",
 		"  journal-2025.md " + real + "/journal/journal-2025.md\n",
 		"  journal-202601.md " + real + "/journal/journal-202601.md\n",
@@ -275,12 +275,12 @@ func objectKeys(t *testing.T, v any) []string {
 // usage error.
 func TestFilesJSON(t *testing.T) {
 	m := newMachine(t)
-	proj := filepath.Join(m.ws, "chessgrid.260807")
+	proj := filepath.Join(m.ws, "app.260807")
 	writeFile(t, filepath.Join(proj, ".daisy", "home"), "testhome\n")
 	for _, l := range env.Links {
 		os.Symlink(filepath.Join(m.home, l.Target), filepath.Join(proj, ".daisy", l.Link))
 	}
-	writeFile(t, filepath.Join(m.home, "projects", "chessgrid.md"), "# chessgrid\n")
+	writeFile(t, filepath.Join(m.home, "projects", "app.md"), "# app\n")
 	writeFile(t, filepath.Join(m.home, "journal", "journal-20260101-last14.md"), "")
 	writeFile(t, filepath.Join(m.home, "journal", "journal-2025.md"), "")
 	writeFile(t, filepath.Join(m.home, "journal", "journal-notes.md"), "")
@@ -316,7 +316,7 @@ func TestFilesJSON(t *testing.T) {
 		t.Errorf("journal_windows %s", windows)
 	}
 	projects, _ := json.Marshal(doc["workspace_projects"])
-	if string(projects) != `{"names":["chessgrid"],"source":"convention"}` {
+	if string(projects) != `{"names":["app"],"source":"convention"}` {
 		t.Errorf("workspace_projects %s", projects)
 	}
 	if w, ok := doc["warnings"].([]any); !ok || len(w) != 0 {
