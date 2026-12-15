@@ -14,7 +14,6 @@ import (
 	"daisy/internal/env"
 	"daisy/internal/metrics"
 	"daisy/internal/ops"
-	"daisy/internal/swarm/reconcile"
 	"daisy/internal/verb"
 )
 
@@ -78,9 +77,9 @@ type planFigures struct {
 }
 
 // swarmFigures is a swarm's pull requests merged and reverted, read from
-// one <state>'s mirrors (reconcile.ReadPullReverts), on the base its
-// mirrored swarm.json names; Problem says why there are none (no state
-// on this machine, no base), the counts then nil.
+// one <state>'s mirrors (metrics.SwarmReverts, from c.Swarms), on the
+// base its mirrored swarm.json names; Problem says why there are none (no
+// state on this machine, no base), the counts then nil.
 type swarmFigures struct {
 	Swarm         string   `json:"swarm"`
 	State         *string  `json:"state"`
@@ -361,37 +360,34 @@ func planReverts(c *Context, r *metricsReport, plans []metrics.Plan) error {
 // swarmReverts is the swarm's figures, one per <state> of it on this
 // machine, merges made since since (all of them when zero); one with its
 // Problem when there is none, or its mirrored swarm.json names no base.
+// The swarm reads them (c.Swarms); without it, none.
 func swarmReverts(c *Context, name string, since time.Time) ([]swarmFigures, error) {
-	states, err := reconcile.States(c.Ops.FS(), c.Env.Local, name)
-	if err != nil {
-		return nil, fmt.Errorf("Error: cannot read %s: %v", filepath.Join(c.Env.Local, "swarm"), err)
+	if c.Swarms == nil {
+		return nil, nil
 	}
-	if len(states) == 0 {
-		problem := "no state on this machine"
-		return []swarmFigures{{Swarm: name, Problem: &problem}}, nil
+	read, err := c.Swarms.Reverts(c, name, since)
+	if err != nil {
+		return nil, err
 	}
 	var out []swarmFigures
-	for _, state := range states {
-		sf := swarmFigures{Swarm: name, State: &state}
-		base, err := reconcile.MirroredBase(c.Ops, state, name)
-		if err != nil {
-			problem := err.Error()
-			sf.Problem = &problem
+	for _, sr := range read {
+		sf := swarmFigures{Swarm: name}
+		if sr.State != "" {
+			sf.State = &sr.State
+		}
+		if sr.Problem != "" {
+			sf.Problem = &sr.Problem
 			out = append(out, sf)
 			continue
 		}
-		sf.Base = &base
-		pr, err := reconcile.ReadPullReverts(c.Ops, state, base, since)
-		if err != nil {
-			return nil, fmt.Errorf("Error: cannot read the reverts in %s's mirrors: %v", state, err)
-		}
-		sf.MergedPulls, sf.RevertedPulls, sf.MirrorsRead = &pr.Merged, &pr.Reverted, pr.Read
-		if pr.Merged > 0 {
-			rate := float64(pr.Reverted) / float64(pr.Merged)
+		sf.Base = &sr.Base
+		sf.MergedPulls, sf.RevertedPulls, sf.MirrorsRead = &sr.Merged, &sr.Reverted, sr.Read
+		if sr.Merged > 0 {
+			rate := float64(sr.Reverted) / float64(sr.Merged)
 			sf.RevertRate = &rate
 		}
-		if !pr.Fetched.IsZero() {
-			at := pr.Fetched.Format(time.RFC3339)
+		if !sr.Fetched.IsZero() {
+			at := sr.Fetched.Format(time.RFC3339)
 			sf.Fetched = &at
 		}
 		out = append(out, sf)

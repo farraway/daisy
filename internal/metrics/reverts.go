@@ -5,9 +5,26 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"daisy/internal/ops"
 )
+
+// SwarmReverts is a swarm's pull requests merged and how many of them a
+// revert on its base takes back, as one <state> of it on this machine
+// records them (decision 141): the swarm's half of
+// `daisy metrics`, which internal/swarm/cmd reads (verb.Swarms) and
+// internal/commands prints. State is the <state>, "" when the machine
+// holds none; Base the base its mirrored swarm.json names; Problem says
+// why nothing was counted (no state, no base), the counts then zero.
+// Fetched is the oldest of the mirrors' last fetches, zero when unknown,
+// and Read whether a mirror holding Base was read.
+type SwarmReverts struct {
+	State, Base, Problem string
+	Merged, Reverted     int
+	Fetched              time.Time
+	Read                 bool
+}
 
 // A revert is git's: a commit whose message holds the line `This
 // reverts commit <sha>` that `git revert` writes (with `, reversing

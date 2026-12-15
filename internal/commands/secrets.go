@@ -2,11 +2,9 @@ package commands
 
 import (
 	"fmt"
-	"io"
 	"path/filepath"
 
 	"daisy/internal/env"
-	"daisy/internal/swarm/declare"
 	"daisy/internal/verb"
 )
 
@@ -22,7 +20,8 @@ var secretRows = []struct{ label, name string }{
 // CheckSecrets reports which paths and API tokens the workspace's .env.sh
 // configures, and, in a swarm (docs/swarm.md section 11, Finding the
 // swarm), the swarm's variables as its verbs resolve them, eight
-// characters of each at most. The files are parsed, never run
+// characters of each at most (the swarm's half is c.Swarms', none without
+// it). The files are parsed, never run
 // (env.ParseShellEnv); a variable a file does not assign is the
 // environment's, as after `source`. A line it cannot read is named on
 // stderr. Read-only.
@@ -36,8 +35,12 @@ func CheckSecrets(c *Context) error {
 		return fmt.Errorf("Error: cannot read the working directory: %v", err)
 	}
 	ws, wsErr := env.FindWorkspace(c.Ops.FS(), m.Root, cwd)
-	at, swarmErr := declare.Find(c.Ops.FS(), cwd, false)
-	if wsErr != nil && swarmErr != nil {
+	var at verb.Place
+	inSwarm := false
+	if c.Swarms != nil {
+		at, inSwarm = c.Swarms.Find(c, cwd)
+	}
+	if wsErr != nil && !inSwarm {
 		return wsErr
 	}
 	out := c.Stdout
@@ -45,18 +48,18 @@ func CheckSecrets(c *Context) error {
 	failed := false
 	if wsErr == nil {
 		if !workspaceSecrets(c, ws) {
-			if swarmErr != nil {
+			if !inSwarm {
 				return verb.ErrReported
 			}
 			failed = true
 		}
 	}
-	if swarmErr == nil {
+	if inSwarm {
 		if wsErr == nil {
 			fmt.Fprintln(out)
 		}
-		c.Env, c.Swarm = m, verb.Place(at)
-		failed = !swarmSecrets(c) || failed
+		c.Env, c.Swarm = m, at
+		failed = !c.Swarms.Secrets(c) || failed
 	}
 	fmt.Fprint(out, "\nNote: Only showing first 8 characters of tokens for security\n")
 	if failed {
@@ -94,47 +97,7 @@ func workspaceSecrets(c *Context, ws string) bool {
 		if !ok {
 			v = c.Ops.Getenv(row.name)
 		}
-		secretRow(out, row.label, v)
+		verb.Secret(out, row.label, v)
 	}
 	return true
-}
-
-// swarmSecrets is the report of the swarm's variables (docs/swarm.md
-// section 3, Secret values): forge.token_env's, each keys env's and
-// DAISY_MAINTAINER_TOKEN, resolved as the swarm's verbs resolve them,
-// from <state>/env, else the environment. swarm.json is read for
-// its forge and keys alone; one that cannot be read is a warning, not a
-// failure. False when <state>/env is refused, which it says on stdout.
-func swarmSecrets(c *Context) bool {
-	out := c.Stdout
-	cfg, _, err := declare.Load(c.Ops.FS(), c.Swarm.Root)
-	if err == nil {
-		err = declare.ValidateForge(cfg.Forge)
-	}
-	if err != nil {
-		fmt.Fprintf(c.Stderr, "⚠ %v; the swarm's variables are not checked\n", err)
-		return true
-	}
-	names := cfg.ValueNames()
-	path := cfg.Forge.SecretsFile(c.Env.Local)
-	fmt.Fprintf(out, "Swarm %s (%s):\n", cfg.Forge.Repo, path)
-	vars, err := declare.ReadSecrets(c.Ops, path, c.Stderr, names...)
-	if err != nil {
-		fmt.Fprintf(out, "❌ %v\n", err)
-		return false
-	}
-	for _, name := range names {
-		secretRow(out, name, vars[name])
-	}
-	return true
-}
-
-// secretRow is one line: the first eight characters of v, or that it is
-// not configured.
-func secretRow(out io.Writer, label, v string) {
-	if v == "" {
-		fmt.Fprintf(out, "⚠️  %s: Not configured\n", label)
-		return
-	}
-	fmt.Fprintf(out, "✅ %s: %s...\n", label, string([]rune(v)[:min(8, len([]rune(v)))]))
 }

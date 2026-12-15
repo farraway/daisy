@@ -52,9 +52,9 @@ dependency it avoids.
 | `internal/ops` | every side effect in one value: `Real`, `ReadOnly` (refuses every write; since the swarm build it lets a forge `GET`/`HEAD` and `docker ps` through for the read-only commands), `Fake` |
 | `internal/env` | root, registry, workspace, home, identity and projects resolution; `.env.sh` read without being run; the homes a root commit leaves out (`RootExclusions`) |
 | `internal/cli` | `Run` and the command table (`internal/cli/table.go`), from which the help, `docs/cli.md`'s tree and the Command Reference below are rendered |
-| `internal/verb` | the frame every command runs in: `Context` (built by the cli), `UsageError`, `ErrReported`, `ReadOnly` for a `--healthcheck` hook and the `--json` report (`PrintReport`, `WriteJSON`); the two command packages name its `Context`, `Value` and `UsageError` as their own (type aliases) |
+| `internal/verb` | the frame every command runs in: `Context` (built by the cli, the swarm's `Swarms` wired in), `UsageError`, `ErrReported`, `ReadOnly` for a `--healthcheck` hook and the `--json` report (`PrintReport`, `WriteJSON`); the two command packages name its `Context`, `Value` and `UsageError` as their own (type aliases) |
 | `internal/commands` | one function per command, the swarm's verbs aside |
-| `internal/swarm/cmd` | one function per `daisy swarm` command, the swarm's verbs |
+| `internal/swarm/cmd` | one function per `daisy swarm` command, the swarm's verbs; `Swarms`, the swarm's half of check-secrets and metrics (`verb.Swarms`) |
 | `internal/todo`, `internal/journal`, `internal/gitx`, `internal/prompt`, `internal/skill`, `internal/identity`, `internal/settings`, `internal/workspace`, `internal/plan`, `internal/feedback`, `internal/metrics` | the domain packages behind them; `internal/gitx` makes the one commit every command that changes an existing home ends in (`plan new`, `feedback`, `eval --record`, `metrics add`, `swarm apply`'s metrics rows and a hand-run `rotate` leave their writes to the next commit) |
 | `internal/health` | `daisy healthcheck`: the checks, the TTL stamp and the publication scan |
 | `internal/swarm/declare` | `swarm.json`, its validation and `init`'s wizard; the secrets file, `<state>/env` |
@@ -68,10 +68,12 @@ dependency it avoids.
 packages} → ops`, `internal/verb` a layer of its own, which no domain
 package imports, and neither command package importing the other; the
 swarm's domain packages (`internal/swarm/*`) may import the core's, never
-the reverse, and no package outside `internal/swarm` imports one of it
-but the cli (which wires `internal/swarm/cmd` into its table) and the named
-exceptions in `swarmImporters` (`internal/commands`' check-secrets and
-metrics read a swarm's secrets and reverts), so `internal/verb` holds
+the reverse, and the swarm has one way in: no package outside
+`internal/swarm` imports one of it but the cli, which imports
+`internal/swarm/cmd` alone, wiring its verbs into the table and its half
+of the core commands that report on a swarm (check-secrets' variables,
+metrics' reverts) into every `Context` as `verb.Swarms`, which those
+commands ask (nil: Daisy without the swarm), so `internal/verb` holds
 the swarm's place as its own `Place`; nothing above `ops` calls `os`, `os/exec`
 or `time.Now` itself: no package but `ops` imports `os`
 (`internal/testenv`, which pins a test's environment, and

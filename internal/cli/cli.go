@@ -15,6 +15,7 @@ import (
 	"daisy/internal/commands"
 	"daisy/internal/env"
 	"daisy/internal/ops"
+	swarmcmd "daisy/internal/swarm/cmd"
 	"daisy/internal/verb"
 )
 
@@ -97,9 +98,10 @@ func parse(c *verb.Context, cmd Command, rest []string) error {
 }
 
 // newContext is a command's Context before its arguments: the streams,
-// and the table's hooks and Command Reference for the health check.
+// the table's hooks and Command Reference for the health check, and the
+// swarm's half of the core commands that report on one.
 func newContext(o ops.Ops, stdin io.Reader, stdout, stderr io.Writer) *verb.Context {
-	c := &verb.Context{Ops: o, Stdin: stdin, Stdout: stdout, Stderr: stderr, Reference: Reference()}
+	c := &verb.Context{Ops: o, Stdin: stdin, Stdout: stdout, Stderr: stderr, Reference: Reference(), Swarms: swarmcmd.Swarms{}}
 	for _, cmd := range table {
 		if cmd.Health != nil {
 			c.Components = append(c.Components, verb.Component{Name: cmd.Name, Check: cmd.Health})

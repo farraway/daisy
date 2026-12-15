@@ -579,7 +579,8 @@ Above `Ops` sit domain packages (`gitx`, `journal`, `todo`, `identity`,
 `workspace`, `plan`, `feedback`, `health`), one function per command in a
 `commands` package, and a `cli` table that maps words to commands and also
 generates the help and the documentation's command reference. The
-dependency rule is `cli → commands → domain → ops`; nothing above `ops`
+dependency rule is `cli → commands → domain → ops` (the swarm's verbs a
+second command package, which only the cli imports); nothing above `ops`
 imports the operating system, but for the exemptions `TestDependencyRule`
 names (`cmd/daisy/rules_test.go`): `internal/testenv`, `cmd/daisy/main.go`,
 and `exec.ExitError`.

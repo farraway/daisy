@@ -1,6 +1,9 @@
 package verb
 
-import "fmt"
+import (
+	"fmt"
+	"io"
+)
 
 // Plural is n and the noun for it: one for 1, many otherwise.
 func Plural(n int, one, many string) string {
@@ -20,4 +23,14 @@ func Partial[T any](sum *T, format string, k, n int) string {
 		return fmt.Sprintf(format+" (%d/%d)", *sum, k, n)
 	}
 	return fmt.Sprintf(format, *sum)
+}
+
+// Secret is check-secrets' line for one variable: the first eight
+// characters of v, or that it is not configured.
+func Secret(out io.Writer, label, v string) {
+	if v == "" {
+		fmt.Fprintf(out, "⚠️  %s: Not configured\n", label)
+		return
+	}
+	fmt.Fprintf(out, "✅ %s: %s...\n", label, string([]rune(v)[:min(8, len([]rune(v)))]))
 }

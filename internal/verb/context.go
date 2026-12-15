@@ -9,8 +9,10 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"time"
 
 	"daisy/internal/env"
+	"daisy/internal/metrics"
 	"daisy/internal/ops"
 )
 
@@ -36,6 +38,30 @@ type Context struct {
 	// check runs and compares AGENTS.md with.
 	Components []Component
 	Reference  string
+	// Swarms is the swarm's half of the core commands that report on a
+	// swarm (check-secrets, metrics), which the cli wires to
+	// internal/swarm/cmd's: the one way into the swarm is through the
+	// cli. Nil is Daisy without the swarm, and those commands report
+	// none.
+	Swarms Swarms
+}
+
+// Swarms is what a core command asks of the swarm. Its methods take the
+// command's Context and write to its streams as the command would.
+type Swarms interface {
+	// Find is the swarm the folder cwd is in (docs/swarm.md section 11,
+	// Finding the swarm, as a verb that needs a clone finds it), and
+	// whether there is one.
+	Find(c *Context, cwd string) (Place, bool)
+	// Secrets writes the check-secrets report of the swarm at c.Swarm,
+	// its variables resolved under c.Env.Local; false when its secrets
+	// file is refused.
+	Secrets(c *Context) bool
+	// Reverts is the merged and reverted pull requests of the swarm repo
+	// (<owner>/<repo>), one per <state> of it on this machine, merges
+	// made since since (all of them when zero); an error is the message
+	// for stderr.
+	Reverts(c *Context, repo string, since time.Time) ([]metrics.SwarmReverts, error)
 }
 
 // Place is where a `swarm` verb found its swarm: internal/swarm/declare's
