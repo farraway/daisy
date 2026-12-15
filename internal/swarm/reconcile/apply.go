@@ -819,7 +819,7 @@ func (s *Swarm) lift(j *Job, cur forge.Pull, open bool) error {
 		return nil
 	}
 	fmt.Fprintf(s.Out, "#%d block answered by %s at %s\n", j.N, e.Author, stamp(e.Created))
-	at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: j.N}
+	at := s.issueRef(j.N)
 	if err := Unflag(s.Forge, at, j.Issue.Labels, forge.Blocked, s.Out); err != nil {
 		return err
 	}
@@ -916,8 +916,8 @@ func (s *Swarm) moved(n int, to string) {
 func (s *Swarm) copyMoved() {
 	for _, n := range slices.Sorted(maps.Keys(s.moves)) {
 		pulls, err := s.pulls(n)
-		if err == nil && len(pulls) > 0 && pulls[len(pulls)-1].Open {
-			err = s.copyLabel(n, pulls[len(pulls)-1], s.moves[n])
+		if cur, ok := forge.CurrentPull(pulls); err == nil && ok && cur.Open {
+			err = s.copyLabel(n, cur, s.moves[n])
 		}
 		if err != nil {
 			fmt.Fprintf(s.Err, "⚠ #%d: pull request label: %v\n", n, err)

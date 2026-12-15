@@ -110,6 +110,16 @@ func SwarmLabels(state State) []string {
 	return append(slices.Clone(Stages), Done, Rejected)
 }
 
+// CurrentPull is the current pull request among pulls as Adapter.Pulls
+// lists them, by slice: the last, the largest slice's (docs/swarm.md
+// section 5); ok is false when there is none.
+func CurrentPull(pulls []Pull) (cur Pull, ok bool) {
+	if len(pulls) == 0 {
+		return Pull{}, false
+	}
+	return pulls[len(pulls)-1], true
+}
+
 // Adapter is every call the swarm makes to the forge, less Board, which is
 // specified (section 10) and joins the interface with the step that builds
 // the board. An adapter is built for forge.repo and the declared

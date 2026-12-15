@@ -505,7 +505,7 @@ func (s *Swarm) blockUnusable(is forge.Issue, err error) (blocked bool, _ error)
 // mention, unless the issue holds it, then swarm:blocked beside the
 // stage, and swarm:question cleared.
 func (s *Swarm) block(is forge.Issue, k int, text string) error {
-	at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: is.Number}
+	at := s.issueRef(is.Number)
 	body := marker("reconciler", k) + text + s.mention()
 	if !slices.ContainsFunc(is.Comments, func(c forge.Comment) bool { return c.Body == body && strings.EqualFold(c.Author, s.SwarmLogin) }) {
 		if err := s.Forge.Comment(at, body); err != nil {

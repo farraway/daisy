@@ -61,7 +61,7 @@ func (s *Swarm) collect(r Run) error {
 	// A run recorded before the stages' rename names its stage by the old
 	// name, which the forge no longer holds (forge.Renamed).
 	c := &collection{s: s, r: r, lines: lines, head: runHead(r), label: forge.Current(strings.TrimPrefix(labelLine, "label ")),
-		at: forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: r.N}}
+		at: s.issueRef(r.N)}
 	if Ended(lines) == "abandoned" {
 		return c.abandoned()
 	}
@@ -772,6 +772,12 @@ func (s *Swarm) secretsOf(r Run, lines []string) []string {
 		return append(given, sec...)
 	}
 	return given
+}
+
+// issueRef is issue n of the swarm repository, as the forge's calls on
+// an issue take it.
+func (s *Swarm) issueRef(n int) forge.Ref {
+	return forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: n}
 }
 
 func repoName(repo string) string { _, r, _ := strings.Cut(repo, "/"); return r }

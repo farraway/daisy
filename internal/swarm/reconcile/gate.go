@@ -34,7 +34,7 @@ func (s *Swarm) gateNote(n int, open []forge.Issue) error {
 	if err != nil {
 		return err
 	}
-	at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: n}
+	at := s.issueRef(n)
 	l := long{text: text, tail: decision, file: s.noteFile(n, "gate"), what: "the gate note"}
 	return s.postNote(n, at, nil, gateMarker+"\n", l, nil, fmt.Sprintf("#%d gate note posted", n))
 }
@@ -60,8 +60,8 @@ func (s *Swarm) gateText(is forge.Issue, open []forge.Issue) (text, decision str
 		if err != nil {
 			return "", "", err
 		}
-		if len(pulls) > 0 && pulls[len(pulls)-1].Open {
-			why += "; its pull request is " + pullLink(s.owner(), pulls[len(pulls)-1])
+		if cur, ok := forge.CurrentPull(pulls); ok && cur.Open {
+			why += "; its pull request is " + pullLink(s.owner(), cur)
 		}
 		items = s.blockedItems(is)
 		decide = fmt.Sprintf("make the relabel the note names, if it names one, then `daisy swarm unblock %d <comment>`; or %s", n, verb("close"))
@@ -266,10 +266,10 @@ func (s *Swarm) mergeItems(is forge.Issue) (string, []string, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	if len(pulls) == 0 {
+	cur, ok := forge.CurrentPull(pulls)
+	if !ok {
 		return why(""), []string{"- Pull request: none."}, nil
 	}
-	cur := pulls[len(pulls)-1]
 	ref := forge.Ref{Repo: cur.Repo, N: cur.Number}
 	reviews, err := s.Forge.Reviews(ref)
 	if err != nil {

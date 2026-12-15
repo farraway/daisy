@@ -479,7 +479,7 @@ func (s *Swarm) collectMain(r Run, lines []string) error {
 	}
 	m, _ := mainOf(lines)
 	repo, _ := s.repo(m.name)
-	c := &collection{s: s, r: r, lines: lines, head: runHead(r), at: forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: 0}}
+	c := &collection{s: s, r: r, lines: lines, head: runHead(r), at: s.issueRef(0)}
 	if l, ok := Has(lines, "fault"); ok {
 		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, strings.TrimPrefix(l, "fault: "))
 		return c.mainEnd()
@@ -744,7 +744,7 @@ func (c *collection) routeToJob(m mainLine, st MainState, log []byte) error {
 	repo, _ := s.repo(m.name)
 	text := fmt.Sprintf("%s of %s is red at %s, after the merge of %s (slice %d): `%s` fails; its output is /job/memory/checks/%s.log. This job's next worker run fixes it first.",
 		s.Cfg.Base, m.name, gitx.Short(m.sha), link, b.Slice, declare.ShellLine(repo.Check), m.sha)
-	if err := s.Forge.Comment(forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: n}, marker("reconciler", c.r.K)+text+s.mention()); err != nil {
+	if err := s.Forge.Comment(s.issueRef(n), marker("reconciler", c.r.K)+text+s.mention()); err != nil {
 		return err
 	}
 	fmt.Fprintf(s.Out, "%s%s red at %s: the fix is #%d's, whose merge broke it\n", c.head, m.name, gitx.Short(m.sha), n)
@@ -906,10 +906,10 @@ func mainStatus(o ops.Ops, cfg declare.Config, state string, issues map[int]stat
 		q := StatusQueue{Repository: repo.Name, State: st.State(), SHA: st.SHA, Heads: []StatusHead{}}
 		for _, n := range approved {
 			si := issues[n]
-			if Held(si.Issue.Labels) != "" || len(si.Pulls) == 0 {
+			cur, ok := forge.CurrentPull(si.Pulls)
+			if Held(si.Issue.Labels) != "" || !ok {
 				continue
 			}
-			cur := si.Pulls[len(si.Pulls)-1]
 			if !cur.Open || cur.Repo != repo.Name {
 				continue
 			}

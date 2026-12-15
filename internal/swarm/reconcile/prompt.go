@@ -267,10 +267,7 @@ func swarmText(body string) string {
 // current is the issue's current pull request (the largest slice) and
 // whether it is open.
 func (j *Job) current() (forge.Pull, bool) {
-	if len(j.Pulls) == 0 {
-		return forge.Pull{}, false
-	}
-	p := j.Pulls[len(j.Pulls)-1]
+	p, _ := forge.CurrentPull(j.Pulls)
 	return p, p.Open
 }
 
@@ -336,8 +333,8 @@ func (j *Job) WorkerSlice() (s int, repo string, bad []int) {
 			}
 		}
 		return s, cur.Repo, nil
-	} else if len(j.Pulls) > 0 {
-		s = sliceOf(j.Pulls[len(j.Pulls)-1], j.N) + 1
+	} else if last, ok := forge.CurrentPull(j.Pulls); ok {
+		s = sliceOf(last, j.N) + 1
 	} else {
 		s = 1
 	}

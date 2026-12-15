@@ -73,10 +73,9 @@ func (s *Swarm) commands(is forge.Issue, pulls []forge.Pull) (ran bool, err erro
 	if s.Command == nil {
 		return false, nil
 	}
-	threads := []command{{at: forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: is.Number}}}
+	threads := []command{{at: s.issueRef(is.Number)}}
 	comments := [][]forge.Comment{is.Comments}
-	if len(pulls) > 0 && pulls[len(pulls)-1].Open {
-		cur := pulls[len(pulls)-1]
+	if cur, ok := forge.CurrentPull(pulls); ok && cur.Open {
 		at := forge.Ref{Repo: cur.Repo, N: cur.Number}
 		cs, err := s.Forge.PullComments(at)
 		if err != nil {

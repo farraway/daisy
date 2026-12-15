@@ -62,10 +62,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 		if err != nil {
 			return err
 		}
-		cur := forge.Pull{}
-		if len(pulls) > 0 {
-			cur = pulls[len(pulls)-1]
-		}
+		cur, _ := forge.CurrentPull(pulls)
 		if !cur.Merged && !cur.Open {
 			continue
 		}
@@ -86,7 +83,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 			continue
 		}
 		sl := sliceOf(cur, n)
-		at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: n}
+		at := s.issueRef(n)
 		repo, _ := s.repo(cur.Repo)
 		queue := len(repo.Check) > 0 // the merge queue's (section 12.1, rule 3)
 		if !cur.Merged && queue && merged[cur.Repo] {
@@ -245,7 +242,7 @@ func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, f
 	if err != nil {
 		return err
 	}
-	at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: is.Number}
+	at := s.issueRef(is.Number)
 	if SentBack(comments, s.owner(), p, head, s.SwarmLogin, s.Cfg.Trusted) {
 		fmt.Fprintf(s.Out, "#%d not mergeable a second time at %s: blocked\n", is.Number, gitx.Short(head))
 		mk := marker("reconciler", max(k, 1))
@@ -388,7 +385,7 @@ func (s *Swarm) checksFailed(is forge.Issue, p forge.Pull, head string, k int, f
 	if err := s.postNote(is.Number, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
 		return err
 	}
-	return s.mergeRelabel(is.Number, forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: is.Number}, forge.ChangesRequested)
+	return s.mergeRelabel(is.Number, s.issueRef(is.Number), forge.ChangesRequested)
 }
 
 // Direction is the comment that sends an approved pull request p of issue
@@ -550,19 +547,20 @@ func Slice(is forge.Issue, p forge.Pull, swarmLogin string, o Outputs) (s, S int
 // unmerged, which neither `swarm merge` nor the merge step merges. The
 // plan is read from the job's workspace through o (planSlices).
 func AfterApproval(is forge.Issue, pulls []forge.Pull, swarmLogin string, o Outputs) (string, error) {
+	cur, ok := forge.CurrentPull(pulls)
 	switch {
-	case len(pulls) == 0:
+	case !ok:
 		return "merge", nil
-	case !pulls[len(pulls)-1].Merged && !pulls[len(pulls)-1].Open:
+	case !cur.Merged && !cur.Open:
 		return "pull closed", nil
-	case !pulls[len(pulls)-1].Merged:
+	case !cur.Merged:
 		return "merge", nil
 	}
 	S, _, err := planSlices(is, swarmLogin, o)
 	if err != nil {
 		return "", err
 	}
-	if sliceOf(pulls[len(pulls)-1], is.Number) < S {
+	if sliceOf(cur, is.Number) < S {
 		return "next slice", nil
 	}
 	return "close", nil

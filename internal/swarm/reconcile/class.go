@@ -119,7 +119,7 @@ func (s *Swarm) autoPass(is forge.Issue, stage, gate string) ([]string, error) {
 		return is.Labels, nil
 	}
 	to := passedTo[stage]
-	at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: is.Number}
+	at := s.issueRef(is.Number)
 	if err := s.Forge.Relabel(at, stage, to); err != nil {
 		return is.Labels, err
 	}

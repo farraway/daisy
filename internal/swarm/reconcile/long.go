@@ -185,7 +185,7 @@ func (s *Swarm) postNote(n int, at forge.Ref, comments []forge.Comment, mark str
 	if posted == nil {
 		url := ""
 		if !l.fits() {
-			u, refused := s.attachWhole(forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: n}, l)
+			u, refused := s.attachWhole(s.issueRef(n), l)
 			if refused != nil {
 				fmt.Fprintf(s.Err, "⚠ #%d: %s not attached: %s; the rest follows in comments\n", n, l.file, oneLine.Replace(refused.Error()))
 			}

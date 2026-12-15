@@ -78,7 +78,7 @@ func (s *Swarm) flags() []forge.Issue {
 			}
 		}
 		want := Gated(labels, s.Cfg.Gates, class)
-		at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: is.Number}
+		at := s.issueRef(is.Number)
 		switch has := slices.Contains(labels, forge.Gated); {
 		case want && !has:
 			if err := s.Forge.Relabel(at, "", forge.Gated); err != nil {

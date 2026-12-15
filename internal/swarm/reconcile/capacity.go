@@ -12,7 +12,6 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/provider"
 	"daisy/internal/swarm/runner"
 )
@@ -466,7 +465,7 @@ func (s *Swarm) capacityNote(j *Job, r Run, capacity []Unavailable) error {
 		}
 		text += "."
 	}
-	if err := s.Forge.Comment(forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: j.N}, capacityMarker+"\n"+text); err != nil {
+	if err := s.Forge.Comment(s.issueRef(j.N), capacityMarker+"\n"+text); err != nil {
 		return err
 	}
 	fmt.Fprintf(s.Out, "#%d capacity note posted\n", j.N)

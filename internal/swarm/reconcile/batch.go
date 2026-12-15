@@ -793,7 +793,7 @@ func (c *collection) triage(out string, ps []Proposal) error {
 		}
 		note := marker("reconciler", c.r.K) + fmt.Sprintf("The owner triaged this follow-up in its batch run %d: %s; %s.", c.r.K, tr.Why, proposed)
 		if k := len(is.Comments); k == 0 || is.Comments[k-1].Body != note {
-			if err := s.Forge.Comment(forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: tr.N}, note); err != nil {
+			if err := s.Forge.Comment(s.issueRef(tr.N), note); err != nil {
 				return err
 			}
 		}
@@ -861,5 +861,5 @@ func (c *collection) propose(i int, pr Proposal, label string) error {
 		}
 		existing = is.Comments
 	}
-	return c.continued(forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: n}, existing, l, more)
+	return c.continued(s.issueRef(n), existing, l, more)
 }

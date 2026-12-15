@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/provider"
 	"daisy/internal/swarm/runner"
 )
@@ -454,7 +453,7 @@ func (s *Swarm) inProgress(j *Job, r Run) error {
 	if to == "" {
 		return nil
 	}
-	if err := s.Forge.Relabel(forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: j.N}, j.Label, to); err != nil {
+	if err := s.Forge.Relabel(s.issueRef(j.N), j.Label, to); err != nil {
 		return err
 	}
 	s.moved(j.N, to)

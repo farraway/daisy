@@ -300,10 +300,8 @@ func (m *maintainer) current() (pulls []forge.Pull, cur forge.Pull, ok bool, err
 	if err != nil {
 		return nil, cur, false, fmt.Errorf("Error: swarm: %v", err)
 	}
-	if len(pulls) == 0 {
-		return pulls, cur, false, nil
-	}
-	return pulls, pulls[len(pulls)-1], true, nil
+	cur, ok = forge.CurrentPull(pulls)
+	return pulls, cur, ok, nil
 }
 
 // comment is the words after <n> as one comment, "" when they are blank;

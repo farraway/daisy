@@ -282,10 +282,10 @@ func (s *Swarm) reviewingHeads(open func(forge.Issue, string) bool) ([]queued, e
 	var out []queued
 	for _, a := range s.reviewing {
 		is, n := a.is, a.is.Number
-		if Held(is.Labels) != "" || len(a.pulls) == 0 {
+		cur, ok := forge.CurrentPull(a.pulls)
+		if Held(is.Labels) != "" || !ok {
 			continue
 		}
-		cur := a.pulls[len(a.pulls)-1]
 		if !cur.Open || cur.HeadSHA == "" || !open(is, cur.Repo) {
 			continue
 		}
@@ -327,10 +327,10 @@ func (s *Swarm) queuedHeads(open func(forge.Issue, string) bool) ([]queued, erro
 	var out []queued
 	for _, a := range s.approved {
 		is, n := a.is, a.is.Number
-		if Held(is.Labels) != "" || len(a.pulls) == 0 {
+		cur, ok := forge.CurrentPull(a.pulls)
+		if Held(is.Labels) != "" || !ok {
 			continue
 		}
-		cur := a.pulls[len(a.pulls)-1]
 		if !cur.Open || !open(is, cur.Repo) {
 			continue
 		}
@@ -532,7 +532,7 @@ func (s *Swarm) collectMerge(r Run, lines []string) error {
 	}
 	m, _ := mergeOf(lines)
 	repo, _ := s.repo(m.name)
-	c := &collection{s: s, r: r, lines: lines, head: runHead(r), at: forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: r.N}}
+	c := &collection{s: s, r: r, lines: lines, head: runHead(r), at: s.issueRef(r.N)}
 	if l, ok := Has(lines, "fault"); ok {
 		fmt.Fprintf(s.Out, "%sfault (%s)\n", c.head, strings.TrimPrefix(l, "fault: "))
 		return c.mergeEnd()
@@ -616,19 +616,19 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	}
 	branch := runBranch(c.lines)
 	stage, ok := StageOf(is)
-	if !is.Open || !ok || len(pulls) == 0 || !pulls[len(pulls)-1].Open || pulls[len(pulls)-1].Head != branch {
+	cur, has := forge.CurrentPull(pulls)
+	if !is.Open || !ok || !has || !cur.Open || cur.Head != branch {
 		stage = ""
 	}
 	switch {
-	case hold && (stage == forge.ReviewReady || stage == forge.ReviewInProgress) && pulls[len(pulls)-1].HeadSHA == m.head:
+	case hold && (stage == forge.ReviewReady || stage == forge.ReviewInProgress) && cur.HeadSHA == m.head:
 		fmt.Fprintf(s.Out, "%smerge check failed (%s) while the pair reviews %s: held to the approval\n", c.head, result, gitx.Short(m.head))
 		return c.step("held")
 	case stage != forge.ReviewApproved:
 		fmt.Fprintf(s.Out, "%smerge check failed (%s); the issue has moved since: nothing posted\n", c.head, result)
 		return nil
 	}
-	p := pulls[len(pulls)-1]
-	ref := forge.Ref{Repo: p.Repo, N: p.Number}
+	ref := forge.Ref{Repo: cur.Repo, N: cur.Number}
 	comments, err := s.Forge.PullComments(ref)
 	if err != nil {
 		return err
@@ -636,7 +636,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	fmt.Fprintf(s.Out, "%smerge check failed (%s): back to the worker\n", c.head, result)
 	mk := marker("reconciler", c.r.K)
 	l := s.mergeNote(n, fmt.Sprintf("The merge check on pull request %s failed: its approved head %s merged into %s at %s fails `%s` (%s). The output is /job/memory/checks/%s.log.",
-		pullLink(s.owner(), p), gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base), declare.ShellLine(check), result, m.sha),
+		pullLink(s.owner(), cur), gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base), declare.ShellLine(check), result, m.sha),
 		fmt.Sprintf(" Merge %s into %s, fix what fails and commit; the reviewers then review the new head.", s.Cfg.Base, branch))
 	if err := s.postNote(n, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
 		return err
@@ -673,7 +673,7 @@ func (s *Swarm) heldFailure(q queued, base string, runs []Run) (bool, error) {
 	}
 	m, _ := mergeOf(lines)
 	repo, _ := s.repo(m.name)
-	c := &collection{s: s, r: held, lines: lines, head: runHead(held), at: forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: held.N}}
+	c := &collection{s: s, r: held, lines: lines, head: runHead(held), at: s.issueRef(held.N)}
 	if err := c.sendBack(m, repo.Check, false); err != nil {
 		return false, err
 	}

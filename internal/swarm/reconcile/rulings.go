@@ -83,7 +83,7 @@ func (s *Swarm) replan(j *Job) ([]string, error) {
 	noted := s.rulingsNoted(j.Issue, basis)
 	l := long{text: fmt.Sprintf("%s (architect run %d): `%s`.", rulingsHead, m.Run, strings.Join(files, "`, `")), tail: " " + rulingsTail,
 		file: s.noteFile(j.N, "rulings"), what: "the rulings note"}
-	at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: j.N}
+	at := s.issueRef(j.N)
 	if err := s.postNote(j.N, at, j.Issue.Comments, marker("reconciler", m.Run), l, noted, fmt.Sprintf("#%d rulings note posted", j.N)); err != nil || noted != nil {
 		return files, err
 	}
