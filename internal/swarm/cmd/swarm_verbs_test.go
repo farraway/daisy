@@ -17,6 +17,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/runner"
+	"daisy/internal/verb"
 )
 
 // refuseFlag is the forge refusing every removal of one flag.
@@ -172,7 +173,7 @@ func TestReadSecretsKeepsTheNamesAsked(t *testing.T) {
 	s := newStatusWS(t)
 	s.secrets(bothTokens + "export OTHER=\"$GITEA_TOKEN-x\"\n")
 	o := &ops.Fake{GetenvFn: func(k string) string { return map[string]string{"FROM_ENV": "e"}[k] }}
-	c := &Context{Ops: o, Env: env.Env{Local: s.local}, Swarm: s.place}
+	c := &Context{Ops: o, Env: env.Env{Local: s.local}, Swarm: verb.Place(s.place)}
 	var warn bytes.Buffer
 	got, err := readSecrets(c, s.config(), &warn, "OTHER", "FROM_ENV")
 	if want := map[string]string{"OTHER": "tok-123-x", "FROM_ENV": "e"}; err != nil || !reflect.DeepEqual(got, want) || warn.Len() != 0 {

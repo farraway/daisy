@@ -67,7 +67,7 @@ func recorder(c *Context) (*reconcile.Swarm, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &reconcile.Swarm{O: c.Ops, Place: c.Swarm, WS: c.Swarm.Root, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Out: c.Stdout, Err: c.Stderr}
+	s := &reconcile.Swarm{O: c.Ops, Place: place(c), WS: c.Swarm.Root, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Out: c.Stdout, Err: c.Stderr}
 	if _, err := s.InterventionCSV(); err != nil {
 		return nil, fmt.Errorf("Error: swarm: --type: %v; nothing changed", err)
 	}

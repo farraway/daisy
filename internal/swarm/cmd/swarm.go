@@ -69,7 +69,7 @@ func find(c *Context, init bool) error {
 	if err != nil {
 		return err
 	}
-	c.Swarm = p
+	c.Swarm = verb.Place(p)
 	return nil
 }
 
@@ -93,7 +93,7 @@ func openForge(o ops.Ops, f declare.Forge, names []string, token string) (forge.
 }
 
 func swarmInit(c *Context, open opener) error {
-	o, p := c.Ops, c.Swarm
+	o, p := c.Ops, place(c)
 	var file *declare.Config
 	var dropped map[string]int
 	if !p.Outside {
@@ -489,7 +489,7 @@ func readStatus(c *Context, open opener) (*statusReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	s, err := reconcile.ReadStatus(c.Ops, c.Swarm, cfg, c.Env.Local, f, c.Stderr)
+	s, err := reconcile.ReadStatus(c.Ops, place(c), cfg, c.Env.Local, f, c.Stderr)
 	if err != nil {
 		return nil, fmt.Errorf("Error: swarm: %v", err)
 	}
@@ -501,7 +501,7 @@ func readStatus(c *Context, open opener) (*statusReport, error) {
 // its drift, and the forge opened with the token.
 func openStatus(c *Context, open opener) (declare.Config, forge.Adapter, error) {
 	o := c.Ops
-	cfg, err := loadSwarm(o, c.Swarm)
+	cfg, err := loadSwarm(o, place(c))
 	if err != nil {
 		return cfg, nil, err
 	}
@@ -843,7 +843,7 @@ func openRunner(o ops.Ops, dir string) runner.Runner { return runner.Docker{O: o
 func swarmApply(c *Context, open opener, openRun runnerOpener) error {
 	o, ws := c.Ops, c.Swarm.Root
 	once := c.Flag("--once")
-	cfg, err := loadSwarm(o, c.Swarm)
+	cfg, err := loadSwarm(o, place(c))
 	if err != nil {
 		return err
 	}
@@ -929,7 +929,7 @@ func swarmApply(c *Context, open opener, openRun runnerOpener) error {
 		vars, _ := readSecrets(c, cfg, io.Discard, v) // re-read at each use, warned once above; refused, empty
 		return vars[v]
 	}
-	s := &reconcile.Swarm{O: o, Place: c.Swarm, WS: ws, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Forge: f, Runner: run, SwarmLogin: acct.Login,
+	s := &reconcile.Swarm{O: o, Place: place(c), WS: ws, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Forge: f, Runner: run, SwarmLogin: acct.Login,
 		User: ids[0] + ":" + ids[1], Secret: secret, Command: commentCommand(c, open, state), Out: c.Stdout, Err: c.Stderr}
 	if once {
 		if err := s.Pass(true); err != nil {
@@ -979,7 +979,7 @@ func applyLoop(c *Context, s *reconcile.Swarm) error {
 	}
 	for !s.Stopping() {
 		begin := o.Now()
-		if cfg, err := loadSwarm(o, c.Swarm); err != nil {
+		if cfg, err := loadSwarm(o, place(c)); err != nil {
 			fmt.Fprintln(c.Stderr, err)
 		} else if f, was := cfg.Forge, s.Cfg.Forge; f.Kind != was.Kind || f.API != was.API || f.Repo != was.Repo || f.TokenEnv != was.TokenEnv {
 			// The lock, the adapter and the token are the start's: a pass
@@ -1149,7 +1149,7 @@ func swarmMetrics(c *Context, open opener) error {
 	if err != nil {
 		return err
 	}
-	s := &reconcile.Swarm{O: c.Ops, Place: c.Swarm, WS: c.Swarm.Root, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Out: c.Stdout, Err: c.Stderr}
+	s := &reconcile.Swarm{O: c.Ops, Place: place(c), WS: c.Swarm.Root, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Out: c.Stdout, Err: c.Stderr}
 	if reprice {
 		return swarmReprice(c, s, dryRun)
 	}
@@ -1246,7 +1246,7 @@ func readScorecard(c *Context, open opener) (string, reconcile.Scorecard, error)
 	if err != nil {
 		return "", reconcile.Scorecard{}, fmt.Errorf("Error: swarm: %v", err)
 	}
-	s := &reconcile.Swarm{O: c.Ops, Place: c.Swarm, WS: c.Swarm.Root, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Forge: f, Out: c.Stdout, Err: c.Stderr}
+	s := &reconcile.Swarm{O: c.Ops, Place: place(c), WS: c.Swarm.Root, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Forge: f, Out: c.Stdout, Err: c.Stderr}
 	sc, err := s.Scorecard(since, until)
 	if err != nil {
 		return "", sc, fmt.Errorf("Error: swarm metrics --scorecard: %v", err)
@@ -1458,7 +1458,7 @@ func promptBuild(c *Context) error {
 	if dry {
 		c.Ops = ops.ReadOnly(c.Ops)
 	}
-	o, at := c.Ops, c.Swarm
+	o, at := c.Ops, place(c)
 	cfg, _, err := declare.Load(o.FS(), at.Root)
 	if err == nil {
 		err = declare.ValidateForge(cfg.Forge)

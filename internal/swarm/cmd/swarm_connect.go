@@ -539,7 +539,7 @@ func readConnect(c *Context, open opener) (*connectReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	b, err := reconcile.ReadBriefing(c.Ops, c.Swarm, cfg, c.Env.Local, f, c.Stderr)
+	b, err := reconcile.ReadBriefing(c.Ops, place(c), cfg, c.Env.Local, f, c.Stderr)
 	if err != nil {
 		return nil, fmt.Errorf("Error: swarm: %v", err)
 	}

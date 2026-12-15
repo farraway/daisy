@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -25,7 +26,8 @@ var clock = map[string]bool{
 // domain packages (layer 1) either way; internal/verb, the frame the
 // commands run in, sits between them and the two command packages,
 // internal/commands and the swarm's internal/swarm/cmd, which share
-// layer 3 and import neither the other.
+// layer 3 and import neither the other. The swarm's domain packages
+// share layer 1 with the core's but are told apart (swarmImporters).
 func layer(pkg string) int {
 	switch pkg {
 	case "cmd/daisy":
@@ -42,9 +44,26 @@ func layer(pkg string) int {
 	return 1
 }
 
+// swarmImporters is every package outside internal/swarm that imports a
+// package of it, and what it may import: Daisy without the swarm is the
+// rest. The cli wires the swarm's verbs into its table; internal/commands'
+// check-secrets reads a swarm's secrets file and its metrics a swarm's
+// reverts. A core domain package and internal/verb import none.
+var swarmImporters = map[string][]string{
+	"internal/cli":      {"internal/swarm/cmd"},
+	"internal/commands": {"internal/swarm/declare", "internal/swarm/reconcile"},
+}
+
+// inSwarm: pkg is the swarm's, internal/swarm or under it.
+func inSwarm(pkg string) bool {
+	return pkg == "internal/swarm" || strings.HasPrefix(pkg, "internal/swarm/")
+}
+
 // TestDependencyRule holds AGENTS.md's dependency rule over every non-test
 // Go file under cmd/ and internal/: imports run cli → {commands,
-// swarm/cmd} → verb → {domain packages} → ops, and nothing above ops imports os
+// swarm/cmd} → verb → {domain packages} → ops, no package outside
+// internal/swarm importing one of it but those swarmImporters names, and
+// nothing above ops imports os
 // (or os/signal, os/user), names any of os/exec but its ExitError type, or
 // reads or waits on the clock through the time package. internal/testenv sets the environment of
 // a test process, and cmd/daisy/main.go hands the process's streams to
@@ -83,7 +102,14 @@ func TestDependencyRule(t *testing.T) {
 		{"internal/verb/x.go", "daisy/internal/swarm/cmd", true},
 		{"internal/swarm/cmd/x.go", "daisy/internal/verb", false},
 		{"internal/commands/x.go", "daisy/internal/verb", false},
-		{"internal/verb/x.go", "daisy/internal/swarm/declare", false},
+		{"internal/verb/x.go", "daisy/internal/swarm/declare", true},
+		{"internal/journal/x.go", "daisy/internal/swarm/forge", true},
+		{"internal/metrics/x.go", "daisy/internal/swarm/reconcile", true},
+		{"internal/commands/x.go", "daisy/internal/swarm/forge", true},
+		{"internal/commands/x.go", "daisy/internal/swarm/declare", false},
+		{"internal/swarm/reconcile/x.go", "daisy/internal/metrics", false},
+		{"internal/swarm/reconcile/x.go", "daisy/internal/swarm/forge", false},
+		{"internal/cli/x.go", "daisy/internal/swarm/cmd", false},
 	} {
 		f, err := parser.ParseFile(fset, tc.path, "package x\n\nimport _ \""+tc.imp+"\"\n", parser.SkipObjectResolution)
 		if err != nil {
@@ -129,6 +155,8 @@ func ruleViolations(fset *token.FileSet, path string, f *ast.File) []string {
 			}
 			if a, b := layer(pkg), layer(to); b > a || b == a && a != 1 {
 				fail(spec, "%s imports %s: imports run cli → {commands, swarm/cmd} → verb → {domain packages} → ops", pkg, to)
+			} else if inSwarm(to) && !inSwarm(pkg) && !slices.Contains(swarmImporters[pkg], to) {
+				fail(spec, "%s imports %s: a package outside internal/swarm imports none of it (swarmImporters names the exceptions)", pkg, to)
 			}
 		}
 	}

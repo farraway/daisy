@@ -224,7 +224,7 @@ func asMaintainer(c *Context, open opener) (*maintainer, error) {
 		return nil, err
 	}
 	o := c.Ops
-	cfg, err := loadSwarm(o, c.Swarm)
+	cfg, err := loadSwarm(o, place(c))
 	if err != nil {
 		return nil, err
 	}
@@ -894,7 +894,7 @@ func takes(f string) string {
 // with cause (reconcile.Retag), a refusal before any write.
 func (m *maintainer) retag(cause string) error {
 	c := m.c
-	s := &reconcile.Swarm{O: c.Ops, Place: c.Swarm, WS: c.Swarm.Root, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: m.cfg, Out: c.Stdout, Err: c.Stderr}
+	s := &reconcile.Swarm{O: c.Ops, Place: place(c), WS: c.Swarm.Root, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: m.cfg, Out: c.Stdout, Err: c.Stderr}
 	t, err := s.Retag(m.n, cause)
 	if err != nil {
 		return fmt.Errorf("Error: swarm: #%d: --cause: %v; nothing changed", m.n, err)

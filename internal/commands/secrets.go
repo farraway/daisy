@@ -55,7 +55,7 @@ func CheckSecrets(c *Context) error {
 		if wsErr == nil {
 			fmt.Fprintln(out)
 		}
-		c.Env, c.Swarm = m, at
+		c.Env, c.Swarm = m, verb.Place(at)
 		failed = !swarmSecrets(c) || failed
 	}
 	fmt.Fprint(out, "\nNote: Only showing first 8 characters of tokens for security\n")

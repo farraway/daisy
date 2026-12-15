@@ -10,6 +10,7 @@ package cmd
 import (
 	"fmt"
 
+	"daisy/internal/swarm/declare"
 	"daisy/internal/verb"
 )
 
@@ -21,6 +22,10 @@ type (
 	Value      = verb.Value
 	UsageError = verb.UsageError
 )
+
+// place is the swarm c's verb runs on, which find sets, as declare
+// reads it: the frame holds it as verb.Place, importing no swarm package.
+func place(c *Context) declare.Place { return declare.Place(c.Swarm) }
 
 // plural is n and the noun for it.
 func plural(n int, one, many string) string {

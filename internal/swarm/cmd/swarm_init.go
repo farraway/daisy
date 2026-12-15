@@ -26,7 +26,7 @@ const initMessage = "swarm: written by init"
 // maintainer, <state>/env, the mirrors, the labels with the swarm's token,
 // the readiness warnings and the unit. Each forge write names its token.
 func initRepository(c *Context, w *declare.Wizard, cfg declare.Config, open opener) error {
-	o, p := c.Ops, c.Swarm
+	o, p := c.Ops, place(c)
 	_, repo, _ := strings.Cut(cfg.Forge.Repo, "/")
 	dir := p.Root
 	if p.Outside {
@@ -109,7 +109,7 @@ func initRepository(c *Context, w *declare.Wizard, cfg declare.Config, open open
 			fmt.Fprintf(c.Stdout, "✓ Cloned %s into %s\n", cfg.Forge.Repo, dir)
 		}
 		p = declare.Clone(dir)
-		c.Swarm, w.Place = p, p
+		c.Swarm, w.Place = verb.Place(p), p
 	}
 
 	if err := readCheck(f, cfg); err != nil {

@@ -12,7 +12,6 @@ import (
 
 	"daisy/internal/env"
 	"daisy/internal/ops"
-	"daisy/internal/swarm/declare"
 )
 
 // Context is what a command runs with. Flags are the command's own flags
@@ -21,7 +20,7 @@ import (
 type Context struct {
 	Ops    ops.Ops
 	Env    env.Env
-	Swarm  declare.Place // the swarm a `swarm` verb runs on (docs/swarm.md section 11, Finding the swarm)
+	Swarm  Place // the swarm a `swarm` verb runs on (docs/swarm.md section 11, Finding the swarm)
 	Stdin  io.Reader
 	Stdout io.Writer
 	Stderr io.Writer
@@ -37,6 +36,15 @@ type Context struct {
 	// check runs and compares AGENTS.md with.
 	Components []Component
 	Reference  string
+}
+
+// Place is where a `swarm` verb found its swarm: internal/swarm/declare's
+// Place, which converts to it, held here so that the frame every command
+// runs in imports no swarm package. Root is the swarm repository's clone,
+// or with Outside the folder init makes the clone in.
+type Place struct {
+	Root    string
+	Outside bool
 }
 
 // Component is a command's --healthcheck hook under the command's name.

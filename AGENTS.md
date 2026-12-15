@@ -66,7 +66,13 @@ dependency it avoids.
 
 **Dependency rule:** `cli → {commands, swarm/cmd} → verb → {domain
 packages} → ops`, `internal/verb` a layer of its own, which no domain
-package imports, and neither command package importing the other; nothing above `ops` calls `os`, `os/exec`
+package imports, and neither command package importing the other; the
+swarm's domain packages (`internal/swarm/*`) may import the core's, never
+the reverse, and no package outside `internal/swarm` imports one of it
+but the cli (which wires `internal/swarm/cmd` into its table) and the named
+exceptions in `swarmImporters` (`internal/commands`' check-secrets and
+metrics read a swarm's secrets and reverts), so `internal/verb` holds
+the swarm's place as its own `Place`; nothing above `ops` calls `os`, `os/exec`
 or `time.Now` itself: no package but `ops` imports `os`
 (`internal/testenv`, which pins a test's environment, and
 `cmd/daisy/main.go`, which hands the process's streams to `cli.Run`,
