@@ -12,6 +12,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 )
 
@@ -568,7 +569,7 @@ func (c *collection) abandonedFetch() error {
 	if _, fetched := Has(c.lines, "fetched"); fetched {
 		return errors.Join(err, c.keep())
 	}
-	if !errors.Is(err, ErrForeignClone) && !errors.Is(err, ErrNoBranch) {
+	if !errors.Is(err, mirror.ErrForeignClone) && !errors.Is(err, mirror.ErrNoBranch) {
 		if err := c.step("fetch failed: " + c.fetchReason(err)); err != nil {
 			return err
 		}

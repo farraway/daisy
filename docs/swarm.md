@@ -10111,7 +10111,7 @@ main, are built at Steps R2-B and R2-C, below.
 
 *Rule 3 built at Step R2-B of that plan* (the merge queue, with the
 merge step's read of required contexts, L346): `MergeCommit` in
-`internal/swarm/reconcile/git.go` writes the merge commit at
+`internal/swarm/mirror/git.go` writes the merge commit at
 `refs/swarm-merge/<n>-<s>`; `mergeQueue`, `queuedHeads`, `startMerge`,
 `collectMerge` and `MergeChecked` in `queue.go` start, collect and read
 the merge checks, run `<n>-merge-<k>`; the merge step and `swarm merge`

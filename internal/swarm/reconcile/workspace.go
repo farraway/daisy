@@ -14,6 +14,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 )
 
 // The job's workspace, <state>/jobs/<n> (section 7.8), written by the
@@ -360,7 +361,7 @@ func (c *collection) writeRound(p forge.Pull, pulls []forge.Pull, reviews []forg
 			b.WriteString(c.noCommitSince(r-1, prev.at, cur.reviews[0].Submitted, comments))
 		} else {
 			diff, err := s.git().RoundDiff(p.Repo, s.Cfg.Base, prev.commit, cur.commit)
-			var gone NotInMirror
+			var gone mirror.NotInMirror
 			switch {
 			case errors.As(err, &gone): // the round's transition must not wait on a commit no pass brings back
 				fmt.Fprintf(&b, "The changes since round %d cannot be shown: %s is not in the mirror.\n", r-1, gone.Commit)

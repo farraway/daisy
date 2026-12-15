@@ -20,6 +20,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/provider"
 )
 
@@ -816,7 +817,7 @@ func (w NotesRepo) Journal(queued []string, msg, name, email string) (string, er
 	if err != nil {
 		return "", err
 	}
-	head, err := w.run(w.Dir(), "rev-parse", "refs/remotes/origin/"+b)
+	head, err := w.Run(w.Dir(), "rev-parse", "refs/remotes/origin/"+b)
 	if err != nil {
 		return "", err
 	}
@@ -868,22 +869,22 @@ func (w NotesRepo) journal(queued []string, msg, name, email, branch string) (st
 		}
 		paths = append(paths, rel)
 	}
-	if _, err := w.run(w.Dir(), append([]string{"add", "--"}, paths...)...); err != nil {
+	if _, err := w.Run(w.Dir(), append([]string{"add", "--"}, paths...)...); err != nil {
 		return "", err
 	}
 	ident := []string{"-c", "user.name=" + name, "-c", "user.email=" + email, "-c", "commit.gpgsign=false"}
-	if _, err := w.run(w.Dir(), append(ident, "commit", "--quiet", "--no-verify", "-m", msg)...); err != nil {
+	if _, err := w.Run(w.Dir(), append(ident, "commit", "--quiet", "--no-verify", "-m", msg)...); err != nil {
 		return "", err
 	}
-	commit, err := w.run(w.Dir(), "rev-parse", "HEAD")
+	commit, err := w.Run(w.Dir(), "rev-parse", "HEAD")
 	if err != nil {
 		return "", err
 	}
-	err = w.pushTo(w.Dir(), w.Opts, w.URL, commit+":refs/heads/"+branch)
+	err = w.PushTo(w.Dir(), w.Opts, w.URL, commit+":refs/heads/"+branch)
 	switch {
 	case err == nil:
 		return "pushed " + commit, nil
-	case isRejected(err):
+	case errors.Is(err, mirror.ErrPushRejected):
 		return "kept: push rejected", nil
 	}
 	return "", err

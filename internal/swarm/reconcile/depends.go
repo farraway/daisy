@@ -14,6 +14,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 )
 
 // The declarations of section 12.1 (rules 1 and 2): `Depends:`, alone on
@@ -374,7 +375,7 @@ func literal(p string) string {
 // the runs.
 type touchRead struct {
 	f     forge.Adapter
-	git   Git
+	git   mirror.Git
 	out   Outputs
 	cfg   declare.Config
 	login string
@@ -389,7 +390,7 @@ func (t touchRead) openBranches(repo string) ([]OpenBranch, error) {
 	if b, ok := t.branches[repo]; ok {
 		return b, nil
 	}
-	b, err := t.git.OpenBranches(repo, t.cfg.Base, "")
+	b, err := OpenBranches(t.git, repo, t.cfg.Base, "")
 	if err == nil && t.branches != nil {
 		t.branches[repo] = b
 	}

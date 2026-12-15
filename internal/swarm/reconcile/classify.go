@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"bytes"
+	"daisy/internal/swarm/mirror"
 	"go/parser"
 	"go/token"
 	"path"
@@ -347,12 +348,12 @@ func signature(out []byte) string {
 	return best
 }
 
-// GoFacts reads the facts of the classification (section 7.9) from
+// ReadGoFacts reads the facts of the classification (section 7.9) from
 // commit in the repository's mirror, with git's read commands alone
 // (ls-tree, cat-file): each go.mod's module path, each go.work's
 // directory, and every .go file's imports by Go's parser (imports only),
 // whatever its build tags, its test files' apart.
-func (g Git) GoFacts(name, commit string) (GoFacts, error) {
+func ReadGoFacts(g mirror.Git, name, commit string) (GoFacts, error) {
 	m := g.Mirror(name)
 	entries, err := g.Tree(m, commit, ".")
 	if err != nil {

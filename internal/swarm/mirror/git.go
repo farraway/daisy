@@ -1,4 +1,10 @@
-package reconcile
+// Package mirror is the swarm's host-side git (docs/swarm.md section 7.1):
+// a bare mirror of each declared repository under <state>/git, the
+// swarm repository's there too, each reference's under
+// <state>/references, and the clones members work in. It reads and
+// writes git alone; what the swarm makes of what it reads is
+// internal/swarm/reconcile's.
+package mirror
 
 import (
 	"bytes"
@@ -6,7 +12,6 @@ import (
 	"fmt"
 	iofs "io/fs"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -27,12 +32,22 @@ type Git struct {
 	WS, State string
 }
 
-func (g Git) run(dir string, args ...string) (string, error) {
+// Run is git with args in dir, its output trimmed; a failure carries
+// git's stderr.
+func (g Git) Run(dir string, args ...string) (string, error) {
 	out, errb, err := g.O.Exec(dir, "git", args...)
 	if err != nil {
 		return "", fmt.Errorf("git %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(string(errb)))
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+// RepoURL is the git URL of the repository `<owner>/<repo>` beside
+// origin, the swarm repository's clone's: its last element replaced by
+// `<repo>.git` (docs/swarm/decisions/0007-every-declared-repository-is-owners-at-its-origin.md: one owner).
+func RepoURL(origin, repo string) string {
+	u := strings.TrimRight(origin, "/")
+	return u[:strings.LastIndexAny(u, "/:")+1] + repo + ".git"
 }
 
 // Mirror is the repository's bare mirror.
@@ -42,7 +57,7 @@ func (g Git) Mirror(name string) string { return filepath.Join(g.State, "git", n
 // swarm repository's clone's origin URL, read at each call, with its
 // last path element replaced by <name>.git, and the entry's ssh_command.
 func (g Git) remote(r declare.Repo) (url string, ssh *string, err error) {
-	origin, err := g.run(g.WS, "config", "--get", "remote.origin.url")
+	origin, err := g.Run(g.WS, "config", "--get", "remote.origin.url")
 	if err != nil {
 		return "", nil, fmt.Errorf("%s: the swarm repository's clone %s has no origin URL: %v", r.Name, g.WS, err)
 	}
@@ -76,26 +91,26 @@ func (g Git) bare(m string) error {
 	if err := g.O.FS().MkdirAll(m, 0o755); err != nil {
 		return err
 	}
-	_, err := g.run(m, "init", "--bare", "--quiet")
+	_, err := g.Run(m, "init", "--bare", "--quiet")
 	return err
 }
 
 // recordAt writes url and ssh into the mirror m's config where they
 // differ from what it records (record).
 func (g Git) recordAt(m, url string, ssh *string) error {
-	if cur, err := g.run(m, "config", "--local", "--get", "remote.origin.url"); err != nil || cur != url {
-		if _, err := g.run(m, "config", "remote.origin.url", url); err != nil {
+	if cur, err := g.Run(m, "config", "--local", "--get", "remote.origin.url"); err != nil || cur != url {
+		if _, err := g.Run(m, "config", "remote.origin.url", url); err != nil {
 			return err
 		}
 	}
-	cur, err := g.run(m, "config", "--local", "--get", "core.sshCommand")
+	cur, err := g.Run(m, "config", "--local", "--get", "core.sshCommand")
 	switch set := err == nil; {
 	case ssh == nil && set:
-		if _, err := g.run(m, "config", "--unset", "core.sshCommand"); err != nil {
+		if _, err := g.Run(m, "config", "--unset", "core.sshCommand"); err != nil {
 			return err
 		}
 	case ssh != nil && (!set || cur != *ssh):
-		if _, err := g.run(m, "config", "core.sshCommand", *ssh); err != nil {
+		if _, err := g.Run(m, "config", "core.sshCommand", *ssh); err != nil {
 			return err
 		}
 	}
@@ -111,7 +126,7 @@ func (g Git) Fetch(r declare.Repo) error {
 	if err != nil {
 		return err
 	}
-	_, err = g.run(m, "fetch", "--quiet", "--prune", "origin", "+refs/heads/*:refs/heads/*")
+	_, err = g.Run(m, "fetch", "--quiet", "--prune", "origin", "+refs/heads/*:refs/heads/*")
 	return err
 }
 
@@ -124,7 +139,7 @@ func (g Git) Merges(name, head, from string) (int, error) {
 	if from != "" {
 		args = append(args, "^"+from)
 	}
-	out, err := g.run(g.Mirror(name), args...)
+	out, err := g.Run(g.Mirror(name), args...)
 	if err != nil {
 		return 0, err
 	}
@@ -140,7 +155,7 @@ func (g Git) TagsSince(name, pattern, head, from string) ([]string, error) {
 	if from != "" {
 		args = append(args, "--no-merged", from)
 	}
-	out, err := g.run(g.Mirror(name), append(args, pattern)...)
+	out, err := g.Run(g.Mirror(name), append(args, pattern)...)
 	if err != nil || out == "" {
 		return nil, err
 	}
@@ -153,12 +168,12 @@ func (g Git) TagsSince(name, pattern, head, from string) ([]string, error) {
 // HEAD at the forge's default branch, read by `ls-remote --symref`
 // (section 7.1, step 1).
 func (g Git) FetchSwarm(repo string) error {
-	url, err := g.run(g.WS, "config", "--get", "remote.origin.url")
+	url, err := g.Run(g.WS, "config", "--get", "remote.origin.url")
 	if err != nil {
 		return fmt.Errorf("the swarm repository's clone %s has no origin URL: %v", g.WS, err)
 	}
 	var ssh *string
-	if v, _ := g.run(g.WS, "config", "--get", "core.sshCommand"); v != "" {
+	if v, _ := g.Run(g.WS, "config", "--get", "core.sshCommand"); v != "" {
 		ssh = &v
 	}
 	m := g.Mirror(repo)
@@ -168,18 +183,18 @@ func (g Git) FetchSwarm(repo string) error {
 	if err := g.recordAt(m, url, ssh); err != nil {
 		return err
 	}
-	if _, err := g.run(m, "fetch", "--quiet", "--prune", "origin", "+refs/heads/*:refs/heads/*"); err != nil {
+	if _, err := g.Run(m, "fetch", "--quiet", "--prune", "origin", "+refs/heads/*:refs/heads/*"); err != nil {
 		return err
 	}
-	out, err := g.run(m, "ls-remote", "--symref", "origin", "HEAD")
+	out, err := g.Run(m, "ls-remote", "--symref", "origin", "HEAD")
 	if err != nil {
 		return err
 	}
 	for _, l := range strings.Split(out, "\n") {
 		if target, ok := strings.CutPrefix(l, "ref: "); ok {
 			target, _, _ = strings.Cut(target, "\t")
-			if cur, _ := g.run(m, "symbolic-ref", "HEAD"); cur != target {
-				if _, err := g.run(m, "symbolic-ref", "HEAD", target); err != nil {
+			if cur, _ := g.Run(m, "symbolic-ref", "HEAD"); cur != target {
+				if _, err := g.Run(m, "symbolic-ref", "HEAD", target); err != nil {
 					return err
 				}
 			}
@@ -211,7 +226,7 @@ func (g Git) FetchPin(r declare.Reference) (string, error) {
 	if !declare.PinIsCommit(r.Pin) {
 		refspec = "+refs/tags/" + r.Pin + ":refs/tags/" + r.Pin
 	}
-	if _, err := g.run(m, "fetch", "--quiet", "--no-tags", "origin", refspec); err != nil {
+	if _, err := g.Run(m, "fetch", "--quiet", "--no-tags", "origin", refspec); err != nil {
 		return "", err
 	}
 	return g.Pin(r)
@@ -224,7 +239,7 @@ func (g Git) Pin(r declare.Reference) (string, error) {
 	if !declare.PinIsCommit(r.Pin) {
 		rev = "refs/tags/" + r.Pin
 	}
-	return g.run(g.Reference(r.Name), "rev-parse", "--verify", "--quiet", rev+"^{commit}")
+	return g.Run(g.Reference(r.Name), "rev-parse", "--verify", "--quiet", rev+"^{commit}")
 }
 
 // Head is the commit of rev ("HEAD", the swarm repository's default
@@ -234,7 +249,7 @@ func (g Git) Head(m, rev string) string {
 	if _, err := g.O.FS().Stat(m); err != nil {
 		return ""
 	}
-	sha, err := g.run(m, "rev-parse", "--verify", "--quiet", rev+"^{commit}")
+	sha, err := g.Run(m, "rev-parse", "--verify", "--quiet", rev+"^{commit}")
 	if err != nil {
 		return ""
 	}
@@ -289,14 +304,14 @@ func (g Git) Archive(m, commit, p string) ([]byte, error) {
 // HasFile: path is a file in the repository's mirror on branch, as the
 // last fetch left it (`init`'s readiness, section 11).
 func (g Git) HasFile(name, branch, path string) bool {
-	_, err := g.run(g.Mirror(name), "cat-file", "-e", "refs/heads/"+branch+":"+path)
+	_, err := g.Run(g.Mirror(name), "cat-file", "-e", "refs/heads/"+branch+":"+path)
 	return err == nil
 }
 
 // Branch starts branch at the clone's head (section 7.1, step 3: a worker
 // starting a slice).
 func (g Git) Branch(dir, branch string) error {
-	if _, err := g.run(dir, "checkout", "--quiet", "-b", branch); err != nil {
+	if _, err := g.Run(dir, "checkout", "--quiet", "-b", branch); err != nil {
 		return err
 	}
 	return forgetHost(g.O.FS(), dir) // the checkout's reflog is host git's too
@@ -315,10 +330,10 @@ func (g Git) FetchRun(name, work, branch, ref string) (string, error) {
 		return "", fmt.Errorf("%w %s", ErrNoBranch, branch)
 	}
 	m := g.Mirror(name)
-	if _, err := g.run(m, "fetch", "--quiet", "--no-tags", work, "+refs/heads/"+branch+":"+ref); err != nil {
+	if _, err := g.Run(m, "fetch", "--quiet", "--no-tags", work, "+refs/heads/"+branch+":"+ref); err != nil {
 		return "", err
 	}
-	return g.run(m, "rev-parse", ref)
+	return g.Run(m, "rev-parse", ref)
 }
 
 // ErrForeignClone: a member's clone that reaches outside itself, which
@@ -406,7 +421,7 @@ func selfContained(fs ops.FS, dir string) error {
 // Unstamped is each commit of base..sha whose message lacks the line
 // `Co-Authored-By: <coAuthor>` (section 7.6, The trailer).
 func (g Git) Unstamped(name, base, sha, coAuthor string) ([]string, error) {
-	out, err := g.run(g.Mirror(name), "log", "--format=%H%x00%B%x01", "refs/heads/"+base+".."+sha)
+	out, err := g.Run(g.Mirror(name), "log", "--format=%H%x00%B%x01", "refs/heads/"+base+".."+sha)
 	if err != nil {
 		return nil, err
 	}
@@ -430,14 +445,14 @@ func (g Git) Unstamped(name, base, sha, coAuthor string) ([]string, error) {
 // Changed is every path base...sha changes (section 7.6, step 3), a
 // renamed file by both its paths.
 func (g Git) Changed(name, base, sha string) ([]string, error) {
-	return g.paths(name, "refs/heads/"+base+"..."+sha)
+	return g.Paths(name, "refs/heads/"+base+"..."+sha)
 }
 
 // Since is every path that differs between sha and base's head in the
 // repository's mirror (section 6, the rulings), a renamed file by both
 // its paths.
 func (g Git) Since(name, sha, base string) ([]string, error) {
-	return g.paths(name, sha, "refs/heads/"+base)
+	return g.Paths(name, sha, "refs/heads/"+base)
 }
 
 // NotInMirror is a commit the repository's mirror does not hold, its
@@ -512,15 +527,15 @@ func (g Git) IsAncestor(name, a, b string) (bool, error) {
 // what host git wrote in doing so is removed (forgetHost).
 func (g Git) StartAt(name, dir, branch, ref, sha string) error {
 	for _, args := range [][]string{{"fetch", "--quiet", "--no-tags", g.Mirror(name), ref}, {"checkout", "--quiet", "-B", branch, sha}} {
-		if _, err := g.run(dir, args...); err != nil {
+		if _, err := g.Run(dir, args...); err != nil {
 			return err
 		}
 	}
 	return forgetHost(g.O.FS(), dir)
 }
 
-// paths is `git diff --name-only` over revs in the repository's mirror.
-func (g Git) paths(name string, revs ...string) ([]string, error) {
+// Paths is `git diff --name-only` over revs in the repository's mirror.
+func (g Git) Paths(name string, revs ...string) ([]string, error) {
 	// -z: each path as it is, NUL-ended, never quoted (core.quotePath
 	// would quote a path with a byte outside ASCII, which no pattern
 	// matches).
@@ -596,12 +611,12 @@ func (g Git) MergeCommit(name, baseSHA, head, ref, email string) (sha string, co
 		return "", paths, nil
 	}
 	m := g.Mirror(name)
-	sha, err = g.run(m, "-c", "user.name=reconciler (Daisy swarm)", "-c", "user.email="+email,
+	sha, err = g.Run(m, "-c", "user.name=reconciler (Daisy swarm)", "-c", "user.email="+email,
 		"commit-tree", tree, "-p", baseSHA, "-p", head, "-m", "Merge "+head+" into "+baseSHA+" (the swarm's merge check)")
 	if err != nil {
 		return "", nil, err
 	}
-	if _, err := g.run(m, "update-ref", ref, sha); err != nil {
+	if _, err := g.Run(m, "update-ref", ref, sha); err != nil {
 		return "", nil, err
 	}
 	return sha, nil, nil
@@ -614,7 +629,7 @@ var objectID = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
 // 3, the secret check).
 func (g Git) Objects(name, base, sha string) ([]byte, error) {
 	m := g.Mirror(name)
-	list, err := g.run(m, "rev-list", "--objects", "--no-object-names", "refs/heads/"+base+".."+sha)
+	list, err := g.Run(m, "rev-list", "--objects", "--no-object-names", "refs/heads/"+base+".."+sha)
 	if err != nil {
 		return nil, err
 	}
@@ -635,11 +650,11 @@ func (g Git) Objects(name, base, sha string) ([]byte, error) {
 // CheckClone makes dir a clone of the mirror at sha, fetched by its run's
 // ref, with no remote (section 7.6, step 4).
 func (g Git) CheckClone(name, dir, ref, sha string) error {
-	if _, err := g.run("", "clone", "--no-local", "--quiet", "--no-checkout", g.Mirror(name), dir); err != nil {
+	if _, err := g.Run("", "clone", "--no-local", "--quiet", "--no-checkout", g.Mirror(name), dir); err != nil {
 		return err
 	}
 	for _, args := range [][]string{{"fetch", "--quiet", "--no-tags", "origin", ref}, {"checkout", "--quiet", "--detach", sha}, {"remote", "remove", "origin"}} {
-		if _, err := g.run(dir, args...); err != nil {
+		if _, err := g.Run(dir, args...); err != nil {
 			return err
 		}
 	}
@@ -671,20 +686,20 @@ func (g Git) Push(r declare.Repo, ref, branch, sha string) error {
 	if err != nil {
 		return err
 	}
-	if err := g.pushTo(m, nil, "origin", ref+":refs/heads/"+branch); err != nil {
+	if err := g.PushTo(m, nil, "origin", ref+":refs/heads/"+branch); err != nil {
 		return err
 	}
-	if _, err := g.run(m, "update-ref", "refs/heads/"+branch, sha); err != nil {
+	if _, err := g.Run(m, "update-ref", "refs/heads/"+branch, sha); err != nil {
 		return err
 	}
 	return g.DropRef(r.Name, ref)
 }
 
-// pushTo is `git push --porcelain <url> <refspec>` from dir, never
+// PushTo is `git push --porcelain <url> <refspec>` from dir, never
 // forced. A ref the remote refused, which git's porcelain marks with `!`,
 // is ErrPushRejected with git's message; any other failure (the forge
 // unreachable) is an error to retry.
-func (g Git) pushTo(dir string, opts []string, url, refspec string) error {
+func (g Git) PushTo(dir string, opts []string, url, refspec string) error {
 	args := append(slices.Clone(opts), "push", "--quiet", "--porcelain", url, refspec)
 	out, errb, err := g.O.Exec(dir, "git", args...)
 	if err == nil {
@@ -699,65 +714,10 @@ func (g Git) pushTo(dir string, opts []string, url, refspec string) error {
 	return err
 }
 
-func isRejected(err error) bool { return errors.Is(err, ErrPushRejected) }
-
 // DropRef deletes a ref from the mirror.
 func (g Git) DropRef(name, ref string) error {
-	_, err := g.run(g.Mirror(name), "update-ref", "-d", ref)
+	_, err := g.Run(g.Mirror(name), "update-ref", "-d", ref)
 	return err
-}
-
-// Protected is the paths that match one of the patterns (section 3,
-// repos[].protected): an entry ending `/` every path under that
-// directory; one without `/` a path whose last element it matches, at any
-// depth; any other the whole path.
-func Protected(paths, patterns []string) []string {
-	var hit []string
-	for _, p := range paths {
-		for _, pat := range patterns {
-			var ok bool
-			switch {
-			case strings.HasSuffix(pat, "/"):
-				ok = strings.HasPrefix(p, pat)
-			case !strings.Contains(pat, "/"):
-				ok, _ = path.Match(pat, path.Base(p))
-			default:
-				ok, _ = path.Match(pat, p)
-			}
-			if ok {
-				hit = append(hit, p)
-				break
-			}
-		}
-	}
-	return hit
-}
-
-// ProtectedIn is the paths a worker's change may not touch in r (section
-// 3; 7.6, step 3), in paths' order, each once: those matching one of its
-// protected patterns, and its files protected by default, each matched
-// as written, whole (defaultProtected).
-func ProtectedIn(paths []string, r declare.Repo) []string {
-	var hit []string
-	for _, p := range paths {
-		if slices.Contains(defaultProtected(r), p) || len(Protected([]string{p}, r.Protected)) > 0 {
-			hit = append(hit, p)
-		}
-	}
-	return hit
-}
-
-// defaultProtected is r's files protected whatever its protected list
-// says (section 3): its declared dockerfile (decision 162), then its
-// test services file, the one services names or compose.test.yaml, so
-// that a worker changes neither what the image builds nor what the runs
-// beside it are given.
-func defaultProtected(r declare.Repo) []string {
-	var out []string
-	if r.Dockerfile != nil {
-		out = append(out, *r.Dockerfile)
-	}
-	return append(out, r.ServicesPath())
 }
 
 // Clone makes dir a clone of the repository's mirror on branch, prepared
@@ -768,12 +728,12 @@ func defaultProtected(r declare.Repo) []string {
 // coAuthor the launched model's (declare.CoAuthor); no mount point is in it
 // (section 7.8, The run's folder). It returns the head commit.
 func (g Git) Clone(r declare.Repo, branch, base, dir, role, email, coAuthor string, also ...string) (string, error) {
-	if _, err := g.run("", "clone", "--no-local", "--quiet", "--branch", branch, g.Mirror(r.Name), dir); err != nil {
+	if _, err := g.Run("", "clone", "--no-local", "--quiet", "--branch", branch, g.Mirror(r.Name), dir); err != nil {
 		return "", err
 	}
 	for _, b := range append([]string{base}, also...) {
-		if _, err := g.run(dir, "rev-parse", "--verify", "--quiet", "refs/heads/"+b); err != nil {
-			if _, err := g.run(dir, "branch", b, "origin/"+b); err != nil {
+		if _, err := g.Run(dir, "rev-parse", "--verify", "--quiet", "refs/heads/"+b); err != nil {
+			if _, err := g.Run(dir, "branch", b, "origin/"+b); err != nil {
 				return "", err
 			}
 		}
@@ -782,7 +742,7 @@ func (g Git) Clone(r declare.Repo, branch, base, dir, role, email, coAuthor stri
 	// maintenance run --auto`, a writer still at work in .git when the
 	// run is collected (7.6, step 1).
 	for _, args := range [][]string{{"remote", "remove", "origin"}, {"config", "user.name", role + " (Daisy swarm)"}, {"config", "user.email", email}, {"config", "maintenance.auto", "false"}} {
-		if _, err := g.run(dir, args...); err != nil {
+		if _, err := g.Run(dir, args...); err != nil {
 			return "", err
 		}
 	}
@@ -800,7 +760,7 @@ func (g Git) Clone(r declare.Repo, branch, base, dir, role, email, coAuthor stri
 	if err := fs.Chmod(filepath.Join(hooks, "commit-msg"), 0o755); err != nil {
 		return "", err
 	}
-	return g.run(dir, "rev-parse", "HEAD")
+	return g.Run(dir, "rev-parse", "HEAD")
 }
 
 // CommitMsgHook is the clone's commit-msg hook: the role's Co-Authored-By

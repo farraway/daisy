@@ -14,6 +14,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 )
 
 // The merge queue (section 12.1, rule 3; decision 169): each
@@ -409,7 +410,7 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	}
 	branch := fmt.Sprintf("swarm/%d-%d", n, sliceOf(q.cur, n))
 	sha, files, err := s.git().MergeCommit(name, base, q.head, mergeRef(branch), s.Cfg.Forge.CommitEmail)
-	var u UnreadableHead
+	var u mirror.UnreadableHead
 	switch {
 	case (!launch || q.review) && (errors.As(err, &u) || err == nil && sha == ""):
 		return mergeWaits, nil // left to a pass that may launch, or to the approval
@@ -423,7 +424,7 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 		return mergeEnded, s.backToWorker(q.is, q.cur, q.head, q.k, files)
 	}
 	g := s.git()
-	tree, err := g.run(g.Mirror(name), "rev-parse", sha+"^{tree}")
+	tree, err := g.Run(g.Mirror(name), "rev-parse", sha+"^{tree}")
 	if err != nil {
 		return mergeWaits, err
 	}
@@ -491,7 +492,7 @@ func (s *Swarm) passedBy(name, tree string, n int, head string, runs []Run) (str
 		return filepath.Base(r.Dir), nil
 	}
 	g := s.git()
-	own, err := g.run(g.Mirror(name), "rev-parse", head+"^{tree}")
+	own, err := g.Run(g.Mirror(name), "rev-parse", head+"^{tree}")
 	if err != nil || own != tree {
 		return "", err
 	}

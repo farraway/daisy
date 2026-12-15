@@ -61,7 +61,8 @@ dependency it avoids.
 | `internal/swarm/forge` | the forge seam: `Adapter`, `gitea`, `Fake` |
 | `internal/swarm/provider` | each agent CLI's argv and what its output reports |
 | `internal/swarm/runner` | the containers: `Docker`, the login slots, `Fake` |
-| `internal/swarm/reconcile` | the trigger rule, the prompt files, host-side git, `apply`'s pass and `status`'s report |
+| `internal/swarm/mirror` | the host-side git: the mirrors under `<state>/git`, the references, the clones members work in |
+| `internal/swarm/reconcile` | the trigger rule, the prompt files, `apply`'s pass and `status`'s report |
 | `internal/swarm/brief` | the briefs: `Status:` lines and milestone headings |
 
 **Dependency rule:** `cli → {commands, swarm/cmd} → verb → {domain

@@ -16,6 +16,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/mirror"
 )
 
 // source is one path a run of a swarm repository's clone reads from a
@@ -37,7 +38,7 @@ type source struct {
 
 // sources is every path the runs of a swarm repository's clone read, in
 // swarm.json's order: the resources, then each reference's paths.
-func sources(g Git, c declare.Config) []source {
+func sources(g mirror.Git, c declare.Config) []source {
 	own := repoName(c.Forge.Repo)
 	var out []source
 	for i, r := range c.Resources {
@@ -64,7 +65,7 @@ func sources(g Git, c declare.Config) []source {
 // reference's pin, by the name a result line gives it; a repository with
 // none (no mirror yet, nothing fetched, a pin not fetched) is absent.
 // Read once the pass has fetched, they are the pass's commits.
-func Commits(g Git, c declare.Config) map[string]string {
+func Commits(g mirror.Git, c declare.Config) map[string]string {
 	out := map[string]string{}
 	set := func(name, sha string) {
 		if sha != "" {
@@ -108,7 +109,7 @@ func (s *Swarm) listing() ([]Listed, error) {
 			if err != nil {
 				return nil, err
 			}
-			if slices.ContainsFunc(entries, func(e TreeEntry) bool {
+			if slices.ContainsFunc(entries, func(e mirror.TreeEntry) bool {
 				return e.Path == index && e.Type == "blob" && (e.Mode == "100644" || e.Mode == "100755")
 			}) {
 				l.Index = at + index
@@ -235,7 +236,7 @@ func extract(fs ops.FS, data []byte, dir string) error {
 // repository not yet fetched holding none. A link is no brief, and no
 // brief is read from a reference.
 func Briefs(o ops.Ops, p declare.Place, c declare.Config, state string, commits map[string]string) ([]brief.Brief, error) {
-	g := Git{O: o, WS: p.Root, State: state}
+	g := mirror.Git{O: o, WS: p.Root, State: state}
 	if commits == nil {
 		commits = Commits(g, c)
 	}

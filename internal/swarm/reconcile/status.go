@@ -16,6 +16,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 )
 
@@ -393,7 +394,7 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 	}
 	// The runs' notes that conflicted with the head, each on its branch
 	// for the maintainer to merge by hand (section 7.6, The notes).
-	notes, err := NotesBranches(Git{O: o, WS: ws, State: cfg.Forge.State(local)}, cfg.Forge.Repo)
+	notes, err := NotesBranches(mirror.Git{O: o, WS: ws, State: cfg.Forge.State(local)}, cfg.Forge.Repo)
 	if err != nil {
 		return nil, statusRead{}, fmt.Errorf("reading the notes' branches: %w", err)
 	}
@@ -401,7 +402,7 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 	r.Waiting.NoCheck = append([]string{}, NoCheck(cfg)...)
 	// The comparison with CI, read from the mirrors as their last fetch
 	// left them (section 7.9).
-	ci, err := CIDiffers(Git{O: o, WS: ws, State: cfg.Forge.State(local)}, cfg)
+	ci, err := CIDiffers(mirror.Git{O: o, WS: ws, State: cfg.Forge.State(local)}, cfg)
 	if err != nil {
 		return nil, statusRead{}, err
 	}
@@ -417,7 +418,7 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 	r.Running, running = runningMembers(o, ws, cfg.Forge.Repo)
 	// A slice's first build held by another issue's open slice (section
 	// 12.1, rule 2), read from the mirrors as their last fetch left them.
-	if err := heldByOverlaps(o, cfg, acct.Login, f, Git{O: o, WS: ws, State: state}, outputs, issues, &r.Held, running); err != nil {
+	if err := heldByOverlaps(o, cfg, acct.Login, f, mirror.Git{O: o, WS: ws, State: state}, outputs, issues, &r.Held, running); err != nil {
 		return nil, statusRead{}, err
 	}
 	r.Personas = map[string]StatusPersona{}
@@ -964,7 +965,7 @@ func median(ds []time.Duration) time.Duration {
 // trigger rule launches the worker's first build of a slice (no open pull
 // request) and whose slice overlaps another issue's open slice (section
 // 12.1, rule 2), with the first such issue.
-func heldByOverlaps(o ops.Ops, cfg declare.Config, login string, f forge.Adapter, g Git, outputs Outputs, issues map[int]statusIssue, held *StatusHeld, running []runner.Running) error {
+func heldByOverlaps(o ops.Ops, cfg declare.Config, login string, f forge.Adapter, g mirror.Git, outputs Outputs, issues map[int]statusIssue, held *StatusHeld, running []runner.Running) error {
 	runs, err := Runs(o.FS(), outputs.State)
 	if err != nil {
 		return fmt.Errorf("reading the runs: %w", err)

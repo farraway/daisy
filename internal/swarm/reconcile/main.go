@@ -13,6 +13,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 )
 
 // The red main (section 12.1, rule 4; decision 169): a commit of base is
@@ -164,13 +165,13 @@ func (m MainState) State() string {
 // ReadMainState reads repository name's MainState from its mirror under
 // state, as its last fetch left it, with the verdicts v.
 func ReadMainState(o ops.Ops, state, base, name string, v Verdicts) (MainState, error) {
-	g := Git{O: o, State: state}
+	g := mirror.Git{O: o, State: state}
 	m := g.Mirror(name)
 	sha := g.Head(m, "refs/heads/"+base)
 	if sha == "" {
 		return MainState{}, nil
 	}
-	tree, err := g.run(m, "rev-parse", sha+"^{tree}")
+	tree, err := g.Run(m, "rev-parse", sha+"^{tree}")
 	if err != nil {
 		return MainState{}, err
 	}
@@ -278,8 +279,8 @@ type parentCommit struct {
 // commit whose tree a check passed (green), that commit left out: the
 // line whose merges are the breaking merges when base is red; the whole
 // line when no commit of it is green.
-func firstParents(g Git, name, sha string, v Verdicts) ([]parentCommit, error) {
-	out, err := g.run(g.Mirror(name), "log", "--first-parent", "--format=%H %T %P", sha, "--")
+func firstParents(g mirror.Git, name, sha string, v Verdicts) ([]parentCommit, error) {
+	out, err := g.Run(g.Mirror(name), "log", "--first-parent", "--format=%H %T %P", sha, "--")
 	if err != nil {
 		return nil, err
 	}
@@ -433,7 +434,7 @@ func (s *Swarm) startMain(st MainState) (bool, error) {
 		return false, err
 	}
 	g := s.git()
-	if _, err := g.run(g.Mirror(st.Name), "update-ref", mainRef, st.SHA); err != nil {
+	if _, err := g.Run(g.Mirror(st.Name), "update-ref", mainRef, st.SHA); err != nil {
 		return false, err
 	}
 	k := NextK(runs, 0, "main", nil)
@@ -589,9 +590,9 @@ func (s *Swarm) mainChanged(name, sha string) ([]string, error) {
 		return nil, err
 	}
 	if n := len(line); n > 0 && len(line[n-1].parents) > 0 {
-		return g.paths(name, line[n-1].parents[0], sha)
+		return g.Paths(name, line[n-1].parents[0], sha)
 	}
-	out, err := g.run(g.Mirror(name), "ls-tree", "-r", "-z", "--name-only", sha)
+	out, err := g.Run(g.Mirror(name), "ls-tree", "-r", "-z", "--name-only", sha)
 	if err != nil {
 		return nil, err
 	}

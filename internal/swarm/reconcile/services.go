@@ -6,6 +6,7 @@ import (
 
 	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 )
 
@@ -15,7 +16,7 @@ import (
 // the file its services field names absent, or its x-daisy-env naming
 // one of secrets, Config.Secrets'), the file's path first; an error is
 // git's.
-func (g Git) TestServices(rp declare.Repo, commit string, secrets []declare.Secret) (ts declare.TestServices, ok bool, refused string, err error) {
+func TestServices(g mirror.Git, rp declare.Repo, commit string, secrets []declare.Secret) (ts declare.TestServices, ok bool, refused string, err error) {
 	p := rp.ServicesPath()
 	entries, err := g.Tree(g.Mirror(rp.Name), commit, p)
 	if err != nil {

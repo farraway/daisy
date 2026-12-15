@@ -12,6 +12,7 @@ import (
 	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/reconcile"
 )
 
@@ -646,7 +647,7 @@ func (m *maintainer) mergeChecked(cur forge.Pull, head, state string) error {
 	if i := slices.IndexFunc(m.cfg.Repos, func(r declare.Repo) bool { return r.Name == cur.Repo }); i < 0 || len(m.cfg.Repos[i].Check) == 0 {
 		return nil
 	}
-	g := reconcile.Git{O: m.c.Ops, State: state}
+	g := mirror.Git{O: m.c.Ops, State: state}
 	base := g.Head(g.Mirror(cur.Repo), "refs/heads/"+m.cfg.Base)
 	st, err := reconcile.MergeChecked(m.c.Ops.FS(), state, m.n, head, base)
 	switch {

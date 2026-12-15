@@ -10,6 +10,7 @@ import (
 	"daisy/internal/env"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/verb"
 )
@@ -126,7 +127,7 @@ func initRepository(c *Context, w *declare.Wizard, cfg declare.Config, open open
 
 	// The declared repositories' mirrors before the files, since
 	// repos/<name>.md's seed reads them, as the readiness warnings do.
-	g := reconcile.Git{O: o, WS: p.Root, State: cfg.Forge.State(c.Env.Local)}
+	g := mirror.Git{O: o, WS: p.Root, State: cfg.Forge.State(c.Env.Local)}
 	for _, r := range cfg.Repos {
 		if err := g.Fetch(r); err != nil {
 			return fmt.Errorf("Error: swarm: mirror %s: %v", r.Name, err)

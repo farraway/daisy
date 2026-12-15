@@ -1,4 +1,4 @@
-package reconcile
+package mirror
 
 import (
 	"errors"
@@ -6,15 +6,29 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
 )
+
+// A declared repository's URL beside the swarm repository's clone's
+// origin, in each of section 10's three origin forms.
+func TestRepoURL(t *testing.T) {
+	for origin, want := range map[string]string{
+		"git@forge.example.net:acme/swarm-app.git":            "git@forge.example.net:acme/app.git",
+		"ssh://git@forge.example.net:2222/acme/swarm-app.git": "ssh://git@forge.example.net:2222/acme/app.git",
+		"https://forge.example.net/acme/swarm-app/":           "https://forge.example.net/acme/app.git",
+		"https://forge.example.net/acme/swarm-app":            "https://forge.example.net/acme/app.git",
+	} {
+		if got := RepoURL(origin, "app"); got != want {
+			t.Errorf("RepoURL(%q) = %q, want %q", origin, got, want)
+		}
+	}
+}
 
 // productIn is up, a product's upstream at <base>/app.git (made, empty),
 // and ws, a swarm repository's clone whose origin is <base>/swarm-app.git,
@@ -138,11 +152,17 @@ func TestChangedAndPush(t *testing.T) {
 		t.Fatal(err)
 	}
 	changed, err := g.Changed("app", "main", sha)
-	if err != nil || len(Protected(changed, []string{"AGENTS.md"})) == 0 {
+	if err != nil || !slices.Contains(changed, "AGENTS.md") {
 		t.Errorf("changed %q (%v): the protected file renamed away is not among them", changed, err)
 	}
 	// A path git would quote (a byte outside ASCII) is named as it is.
-	if hits := Protected(changed, []string{".github/"}); len(hits) != 1 || hits[0] != ".github/workflows/é.yml" {
+	var hits []string
+	for _, p := range changed {
+		if strings.HasPrefix(p, ".github/") {
+			hits = append(hits, p)
+		}
+	}
+	if len(hits) != 1 || hits[0] != ".github/workflows/é.yml" {
 		t.Errorf("changed %q: the workflow with a non-ASCII name is not protected", changed)
 	}
 
@@ -438,65 +458,6 @@ type racingOps struct {
 }
 
 func (r racingOps) FS() ops.FS { return r.fs }
-
-// The round r > 1 Task text's diff, run as written in a reviewer's clone
-// (section 7.4): after the worker merged base, it shows the worker's
-// change since the previous head, a file whose name holds a space among
-// it, and leaves out what the merge brought in, a file the branch does
-// not change and one base added; when the branch no longer changes any
-// file, it shows nothing, never the whole range.
-func TestRoundDiffLeavesOutABaseMerge(t *testing.T) {
-	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	o := ops.Real()
-	dir := t.TempDir()
-	run := func(name string, args ...string) string {
-		t.Helper()
-		out, errb, err := o.Exec(dir, name, args...)
-		if err != nil {
-			t.Fatalf("%s %v: %v %s", name, args, err, errb)
-		}
-		return string(out)
-	}
-	commit := func(files map[string]string, msg string) {
-		for f, text := range files {
-			os.WriteFile(filepath.Join(dir, f), []byte(text), 0o644)
-		}
-		run("git", "add", "-A")
-		run("git", "-c", "user.name=T", "-c", "user.email=t@example.net", "commit", "-q", "-m", msg)
-	}
-	run("git", "init", "-q", "-b", "main")
-	commit(map[string]string{"a.go": "a1\n", "x.go": "x1\n"}, "base")
-	run("git", "checkout", "-q", "-b", "swarm/1-1")
-	commit(map[string]string{"a.go": "a2\n"}, "slice")
-	run("git", "branch", "aaa") // the previous head the fixture's reviews name
-	run("git", "checkout", "-q", "main")
-	commit(map[string]string{"x.go": "x2\n", "y.go": "y\n"}, "another slice merged")
-	run("git", "checkout", "-q", "swarm/1-1")
-	run("git", "-c", "user.name=T", "-c", "user.email=t@example.net", "merge", "-q", "--no-edit", "main")
-	commit(map[string]string{"a.go": "a3\n", "s p.go": "s\n"}, "the revision")
-
-	f, at, pr, _ := planned(t)
-	f.Push(pr, "bbb")
-	f.Review(pr, forge.Commented, marker("sympathetic", 2)+"VERDICT: approve")
-	pulls, _ := f.Pulls(1, []string{"swarm-bot"})
-	j := job(f, at.N, "adversary", "swarm:review-0-ready")
-	j.Pulls, j.Pull = pulls, thread(f, pr)
-	sys, _ := Render(j)
-	m := regexp.MustCompile(`The change to review is "([^"]+)"`).FindStringSubmatch(sys)
-	if m == nil {
-		t.Fatalf("no diff in the round 2 Task:\n%s", sys)
-	}
-	diff := run("sh", "-c", m[1])
-	if !strings.Contains(diff, "-a2\n+a3\n") || !strings.Contains(diff, "+++ b/s p.go") || strings.Contains(diff, "x.go") || strings.Contains(diff, "y.go") {
-		t.Errorf("%s:\n%s", m[1], diff)
-	}
-	run("git", "rm", "-q", "s p.go")
-	commit(map[string]string{"a.go": "a1\n"}, "the change undone")
-	if diff := run("sh", "-c", m[1]); diff != "" {
-		t.Errorf("%s with no file changed:\n%s", m[1], diff)
-	}
-}
 
 // Conflicts reads a head against base on the mirror with real git: a head
 // that merges is clean; one that conflicts names each conflicting path

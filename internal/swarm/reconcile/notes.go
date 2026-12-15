@@ -15,6 +15,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/mirror"
 )
 
 // The research notes (section 7.3, # Research notes; section 7.6, The
@@ -103,7 +104,7 @@ func (s *Swarm) staleness(notes []Note) {
 		if n.Repo == "" || !safePin.MatchString(pin) || strings.Contains(pin, "..") {
 			continue
 		}
-		out, err := s.git().run(s.git().Mirror(n.Repo), "rev-list", "--count", pin+"..refs/heads/"+s.Cfg.Base)
+		out, err := s.git().Run(s.git().Mirror(n.Repo), "rev-list", "--count", pin+"..refs/heads/"+s.Cfg.Base)
 		if c, cerr := strconv.Atoi(out); err == nil && cerr == nil {
 			n.Behind = c
 		}
@@ -186,20 +187,12 @@ func (j *Job) notesTask() string {
 	return t + ` Daisy commits and pushes ` + NotesMount + ` after the run; delete no note.`
 }
 
-// RepoURL is the git URL of the repository `<owner>/<repo>` beside
-// origin, the swarm repository's clone's: its last element replaced by
-// `<repo>.git` (docs/swarm/decisions/0007-every-declared-repository-is-owners-at-its-origin.md: one owner).
-func RepoURL(origin, repo string) string {
-	u := strings.TrimRight(origin, "/")
-	return u[:strings.LastIndexAny(u, "/:")+1] + repo + ".git"
-}
-
 // NotesRepo is the host's clone of the swarm repository the notes live
 // in, at <state>/notes, never mounted, the only one host git writes
 // besides the mirrors, reached at its clone's origin URL with its
 // core.sshCommand. The notes are its notes/ directory.
 type NotesRepo struct {
-	Git
+	mirror.Git
 	URL  string
 	Opts []string
 	Name string // the repository as a warning names it
@@ -209,12 +202,12 @@ func (s *Swarm) notesRepo() (NotesRepo, error) {
 	g := s.git()
 	// Its clone's origin URL and core.sshCommand, read at each pass
 	// (section 7.1, step 1).
-	url, err := g.run(g.WS, "config", "--get", "remote.origin.url")
+	url, err := g.Run(g.WS, "config", "--get", "remote.origin.url")
 	if err != nil {
 		return NotesRepo{}, fmt.Errorf("the swarm repository's clone %s has no origin URL: %v", g.WS, err)
 	}
 	var opts []string
-	if ssh, _ := g.run(g.WS, "config", "--get", "core.sshCommand"); ssh != "" {
+	if ssh, _ := g.Run(g.WS, "config", "--get", "core.sshCommand"); ssh != "" {
 		opts = []string{"-c", "core.sshCommand=" + ssh}
 	}
 	return NotesRepo{Git: g, URL: url, Opts: opts, Name: s.Cfg.Forge.Repo}, nil
@@ -227,12 +220,12 @@ func (w NotesRepo) Dir() string { return filepath.Join(w.State, "notes") }
 func (w NotesRepo) notes() string { return filepath.Join(w.Dir(), "notes") }
 
 func (w NotesRepo) remote(dir string, args ...string) (string, error) {
-	return w.run(dir, append(slices.Clone(w.Opts), args...)...)
+	return w.Run(dir, append(slices.Clone(w.Opts), args...)...)
 }
 
 // branch is the branch the notes are pushed to, the one the clone checked
 // out: the forge's default.
-func (w NotesRepo) branch() (string, error) { return w.run(w.Dir(), "symbolic-ref", "--short", "HEAD") }
+func (w NotesRepo) branch() (string, error) { return w.Run(w.Dir(), "symbolic-ref", "--short", "HEAD") }
 
 func (w NotesRepo) fetch() error {
 	_, err := w.remote(w.Dir(), "fetch", "--quiet", "--prune", w.URL, "+refs/heads/*:refs/remotes/origin/*")
@@ -273,10 +266,10 @@ func (w NotesRepo) ensure() error {
 
 // reset makes the clone's tree the commit's, nothing else in it.
 func (w NotesRepo) reset(commit string) error {
-	if _, err := w.run(w.Dir(), "reset", "--quiet", "--hard", commit); err != nil {
+	if _, err := w.Run(w.Dir(), "reset", "--quiet", "--hard", commit); err != nil {
 		return err
 	}
-	_, err := w.run(w.Dir(), "clean", "-fdq")
+	_, err := w.Run(w.Dir(), "clean", "-fdq")
 	return err
 }
 
@@ -284,7 +277,7 @@ func (w NotesRepo) reset(commit string) error {
 // (section 7.1, step 3), and is the clone's commit; notes/ absent, or not
 // a directory (a link is never followed), is an empty copy.
 func (w NotesRepo) Export(dst string) (string, error) {
-	sha, err := w.run(w.Dir(), "rev-parse", "HEAD")
+	sha, err := w.Run(w.Dir(), "rev-parse", "HEAD")
 	if err != nil {
 		return "", err
 	}
@@ -351,10 +344,10 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 	} else if err != nil {
 		return "", err
 	}
-	if _, err := w.run(w.Dir(), "add", "--all"); err != nil {
+	if _, err := w.Run(w.Dir(), "add", "--all"); err != nil {
 		return "", err
 	}
-	changed, err := w.run(w.Dir(), "diff", "--cached", "--name-only", "-z")
+	changed, err := w.Run(w.Dir(), "diff", "--cached", "--name-only", "-z")
 	if err != nil {
 		return "", err
 	}
@@ -374,10 +367,10 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 		}
 	}
 	ident := []string{"-c", "user.name=" + name, "-c", "user.email=" + email, "-c", "commit.gpgsign=false"}
-	if _, err := w.run(w.Dir(), append(ident, "commit", "--quiet", "--no-verify", "-m", msg)...); err != nil {
+	if _, err := w.Run(w.Dir(), append(ident, "commit", "--quiet", "--no-verify", "-m", msg)...); err != nil {
 		return "", err
 	}
-	commit, err := w.run(w.Dir(), "rev-parse", "HEAD")
+	commit, err := w.Run(w.Dir(), "rev-parse", "HEAD")
 	if err != nil {
 		return "", err
 	}
@@ -391,7 +384,7 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 		if err := w.fetch(); err != nil {
 			return "", err
 		}
-		head, err := w.run(w.Dir(), "rev-parse", "refs/remotes/origin/"+b)
+		head, err := w.Run(w.Dir(), "rev-parse", "refs/remotes/origin/"+b)
 		if err != nil {
 			return "", err
 		}
@@ -411,15 +404,15 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 				}
 				return w.push(commit, conflict, "notes branch "+conflict+" "+commit)
 			}
-			if same, err := w.run(w.Dir(), "diff", "--cached", "--name-only"); err != nil {
+			if same, err := w.Run(w.Dir(), "diff", "--cached", "--name-only"); err != nil {
 				return "", err
 			} else if same == "" {
 				return "notes unchanged", nil // the head holds them already: a push whose record was lost
 			}
-			if _, err := w.run(w.Dir(), append(ident, "commit", "--quiet", "--no-verify", "-C", commit)...); err != nil {
+			if _, err := w.Run(w.Dir(), append(ident, "commit", "--quiet", "--no-verify", "-C", commit)...); err != nil {
 				return "", err
 			}
-			if top, err = w.run(w.Dir(), "rev-parse", "HEAD"); err != nil {
+			if top, err = w.Run(w.Dir(), "rev-parse", "HEAD"); err != nil {
 				return "", err
 			}
 		}
@@ -441,10 +434,10 @@ func (w NotesRepo) put(commit, head string) (ok bool, err error) {
 	if err := w.reset(head); err != nil {
 		return false, err
 	}
-	if _, err := w.run(w.Dir(), "-c", "merge.conflictStyle=diff3", "cherry-pick", "--no-commit", commit); err == nil {
+	if _, err := w.Run(w.Dir(), "-c", "merge.conflictStyle=diff3", "cherry-pick", "--no-commit", commit); err == nil {
 		return true, nil
 	}
-	out, err := w.run(w.Dir(), "ls-files", "--unmerged", "-z")
+	out, err := w.Run(w.Dir(), "ls-files", "--unmerged", "-z")
 	if err != nil {
 		return false, err
 	}
@@ -475,7 +468,7 @@ func (w NotesRepo) put(commit, head string) (ok bool, err error) {
 		// A line of a side that reads as a conflict marker would be read
 		// as one: such a file is left to the maintainer.
 		for _, blob := range stages[p] {
-			text, err := w.run(w.Dir(), "cat-file", "blob", blob)
+			text, err := w.Run(w.Dir(), "cat-file", "blob", blob)
 			if err != nil {
 				return false, err
 			}
@@ -499,7 +492,7 @@ func (w NotesRepo) put(commit, head string) (ok bool, err error) {
 			return false, err
 		}
 	}
-	if _, err := w.run(w.Dir(), append([]string{"add", "--"}, paths...)...); err != nil {
+	if _, err := w.Run(w.Dir(), append([]string{"add", "--"}, paths...)...); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -563,11 +556,11 @@ func conflictMarker(l string) byte {
 // push sends commit to branch, never forced: done is the
 // result line; a refusal is `notes kept: push rejected`.
 func (w NotesRepo) push(commit, branch, done string) (string, error) {
-	err := w.pushTo(w.Dir(), w.Opts, w.URL, commit+":refs/heads/"+branch)
+	err := w.PushTo(w.Dir(), w.Opts, w.URL, commit+":refs/heads/"+branch)
 	switch {
 	case err == nil:
 		return done, nil
-	case isRejected(err):
+	case errors.Is(err, mirror.ErrPushRejected):
 		return "notes kept: push rejected", nil
 	}
 	return "", err
@@ -581,12 +574,12 @@ const notesBranch = "swarm/notes-"
 // holds as its last fetch left it (section 11, Waiting for you), by
 // name; none when the mirror is absent. It runs only git's reading
 // commands, so status may run it under ReadOnly.
-func NotesBranches(g Git, repo string) ([]string, error) {
+func NotesBranches(g mirror.Git, repo string) ([]string, error) {
 	m := g.Mirror(repoName(repo))
 	if _, err := g.O.FS().Stat(m); err != nil {
 		return nil, nil
 	}
-	out, err := g.run(m, "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/"+notesBranch+"*")
+	out, err := g.Run(m, "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/"+notesBranch+"*")
 	if err != nil || out == "" {
 		return nil, err
 	}

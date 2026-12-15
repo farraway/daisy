@@ -8,22 +8,8 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 )
-
-// A declared repository's URL beside the swarm repository's clone's
-// origin, in each of section 10's three origin forms.
-func TestRepoURL(t *testing.T) {
-	for origin, want := range map[string]string{
-		"git@forge.example.net:acme/swarm-app.git":            "git@forge.example.net:acme/app.git",
-		"ssh://git@forge.example.net:2222/acme/swarm-app.git": "ssh://git@forge.example.net:2222/acme/app.git",
-		"https://forge.example.net/acme/swarm-app/":           "https://forge.example.net/acme/app.git",
-		"https://forge.example.net/acme/swarm-app":            "https://forge.example.net/acme/app.git",
-	} {
-		if got := RepoURL(origin, "app"); got != want {
-			t.Errorf("RepoURL(%q) = %q, want %q", origin, got, want)
-		}
-	}
-}
 
 // A note is a top-level page whose header, as a brief's, holds Subject:
 // and Source:; a line in a fence or after the first `## ` is not its
@@ -117,12 +103,12 @@ func TestAge(t *testing.T) {
 func TestExportNotes(t *testing.T) {
 	state := t.TempDir()
 	clone := filepath.Join(state, "notes")
-	g := Git{O: ops.Real(), State: state}
-	if _, err := g.run("", "init", "-q", clone); err != nil {
+	g := mirror.Git{O: ops.Real(), State: state}
+	if _, err := g.Run("", "init", "-q", clone); err != nil {
 		t.Fatal(err)
 	}
 	os.WriteFile(filepath.Join(clone, "README.md"), []byte("# Repo\n"), 0o644)
-	if _, err := g.run(clone, "-c", "user.name=T", "-c", "user.email=t@example.net", "commit", "-q", "--allow-empty", "-m", "first"); err != nil {
+	if _, err := g.Run(clone, "-c", "user.name=T", "-c", "user.email=t@example.net", "commit", "-q", "--allow-empty", "-m", "first"); err != nil {
 		t.Fatal(err)
 	}
 	n := NotesRepo{Git: g}

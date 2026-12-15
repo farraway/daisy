@@ -14,6 +14,7 @@ import (
 	"daisy/internal/metrics"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 )
 
 // The scorecard (section 11, swarm metrics --scorecard; decision 0156):
@@ -386,14 +387,14 @@ func (s *Swarm) escapes(rows []SliceScore, issues []forge.Issue, after func(time
 			}
 		}
 	}
-	g := Git{O: s.O, State: s.state()}
+	g := mirror.Git{O: s.O, State: s.state()}
 	ref := "refs/heads/" + s.Cfg.Base
 	for _, repo := range s.Cfg.Repos {
 		m := g.Mirror(repo.Name)
 		if g.Head(m, ref) == "" {
 			continue
 		}
-		out, err := g.run(m, "log", "--first-parent", "--format=%x00%H %ct%n%B", ref, "--")
+		out, err := g.Run(m, "log", "--first-parent", "--format=%x00%H %ct%n%B", ref, "--")
 		if err != nil {
 			return err
 		}

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"daisy/internal/gitx"
+	"daisy/internal/swarm/mirror"
 )
 
 // driftPaths are what the clone's working tree gives the swarm and its
@@ -35,19 +36,19 @@ func (d Drift) Cleared() string {
 // the clone's file (a link by its target's text, as git stores one)
 // against `git ls-tree` of the commit. It runs only git's reading
 // commands, so status may run it under ReadOnly.
-func ConfigDrift(g Git, repo string) (Drift, error) {
+func ConfigDrift(g mirror.Git, repo string) (Drift, error) {
 	d := Drift{Repo: repo}
 	m := g.Mirror(repoName(repo))
 	if d.Commit = g.Head(m, "HEAD"); d.Commit == "" {
 		return d, nil
 	}
-	branch, err := g.run(m, "rev-parse", "--abbrev-ref", "HEAD")
+	branch, err := g.Run(m, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
 		return d, err
 	}
 	d.Branch = branch
 
-	pushed := map[string]TreeEntry{}
+	pushed := map[string]mirror.TreeEntry{}
 	for _, p := range driftPaths {
 		entries, err := g.Tree(m, d.Commit, p)
 		if err != nil {
@@ -89,7 +90,7 @@ func ConfigDrift(g Git, repo string) (Drift, error) {
 	}
 	blobs := map[string]string{}
 	if len(files) > 0 {
-		h, err := g.run(g.WS, append([]string{"hash-object", "--"}, files...)...)
+		h, err := g.Run(g.WS, append([]string{"hash-object", "--"}, files...)...)
 		if err != nil {
 			return d, err
 		}

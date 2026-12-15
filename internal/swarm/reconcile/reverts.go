@@ -14,6 +14,7 @@ import (
 
 	"daisy/internal/metrics"
 	"daisy/internal/ops"
+	"daisy/internal/swarm/mirror"
 )
 
 // PullReverts is a swarm's merged pull requests and how many of them a
@@ -120,7 +121,7 @@ func ReadMerges(o ops.Ops, state, base string, until time.Time) ([]Merge, time.T
 		}
 		heads[repo][strings.TrimPrefix(pushed, "pushed ")] = p
 	}
-	g := Git{O: o, State: state}
+	g := mirror.Git{O: o, State: state}
 	ref := "refs/heads/" + base
 	var merges []Merge
 	for _, repo := range slices.Sorted(maps.Keys(heads)) {
@@ -129,13 +130,13 @@ func ReadMerges(o ops.Ops, state, base string, until time.Time) ([]Merge, time.T
 			continue
 		}
 		read = true
-		out, err := g.run(m, "log", "--first-parent", "--merges", "--format=%H %ct %P", ref, "--")
+		out, err := g.Run(m, "log", "--first-parent", "--merges", "--format=%H %ct %P", ref, "--")
 		if err != nil {
 			return nil, fetched, read, err
 		}
 		rev := ref
 		if !until.IsZero() {
-			if rev, err = g.run(m, "log", "-1", "--first-parent", "--format=%H", "--before="+until.UTC().Format(time.RFC3339), ref, "--"); err != nil {
+			if rev, err = g.Run(m, "log", "-1", "--first-parent", "--format=%H", "--before="+until.UTC().Format(time.RFC3339), ref, "--"); err != nil {
 				return nil, fetched, read, err
 			}
 		}
@@ -178,8 +179,8 @@ func ReadMerges(o ops.Ops, state, base string, until time.Time) ([]Merge, time.T
 // on. Only `base` is read, so a declaration another Daisy wrote reads
 // too.
 func MirroredBase(o ops.Ops, state, repo string) (string, error) {
-	m := Git{O: o, State: state}.Mirror(repoName(repo))
-	out, err := Git{O: o}.run(m, "show", "HEAD:swarm.json")
+	m := mirror.Git{O: o, State: state}.Mirror(repoName(repo))
+	out, err := mirror.Git{O: o}.Run(m, "show", "HEAD:swarm.json")
 	if err != nil {
 		return "", fmt.Errorf("no swarm.json in the mirror %s: %w", m, err)
 	}

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"daisy/internal/gitx"
+	"daisy/internal/swarm/mirror"
 )
 
 // OpenBranch is a swarm branch of a declared repository not merged into
@@ -33,9 +34,9 @@ var swarmBranch = regexp.MustCompile(`^refs/heads/(swarm/([0-9]+)-([0-9]+))$`)
 // -z refs/heads/<base>...<branch>` names, by issue then slice; a branch
 // with no merge base is Unrelated, which no three-dot diff can compare.
 // The branch skip names is left out before any git command reads it.
-func (g Git) OpenBranches(name, base, skip string) ([]OpenBranch, error) {
+func OpenBranches(g mirror.Git, name, base, skip string) ([]OpenBranch, error) {
 	m := g.Mirror(name)
-	refs, err := g.run(m, "for-each-ref", "--format=%(objectname) %(refname)", "refs/heads/swarm/")
+	refs, err := g.Run(m, "for-each-ref", "--format=%(objectname) %(refname)", "refs/heads/swarm/")
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +99,7 @@ func (s *Swarm) writeBranches(ioDir, ownRepo, ownBranch string) (lines int, err 
 		if rp.Name == ownRepo {
 			skip = ownBranch
 		}
-		open, err := s.git().OpenBranches(rp.Name, s.Cfg.Base, skip)
+		open, err := OpenBranches(s.git(), rp.Name, s.Cfg.Base, skip)
 		if err != nil {
 			return 0, err
 		}

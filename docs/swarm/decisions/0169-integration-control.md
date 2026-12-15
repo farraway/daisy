@@ -194,7 +194,7 @@ prompt to it. Tests: `TestDefaultOwnerProposesDependentWork`,
 
 **As built (Step R2-B, the merge queue; rule 3, with L346 and the
 maintainer's ruling 5 of 2026-11-21).** `MergeCommit` in
-`internal/swarm/reconcile/git.go` (`git merge-tree --write-tree` on the
+`internal/swarm/mirror/git.go` (in `reconcile` when built; `git merge-tree --write-tree` on the
 base commit, `git commit-tree <tree> -p <base> -p <head>` as `reconciler
 (Daisy swarm)` at the commit email, `refs/swarm-merge/<n>-<s>`);
 `mergeQueue`, `queuedHeads`, `startMerge`, `collectMerge`,

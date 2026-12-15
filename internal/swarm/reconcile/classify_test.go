@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/mirror"
 )
 
 // appFacts is a head with a root module, two modules below the root
@@ -320,7 +321,7 @@ func fakeTree(m, commit string, files map[string][2]string) *ops.Fake {
 // marks its directory.
 func TestGoFacts(t *testing.T) {
 	state := t.TempDir()
-	g := Git{State: state}
+	g := mirror.Git{State: state}
 	m := g.Mirror("app")
 	files := map[string][2]string{
 		"go.mod":               {"100644", "// the app\nmodule example.com/app // its path\n\ngo 1.27\n\nreplace example.com/x v1.2.0 => ./tools // local\nreplace example.com/far => example.com/fork v1.0.0\nreplace (\n\t\"example.com/y\" => ../outside\n\texample.com/z => ./odd/\r\n)\nreplace(\n\texample.com/self => .\n)\n"},
@@ -358,7 +359,7 @@ func TestGoFacts(t *testing.T) {
 		"ext/sub":              {"160000", ""},
 	}
 	g.O = fakeTree(m, "abc123", files)
-	got, err := g.GoFacts("app", "abc123")
+	got, err := ReadGoFacts(g, "app", "abc123")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -381,7 +382,7 @@ func TestGoFacts(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("facts\n%+v\nwant\n%+v", got, want)
 	}
-	if _, err := g.GoFacts("app", "def456"); err == nil || !strings.Contains(err.Error(), "ls-tree") {
+	if _, err := ReadGoFacts(g, "app", "def456"); err == nil || !strings.Contains(err.Error(), "ls-tree") {
 		t.Errorf("an unread tree: %v", err)
 	}
 	delete(files, "main.go")
@@ -393,7 +394,7 @@ func TestGoFacts(t *testing.T) {
 			}
 			return fakeTree(m, "abc123", files).Exec(dir, name, args...)
 		}}
-		if _, err := g.GoFacts("app", "abc123"); err == nil || !strings.Contains(err.Error(), "cat-file blob "+bad) {
+		if _, err := ReadGoFacts(g, "app", "abc123"); err == nil || !strings.Contains(err.Error(), "cat-file blob "+bad) {
 			t.Errorf("an unread %s: %v", bad, err)
 		}
 	}

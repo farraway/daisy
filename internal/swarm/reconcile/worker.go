@@ -13,6 +13,7 @@ import (
 	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 )
 
 // fetch is a worker run's step 1 (section 7.6): its branch fetched from
@@ -25,7 +26,7 @@ import (
 // issue is blocked with the note naming it and the run is collected.
 func (c *collection) fetch() error {
 	err := c.fetchRef()
-	if errors.Is(err, ErrForeignClone) {
+	if errors.Is(err, mirror.ErrForeignClone) {
 		// A work failure, read by the collection as any other: nothing
 		// is fetched from the clone, so nothing of it is pushed.
 		if _, failed := Has(c.lines, "failed"); failed {
@@ -278,7 +279,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 	}
 	if !pushed {
 		err := s.git().Push(repo, runRef(c.r), branch, sha)
-		if errors.Is(err, ErrPushRejected) {
+		if errors.Is(err, mirror.ErrPushRejected) {
 			return c.fail("push rejected")
 		}
 		if err != nil {
@@ -425,7 +426,7 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 		if err != nil {
 			return false, err
 		}
-		facts, err := s.git().GoFacts(name, sha)
+		facts, err := ReadGoFacts(s.git(), name, sha)
 		if err != nil {
 			return false, err
 		}

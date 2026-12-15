@@ -16,6 +16,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 )
 
@@ -112,7 +113,7 @@ func (s *Swarm) owner() string { return owner(s.Cfg) }
 // cut (Outputs).
 func (s *Swarm) outputs() Outputs { return Outputs{FS: s.O.FS(), State: s.state()} }
 
-func (s *Swarm) git() Git { return Git{O: s.O, WS: s.WS, State: s.state()} }
+func (s *Swarm) git() mirror.Git { return mirror.Git{O: s.O, WS: s.WS, State: s.state()} }
 
 func (s *Swarm) repo(name string) (declare.Repo, bool) {
 	for _, r := range s.Cfg.Repos {

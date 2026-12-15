@@ -18,6 +18,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
 	"daisy/internal/verb"
@@ -183,7 +184,7 @@ func warnCloneEnv(c *Context, cfg declare.Config) {
 // default branch as the last fetch left its mirror, a line on stderr
 // each time; nothing before a fetch. It changes no exit code.
 func warnDrift(c *Context, cfg declare.Config) {
-	d, err := reconcile.ConfigDrift(reconcile.Git{O: c.Ops, WS: c.Swarm.Root, State: cfg.Forge.State(c.Env.Local)}, cfg.Forge.Repo)
+	d, err := reconcile.ConfigDrift(mirror.Git{O: c.Ops, WS: c.Swarm.Root, State: cfg.Forge.State(c.Env.Local)}, cfg.Forge.Repo)
 	if err != nil {
 		fmt.Fprintf(c.Stderr, "⚠ Drift: %v\n", err)
 		return
@@ -273,7 +274,7 @@ func writeAbsent(c *Context, root, rel, content string) (written []string, err e
 // for each declared repository where it is absent (section 4): its seed
 // from the readiness facts, its instruction files read in its mirror at
 // base. An existing file is never overwritten.
-func writeRepoNotes(c *Context, at declare.Place, g reconcile.Git, cfg declare.Config) (written []string, err error) {
+func writeRepoNotes(c *Context, at declare.Place, g mirror.Git, cfg declare.Config) (written []string, err error) {
 	for _, r := range cfg.Repos {
 		var instructions []string
 		for _, name := range []string{"AGENTS.md", "CLAUDE.md"} {
@@ -293,7 +294,7 @@ func writeRepoNotes(c *Context, at declare.Place, g reconcile.Git, cfg declare.C
 // readiness names, on stderr, what a product lacks for a swarm to improve
 // it; never a refusal. Its instructions and the comparison with its CI
 // (section 7.9) are read in its mirror at base.
-func readiness(c *Context, g reconcile.Git, cfg declare.Config, swarmLogin string) {
+func readiness(c *Context, g mirror.Git, cfg declare.Config, swarmLogin string) {
 	ci, err := reconcile.CIDiffers(g, cfg)
 	if err != nil {
 		fmt.Fprintf(c.Stderr, "⚠ Readiness: %v\n", err)
@@ -1551,7 +1552,7 @@ func promptBuild(c *Context) error {
 		// The swarm repository's mirror after the push, as init's, so
 		// that status shows no drift for what was pushed.
 		_, repo, _ := strings.Cut(cfg.Forge.Repo, "/")
-		if err := (reconcile.Git{O: o, WS: at.Root, State: cfg.Forge.State(c.Env.Local)}).FetchSwarm(repo); err != nil {
+		if err := (mirror.Git{O: o, WS: at.Root, State: cfg.Forge.State(c.Env.Local)}).FetchSwarm(repo); err != nil {
 			return fmt.Errorf("Error: swarm: mirror %s: %v", repo, err)
 		}
 		fmt.Fprintf(c.Stdout, "✓ Mirrors: %s fetched\n", repo)

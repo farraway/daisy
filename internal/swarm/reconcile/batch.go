@@ -17,6 +17,7 @@ import (
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 )
 
@@ -189,9 +190,9 @@ func (s *Swarm) qaDue(runs []Run) (bool, error) {
 // product's head holds it; else "", counting from the branch's start,
 // warned of once a process (s.qaLost) when a force-push took from off
 // the branch (section 6, The QA trigger).
-func (s *Swarm) explored(g Git, product, head, from string) (string, error) {
+func (s *Swarm) explored(g mirror.Git, product, head, from string) (string, error) {
 	held := false
-	if _, err := g.run(g.Mirror(product), "cat-file", "-e", from+"^{commit}"); err == nil {
+	if _, err := g.Run(g.Mirror(product), "cat-file", "-e", from+"^{commit}"); err == nil {
 		if held, err = g.IsAncestor(product, from, head); err != nil {
 			return "", err
 		}
