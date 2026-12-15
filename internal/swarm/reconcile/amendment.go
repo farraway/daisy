@@ -53,7 +53,7 @@ func (c *collection) amend(text string) error {
 	if err := s.writeWorkspace(n, filepath.Join("amendments", strconv.Itoa(a)+".md"), []byte(text)); err != nil {
 		return err
 	}
-	plan, err := s.O.FS().ReadFile(filepath.Join(s.workspace(n), "plan.md"))
+	plan, err := s.O.FS().ReadFile(s.state().Job(n, "plan.md"))
 	if err = workspaceUnusable(n, "plan.md", 0, err); errors.Is(err, iofs.ErrNotExist) {
 		return nil
 	} else if err != nil {
@@ -72,7 +72,7 @@ func (c *collection) amend(text string) error {
 // amendment, again (writeBuilder). A job with no plan.md has no slices
 // to cut: nothing is written.
 func (s *Swarm) reissue(n int, builder []byte) error {
-	plan, err := s.O.FS().ReadFile(filepath.Join(s.workspace(n), "plan.md"))
+	plan, err := s.O.FS().ReadFile(s.state().Job(n, "plan.md"))
 	if err = workspaceUnusable(n, "plan.md", 0, err); errors.Is(err, iofs.ErrNotExist) {
 		return nil
 	} else if err != nil {
@@ -88,7 +88,7 @@ func (s *Swarm) reissue(n int, builder []byte) error {
 // nextAmendment is the number of issue n's next amendment: one more than
 // the largest of its amendments/<a>.md, 1 for none.
 func (s *Swarm) nextAmendment(n int) (int, error) {
-	entries, err := s.O.FS().ReadDir(filepath.Join(s.workspace(n), "amendments"))
+	entries, err := s.O.FS().ReadDir(s.state().Job(n, "amendments"))
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return 0, workspaceUnusable(n, "amendments", 0, err)
 	}

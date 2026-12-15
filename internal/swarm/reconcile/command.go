@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"daisy/internal/swarm/fence"
@@ -131,7 +130,7 @@ func (s *Swarm) commands(is forge.Issue, pulls []forge.Pull) (ran bool, err erro
 // commandRecord is the record of the command in comment id once run:
 // <state>/commands/<id>, holding its answer.
 func (s *Swarm) commandRecord(id int64) string {
-	return filepath.Join(s.state(), "commands", strconv.FormatInt(id, 10))
+	return s.state().Command(id)
 }
 
 // maintainer: login is in trusted and is not the swarm's.

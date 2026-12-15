@@ -16,6 +16,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
+	"daisy/internal/swarm/state"
 	"daisy/internal/verb"
 )
 
@@ -132,9 +133,9 @@ func readPlatform(c *Context, proc string) (*platformReport, error) {
 	}
 	listed := 0
 	for _, st := range states {
-		rel, _ := filepath.Rel(r.Dir, st)
+		rel, _ := filepath.Rel(r.Dir, string(st))
 		host, repo, _ := strings.Cut(filepath.ToSlash(rel), "/")
-		s := platformSwarm{Repository: repo, Host: host, State: st, Waits: []string{}}
+		s := platformSwarm{Repository: repo, Host: host, State: string(st), Waits: []string{}}
 		var holder, why string
 		s.Apply, holder, why = applyHolds(fs, proc, st)
 		if holder != "" {
@@ -185,8 +186,8 @@ func readPlatform(c *Context, proc string) (*platformReport, error) {
 // has, or a process that does not hold it (a pid used again); unknown,
 // and why, when the platform has no <proc>/self/fd or the holder's
 // descriptors cannot be read. holder is the lock's line when live.
-func applyHolds(fs ops.FS, proc, state string) (word, holder, why string) {
-	lock := filepath.Join(state, "lock")
+func applyHolds(fs ops.FS, proc string, state state.Dir) (word, holder, why string) {
+	lock := state.Lock()
 	b, err := fs.ReadFile(lock)
 	if errors.Is(err, iofs.ErrNotExist) {
 		return stale, "", ""
@@ -228,7 +229,7 @@ func applyHolds(fs ops.FS, proc, state string) (word, holder, why string) {
 // reservation is the max_members of the swarm.json in the clone
 // <state>/clone records, read when it is a clone of that swarm now
 // (swarm list's check); else why it is unknown.
-func reservation(fs ops.FS, state, local string) (int, string) {
+func reservation(fs ops.FS, state state.Dir, local string) (int, string) {
 	clone := recordedClone(fs, state, local)
 	switch {
 	case clone == nil:
@@ -441,7 +442,7 @@ func holdGlobal(c *Context, pause bool) error {
 		return nil
 	}
 	for _, st := range states {
-		rel, _ := filepath.Rel(dir, st)
+		rel, _ := filepath.Rel(dir, string(st))
 		host, repo, _ := strings.Cut(filepath.ToSlash(rel), "/")
 		fmt.Fprintf(c.Stdout, "%s on %s:\n", repo, host)
 		sub := *c

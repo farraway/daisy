@@ -72,14 +72,14 @@ func (Swarms) Reverts(c *Context, repo string, since time.Time) ([]metrics.Swarm
 	for _, state := range states {
 		base, err := reconcile.MirroredBase(c.Ops, state, repo)
 		if err != nil {
-			out = append(out, metrics.SwarmReverts{State: state, Problem: err.Error()})
+			out = append(out, metrics.SwarmReverts{State: string(state), Problem: err.Error()})
 			continue
 		}
 		pr, err := reconcile.ReadPullReverts(c.Ops, state, base, since)
 		if err != nil {
 			return nil, fmt.Errorf("Error: cannot read the reverts in %s's mirrors: %v", state, err)
 		}
-		out = append(out, metrics.SwarmReverts{State: state, Base: base, Merged: pr.Merged, Reverted: pr.Reverted, Fetched: pr.Fetched, Read: pr.Read})
+		out = append(out, metrics.SwarmReverts{State: string(state), Base: base, Merged: pr.Merged, Reverted: pr.Reverted, Fetched: pr.Fetched, Read: pr.Read})
 	}
 	return out, nil
 }

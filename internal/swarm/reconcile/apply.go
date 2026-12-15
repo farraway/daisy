@@ -18,6 +18,7 @@ import (
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
+	"daisy/internal/swarm/state"
 )
 
 // Swarm is one `swarm apply`'s view of its swarm: the declaration, the
@@ -106,8 +107,8 @@ func (s *Swarm) launchesNothing() bool {
 	return s.mine+s.started >= s.Cfg.MaxMembers || s.paused() != "" || s.stopping()
 }
 
-func (s *Swarm) state() string { return s.Cfg.Forge.State(s.Local) }
-func (s *Swarm) owner() string { return owner(s.Cfg) }
+func (s *Swarm) state() state.Dir { return s.Cfg.Forge.State(s.Local) }
+func (s *Swarm) owner() string    { return owner(s.Cfg) }
 
 // outputs is where the pass reads whole a run's output the forge holds
 // cut (Outputs).
@@ -169,7 +170,7 @@ func (s *Swarm) Pass(wait bool) error {
 	errs := []error{s.collectAll(running, !wait), s.expireCapacity(), s.release()}
 	launched := 0
 	if paused := s.paused(); paused != "" {
-		fmt.Fprintf(s.Out, "Paused since %s (%s): launching nothing\n", strings.TrimPrefix(paused, "paused "), filepath.Join(s.state(), "paused"))
+		fmt.Fprintf(s.Out, "Paused since %s (%s): launching nothing\n", strings.TrimPrefix(paused, "paused "), s.state().Paused())
 		errs = append(errs, s.stages(running, nil))
 	} else {
 		launch := func(j *Job) error {
@@ -505,18 +506,9 @@ func pending(lines []string) (step, at string) {
 	return "", ""
 }
 
-// paused is <state>/paused's line, "" when the swarm is not paused.
-func (s *Swarm) paused() string {
-	b, err := s.O.FS().ReadFile(filepath.Join(s.state(), "paused"))
-	if err != nil {
-		return ""
-	}
-	l, _, _ := strings.Cut(strings.TrimRight(string(b), "\n"), "\n")
-	if l == "" {
-		l = "paused"
-	}
-	return l
-}
+// paused is the pause's line, "" when the swarm is not paused
+// (state.Dir.PausedLine).
+func (s *Swarm) paused() string { return s.state().PausedLine(s.O.FS()) }
 
 // faultPause writes <state>/paused when the two most recently ended runs
 // both ended in a swarm fault that is no capacity fault (section 7.7;
@@ -571,8 +563,7 @@ func (s *Swarm) faultPause() {
 	if len(es) < 2 || es[len(es)-1].reason == "" || es[len(es)-2].reason == "" || !slices.Contains(mine, es[len(es)-1].dir) {
 		return
 	}
-	line := fmt.Sprintf("paused %s: swarm fault: %s\n", stamp(s.O.Now()), es[len(es)-1].reason)
-	if err := fs.WriteFile(filepath.Join(s.state(), "paused"), []byte(line), 0o644); err != nil {
+	if err := s.state().Pause(fs, stamp(s.O.Now()), "swarm fault: "+es[len(es)-1].reason); err != nil {
 		fmt.Fprintf(s.Err, "Error: swarm: %v\n", err)
 	}
 }

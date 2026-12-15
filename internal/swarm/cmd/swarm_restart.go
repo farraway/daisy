@@ -27,12 +27,12 @@ func restartSwarm(c *Context) error {
 		return err
 	}
 	fs := c.Ops.FS()
-	path := reconcile.RestartFile(state)
+	path := state.Restart()
 	if b, err := fs.ReadFile(path); err == nil {
 		fmt.Fprintf(c.Stdout, "Restart already requested at %s\n", strings.TrimPrefix(reconcile.FirstLine(b), "restart "))
 		return nil
 	}
-	if err := fs.MkdirAll(state, 0o755); err != nil {
+	if err := fs.MkdirAll(string(state), 0o755); err != nil {
 		return fmt.Errorf("Error: swarm: cannot create %s: %v", state, err)
 	}
 	if err := fs.WriteFile(path, []byte("restart "+c.Ops.Now().UTC().Format(time.RFC3339)+"\n"), 0o644); err != nil {
@@ -115,7 +115,7 @@ func (r *restarter) newBuild(fs ops.FS) (bool, error) {
 // is a warning and the loop goes on.
 func (r *restarter) restart(c *Context, s *reconcile.Swarm) bool {
 	fs := c.Ops.FS()
-	flag := reconcile.RestartFile(s.Cfg.Forge.State(c.Env.Local))
+	flag := s.Cfg.Forge.State(c.Env.Local).Restart()
 	var why, said []string
 	_, err := fs.Lstat(flag)
 	requested := err == nil

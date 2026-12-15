@@ -3,7 +3,6 @@ package declare
 import (
 	"fmt"
 	"io"
-	"path/filepath"
 
 	"daisy/internal/env"
 	"daisy/internal/ops"
@@ -12,7 +11,7 @@ import (
 // SecretsFile is where the swarm's variables are assigned (section 3,
 // Secret values): <state>/env, outside every repository.
 func (f Forge) SecretsFile(local string) string {
-	return filepath.Join(f.State(local), "env")
+	return f.State(local).Env()
 }
 
 // ReadSecrets resolves each of names as `daisy check-secrets` resolves a

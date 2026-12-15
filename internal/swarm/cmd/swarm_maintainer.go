@@ -14,6 +14,7 @@ import (
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/reconcile"
+	"daisy/internal/swarm/state"
 )
 
 // MaintainerTokenEnv is the variable the maintainer's verbs take their
@@ -146,9 +147,9 @@ func commentRuns() string {
 // environment, its stderr apply's; what it printed and its refusal are
 // returned with the host's paths named as the spec names them (<state>,
 // <swarm>, $DAISY_LOCAL, ~), since the answer is posted on the forge.
-func commentCommand(c *Context, open opener, state string) func(n int, words []string) (string, error) {
+func commentCommand(c *Context, open opener, state state.Dir) func(n int, words []string) (string, error) {
 	var paths []string
-	for _, p := range [][2]string{{state, "<state>"}, {c.Swarm.Root, "<swarm>"}, {c.Env.Local, "$DAISY_LOCAL"}, {c.Ops.Getenv("HOME"), "~"}} {
+	for _, p := range [][2]string{{string(state), "<state>"}, {c.Swarm.Root, "<swarm>"}, {c.Env.Local, "$DAISY_LOCAL"}, {c.Ops.Getenv("HOME"), "~"}} {
 		if filepath.IsAbs(p[0]) && filepath.Clean(p[0]) != "/" {
 			paths = append(paths, filepath.Clean(p[0]), p[1])
 		}
@@ -643,7 +644,7 @@ func swarmMerge(c *Context, open opener) error {
 // check that has no passed merge check on base as its mirror's last
 // fetch left it (docs/swarm.md section 12.1, rule 3): the maintainer's
 // merge is a person's act, made again once the queue has checked it.
-func (m *maintainer) mergeChecked(cur forge.Pull, head, state string) error {
+func (m *maintainer) mergeChecked(cur forge.Pull, head string, state state.Dir) error {
 	if i := slices.IndexFunc(m.cfg.Repos, func(r declare.Repo) bool { return r.Name == cur.Repo }); i < 0 || len(m.cfg.Repos[i].Check) == 0 {
 		return nil
 	}

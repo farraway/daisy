@@ -18,6 +18,7 @@ import (
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
+	"daisy/internal/swarm/state"
 )
 
 // Status is `daisy swarm status`'s report (docs/swarm.md section 11):
@@ -438,7 +439,7 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 	// keeps an issue gone from the forge's window.
 	auto, err := AutoRecorded(o.FS(), state)
 	if err != nil {
-		return nil, statusRead{}, fmt.Errorf("reading %s: %w", filepath.Join(state, "auto"), err)
+		return nil, statusRead{}, fmt.Errorf("reading %s: %w", state.Auto(), err)
 	}
 	if auto == nil {
 		auto = map[int][2]int{}
@@ -559,7 +560,7 @@ func readIssues(f forge.Adapter, listed []forge.Issue, swarmLogin string, truste
 // lastMet is the owner's newest batch run whose out.md is not empty, by
 // its number, and the briefs its Met: lines report met; 0 and none
 // without such a run.
-func lastMet(fs ops.FS, state string) (int, []string, error) {
+func lastMet(fs ops.FS, state state.Dir) (int, []string, error) {
 	runs, err := Runs(fs, state)
 	if err != nil {
 		return 0, nil, err
@@ -587,21 +588,21 @@ func lastMet(fs ops.FS, state string) (int, []string, error) {
 // owner's batch is held and the issues whose closing releases it, and
 // since when and why the QA is held (section 2's four files), and
 // noBrief, no brief under resources being active (section 6).
-func readStateNotes(fs ops.FS, state string, noBrief bool) StatusState {
-	s := StatusState{Path: state, NoActiveBrief: noBrief}
-	if b, err := fs.ReadFile(filepath.Join(state, "paused")); err == nil {
+func readStateNotes(fs ops.FS, state state.Dir, noBrief bool) StatusState {
+	s := StatusState{Path: string(state), NoActiveBrief: noBrief}
+	if b, err := fs.ReadFile(state.Paused()); err == nil {
 		s.Paused = PausedSince(b)
 	}
-	if b, err := fs.ReadFile(RestartFile(state)); err == nil {
+	if b, err := fs.ReadFile(state.Restart()); err == nil {
 		at := strings.TrimPrefix(FirstLine(b), "restart ")
 		s.RestartRequestedAt = &at
 	}
-	if b, err := fs.ReadFile(heldFile(state, "owner")); err == nil {
+	if b, err := fs.ReadFile(state.Held("owner")); err == nil {
 		s.OwnerHeld = readHold(b)
 		_, waits := HoldWaits(b)
 		s.OwnerHeld.Waits = append(s.OwnerHeld.Waits, waits...)
 	}
-	if b, err := fs.ReadFile(heldFile(state, declare.QARole)); err == nil {
+	if b, err := fs.ReadFile(state.Held(declare.QARole)); err == nil {
 		s.QAHeld = readHold(b)
 	}
 	return s
@@ -641,7 +642,7 @@ func FirstLine(b []byte) string {
 // each issue on the line its labels choose. The bottleneck is the line
 // with the most issues waiting, the first in role order of those with
 // as many.
-func capacityOf(fs ops.FS, now time.Time, cfg declare.Config, login string, issues map[int]statusIssue, held StatusHeld, paused bool, members StatusRunning, running []runner.Running, state string) (StatusCapacity, error) {
+func capacityOf(fs ops.FS, now time.Time, cfg declare.Config, login string, issues map[int]statusIssue, held StatusHeld, paused bool, members StatusRunning, running []runner.Running, state state.Dir) (StatusCapacity, error) {
 	c := StatusCapacity{Roles: []StatusRoleCapacity{}, Unavailable: []string{}, Tokens: []StatusTokens{}}
 	capacity, err := ReadCapacity(fs, state)
 	if err != nil {
@@ -808,11 +809,11 @@ func Members(all []runner.Running, repo string) []StatusMember {
 // throughput reads section 11's Throughput from <state>/runs/ (but the
 // budget and the gates Daisy passed, which status fills); no runs/ is no
 // run, and a run without a result is being prepared.
-func throughput(o ops.Ops, state string) (StatusThroughput, error) {
+func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 	var t StatusThroughput
 	times := map[string][]time.Duration{} // run times by the stage launched on, "batch" and "check"
 	midnight := o.Now().UTC().Truncate(24 * time.Hour)
-	entries, err := o.FS().ReadDir(filepath.Join(state, "runs"))
+	entries, err := o.FS().ReadDir(state.Runs())
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return t, err
 	}
@@ -820,7 +821,7 @@ func throughput(o ops.Ops, state string) (StatusThroughput, error) {
 		if m := runName.FindStringSubmatch(e.Name()); !e.IsDir() || m != nil && (m[2] == "merge" || m[2] == "main") {
 			continue // a merge or main check is no member's run (section 12.1)
 		}
-		data, err := o.FS().ReadFile(filepath.Join(state, "runs", e.Name(), "result"))
+		data, err := o.FS().ReadFile(filepath.Join(state.Run(e.Name()), "result"))
 		if errors.Is(err, iofs.ErrNotExist) {
 			continue
 		}

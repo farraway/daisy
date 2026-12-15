@@ -15,6 +15,7 @@ import (
 	"daisy/internal/metrics"
 	"daisy/internal/ops"
 	"daisy/internal/swarm/mirror"
+	"daisy/internal/swarm/state"
 )
 
 // PullReverts is a swarm's merged pull requests and how many of them a
@@ -32,7 +33,7 @@ type PullReverts struct {
 
 // ReadPullReverts reads the swarm's PullReverts under state, the merges
 // made at or after since (all of them when it is zero), from ReadMerges.
-func ReadPullReverts(o ops.Ops, state, base string, since time.Time) (PullReverts, error) {
+func ReadPullReverts(o ops.Ops, state state.Dir, base string, since time.Time) (PullReverts, error) {
 	merges, fetched, read, err := ReadMerges(o, state, base, time.Time{})
 	if err != nil {
 		return PullReverts{}, err
@@ -80,7 +81,7 @@ type Merge struct {
 // it stood then, its newest first-parent commit not after until (section
 // 7.11, The balance: an escape is counted up to --until). A repository
 // with no mirror, or whose mirror holds no base, has none.
-func ReadMerges(o ops.Ops, state, base string, until time.Time) ([]Merge, time.Time, bool, error) {
+func ReadMerges(o ops.Ops, state state.Dir, base string, until time.Time) ([]Merge, time.Time, bool, error) {
 	var fetched time.Time
 	read := false
 	runs, err := Runs(o.FS(), state)
@@ -178,7 +179,7 @@ func ReadMerges(o ops.Ops, state, base string, until time.Time) ([]Merge, time.T
 // what `daisy metrics`, which reads no clone, counts a swarm's merges
 // on. Only `base` is read, so a declaration another Daisy wrote reads
 // too.
-func MirroredBase(o ops.Ops, state, repo string) (string, error) {
+func MirroredBase(o ops.Ops, state state.Dir, repo string) (string, error) {
 	m := mirror.Git{O: o, State: state}.Mirror(repoName(repo))
 	out, err := mirror.Git{O: o}.Run(m, "show", "HEAD:swarm.json")
 	if err != nil {
@@ -195,7 +196,7 @@ func MirroredBase(o ops.Ops, state, repo string) (string, error) {
 
 // States is each <state> of the swarm repo (`<owner>/<repo>`) under
 // local ($DAISY_LOCAL), one per forge host that holds it, in path order.
-func States(fs ops.FS, local, repo string) ([]string, error) {
+func States(fs ops.FS, local, repo string) ([]state.Dir, error) {
 	owner, name, _ := strings.Cut(repo, "/")
 	hosts, err := fs.ReadDir(filepath.Join(local, "swarm"))
 	if errors.Is(err, iofs.ErrNotExist) {
@@ -204,11 +205,11 @@ func States(fs ops.FS, local, repo string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var states []string
+	var states []state.Dir
 	for _, h := range hosts {
 		s := filepath.Join(local, "swarm", h.Name(), owner, name)
 		if fi, err := fs.Stat(s); h.IsDir() && err == nil && fi.IsDir() {
-			states = append(states, s)
+			states = append(states, state.Dir(s))
 		}
 	}
 	return states, nil

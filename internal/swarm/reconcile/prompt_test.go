@@ -14,6 +14,7 @@ import (
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/state"
 	"daisy/internal/testenv"
 )
 
@@ -185,7 +186,7 @@ const archPlan = "## Research\n\n- /work/app/x.go\n\n## Steps\n\n1. lib: the lib
 // planned is the fixture with the architect's plan accepted, slice 1 open
 // in lib on head aaa, reviewed once by both, a line comment by jane, and
 // the check of the worker run that pushed it under state.
-func planned(t *testing.T) (*forge.Fake, forge.Ref, forge.Ref, string) {
+func planned(t *testing.T) (*forge.Fake, forge.Ref, forge.Ref, state.Dir) {
 	f, at := fixture()
 	f.Comment(at, marker("architect", 1)+archPlan)
 	f.Say(at, "jane", "Go ahead.")
@@ -198,8 +199,8 @@ func planned(t *testing.T) (*forge.Fake, forge.Ref, forge.Ref, string) {
 	f.Review(pr, forge.Commented, marker("adversary", 1)+"VERDICT: request-changes\n[blocking] x.go:1 wrong")
 	f.Review(pr, forge.Commented, marker("sympathetic", 1)+"VERDICT: approve\nfine")
 	f.SayOnLine(pr, "jane", "x.go", 3, "why?")
-	state := t.TempDir()
-	run := filepath.Join(state, "runs", "1-worker-1")
+	state := state.Dir(t.TempDir())
+	run := state.Run("1-worker-1")
 	os.MkdirAll(run, 0o755)
 	os.WriteFile(filepath.Join(run, "result"), []byte("pushed aaa\ncheck exited 2 2026-11-06T15:00:00Z\n"), 0o644)
 	var out []string
@@ -819,9 +820,9 @@ func TestEmptyField(t *testing.T) {
 // outputsAt is a scratch <state> holding run's out.md, as the collection
 // left it, for each run of runs, and the Outputs reading it.
 func outputsAt(t *testing.T, runs map[string]string) Outputs {
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	for run, out := range runs {
-		io := filepath.Join(state, "runs", run, "io")
+		io := filepath.Join(state.Run(run), "io")
 		os.MkdirAll(io, 0o755)
 		os.WriteFile(filepath.Join(io, "out.md"), []byte(out), 0o644)
 	}
@@ -842,10 +843,10 @@ func outputsAt(t *testing.T, runs map[string]string) Outputs {
 func TestOutputs(t *testing.T) {
 	o := outputsAt(t, map[string]string{"1-architect-1": "the plan\n", "1-architect-9": "another plan\n", "1-adversary-1": "token\n"})
 	fs := ops.Real().FS()
-	fs.WriteFile(filepath.Join(o.State, "runs", "1-adversary-1", "result"), []byte("failed: secret in output: out.md\n"), 0o644)
-	os.MkdirAll(filepath.Join(o.State, "runs", "1-owner-1", "io"), 0o755)
-	os.Symlink(filepath.Join(o.State, "runs", "1-architect-1", "io", "out.md"), filepath.Join(o.State, "runs", "1-owner-1", "io", "out.md"))
-	os.MkdirAll(filepath.Join(o.State, "runs", "1-worker-1", "io"), 0o755)
+	fs.WriteFile(filepath.Join(string(o.State), "runs", "1-adversary-1", "result"), []byte("failed: secret in output: out.md\n"), 0o644)
+	os.MkdirAll(filepath.Join(string(o.State), "runs", "1-owner-1", "io"), 0o755)
+	os.Symlink(filepath.Join(string(o.State), "runs", "1-architect-1", "io", "out.md"), filepath.Join(o.State.Run("1-owner-1"), "io", "out.md"))
+	os.MkdirAll(filepath.Join(string(o.State), "runs", "1-worker-1", "io"), 0o755)
 	for run, want := range map[string]string{"1-architect-1": "the plan\n", "1-worker-1": "", "1-adversary-1": "", "1-owner-1": "", "1-owner-2": "", "../runs/1-architect-1": ""} {
 		if got, ok, err := o.Text(run); got != want || ok != (want != "") || err != nil {
 			t.Errorf("Text(%q) = %q, %v, %v", run, got, ok, err)
@@ -883,7 +884,7 @@ func TestOutputs(t *testing.T) {
 	// text as posted.
 	t.Run("unreadable", func(t *testing.T) {
 		testenv.SkipAsRoot(t)
-		os.Chmod(filepath.Join(o.State, "runs", "1-architect-1", "io", "out.md"), 0o000)
+		os.Chmod(filepath.Join(string(o.State), "runs", "1-architect-1", "io", "out.md"), 0o000)
 		j := &Job{SwarmLogin: "swarm-bot", N: 1, Outputs: o}
 		if j.shownText(arch, "the pl"+note("1-architect-1")); j.TextErr() == nil || !strings.Contains(j.TextErr().Error(), "output 1-architect-1: ") {
 			t.Errorf("an unreadable out.md: %v", j.TextErr())

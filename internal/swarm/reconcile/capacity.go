@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	iofs "io/fs"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/provider"
 	"daisy/internal/swarm/runner"
+	"daisy/internal/swarm/state"
 )
 
 // Unavailable is a line of <state>/capacity (section 7.10, The
@@ -33,14 +33,10 @@ func (u Unavailable) String() string {
 // `swarm resume` alone removes it (section 11).
 const untilResume = "resume"
 
-// CapacityFile is <state>/capacity, which the bare `swarm resume`
-// removes.
-func CapacityFile(state string) string { return filepath.Join(state, "capacity") }
-
 // ReadCapacity is <state>/capacity's lines, none when it is absent; a
 // line not of Unavailable's form is an error naming it.
-func ReadCapacity(fs ops.FS, state string) ([]Unavailable, error) {
-	b, err := fs.ReadFile(CapacityFile(state))
+func ReadCapacity(fs ops.FS, state state.Dir) ([]Unavailable, error) {
+	b, err := fs.ReadFile(state.Capacity())
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil, nil
 	}
@@ -56,7 +52,7 @@ func ReadCapacity(fs ops.FS, state string) ([]Unavailable, error) {
 			until, reason, ok = strings.Cut(f[3], ": ")
 		}
 		if !ok {
-			return nil, fmt.Errorf("%s: line %d is not `<provider>/<credential> <model> until <time>: <reason>`", CapacityFile(state), i+1)
+			return nil, fmt.Errorf("%s: line %d is not `<provider>/<credential> <model> until <time>: <reason>`", state.Capacity(), i+1)
 		}
 		out = append(out, Unavailable{f[0], f[1], until, reason})
 	}
@@ -68,7 +64,7 @@ func ReadCapacity(fs ops.FS, state string) ([]Unavailable, error) {
 func (s *Swarm) writeCapacity(lines []Unavailable) error {
 	fs := s.O.FS()
 	if len(lines) == 0 {
-		if err := fs.Remove(CapacityFile(s.state())); err != nil && !errors.Is(err, iofs.ErrNotExist) {
+		if err := fs.Remove(s.state().Capacity()); err != nil && !errors.Is(err, iofs.ErrNotExist) {
 			return err
 		}
 		return nil
@@ -77,7 +73,7 @@ func (s *Swarm) writeCapacity(lines []Unavailable) error {
 	for _, l := range lines {
 		b.WriteString(l.String() + "\n")
 	}
-	return fs.WriteFile(CapacityFile(s.state()), []byte(b.String()), 0o644)
+	return fs.WriteFile(s.state().Capacity(), []byte(b.String()), 0o644)
 }
 
 // unavailableOn: a line of lines names the credential with the model.
@@ -282,7 +278,7 @@ type spent struct {
 // `<provider>/<j>` by its credential line, with their start and tokens
 // (section 7.10, rule 4); a run without a cost line, in flight or
 // reporting none, counts no token.
-func readSpent(fs ops.FS, state string) (map[string][]spent, error) {
+func readSpent(fs ops.FS, state state.Dir) (map[string][]spent, error) {
 	runs, err := Runs(fs, state)
 	if err != nil {
 		return nil, err

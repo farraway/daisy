@@ -21,6 +21,7 @@ import (
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
+	"daisy/internal/swarm/state"
 	"daisy/internal/verb"
 )
 
@@ -868,10 +869,10 @@ func swarmApply(c *Context, open opener, openRun runnerOpener) error {
 	// The lock before anything is read from the forge or Docker: a second
 	// apply refuses having read nothing.
 	state := cfg.Forge.State(c.Env.Local)
-	if err := o.FS().MkdirAll(state, 0o755); err != nil {
+	if err := o.FS().MkdirAll(string(state), 0o755); err != nil {
 		return fmt.Errorf("Error: swarm: cannot create %s: %v", state, err)
 	}
-	lock := filepath.Join(state, "lock")
+	lock := state.Lock()
 	holder := "apply since "
 	if once {
 		holder = "apply --once since "
@@ -1005,7 +1006,7 @@ func applyLoop(c *Context, s *reconcile.Swarm) error {
 
 // swarmStateOnly is the <state> pause and resume act on: swarm.json read
 // for its forge fields only (section 11).
-func swarmStateOnly(c *Context) (string, error) {
+func swarmStateOnly(c *Context) (state.Dir, error) {
 	cfg, err := forgeOnly(c)
 	if err != nil {
 		return "", err
@@ -1038,20 +1039,19 @@ func pauseSwarm(c *Context) error {
 
 // pauseState writes state's paused, as pause does: one swarm's, or each
 // of --global's.
-func pauseState(c *Context, state string) error {
+func pauseState(c *Context, state state.Dir) error {
 	fs := c.Ops.FS()
-	path := filepath.Join(state, "paused")
-	if b, err := fs.ReadFile(path); err == nil {
+	if b, err := fs.ReadFile(state.Paused()); err == nil {
 		fmt.Fprintf(c.Stdout, "Already paused since %s\n", strings.TrimPrefix(reconcile.FirstLine(b), "paused "))
 		return nil
 	}
-	if err := fs.MkdirAll(state, 0o755); err != nil {
+	if err := fs.MkdirAll(string(state), 0o755); err != nil {
 		return fmt.Errorf("Error: swarm: cannot create %s: %v", state, err)
 	}
-	if err := fs.WriteFile(path, []byte("paused "+c.Ops.Now().UTC().Format(time.RFC3339)+"\n"), 0o644); err != nil {
+	if err := state.Pause(fs, c.Ops.Now().UTC().Format(time.RFC3339), ""); err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
-	fmt.Fprintf(c.Stdout, "Paused: no new member will launch (%s); running members finish and are posted\n", path)
+	fmt.Fprintf(c.Stdout, "Paused: no new member will launch (%s); running members finish and are posted\n", state.Paused())
 	return nil
 }
 
@@ -1067,35 +1067,24 @@ func resumeSwarm(c *Context) error {
 	return resumeState(c, state)
 }
 
+// released is what resume says of each file it removed (state.Dir.Release).
+var released = map[string]string{
+	"paused":         "Resumed: members launch at the next pass",
+	"owner-held":     "Owner batch released",
+	"qa-held":        "QA released",
+	"capacity":       "Capacity released: every model is tried again at the next pass",
+	"main-unchecked": "Main checks released: each unchecked base is checked again at the next pass",
+}
+
 // resumeState removes state's files, as resume does: one swarm's, or each
 // of --global's.
-func resumeState(c *Context, state string) error {
-	fs := c.Ops.FS()
-	removed := map[string]bool{}
-	for _, name := range []string{"paused", "owner-held", "qa-held", filepath.Base(reconcile.CapacityFile(state)), filepath.Base(reconcile.UncheckedFile(state))} {
-		path := filepath.Join(state, name)
-		if _, err := fs.Lstat(path); err != nil {
-			continue
-		}
-		if err := fs.Remove(path); err != nil {
-			return fmt.Errorf("Error: swarm: %v", err)
-		}
-		removed[name] = true
+func resumeState(c *Context, state state.Dir) error {
+	removed, err := state.Release(c.Ops.FS())
+	if err != nil {
+		return fmt.Errorf("Error: swarm: %v", err)
 	}
-	if removed["paused"] {
-		fmt.Fprintln(c.Stdout, "Resumed: members launch at the next pass")
-	}
-	if removed["owner-held"] {
-		fmt.Fprintln(c.Stdout, "Owner batch released")
-	}
-	if removed["qa-held"] {
-		fmt.Fprintln(c.Stdout, "QA released")
-	}
-	if removed["capacity"] {
-		fmt.Fprintln(c.Stdout, "Capacity released: every model is tried again at the next pass")
-	}
-	if removed["main-unchecked"] {
-		fmt.Fprintln(c.Stdout, "Main checks released: each unchecked base is checked again at the next pass")
+	for _, name := range removed {
+		fmt.Fprintln(c.Stdout, released[name])
 	}
 	if len(removed) == 0 {
 		fmt.Fprintln(c.Stdout, "Not paused")

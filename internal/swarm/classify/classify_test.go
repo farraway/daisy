@@ -8,6 +8,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/mirror"
+	"daisy/internal/swarm/state"
 )
 
 // appFacts is a head with a root module, two modules below the root
@@ -320,7 +321,7 @@ func fakeTree(m, commit string, files map[string][2]string) *ops.Fake {
 // only), its test files' apart; a file whose imports cannot be read
 // marks its directory.
 func TestGoFacts(t *testing.T) {
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	g := mirror.Git{State: state}
 	m := g.Mirror("app")
 	files := map[string][2]string{

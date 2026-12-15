@@ -56,7 +56,7 @@ var keptRe = regexp.MustCompile(`^([1-9][0-9]*)-worker-([1-9][0-9]*) ([0-9a-f]{4
 // line is the job's own failure (unusableError).
 func (s *Swarm) kept(n, sl int) (run Run, sha string, ok bool, err error) {
 	rel := filepath.Join("slices", strconv.Itoa(sl), "kept")
-	b, err := s.O.FS().ReadFile(filepath.Join(s.workspace(n), rel))
+	b, err := s.O.FS().ReadFile(s.state().Job(n, rel))
 	if errors.Is(err, iofs.ErrNotExist) {
 		return Run{}, "", false, nil
 	}
@@ -69,7 +69,7 @@ func (s *Swarm) kept(n, sl int) (run Run, sha string, ok bool, err error) {
 	}
 	k, _ := strconv.Atoi(m[2])
 	name := fmt.Sprintf("%d-worker-%d", n, k)
-	return Run{Dir: filepath.Join(s.state(), "runs", name), N: n, K: k, Role: "worker"}, m[3], true, nil
+	return Run{Dir: s.state().Run(name), N: n, K: k, Role: "worker"}, m[3], true, nil
 }
 
 // start is where worker run j on slice sl of repository repo, on branch,

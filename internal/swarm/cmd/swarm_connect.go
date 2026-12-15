@@ -20,6 +20,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/reconcile"
+	"daisy/internal/swarm/state"
 	"daisy/internal/verb"
 )
 
@@ -115,21 +116,21 @@ func readSwarmList(c *Context) (*swarmListReport, error) {
 	if len(states) == 0 {
 		return r, nil
 	}
-	here, hereState := "", ""
+	here, hereState := "", state.Dir("")
 	if cwd, err := c.Ops.Getwd(); err == nil {
 		if p, err := declare.Find(fs, cwd, false); err == nil {
 			here, hereState = p.Root, cloneState(fs, p.Root, c.Env.Local)
 		}
 	}
 	for _, st := range states {
-		rel, _ := filepath.Rel(r.Dir, st)
+		rel, _ := filepath.Rel(r.Dir, string(st))
 		host, repo, _ := strings.Cut(filepath.ToSlash(rel), "/")
 		s := swarmListed{Repository: repo, Host: host, Clone: recordedClone(fs, st, c.Env.Local)}
-		if b, err := fs.ReadFile(filepath.Join(st, "home")); err == nil && reconcile.FirstLine(b) != "" {
+		if b, err := fs.ReadFile(st.Home()); err == nil && reconcile.FirstLine(b) != "" {
 			home := reconcile.FirstLine(b)
 			s.Home = &home
 		}
-		if b, err := fs.ReadFile(filepath.Join(st, "paused")); err == nil {
+		if b, err := fs.ReadFile(st.Paused()); err == nil {
 			s.Paused = reconcile.PausedSince(b)
 		}
 		if hereState == st {
@@ -143,8 +144,8 @@ func readSwarmList(c *Context) (*swarmListReport, error) {
 // stateDirs is every <state> under dir, $DAISY_LOCAL/swarm:
 // <forge-host>/<owner>/<repo>, the slots' credentials/ left out, in path
 // order.
-func stateDirs(fs ops.FS, dir string) ([]string, error) {
-	var states []string
+func stateDirs(fs ops.FS, dir string) ([]state.Dir, error) {
+	var states []state.Dir
 	var walk func(d string, depth int) error
 	walk = func(d string, depth int) error {
 		entries, err := fs.ReadDir(d)
@@ -160,7 +161,7 @@ func stateDirs(fs ops.FS, dir string) ([]string, error) {
 			}
 			p := filepath.Join(d, e.Name())
 			if depth == 2 {
-				states = append(states, p)
+				states = append(states, state.Dir(p))
 				continue
 			}
 			if err := walk(p, depth+1); err != nil {
@@ -174,7 +175,7 @@ func stateDirs(fs ops.FS, dir string) ([]string, error) {
 
 // cloneState is the <state> of the swarm whose clone root is, "" when
 // its swarm.json does not name one.
-func cloneState(fs ops.FS, root, local string) string {
+func cloneState(fs ops.FS, root, local string) state.Dir {
 	cfg, _, err := declare.Load(fs, root)
 	if err != nil || declare.ValidateForge(cfg.Forge) != nil {
 		return ""
@@ -184,8 +185,8 @@ func cloneState(fs ops.FS, root, local string) string {
 
 // recordedClone is the clone <state>/clone records, checked: whether
 // the path is a clone of the swarm now; nil when none is recorded.
-func recordedClone(fs ops.FS, state, local string) *swarmClone {
-	b, err := fs.ReadFile(filepath.Join(state, "clone"))
+func recordedClone(fs ops.FS, state state.Dir, local string) *swarmClone {
+	b, err := fs.ReadFile(state.Clone())
 	path := reconcile.FirstLine(b)
 	if err != nil || path == "" {
 		return nil
@@ -202,8 +203,8 @@ func isCloneAt(fs ops.FS, dir string) bool {
 // recordClone writes <state>/clone, the clone apply runs from, when it
 // names another (docs/swarm.md section 2), so `swarm list` names the
 // clone from anywhere; a refused write is a warning and apply goes on.
-func recordClone(c *Context, state, root string) {
-	fs, path := c.Ops.FS(), filepath.Join(state, "clone")
+func recordClone(c *Context, state state.Dir, root string) {
+	fs, path := c.Ops.FS(), state.Clone()
 	if b, err := fs.ReadFile(path); err == nil && string(b) == root+"\n" {
 		return
 	}
@@ -313,7 +314,7 @@ func markLine(lines []journalEntry) string {
 
 // swarmJournalLines is the swarm's journal as this machine holds it,
 // its <state> and its repository.
-func swarmJournalLines(c *Context) (lines []reconcile.JournalLine, state, repo string, err error) {
+func swarmJournalLines(c *Context) (lines []reconcile.JournalLine, state state.Dir, repo string, err error) {
 	cfg, err := forgeOnly(c)
 	if err != nil {
 		return nil, "", "", err
@@ -336,7 +337,7 @@ func markJournal(c *Context, run string) error {
 	if journalIndex(lines, run) < 0 {
 		return fmt.Errorf("Error: swarm journal --mark: the journal holds no line of %s; mark a run its lines name", run)
 	}
-	seen := filepath.Join(state, "connect-seen")
+	seen := state.ConnectSeen()
 	if err := c.Ops.FS().WriteFile(seen, []byte(run+" "+c.Ops.Now().UTC().Format(time.RFC3339)+"\n"), 0o644); err != nil {
 		return fmt.Errorf("Error: swarm journal --mark: %v", err)
 	}
@@ -356,7 +357,7 @@ func readJournal(c *Context, issue int) (*journalReport, error) {
 	if len(lines) == 0 {
 		return r, nil
 	}
-	seen := filepath.Join(state, "connect-seen")
+	seen := state.ConnectSeen()
 	b, err := c.Ops.FS().ReadFile(seen)
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return nil, fmt.Errorf("Error: swarm journal: %v", err)
@@ -597,14 +598,14 @@ func byIssue(j *journalReport) connectJournal {
 // the CSV of the home <state>/home names, and the change they are counted
 // since: the clone's newest commit to swarm.json or prompts/, or the
 // first run on a newer Daisy root (rootChange), whichever is later.
-func readConnectMetrics(c *Context, state, repo string) connectMetrics {
+func readConnectMetrics(c *Context, state state.Dir, repo string) connectMetrics {
 	m := connectMetrics{SinceChange: []connectModel{}, All: []connectModel{}}
 	none := func(format string, a ...any) connectMetrics {
 		p := fmt.Sprintf(format, a...)
 		m.Problem = &p
 		return m
 	}
-	fs, homeFile := c.Ops.FS(), filepath.Join(state, "home")
+	fs, homeFile := c.Ops.FS(), state.Home()
 	b, err := fs.ReadFile(homeFile)
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return none("%v", err)

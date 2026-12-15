@@ -58,6 +58,7 @@ dependency it avoids.
 | `internal/todo`, `internal/journal`, `internal/gitx`, `internal/prompt`, `internal/skill`, `internal/identity`, `internal/settings`, `internal/workspace`, `internal/plan`, `internal/feedback`, `internal/metrics` | the domain packages behind them; `internal/gitx` makes the one commit every command that changes an existing home ends in (`plan new`, `feedback`, `eval --record`, `metrics add`, `swarm apply`'s metrics rows and a hand-run `rotate` leave their writes to the next commit) |
 | `internal/yamlsub` | the YAML subset read by hand (Standard library only, above): a services file's and a workflow's reader |
 | `internal/health` | `daisy healthcheck`: the checks, the TTL stamp and the publication scan |
+| `internal/swarm/state` | `<state>`, a swarm's runtime state on this machine: `state.Dir`, each file of `docs/swarm.md` section 2 a method, and the pause |
 | `internal/swarm/declare` | `swarm.json`, its validation and `init`'s wizard; the secrets file, `<state>/env` |
 | `internal/swarm/ci` | the declared check compared with the forge's CI workflows: a warning per difference |
 | `internal/swarm/forge` | the forge seam: `Adapter`, `gitea`, `Fake` |

@@ -36,7 +36,7 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Job) error) error {
 		return nil
 	}
 	fs := s.O.FS()
-	if _, err := fs.Stat(heldFile(s.state(), "owner")); err == nil {
+	if _, err := fs.Stat(s.state().Held("owner")); err == nil {
 		return nil
 	}
 	runs, err := Runs(fs, s.state())
@@ -104,10 +104,6 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Job) error) error {
 		Time: s.O.Now(), Persona: persona, Parts: parts, Batch: b})
 }
 
-// heldFile is <state>/<role>-held, the hold on a batch run's trigger
-// (section 2): the owner's owner-held, the QA's qa-held.
-func heldFile(state, role string) string { return filepath.Join(state, role+"-held") }
-
 // qa is pass step (7)'s second trigger, the QA's (section 6,
 // The QA trigger): with swarm.json declaring it, the QA
 // runs as issue 0 when nothing runs or waits to be collected on issue 0,
@@ -121,7 +117,7 @@ func (s *Swarm) qa(running []runner.Running, launch func(*Job) error) error {
 		return nil
 	}
 	fs := s.O.FS()
-	if _, err := fs.Stat(heldFile(s.state(), declare.QARole)); err == nil {
+	if _, err := fs.Stat(s.state().Held(declare.QARole)); err == nil {
 		return nil
 	}
 	runs, err := Runs(fs, s.state())
@@ -548,7 +544,7 @@ func HoldWaits(held []byte) (k int, waits []int) {
 // nothing, as a dependency the forge does not hold (section 12.1, rule 1).
 func (s *Swarm) release() error {
 	fs := s.O.FS()
-	path := heldFile(s.state(), "owner")
+	path := s.state().Held("owner")
 	held, err := fs.ReadFile(path)
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil
@@ -618,7 +614,7 @@ func (c *collection) batch() error {
 		return c.end("fault")
 	}
 	hold := func(reason, outcome string, waits []int) error {
-		path := heldFile(s.state(), c.r.Role)
+		path := s.state().Held(c.r.Role)
 		body, until := "held "+stamp(s.O.Now())+": "+reason+"\n", ""
 		if len(waits) > 0 {
 			body += fmt.Sprintf("0-owner-%d waits %s\n", c.r.K, issueList(waits))

@@ -2,7 +2,6 @@ package reconcile
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"daisy/internal/swarm/forge"
@@ -50,7 +49,7 @@ func (s *Swarm) replan(j *Job) ([]string, error) {
 	if !ruled {
 		return nil, nil
 	}
-	run := Run{Dir: filepath.Join(s.state(), "runs", fmt.Sprintf("%d-architect-%d", j.N, m.Run))}
+	run := Run{Dir: s.state().Run(fmt.Sprintf("%d-architect-%d", j.N, m.Run))}
 	lines, err := run.Result(s.O.FS())
 	if err == nil && lines == nil {
 		err = fmt.Errorf("%s has no result", run.Dir)

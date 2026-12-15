@@ -7,15 +7,16 @@ import (
 	"time"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/state"
 )
 
 // The runs' cost sums are rounded to six decimals before they go into
 // status's document: runs of 0.1 and 0.2 give 0.3 today and in all, not
 // 0.30000000000000004.
 func TestThroughputRoundsCosts(t *testing.T) {
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	for i, cost := range []string{"0.1", "0.2"} {
-		dir := filepath.Join(state, "runs", []string{"1-worker-1", "2-worker-1"}[i])
+		dir := state.Run([]string{"1-worker-1", "2-worker-1"}[i])
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}

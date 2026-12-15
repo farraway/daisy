@@ -9,15 +9,16 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/state"
 	"daisy/internal/testenv"
 )
 
 // jobFiles writes each file of issue n's workspace under state, as the
 // collections would have written it (section 7.8, The files).
-func jobFiles(t *testing.T, state string, n int, files map[string]string) {
+func jobFiles(t *testing.T, state state.Dir, n int, files map[string]string) {
 	t.Helper()
 	for rel, text := range files {
-		p := filepath.Join(state, "jobs", itoa(n), filepath.FromSlash(rel))
+		p := state.Job(n, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -40,7 +41,7 @@ const (
 // planWorkspace is the planned fixture's workspace: the plan, its builder
 // plan and slice 1's files, a completed round on aaa, the failed check of
 // aaa, the worker's report, and a kept commit of worker run 2.
-func planWorkspace(t *testing.T, state string) {
+func planWorkspace(t *testing.T, state state.Dir) {
 	jobFiles(t, state, 1, map[string]string{
 		"plan.md":              archPlan,
 		"builder.md":           builderPlan,
@@ -177,7 +178,7 @@ func TestRenderJobByRole(t *testing.T) {
 // plan or kept commit is pointed to; the owner's has no Plan line.
 func TestRenderJobWithoutPlan(t *testing.T) {
 	f, at := fixture()
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	for _, c := range []struct {
 		role, label string
 		want        []string
@@ -265,7 +266,7 @@ func TestTaskSendsToTheSlice(t *testing.T) {
 		has(t, c.role+"'s system.md", sys, []string{withBuilder})
 	}
 	j := memoryJob(t, "worker", "swarm:review-3-changes-requested")
-	os.Remove(filepath.Join(j.Outputs.State, "jobs", "1", "builder.md"))
+	os.Remove(filepath.Join(string(j.Outputs.State), "jobs", "1", "builder.md"))
 	if err := j.readMemory(); err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +275,7 @@ func TestTaskSendsToTheSlice(t *testing.T) {
 	has(t, "prompt.md without a builder plan", prompt, nil, "- Builder plan:")
 	f, at := fixture()
 	fast := job(f, at.N, "worker", "swarm:plan-1-accepted")
-	fast.Outputs = Outputs{FS: ops.Real().FS(), State: t.TempDir()}
+	fast.Outputs = Outputs{FS: ops.Real().FS(), State: state.Dir(t.TempDir())}
 	if err := fast.readMemory(); err != nil {
 		t.Fatal(err)
 	}
@@ -291,7 +292,7 @@ func TestReadMemoryUnusable(t *testing.T) {
 	for _, rel := range []string{"slices/1/rounds/1.md", "slices/1/kept"} {
 		f, at, pr, state := planned(t)
 		planWorkspace(t, state)
-		os.Chmod(filepath.Join(state, "jobs", "1", filepath.FromSlash(rel)), 0o000)
+		os.Chmod(state.Job(1, filepath.FromSlash(rel)), 0o000)
 		j := jobOn(f, at, pr, "architect", "swarm:plan-0-posted")
 		j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
 		err := j.readMemory()
@@ -313,7 +314,7 @@ func TestRenderJobLinesLeftOut(t *testing.T) {
 	f, at, pr, state := planned(t)
 	planWorkspace(t, state)
 	for _, rel := range []string{"texts/1-worker-1.md", "checks/aaa.log", "slices/1/slice.md"} {
-		os.Remove(filepath.Join(state, "jobs", "1", filepath.FromSlash(rel)))
+		os.Remove(state.Job(1, filepath.FromSlash(rel)))
 	}
 	j := jobOn(f, at, pr, "worker", "swarm:review-3-changes-requested")
 	j.Outputs, j.Check = Outputs{FS: ops.Real().FS(), State: state}, "make check on aaa: exit 2\n\n    line 25"
@@ -324,7 +325,7 @@ func TestRenderJobLinesLeftOut(t *testing.T) {
 	has(t, "prompt.md", prompt, []string{"\n- Plan: /job/memory/plan.md, ", "\n- Rounds: "}, "- Report:", "- Check:", "- Slice:")
 	has(t, "system.md", sys, nil, "Read slice")
 
-	os.Remove(filepath.Join(state, "jobs", "1", "plan.md"))
+	os.Remove(state.Job(1, "plan.md"))
 	for _, role := range []string{"worker", "architect"} {
 		j := jobOn(f, at, pr, role, map[string]string{"worker": "swarm:review-3-changes-requested", "architect": "swarm:plan-0-posted"}[role])
 		j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
@@ -390,7 +391,7 @@ func TestRenderTextsFromTheWorkspace(t *testing.T) {
 		"texts/1-owner-4.md":     "Long.\nThe rest of the owner's text.\n",
 		"texts/1-adversary-2.md": "VERDICT: request-changes\n[blocking] a.go:2 seen\n" + filler + "\n[blocking] z.go:2 past the cut\n",
 	})
-	io := filepath.Join(state, "runs", "1-owner-9", "io")
+	io := filepath.Join(state.Run("1-owner-9"), "io")
 	os.MkdirAll(io, 0o755)
 	os.WriteFile(filepath.Join(io, "out.md"), []byte("never read\n"), 0o644)
 
@@ -428,7 +429,7 @@ func TestReadTextUnusable(t *testing.T) {
 	f, at, pr, state := planned(t)
 	planWorkspace(t, state)
 	jobFiles(t, state, 1, map[string]string{"texts/1-adversary-1.md": "VERDICT: request-changes\n[blocking] x.go:1 wrong\n"})
-	os.Chmod(filepath.Join(state, "jobs", "1", "texts", "1-adversary-1.md"), 0o000)
+	os.Chmod(state.Job(1, "texts", "1-adversary-1.md"), 0o000)
 	j := jobOn(f, at, pr, "worker", "swarm:review-3-changes-requested")
 	j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
 	if err := j.readMemory(); err != nil {

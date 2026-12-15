@@ -12,6 +12,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
+	"daisy/internal/swarm/state"
 )
 
 // exec is one re-exec the loop asked for, and what stood at that moment.
@@ -235,7 +236,7 @@ func TestSwarmApplyRestartExecFails(t *testing.T) {
 		t.Errorf("stderr:\n%s", a.stderr.String())
 	}
 	// Pushed by the next pass, as a run's line is.
-	lines, err := reconcile.ReadJournal(ops.Real().FS(), a.state(""))
+	lines, err := reconcile.ReadJournal(ops.Real().FS(), state.Dir(a.state("")))
 	var got []string
 	for _, l := range lines {
 		if strings.HasPrefix(l.Run, "0-restart-") {

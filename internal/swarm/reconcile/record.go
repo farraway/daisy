@@ -21,6 +21,7 @@ import (
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/provider"
+	"daisy/internal/swarm/state"
 )
 
 // The run's record (section 7.6): each collected run's line in the
@@ -260,12 +261,6 @@ func journalLine(r metrics.Row, turns string, now time.Time) string {
 	return fmt.Sprintf("- %s %s: %s", now.Format("1504"), r.Unit, strings.Join(parts, "; "))
 }
 
-// journalQueue is <state>/journal: the journal lines not yet pushed, one
-// per run, each `<YYYY-MM-DD> <line>`.
-func (s *Swarm) journalQueue() string { return journalQueue(s.state()) }
-
-func journalQueue(state string) string { return filepath.Join(state, "journal") }
-
 // JournalLine is one line of the swarm's journal: its day, the line as
 // written (`- HHMM <run>: …`) and the run it names (`<n>-<role>-<k>`, or
 // `<n>-command-<id>`), which no other line names.
@@ -278,7 +273,7 @@ type JournalLine struct{ Day, Line, Run string }
 // lines, the days in order. A queued line whose run a day's file names
 // was pushed already (the queue is removed only after the push lands),
 // so each run is one line.
-func ReadJournal(fs ops.FS, state string) ([]JournalLine, error) {
+func ReadJournal(fs ops.FS, state state.Dir) ([]JournalLine, error) {
 	byDay := map[string][]JournalLine{}
 	seen := map[string]bool{}
 	add := func(day, line string) {
@@ -293,7 +288,7 @@ func ReadJournal(fs ops.FS, state string) ([]JournalLine, error) {
 		seen[run] = true
 		byDay[day] = append(byDay[day], JournalLine{day, line, run})
 	}
-	dir := filepath.Join(state, "notes", declare.JournalDir)
+	dir := filepath.Join(state.Notes(), declare.JournalDir)
 	entries, err := fs.ReadDir(dir)
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return nil, err
@@ -311,7 +306,7 @@ func ReadJournal(fs ops.FS, state string) ([]JournalLine, error) {
 			add(day, l)
 		}
 	}
-	b, err := fs.ReadFile(journalQueue(state))
+	b, err := fs.ReadFile(state.Journal())
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return nil, err
 	}
@@ -333,7 +328,7 @@ func ReadJournal(fs ops.FS, state string) ([]JournalLine, error) {
 // intervention's (section 11, The interventions' record), each its own
 // process.
 func (s *Swarm) journalLocked(change func() error) error {
-	lock := filepath.Join(s.state(), "journal.lock")
+	lock := s.state().JournalLock()
 	release, err := metrics.Lock(s.O, lock, "swarm "+s.Cfg.Forge.Repo+" since "+s.O.Now().UTC().Format(time.RFC3339))
 	if err != nil {
 		return fmt.Errorf("cannot take %s: %v", lock, err)
@@ -347,7 +342,7 @@ func (s *Swarm) journalLocked(change func() error) error {
 func (s *Swarm) queue(day, line string) error {
 	return s.journalLocked(func() error {
 		fs := s.O.FS()
-		old, err := fs.ReadFile(s.journalQueue())
+		old, err := fs.ReadFile(s.state().Journal())
 		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 			return err
 		}
@@ -357,13 +352,13 @@ func (s *Swarm) queue(day, line string) error {
 				return nil
 			}
 		}
-		return fs.WriteFile(s.journalQueue(), append(old, day+" "+line+"\n"...), 0o644)
+		return fs.WriteFile(s.state().Journal(), append(old, day+" "+line+"\n"...), 0o644)
 	})
 }
 
 // homeName is the Daisy home <state>/home names, "" for none.
 func (s *Swarm) homeName() string {
-	b, err := s.O.FS().ReadFile(filepath.Join(s.state(), "home"))
+	b, err := s.O.FS().ReadFile(s.state().Home())
 	if err != nil {
 		return ""
 	}
@@ -380,7 +375,7 @@ func (s *Swarm) metricsHome() (string, error) {
 	home, err := env.HomeDir(s.O, env.Env{Root: s.Root, Config: s.Config, HomeName: name})
 	if err != nil {
 		first, _, _ := strings.Cut(strings.TrimPrefix(err.Error(), "Error: "), "\n")
-		return "", fmt.Errorf("%s names %s: %s", filepath.Join(s.state(), "home"), name, first)
+		return "", fmt.Errorf("%s names %s: %s", s.state().Home(), name, first)
 	}
 	return home, nil
 }
@@ -519,7 +514,7 @@ func (s *Swarm) metricsCSV() (string, []byte, error) {
 		return "", nil, err
 	}
 	if home == "" {
-		return "", nil, fmt.Errorf("%s names no Daisy home, whose metrics CSV would take the rows; write a registered home's name in it", filepath.Join(s.state(), "home"))
+		return "", nil, fmt.Errorf("%s names no Daisy home, whose metrics CSV would take the rows; write a registered home's name in it", s.state().Home())
 	}
 	file := env.MetricsFile(home)
 	b, err := s.O.FS().ReadFile(file)
@@ -718,7 +713,7 @@ func firstOf(stderr []byte, err error) string {
 // lines kept.
 func (s *Swarm) Journal() error {
 	fs := s.O.FS()
-	b, err := fs.ReadFile(s.journalQueue())
+	b, err := fs.ReadFile(s.state().Journal())
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil
 	}
@@ -747,7 +742,7 @@ func (s *Swarm) Journal() error {
 		return fmt.Errorf("journal: %v", err)
 	}
 	if reason, kept := strings.CutPrefix(line, "kept: "); kept {
-		fmt.Fprintf(s.Err, "⚠ journal not pushed (%s); its %d %s kept in %s for the next pass\n", reason, len(queued), map[bool]string{true: "line is", false: "lines are"}[len(queued) == 1], s.journalQueue())
+		fmt.Fprintf(s.Err, "⚠ journal not pushed (%s); its %d %s kept in %s for the next pass\n", reason, len(queued), map[bool]string{true: "line is", false: "lines are"}[len(queued) == 1], s.state().Journal())
 		return nil
 	}
 	return s.unqueue(queued)
@@ -759,7 +754,7 @@ func (s *Swarm) Journal() error {
 func (s *Swarm) unqueue(pushed []string) error {
 	return s.journalLocked(func() error {
 		fs := s.O.FS()
-		b, err := fs.ReadFile(s.journalQueue())
+		b, err := fs.ReadFile(s.state().Journal())
 		if errors.Is(err, iofs.ErrNotExist) {
 			return nil
 		}
@@ -773,9 +768,9 @@ func (s *Swarm) unqueue(pushed []string) error {
 			}
 		}
 		if len(kept) == 0 {
-			return fs.Remove(s.journalQueue())
+			return fs.Remove(s.state().Journal())
 		}
-		return fs.WriteFile(s.journalQueue(), kept, 0o644)
+		return fs.WriteFile(s.state().Journal(), kept, 0o644)
 	})
 }
 

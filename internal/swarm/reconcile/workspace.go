@@ -15,6 +15,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/mirror"
+	"daisy/internal/swarm/state"
 )
 
 // The job's workspace, <state>/jobs/<n> (section 7.8), written by the
@@ -29,9 +30,6 @@ import (
 // prompt shows, Job.shownText), and what the prompt's # Job summarises
 // (job.go); a member reads them all, mounted at /job/memory.
 
-// workspace is issue n's workspace.
-func (s *Swarm) workspace(n int) string { return filepath.Join(s.state(), "jobs", strconv.Itoa(n)) }
-
 // writeWorkspace writes data to the file rel of issue n's workspace,
 // whole under a temporary name in its directory and then renamed into
 // place (ops.FS's WriteFile), unless the file holds data already, so a
@@ -39,7 +37,7 @@ func (s *Swarm) workspace(n int) string { return filepath.Join(s.state(), "jobs"
 // once (writtenOnce) that is there.
 func (s *Swarm) writeWorkspace(n int, rel string, data []byte) error {
 	fs := s.O.FS()
-	p := filepath.Join(s.workspace(n), rel)
+	p := s.state().Job(n, rel)
 	old, err := fs.ReadFile(p)
 	switch {
 	case err == nil && (bytes.Equal(old, data) || writtenOnce(rel)):
@@ -78,7 +76,7 @@ func writtenOnce(rel string) bool {
 // Outputs finds none.
 type Outputs struct {
 	FS    ops.FS
-	State string
+	State state.Dir
 }
 
 // Text is run `<n>-<role>-<k>`'s output whole, its out.md as Output
@@ -90,7 +88,7 @@ func (o Outputs) Text(run string) (text string, ok bool, err error) {
 	if o.FS == nil || !runName.MatchString(run) {
 		return "", false, nil
 	}
-	r := Run{Dir: filepath.Join(o.State, "runs", run)}
+	r := Run{Dir: o.State.Run(run)}
 	out, err := r.Output(o.FS)
 	if errors.Is(err, iofs.ErrNotExist) {
 		return "", false, nil
@@ -119,7 +117,7 @@ func (o Outputs) Text(run string) (text string, ok bool, err error) {
 // the error, the job's own (unusableError).
 func (j *Job) text(m Mark, posted string) (string, error) {
 	rel := path.Join("texts", fmt.Sprintf("%d-%s-%d.md", j.N, m.Role, m.Run))
-	b, err := j.Outputs.FS.ReadFile(filepath.Join(j.Outputs.State, "jobs", strconv.Itoa(j.N), filepath.FromSlash(rel)))
+	b, err := j.Outputs.FS.ReadFile(j.Outputs.State.Job(j.N, filepath.FromSlash(rel)))
 	if err == nil {
 		return string(b), nil
 	}
@@ -157,7 +155,7 @@ func (s *Swarm) writeBuilder(n int, plan string, builder []byte) error {
 		if err := s.writeWorkspace(n, "builder.md", builder); err != nil {
 			return err
 		}
-	} else if err := s.O.FS().Remove(filepath.Join(s.workspace(n), "builder.md")); err != nil && !errors.Is(err, iofs.ErrNotExist) {
+	} else if err := s.O.FS().Remove(s.state().Job(n, "builder.md")); err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return err
 	}
 	for i := 1; i <= max(1, len(Slices(plan))); i++ {

@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"daisy/internal/ops"
+	"daisy/internal/swarm/state"
 )
 
 // StateWaits is what holds a swarm as a whole in its <state> alone, read
@@ -18,7 +19,7 @@ type StateWaits struct {
 
 // ReadStateWaits reads state's StateWaits; a capacity or main-unchecked
 // file it cannot read is the error.
-func ReadStateWaits(fs ops.FS, state string) (StateWaits, error) {
+func ReadStateWaits(fs ops.FS, state state.Dir) (StateWaits, error) {
 	w := StateWaits{State: readStateNotes(fs, state, false)}
 	capacity, err := ReadCapacity(fs, state)
 	if err != nil {

@@ -289,7 +289,7 @@ func commitPaths(c *Context, at declare.Place, repo, branch, message string, wri
 // existing file is never rewritten: the maintainer edits it.
 func writeHome(c *Context, cfg declare.Config) error {
 	fs := c.Ops.FS()
-	path := filepath.Join(cfg.Forge.State(c.Env.Local), "home")
+	path := cfg.Forge.State(c.Env.Local).Home()
 	if _, err := fs.Lstat(path); err == nil {
 		fmt.Fprintf(c.Stdout, "  Kept %s (exists)\n", path)
 		return nil

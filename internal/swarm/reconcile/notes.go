@@ -214,7 +214,7 @@ func (s *Swarm) notesRepo() (NotesRepo, error) {
 }
 
 // Dir is the host's clone.
-func (w NotesRepo) Dir() string { return filepath.Join(w.State, "notes") }
+func (w NotesRepo) Dir() string { return w.State.Notes() }
 
 // notes is the notes' directory in the clone.
 func (w NotesRepo) notes() string { return filepath.Join(w.Dir(), "notes") }

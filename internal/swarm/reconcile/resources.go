@@ -17,6 +17,7 @@ import (
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/mirror"
+	"daisy/internal/swarm/state"
 )
 
 // source is one path a run of a swarm repository's clone reads from a
@@ -235,7 +236,7 @@ func extract(fs ops.FS, data []byte, dir string) error {
 // at the commits the mirrors stand at (status, the milestones), a
 // repository not yet fetched holding none. A link is no brief, and no
 // brief is read from a reference.
-func Briefs(o ops.Ops, p declare.Place, c declare.Config, state string, commits map[string]string) ([]brief.Brief, error) {
+func Briefs(o ops.Ops, p declare.Place, c declare.Config, state state.Dir, commits map[string]string) ([]brief.Brief, error) {
 	g := mirror.Git{O: o, WS: p.Root, State: state}
 	if commits == nil {
 		commits = Commits(g, c)

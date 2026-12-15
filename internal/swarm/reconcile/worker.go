@@ -68,7 +68,7 @@ func fetchFailures(lines []string) []string {
 // 8), and withheld when it holds a secret the member was given (git's
 // message may quote the clone's own text, which no secret check read).
 func (c *collection) fetchReason(err error) string {
-	reason := oneLine.Replace(strings.ReplaceAll(err.Error(), c.s.state(), "<state>"))
+	reason := oneLine.Replace(strings.ReplaceAll(err.Error(), string(c.s.state()), "<state>"))
 	if hit([]byte(err.Error()), c.s.secretsOf(c.r, c.lines)) {
 		return "git's message withheld: it holds a secret the member was given"
 	}

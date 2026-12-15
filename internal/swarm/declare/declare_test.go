@@ -696,7 +696,7 @@ func TestForgeHostAndState(t *testing.T) {
 		{Forge{Kind: "gitea", API: "https://forge.example.net/api/v1", Repo: "acme/app"}, "forge.example.net", "/l/swarm/forge.example.net/acme/app"},
 		{Forge{Kind: "github", API: "https://api.github.com", Repo: "acme/app"}, "github.com", "/l/swarm/github.com/acme/app"},
 	} {
-		if h, p := tc.f.ForgeHost(), tc.f.State("/l"); h != tc.host || p != tc.path {
+		if h, p := tc.f.ForgeHost(), tc.f.State("/l"); h != tc.host || string(p) != tc.path {
 			t.Errorf("%+v: %q %q", tc.f, h, p)
 		}
 	}

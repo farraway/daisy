@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	iofs "io/fs"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -92,7 +91,7 @@ func (s *Swarm) notify() {
 		return
 	}
 	fs := s.O.FS()
-	path := filepath.Join(s.state(), "notified")
+	path := s.state().Notified()
 	b, err := fs.ReadFile(path)
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		warn("notify: %v; nothing told this pass", err)

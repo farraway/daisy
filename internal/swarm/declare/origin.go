@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/state"
 )
 
 // Origin is a repository's `remote.origin.url`, read in the three forms
@@ -130,7 +131,7 @@ func (f Forge) ForgeHost() string {
 // State is `<state>`, the swarm's runtime state on this machine (section
 // 2): `<local>/swarm/<forge-host>/<owner>/<repo>`, local being
 // $DAISY_LOCAL.
-func (f Forge) State(local string) string {
+func (f Forge) State(local string) state.Dir {
 	owner, repo, _ := strings.Cut(f.Repo, "/")
-	return filepath.Join(local, "swarm", f.ForgeHost(), owner, repo)
+	return state.Dir(filepath.Join(local, "swarm", f.ForgeHost(), owner, repo))
 }

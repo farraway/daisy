@@ -15,6 +15,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/mirror"
+	"daisy/internal/swarm/state"
 )
 
 // The merge queue (section 12.1, rule 3; decision 169): each
@@ -72,7 +73,7 @@ func mergeRef(branch string) string {
 // MergeChecked is how the newest merge check of issue n's head on the
 // base commit base stands under state: "passed", "failed", "running"
 // (not yet collected), or "" when none was started.
-func MergeChecked(fs ops.FS, state string, n int, head, base string) (string, error) {
+func MergeChecked(fs ops.FS, state state.Dir, n int, head, base string) (string, error) {
 	runs, err := Runs(fs, state)
 	if err != nil {
 		return "", err
@@ -433,7 +434,7 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 		return mergeWaits, err
 	}
 	k := NextK(runs, n, "merge", nil)
-	r := Run{Dir: filepath.Join(s.state(), "runs", fmt.Sprintf("%d-merge-%d", n, k)), N: n, K: k, Role: "merge"}
+	r := Run{Dir: s.state().Run(fmt.Sprintf("%d-merge-%d", n, k)), N: n, K: k, Role: "merge"}
 	fs := s.O.FS()
 	if err := fs.MkdirAll(r.Dir, 0o755); err != nil {
 		return mergeWaits, err

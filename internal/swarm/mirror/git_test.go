@@ -13,6 +13,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/state"
 )
 
 // A declared repository's URL beside the swarm repository's clone's
@@ -67,7 +68,7 @@ func TestCloneAndTheCommitMsgHook(t *testing.T) {
 		return strings.TrimSpace(string(out))
 	}
 	ws, up := productIn(t)
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	git(up, "init", "-q", "-b", "main")
 	git(up, "-c", "user.name=T", "-c", "user.email=t@example.net", "commit", "-q", "--allow-empty", "-m", "first")
 	git(up, "branch", "swarm/1-1")
@@ -127,7 +128,7 @@ func TestChangedAndPush(t *testing.T) {
 		return strings.TrimSpace(string(out))
 	}
 	ws, up := productIn(t)
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	git(up, "init", "-q", "-b", "main")
 	os.WriteFile(filepath.Join(up, "AGENTS.md"), []byte("Rules.\n"), 0o644)
 	git(up, "add", "AGENTS.md")
@@ -196,7 +197,7 @@ func TestClonesForgetTheHost(t *testing.T) {
 		}
 	}
 	ws, up := productIn(t)
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	git(up, "init", "-q", "-b", "main")
 	git(up, "commit", "-q", "--allow-empty", "-m", "first")
 	g := Git{O: o, WS: ws, State: state}
@@ -250,7 +251,7 @@ func TestFetchRunRefusesAForeignClone(t *testing.T) {
 		}
 	}
 	ws, up := productIn(t)
-	state, other := t.TempDir(), t.TempDir()
+	state, other := state.Dir(t.TempDir()), t.TempDir()
 	for _, d := range []string{up, other} {
 		git(d, "init", "-q", "-b", "main")
 		git(d, "-c", "user.name=T", "-c", "user.email=t@example.net", "commit", "-q", "--allow-empty", "-m", "first")
@@ -302,7 +303,7 @@ func TestFetchRunFindsTheBranch(t *testing.T) {
 	ws, up := productIn(t)
 	git(up, "init", "-q", "-b", "main")
 	git(up, "-c", "user.name=T", "-c", "user.email=t@example.net", "commit", "-q", "--allow-empty", "-m", "first")
-	g := Git{O: o, WS: ws, State: t.TempDir()}
+	g := Git{O: o, WS: ws, State: state.Dir(t.TempDir())}
 	if err := g.Fetch(declare.Repo{Name: "app", Repo: "acme/app"}); err != nil {
 		t.Fatal(err)
 	}
@@ -353,7 +354,7 @@ func TestFetchRunSkipsAVanishedPath(t *testing.T) {
 	ws, up := productIn(t)
 	git(up, "init", "-q", "-b", "main")
 	git(up, "-c", "user.name=T", "-c", "user.email=t@example.net", "commit", "-q", "--allow-empty", "-m", "first")
-	state, other := t.TempDir(), t.TempDir()
+	state, other := state.Dir(t.TempDir()), t.TempDir()
 	if err := (Git{O: o, WS: ws, State: state}).Fetch(declare.Repo{Name: "app", Repo: "acme/app"}); err != nil {
 		t.Fatal(err)
 	}
@@ -484,8 +485,8 @@ func TestConflicts(t *testing.T) {
 		git(dir, "add", "-A")
 		git(dir, "commit", "-q", "-m", "c")
 	}
-	state := t.TempDir()
-	m := filepath.Join(state, "git", "app")
+	state := state.Dir(t.TempDir())
+	m := state.Mirror("app")
 	os.MkdirAll(m, 0o755)
 	git(m, "init", "-q", "-b", "main")
 	write(m, map[string]string{"a.go": "a\n", "b c.go": "b\n", "d.go": "d\n"})
@@ -535,8 +536,8 @@ func TestMergeCommit(t *testing.T) {
 		git(dir, "add", "-A")
 		git(dir, "commit", "-q", "-m", "c")
 	}
-	state := t.TempDir()
-	m := filepath.Join(state, "git", "app")
+	state := state.Dir(t.TempDir())
+	m := state.Mirror("app")
 	os.MkdirAll(m, 0o755)
 	git(m, "init", "-q", "-b", "main")
 	write(m, map[string]string{"a.go": "a\n"})
@@ -589,8 +590,8 @@ func TestRoundDiffNotInMirror(t *testing.T) {
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	o := ops.Real()
-	state := t.TempDir()
-	m := filepath.Join(state, "git", "app")
+	state := state.Dir(t.TempDir())
+	m := state.Mirror("app")
 	os.MkdirAll(m, 0o755)
 	git := func(args ...string) string {
 		t.Helper()
@@ -663,7 +664,7 @@ func TestMirrorsRecordTheirRemote(t *testing.T) {
 	os.MkdirAll(clone, 0o755)
 	git(clone, "init", "-q")
 	git(clone, "remote", "add", "origin", filepath.Join(forgeDir, "acme", "swarm-app.git"))
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	g := Git{O: o, WS: clone, State: state}
 	ssh := "ssh -i /keys/lib"
 	lib := declare.Repo{Name: "lib", Repo: "acme/lib", SSHCommand: &ssh}
@@ -711,7 +712,7 @@ func TestMirrorsRecordTheirRemote(t *testing.T) {
 
 	// A mirror an older Daisy made, with no remote.
 	git(clone, "remote", "set-url", "origin", filepath.Join(forgeDir, "acme", "swarm-app.git"))
-	old := Git{O: o, WS: clone, State: t.TempDir()}
+	old := Git{O: o, WS: clone, State: state + "-old"}
 	os.MkdirAll(old.Mirror("app"), 0o755)
 	git(old.Mirror("app"), "init", "--bare", "--quiet")
 	git(old.Mirror("app"), "fetch", "--quiet", filepath.Join(forgeDir, "acme", "app.git"), "+refs/heads/*:refs/heads/*")

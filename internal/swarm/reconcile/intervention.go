@@ -111,7 +111,7 @@ func (s *Swarm) RecordIntervention(i Intervention) (string, error) {
 	}
 	line := fmt.Sprintf("- %s %s: %s", now.Format("1504"), unit, strings.Join(append([]string{i.Type, i.Verb}, on...), "; "))
 	if err := s.queue(now.Format("2006-01-02"), line); err != nil {
-		return "", fmt.Errorf("its row is written in %s, but its journal line is not queued in %s: %v", file, s.journalQueue(), err)
+		return "", fmt.Errorf("its row is written in %s, but its journal line is not queued in %s: %v", file, s.state().Journal(), err)
 	}
 	return unit, nil
 }

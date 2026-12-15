@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	iofs "io/fs"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -480,7 +479,7 @@ func (s *Swarm) approvers(rows []SliceScore, reviews map[slotOf]scoreRecord) err
 	fs := s.O.FS()
 	for k, r := range reviews {
 		i := k.i
-		run := Run{Dir: filepath.Join(s.state(), "runs", r.Unit), N: r.n, K: runNumber(r.Unit), Role: r.Role}
+		run := Run{Dir: s.state().Run(r.Unit), N: r.n, K: runNumber(r.Unit), Role: r.Role}
 		lines, err := run.Result(fs)
 		if err != nil {
 			return err
@@ -511,7 +510,7 @@ func (s *Swarm) countBlocking(r scoreRecord, kinds map[string]int) error {
 	if !isReviewer(r.Role) || r.Outcome != "posted" {
 		return nil
 	}
-	out, err := Run{Dir: filepath.Join(s.state(), "runs", r.Unit)}.Output(s.O.FS())
+	out, err := Run{Dir: s.state().Run(r.Unit)}.Output(s.O.FS())
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil
 	}

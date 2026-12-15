@@ -446,7 +446,7 @@ func (w *world) launch(j *Job) error {
 	if m := w.heldBy[j.N]; m != 0 && w.issue(m).Open {
 		w.violate("the %s launched on #%d, held by the maintainer's Blocked by #%d", j.Role, j.N, m)
 	}
-	r := Run{Dir: filepath.Join(s.state(), "runs", fmt.Sprintf("%d-%s-%d", j.N, j.Role, j.K)), N: j.N, K: j.K, Role: j.Role}
+	r := Run{Dir: filepath.Join(string(s.state()), "runs", fmt.Sprintf("%d-%s-%d", j.N, j.Role, j.K)), N: j.N, K: j.K, Role: j.Role}
 	if err := w.fs.MkdirAll(filepath.Join(r.Dir, "io"), 0o755); err != nil {
 		return err
 	}
@@ -513,7 +513,7 @@ func (w *world) end(n int, role, outcome string) {
 			break
 		}
 	}
-	r := Run{Dir: filepath.Join(s.state(), "runs", fmt.Sprintf("%d-%s-%d", n, role, k)), N: n, K: k, Role: role}
+	r := Run{Dir: filepath.Join(string(s.state()), "runs", fmt.Sprintf("%d-%s-%d", n, role, k)), N: n, K: k, Role: role}
 	if role != "worker" {
 		w.must(w.fs.WriteFile(filepath.Join(r.Dir, "io", "out.md"), []byte(outputs[outcome]), 0o644))
 		w.must(w.fs.WriteFile(filepath.Join(r.Dir, "io", "exit"), []byte("0\n"), 0o644))

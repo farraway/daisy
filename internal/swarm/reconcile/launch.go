@@ -37,7 +37,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	if j.RunsOn, on, err = s.runsOn(j, capacity); err != nil || !on {
 		return false, err
 	}
-	r := Run{Dir: filepath.Join(s.state(), "runs", fmt.Sprintf("%d-%s-%d", j.N, j.Role, j.K)), N: j.N, K: j.K, Role: j.Role}
+	r := Run{Dir: s.state().Run(fmt.Sprintf("%d-%s-%d", j.N, j.Role, j.K)), N: j.N, K: j.K, Role: j.Role}
 	ioDir := filepath.Join(r.Dir, "io")
 	if err := fs.MkdirAll(ioDir, 0o755); err != nil {
 		return false, err
@@ -325,7 +325,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	if j.Batch == nil {
 		// The job's workspace, read-only, for a run on an issue (section
 		// 7.8, The mount); a batch run has no job.
-		mounts = append(mounts, runner.Mount{Src: s.workspace(j.N), Dst: MemoryMount, ReadOnly: true})
+		mounts = append(mounts, runner.Mount{Src: s.state().Job(j.N), Dst: MemoryMount, ReadOnly: true})
 	}
 	for _, m := range mounts[1:] {
 		if err := fs.MkdirAll(filepath.Join(jobDir, path.Base(m.Dst)), 0o755); err != nil {
@@ -695,7 +695,7 @@ func (s *Swarm) startStep(r Run, lines []string, step string) error {
 	spec := runner.Spec{Name: s.containerName(r.N, stepName(r, step), r.K), Label: fmt.Sprintf("%s/%s#%d/%s", o, rp, r.N, stepName(r, step)), User: s.User, Network: "none",
 		Env: repo.EnvLines(), Mounts: []runner.Mount{{Src: dir, Dst: clone}}, Workdir: clone, Image: repo.Image, Argv: stepMarked(repo.Check)}
 	if d := repo.Deps; d != nil {
-		cache := s.depsCache(repo.Name)
+		cache := s.state().Deps(repo.Name)
 		if err := fs.MkdirAll(cache, 0o755); err != nil {
 			return err
 		}
@@ -732,11 +732,6 @@ func (s *Swarm) startStep(r Run, lines []string, step string) error {
 	s.watch(r.Dir, c, step)
 	return nil
 }
-
-// depsCache is the swarm's dependency cache for the declared repository
-// name, <state>/deps/<name>, which each of its dependency steps writes
-// and each of its checks reads (section 7.2).
-func (s *Swarm) depsCache(name string) string { return filepath.Join(s.state(), "deps", name) }
 
 // branchRepo is the repository of a worker run's `branch <b> in <name>`
 // line.

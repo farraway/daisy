@@ -786,7 +786,7 @@ func repoName(repo string) string { _, r, _ := strings.Cut(repo, "/"); return r 
 // mirrors is the repositories <state>/git holds a mirror of: every one
 // declared since the swarm began, the swarm repository's among them.
 func (s *Swarm) mirrors() []string {
-	entries, _ := s.O.FS().ReadDir(filepath.Join(s.state(), "git"))
+	entries, _ := s.O.FS().ReadDir(s.state().Mirrors())
 	var out []string
 	for _, e := range entries {
 		out = append(out, e.Name())

@@ -14,6 +14,7 @@ import (
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/mirror"
+	"daisy/internal/swarm/state"
 )
 
 // The red main (section 12.1, rule 4; decision 169): a commit of base is
@@ -68,7 +69,7 @@ type Verdicts struct {
 // ReadVerdicts reads the Verdicts from the merge checks' and the main
 // checks' results under state; the other runs are not read. A merge check
 // recorded before its `tree` line was written names no tree.
-func ReadVerdicts(fs ops.FS, state string) (Verdicts, error) {
+func ReadVerdicts(fs ops.FS, state state.Dir) (Verdicts, error) {
 	v := Verdicts{Passed: map[string]Run{}, Failed: map[string]bool{}, Running: map[string]bool{}, Recorded: map[string]bool{}}
 	runs, err := Runs(fs, state)
 	if err != nil {
@@ -164,7 +165,7 @@ func (m MainState) State() string {
 
 // ReadMainState reads repository name's MainState from its mirror under
 // state, as its last fetch left it, with the verdicts v.
-func ReadMainState(o ops.Ops, state, base, name string, v Verdicts) (MainState, error) {
+func ReadMainState(o ops.Ops, state state.Dir, base, name string, v Verdicts) (MainState, error) {
 	g := mirror.Git{O: o, State: state}
 	m := g.Mirror(name)
 	sha := g.Head(m, "refs/heads/"+base)
@@ -210,7 +211,7 @@ func ReadMainState(o ops.Ops, state, base, name string, v Verdicts) (MainState, 
 // commit's own check aside, and with none, the newest merge alone (the
 // maintainer's ruling of 2026-11-27); the breaking job is read from the
 // whole line.
-func (st *MainState) breaking(fs ops.FS, state string, line []parentCommit, v Verdicts) error {
+func (st *MainState) breaking(fs ops.FS, state state.Dir, line []parentCommit, v Verdicts) error {
 	if !st.Red {
 		return nil
 	}
@@ -298,12 +299,9 @@ func firstParents(g mirror.Git, name, sha string, v Verdicts) ([]parentCommit, e
 	return line, nil
 }
 
-// uncheckedFile is <state>/main-unchecked (section 2).
-func uncheckedFile(state string) string { return filepath.Join(state, "main-unchecked") }
-
 // readUnchecked is <state>/main-unchecked's lines, `<name> <sha>`.
-func readUnchecked(fs ops.FS, state string) ([]string, error) {
-	b, err := fs.ReadFile(uncheckedFile(state))
+func readUnchecked(fs ops.FS, state state.Dir) ([]string, error) {
+	b, err := fs.ReadFile(state.MainUnchecked())
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil, nil
 	}
@@ -438,7 +436,7 @@ func (s *Swarm) startMain(st MainState) (bool, error) {
 		return false, err
 	}
 	k := NextK(runs, 0, "main", nil)
-	r := Run{Dir: filepath.Join(s.state(), "runs", fmt.Sprintf("0-main-%d", k)), N: 0, K: k, Role: "main"}
+	r := Run{Dir: s.state().Run(fmt.Sprintf("0-main-%d", k)), N: 0, K: k, Role: "main"}
 	if err := fs.MkdirAll(r.Dir, 0o755); err != nil {
 		return false, err
 	}
@@ -560,11 +558,11 @@ func (c *collection) mainEnvironment(reason string) error {
 		return err
 	}
 	if line := m.name + " " + m.sha; !slices.Contains(lines, line) {
-		old, err := fs.ReadFile(uncheckedFile(s.state()))
+		old, err := fs.ReadFile(s.state().MainUnchecked())
 		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 			return err
 		}
-		if err := fs.WriteFile(uncheckedFile(s.state()), append(old, line+"\n"...), 0o644); err != nil {
+		if err := fs.WriteFile(s.state().MainUnchecked(), append(old, line+"\n"...), 0o644); err != nil {
 			return err
 		}
 	}
@@ -758,7 +756,7 @@ func (c *collection) routeToJob(m mainLine, st MainState, log []byte) error {
 // <short sha>`.
 func (c *collection) routeToOwner(m mainLine) error {
 	s, fs := c.s, c.s.O.FS()
-	path := heldFile(s.state(), "owner")
+	path := s.state().Held("owner")
 	held, err := fs.ReadFile(path)
 	switch {
 	case errors.Is(err, iofs.ErrNotExist):
@@ -880,7 +878,7 @@ func (s *Swarm) newestFailed(name string) (Run, error) {
 // read from the mirrors as their last fetch left them and from the runs:
 // each approved issue's current head, by issue, passed or running on
 // base as it is now, else waits; no forge read.
-func mainStatus(o ops.Ops, cfg declare.Config, state string, issues map[int]statusIssue, r *Status) error {
+func mainStatus(o ops.Ops, cfg declare.Config, state state.Dir, issues map[int]statusIssue, r *Status) error {
 	r.Queue, r.Waiting.MainRed, r.Waiting.MainUnchecked = []StatusQueue{}, []string{}, []string{}
 	v, err := ReadVerdicts(o.FS(), state)
 	if err != nil {
@@ -927,10 +925,6 @@ func mainStatus(o ops.Ops, cfg declare.Config, state string, issues map[int]stat
 	}
 	return nil
 }
-
-// UncheckedFile is <state>/main-unchecked, which the bare `swarm resume`
-// removes (section 11).
-func UncheckedFile(state string) string { return uncheckedFile(state) }
 
 // mainItems is what waits for the maintainer in base's state (section
 // 5, Notify): `main red <name>`, known by its red commit, the newest a

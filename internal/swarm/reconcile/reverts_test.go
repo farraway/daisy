@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/state"
 )
 
 // The claim: a swarm whose mirror holds N merged swarm pull requests,
@@ -26,7 +27,7 @@ func TestPullReverts(t *testing.T) {
 		}
 		return strings.TrimSpace(string(out))
 	}
-	work, state := t.TempDir(), t.TempDir()
+	work, state, empty := t.TempDir(), state.Dir(t.TempDir()), state.Dir(t.TempDir())
 	git(work, "init", "-q", "-b", "main")
 	git(work, "commit", "-q", "--allow-empty", "-m", "first")
 	// branch makes a commit adding a file on a new branch off main: its
@@ -66,7 +67,7 @@ func TestPullReverts(t *testing.T) {
 	git(work, "revert", "--no-edit", "-m", "1", m3) // not on base
 	git(work, "checkout", "-q", "main")
 
-	mirror := filepath.Join(state, "git", "app")
+	mirror := state.Mirror("app")
 	os.MkdirAll(mirror, 0o755)
 	git(mirror, "init", "-q", "--bare")
 	git(mirror, "fetch", "-q", work, "+refs/heads/*:refs/heads/*")
@@ -85,8 +86,8 @@ func TestPullReverts(t *testing.T) {
 		// A repository the swarm has no mirror of: nothing to read.
 		"6-worker-1": "branch swarm/6-1 in lib\npushed " + other + "\noutcome posted\n",
 	} {
-		os.MkdirAll(filepath.Join(state, "runs", run), 0o755)
-		os.WriteFile(filepath.Join(state, "runs", run, "result"), []byte(result), 0o644)
+		os.MkdirAll(state.Run(run), 0o755)
+		os.WriteFile(filepath.Join(state.Run(run), "result"), []byte(result), 0o644)
 	}
 
 	got, err := ReadPullReverts(o, state, "main", time.Time{})
@@ -101,9 +102,13 @@ func TestPullReverts(t *testing.T) {
 		t.Errorf("ReadPullReverts since %s = %+v, %v; want 1 of 3", since, got, err)
 	}
 	// A base the mirror does not hold, and a state with no mirror: none.
-	for _, c := range []struct{ state, base string }{{state, "trunk"}, {t.TempDir(), "main"}} {
-		if got, err := ReadPullReverts(o, c.state, c.base, time.Time{}); err != nil || got != (PullReverts{}) {
-			t.Errorf("ReadPullReverts(%s, %s) = %+v, %v; want none", c.state, c.base, got, err)
+	for i, base := range []string{"trunk", "main"} {
+		st := state
+		if i == 1 {
+			st = empty
+		}
+		if got, err := ReadPullReverts(o, st, base, time.Time{}); err != nil || got != (PullReverts{}) {
+			t.Errorf("ReadPullReverts(%s, %s) = %+v, %v; want none", st, base, got, err)
 		}
 	}
 }

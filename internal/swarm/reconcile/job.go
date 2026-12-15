@@ -121,7 +121,7 @@ func (j *Job) size(rel string) (int64, error) {
 
 // memoryPath is the host path of the job's workspace file rel.
 func (j *Job) memoryPath(rel string) string {
-	return filepath.Join(j.Outputs.State, "jobs", itoa(j.N), filepath.FromSlash(rel))
+	return j.Outputs.State.Job(j.N, filepath.FromSlash(rel))
 }
 
 var (

@@ -14,6 +14,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/state"
 )
 
 // The rollout (section 7.8, Rollout): a job open when a build with the
@@ -35,8 +36,8 @@ const notAvailable = truncated + "the rest is not available to you]"
 // Built: issue n's workspace under state holds its built marker; a
 // marker that cannot be read, its directory closed, is the job's own
 // failure (unusableError).
-func Built(fs ops.FS, state string, n int) (bool, error) {
-	_, err := fs.Lstat(filepath.Join(state, "jobs", strconv.Itoa(n), builtFile))
+func Built(fs ops.FS, state state.Dir, n int) (bool, error) {
+	_, err := fs.Lstat(state.Job(n, builtFile))
 	if errors.Is(err, iofs.ErrNotExist) {
 		return false, nil
 	}
@@ -131,7 +132,7 @@ func (o Outputs) jobRuns(n int, swarmLogin string, posts []post) ([]jobRun, erro
 		switch j, ok := here[name]; {
 		case !ok:
 			here[name] = len(out)
-			out = append(out, jobRun{Run: Run{Dir: filepath.Join(o.State, "runs", name), N: n, K: m.Run, Role: m.Role}, post: p, at: p.Created})
+			out = append(out, jobRun{Run: Run{Dir: o.State.Run(name), N: n, K: m.Run, Role: m.Role}, post: p, at: p.Created})
 		case j >= 0 && out[j].post == nil:
 			out[j].post = p
 		}
@@ -163,7 +164,7 @@ func (o Outputs) planOf(n int, jr jobRun) (text string, builder []byte, plan, cu
 	if jr.Role != "architect" || questionRun {
 		return "", nil, false, false, nil
 	}
-	b, err := o.FS.ReadFile(filepath.Join(o.State, "jobs", strconv.Itoa(n), "texts", jr.name()+".md"))
+	b, err := o.FS.ReadFile(o.State.Job(n, "texts", jr.name()+".md"))
 	err = workspaceUnusable(n, path.Join("texts", jr.name()+".md"), jr.K, err)
 	if errors.Is(err, iofs.ErrNotExist) {
 		b, err = jr.Output(o.FS)
@@ -226,11 +227,11 @@ func (o Outputs) jobPlan(is forge.Issue, swarmLogin string) (jobPlan, error) {
 		return jobPlan{}, err
 	}
 	if built {
-		b, err := o.FS.ReadFile(filepath.Join(o.State, "jobs", strconv.Itoa(n), "plan.md"))
+		b, err := o.FS.ReadFile(o.State.Job(n, "plan.md"))
 		if err == nil {
 			p := jobPlan{text: string(b), ok: true}
 			rel := path.Join("jobs", strconv.Itoa(n), "builder.md")
-			fi, err := o.FS.Lstat(filepath.Join(o.State, rel))
+			fi, err := o.FS.Lstat(filepath.Join(string(o.State), rel))
 			switch {
 			case err == nil:
 				p.builder, p.size = rel, fi.Size()

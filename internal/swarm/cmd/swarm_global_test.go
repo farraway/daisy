@@ -13,6 +13,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/state"
 )
 
 // platform is a machine for --global: $DAISY_ROOT and $DAISY_LOCAL, the
@@ -228,7 +229,7 @@ func TestSwarmStatusGlobalOffline(t *testing.T) {
 func TestSwarmGlobalLiveness(t *testing.T) {
 	t.Parallel()
 	fs := ops.ReadOnly(ops.Real()).FS()
-	state := t.TempDir()
+	state := state.Dir(t.TempDir())
 	check := func(name, proc, word, holder, why string) {
 		t.Helper()
 		w, h, y := applyHolds(fs, proc, state)
@@ -237,7 +238,7 @@ func TestSwarmGlobalLiveness(t *testing.T) {
 		}
 	}
 	check("no lock", procDir, stale, "", "")
-	release, err := ops.Real().FS().Lock(filepath.Join(state, "lock"), "apply since 2026-11-06T15:00:00Z")
+	release, err := ops.Real().FS().Lock(state.Lock(), "apply since 2026-11-06T15:00:00Z")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,10 +248,10 @@ func TestSwarmGlobalLiveness(t *testing.T) {
 	check("no proc", empty, unknown, "", "no "+filepath.Join(empty, "self", "fd")+" to find a lock's holder in")
 	release()
 	check("released, its holder alive", procDir, stale, "", "")
-	os.WriteFile(filepath.Join(state, "lock"), []byte(fmt.Sprintf("apply since 2026-11-01T00:00:00Z pid %d\n", deadPid(t))), 0o644)
+	os.WriteFile(state.Lock(), []byte(fmt.Sprintf("apply since 2026-11-01T00:00:00Z pid %d\n", deadPid(t))), 0o644)
 	check("its holder gone", procDir, stale, "", "")
-	os.WriteFile(filepath.Join(state, "lock"), []byte("apply since 2026-11-01T00:00:00Z\n"), 0o644)
-	check("no pid", procDir, unknown, "", filepath.Join(state, "lock")+" names no pid")
+	os.WriteFile(state.Lock(), []byte("apply since 2026-11-01T00:00:00Z\n"), 0o644)
+	check("no pid", procDir, unknown, "", state.Lock()+" names no pid")
 }
 
 // The claim: `pause --global` pauses every <state>, live or stale,

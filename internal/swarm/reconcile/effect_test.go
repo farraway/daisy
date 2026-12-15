@@ -26,7 +26,7 @@ func TestReviewEffects(t *testing.T) {
 	}
 	const approve = "VERDICT: approve\n\n[non-blocking] main.go:2 a nit.\n"
 	write := func(run, result, out string) {
-		dir := filepath.Join(s.state(), "runs", run)
+		dir := filepath.Join(string(s.state()), "runs", run)
 		os.MkdirAll(filepath.Join(dir, "io"), 0o755)
 		os.WriteFile(filepath.Join(dir, "result"), []byte(result), 0o644)
 		os.WriteFile(filepath.Join(dir, "io", "out.md"), []byte(out), 0o644)

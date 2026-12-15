@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	iofs "io/fs"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,6 +13,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/state"
 )
 
 // The two job classes (section 5): a routine job passes the triage and
@@ -146,7 +146,7 @@ var autoNote = regexp.MustCompile(`^\*\*reconciler:\*\* auto at (proposal-posted
 // `swarm:`: the count status keeps once the issue has left the forge's
 // window (AutoRecorded).
 func (s *Swarm) recordAuto(n int, stage string) error {
-	fs, path := s.O.FS(), filepath.Join(s.state(), "auto")
+	fs, path := s.O.FS(), s.state().Auto()
 	old, err := fs.ReadFile(path)
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return err
@@ -158,8 +158,8 @@ func (s *Swarm) recordAuto(n int, stage string) error {
 // AutoRecorded is <state>/auto read (recordAuto): by issue, how many times
 // Daisy passed its triage gate and its plan gate; none when the file is
 // absent, and a line it cannot read counted nowhere.
-func AutoRecorded(fs ops.FS, state string) (map[int][2]int, error) {
-	b, err := fs.ReadFile(filepath.Join(state, "auto"))
+func AutoRecorded(fs ops.FS, state state.Dir) (map[int][2]int, error) {
+	b, err := fs.ReadFile(state.Auto())
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil, nil
 	}

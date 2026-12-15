@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/state"
 )
 
 // Run is one role run's directory, `<state>/runs/<n>-<role>-<k>` (section 2),
@@ -26,8 +27,8 @@ type Run struct {
 var runName = regexp.MustCompile(`^(0|[1-9][0-9]*)-(owner|architect|worker|adversary|sympathetic|qa|merge|main)-([1-9][0-9]*)$`)
 
 // Runs is every run directory under state, in no particular order.
-func Runs(fs ops.FS, state string) ([]Run, error) {
-	entries, err := fs.ReadDir(filepath.Join(state, "runs"))
+func Runs(fs ops.FS, state state.Dir) ([]Run, error) {
+	entries, err := fs.ReadDir(state.Runs())
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil, nil
 	}
@@ -42,7 +43,7 @@ func Runs(fs ops.FS, state string) ([]Run, error) {
 		}
 		n, _ := strconv.Atoi(m[1])
 		k, _ := strconv.Atoi(m[3])
-		out = append(out, Run{filepath.Join(state, "runs", e.Name()), n, k, m[2]})
+		out = append(out, Run{state.Run(e.Name()), n, k, m[2]})
 	}
 	return out, nil
 }

@@ -4,17 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/state"
 )
-
-// RestartFile is <state>/restart, `daisy swarm restart`'s request that the
-// running apply re-execute itself at its first idle pass (section 11, The
-// restart).
-func RestartFile(state string) string { return filepath.Join(state, "restart") }
 
 // Holding is how many of this swarm's containers a new read of the
 // running set holds: the members a restart leaves running for the
@@ -62,7 +57,7 @@ func inFlight(lines []string) bool {
 // InFlight is the runs on issue n under state that are in flight
 // (inFlight), so a maintainer's verb waits for them (section 11, swarm
 // replan).
-func InFlight(fs ops.FS, state string, n int) ([]Run, error) {
+func InFlight(fs ops.FS, state state.Dir, n int) ([]Run, error) {
 	runs, err := Runs(fs, state)
 	if err != nil {
 		return nil, err

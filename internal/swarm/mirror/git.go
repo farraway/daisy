@@ -20,6 +20,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/state"
 )
 
 // Git is the swarm's host-side git (section 7.1): a bare mirror of each
@@ -28,8 +29,9 @@ import (
 // <state>/references, and the clones members work in.
 // WS is the swarm's root, the swarm repository's clone.
 type Git struct {
-	O         ops.Ops
-	WS, State string
+	O     ops.Ops
+	WS    string
+	State state.Dir
 }
 
 // Run is git with args in dir, its output trimmed; a failure carries
@@ -51,7 +53,7 @@ func RepoURL(origin, repo string) string {
 }
 
 // Mirror is the repository's bare mirror.
-func (g Git) Mirror(name string) string { return filepath.Join(g.State, "git", name) }
+func (g Git) Mirror(name string) string { return g.State.Mirror(name) }
 
 // remote is where the repository is reached (section 7.1, step 1): the
 // swarm repository's clone's origin URL, read at each call, with its
@@ -205,7 +207,7 @@ func (g Git) FetchSwarm(repo string) error {
 }
 
 // Reference is a reference's bare mirror, <state>/references/<name>.
-func (g Git) Reference(name string) string { return filepath.Join(g.State, "references", name) }
+func (g Git) Reference(name string) string { return g.State.Reference(name) }
 
 // FetchPin makes the reference's mirror, recording its url, and fetches
 // its pin when the mirror does not hold it: a commit by its id, a tag

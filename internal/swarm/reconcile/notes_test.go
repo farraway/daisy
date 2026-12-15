@@ -9,6 +9,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/mirror"
+	"daisy/internal/swarm/state"
 )
 
 // A note is a top-level page whose header, as a brief's, holds Subject:
@@ -101,8 +102,8 @@ func TestAge(t *testing.T) {
 // absent, or a link (to a host directory, say), is an empty copy, the
 // link never followed.
 func TestExportNotes(t *testing.T) {
-	state := t.TempDir()
-	clone := filepath.Join(state, "notes")
+	state := state.Dir(t.TempDir())
+	clone := state.Notes()
 	g := mirror.Git{O: ops.Real(), State: state}
 	if _, err := g.Run("", "init", "-q", clone); err != nil {
 		t.Fatal(err)
