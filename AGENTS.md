@@ -383,7 +383,7 @@ working near it:
   row in the metrics CSV of the home `<state>/home` names (under
   `$DAISY_LOCAL/metrics.lock`), the one file of a Daisy home it
   writes. Never a workspace, never a declared repository's tree. This
-  is the spec's revision 6, which Steps 2–6 of its plan built; Step 7 retired the old
+  is the spec's revision 6; decision 112 (2026-11-10) retired the old
   workspace layout, so a swarm runs from its repository's clone alone
   (section 11, Moving a swarm into its repository, describes the old
   files for a maintainer moving a swarm with an older Daisy).
