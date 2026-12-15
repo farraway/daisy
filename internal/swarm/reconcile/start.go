@@ -16,11 +16,12 @@ import (
 )
 
 // The start (section 7.8, The start): the maintainer's ruling of
-// 2026-11-19 is that the next worker run of a slice starts from the last
-// run's kept commit unless the architect's answer or the maintainer's
-// unblock says start from base, and nothing discards kept work
-// automatically; by the same day's ruling, a revised plan's word resets
-// it as an answer's does.
+// 2026-11-19 (decision 158) is that the next worker run of a slice
+// starts from the last run's kept commit unless the architect's answer
+// or the maintainer's unblock says start from base, and nothing discards
+// kept work automatically; a later answer of the same day (decision 159,
+// built on 2026-11-20) has a revised plan's word reset it as an
+// answer's does.
 
 // Start is where a worker run on a slice starts and why.
 type Start struct {
