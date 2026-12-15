@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"daisy/internal/gitx"
+	"daisy/internal/swarm/classify"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/mirror"
@@ -407,16 +408,16 @@ func (c *collection) startCheck(step string) error {
 // classify.
 func (c *collection) classify(repo declare.Repo, out string) (held bool, err error) {
 	s, lines := c.s, c.checkLines()
-	if servicesRefused(lines) != "" || !MayClassify([]byte(out)) {
+	if servicesRefused(lines) != "" || !classify.MayClassify([]byte(out)) {
 		return false, nil
 	}
 	_, checkTimedOut := Has(lines, "check timeout")
 	_, depsTimedOut := Has(lines, "deps timeout")
-	var cl Classification
+	var cl classify.Classification
 	if depsTimedOut || depsFailed(lines) != "" {
 		// The dependency step builds nothing of the change: a signature
 		// alone classifies its failure, whatever the head.
-		cl.Signature = signature([]byte(out))
+		cl.Signature = classify.Signature([]byte(out))
 	} else {
 		name, sha := branchRepo(c.lines), c.fetched()
 		changed, err := s.git().Changed(name, s.Cfg.Base, sha)
@@ -426,11 +427,11 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 		if err != nil {
 			return false, err
 		}
-		facts, err := ReadGoFacts(s.git(), name, sha)
+		facts, err := classify.ReadGoFacts(s.git(), name, sha)
 		if err != nil {
 			return false, err
 		}
-		cl = Classify([]byte(out), changed, facts, checkTimedOut)
+		cl = classify.Classify([]byte(out), changed, facts, checkTimedOut)
 	}
 	if !cl.Classified() {
 		return false, nil
@@ -439,7 +440,7 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 	if hit([]byte(strings.Join(cl.Untouched, "\n")), s.secretsOf(c.r, c.lines)) {
 		reason = "untouched packages withheld: one holds a secret the member was given"
 		if cl.Signature != "" {
-			reason += "; " + Classification{Signature: cl.Signature}.Reason()
+			reason += "; " + classify.Classification{Signature: cl.Signature}.Reason()
 		}
 	}
 	if _, again := Has(c.lines, rerun); again {

@@ -62,6 +62,7 @@ dependency it avoids.
 | `internal/swarm/provider` | each agent CLI's argv and what its output reports |
 | `internal/swarm/runner` | the containers: `Docker`, the login slots, `Fake` |
 | `internal/swarm/mirror` | the host-side git: the mirrors under `<state>/git`, the references, the clones members work in |
+| `internal/swarm/classify` | a failed check's classification: the infrastructure's signatures, the packages a change does not touch |
 | `internal/swarm/reconcile` | the trigger rule, the prompt files, `apply`'s pass and `status`'s report |
 | `internal/swarm/brief` | the briefs: `Status:` lines and milestone headings |
 

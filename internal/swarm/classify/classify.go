@@ -1,4 +1,9 @@
-package reconcile
+// Package classify is the classification of a failed check (docs/swarm.md
+// section 7.9, The classification): whether the failure is the
+// infrastructure's (one of the five signatures) or lies in packages the
+// change does not touch, from the check's output, the change's files and
+// the facts of the head's Go code, which ReadGoFacts reads from a mirror.
+package classify
 
 import (
 	"bytes"
@@ -98,14 +103,14 @@ func Classify(out []byte, changed []string, facts GoFacts, timedOut bool) Classi
 	if !timedOut && len(failing) > 0 {
 		c.Untouched = failing
 	}
-	c.Signature = signature(out)
+	c.Signature = Signature(out)
 	return c
 }
 
 // MayClassify: Classify could classify out, whatever the change and the
 // head (it holds a `FAIL<tab>` line or a signature), so that a failure
 // that cannot be classified reads neither the change nor the head.
-func MayClassify(out []byte) bool { return signature(out) != "" || len(failLines(out)) > 0 }
+func MayClassify(out []byte) bool { return Signature(out) != "" || len(failLines(out)) > 0 }
 
 // goHead: the head is Go's, holding a go.mod, a go.work or a .go file;
 // another language's holds none.
@@ -329,10 +334,10 @@ func within(a, b string) bool {
 	return strings.HasPrefix(a, b+"/")
 }
 
-// signature is the signature that comes first in out, matched ignoring
+// Signature is the signature that comes first in out, matched ignoring
 // ASCII case (the signatures are ASCII, so no other letter folds to
 // one of theirs); "" when out holds none.
-func signature(out []byte) string {
+func Signature(out []byte) string {
 	lower := bytes.Map(func(r rune) rune {
 		if 'A' <= r && r <= 'Z' {
 			return r + 'a' - 'A'

@@ -6023,7 +6023,7 @@ failed `check environment`, and never `check-1.out`.
 *As built* (Step R3-6 of the plan implementing the 2026-11-19 swarm
 roadmap; decision
 [161](swarm/decisions/0161-a-check-failure-classified-before-anyone-sees-it.md)),
-where the above is silent. `reconcile.Classify` takes the failed
+where the above is silent. `classify.Classify` takes the failed
 step's output, the change's paths (step 3's diff, a renamed file by
 both its paths), the head's Go facts and whether the step timed out at
 the wall clock, reads nothing else, and returns the untouched failing
