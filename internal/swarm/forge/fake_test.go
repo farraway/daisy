@@ -661,3 +661,13 @@ func TestFakeSavesAndLoads(t *testing.T) {
 		t.Error("a file that is not there loads")
 	}
 }
+
+// TestLabelsAreEighteen holds the one count the label set is named by:
+// the missing-label error says "ensures the eighteen", and docs/swarm.md
+// section 5 and docs/cli.md say eighteen in all. A label added or removed
+// fails here, so that wording changes with it.
+func TestLabelsAreEighteen(t *testing.T) {
+	if n := len(Labels); n != 18 {
+		t.Errorf("forge.Labels holds %d labels; the error text and the docs name eighteen", n)
+	}
+}

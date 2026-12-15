@@ -62,7 +62,7 @@ const (
 	FollowUp          = "swarm:follow-up"
 )
 
-// Flags are the seven flags.
+// Flags are the flags, in the order section 5 lists them.
 var Flags = []string{Gated, Blocked, Paused, Blocking, ClassArchitecture, Question, FollowUp}
 
 // Labels are the eighteen labels `swarm init` and `swarm apply` ensure:

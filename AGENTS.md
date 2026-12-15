@@ -553,7 +553,7 @@ The reference source itself is never modified or deleted by adoption: copy
 ## Reference Documentation
 
 - [`docs/cli.md`](docs/cli.md) — The `daisy` CLI contract: the command tree as built, each command's arguments, flags, exit codes, asserted stdout/stderr, `Ops` wrapper, writes and commits; the renames table
-- [`docs/swarm.md`](docs/swarm.md) — The swarm's contract (the twenty verbs built; the board, the GitHub adapter and the budget specified ahead of their build): `swarm.json`, the brief, the label lifecycle and trigger rule, the marker, the member container and its image, the credential rule, the provider and forge seams, the verbs (the maintainer's nine among them, with the `swarm` skill as their guide), the merge gate
+- [`docs/swarm.md`](docs/swarm.md) — The swarm's contract (the Swarm group's verbs built; the board, the GitHub adapter and the budget specified ahead of their build): `swarm.json`, the brief, the label lifecycle and trigger rule, the marker, the member container and its image, the credential rule, the provider and forge seams, the verbs (the maintainer's among them, with the `swarm` skill as their guide), the merge gate
 - [`docs/swarm/decisions/`](docs/swarm/decisions/) — The swarm's decision records, one file per decision (`NNNN-<slug>.md`): each place `docs/swarm.md` chose between readings, filled a gap or took a change, with its alternative
 - [`docs/swarm-changelog.md`](docs/swarm-changelog.md) — How `docs/swarm.md` came to say what it says: its revisions and each step's change to it
 - [`docs/home-management.md`](docs/home-management.md) — Root and homes as separate repositories, the registry, identities, per-workspace resolution, the health check

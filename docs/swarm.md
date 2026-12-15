@@ -1,8 +1,8 @@
 # The swarm — Specification
 
-**Status.** Revision 6, built: the twenty verbs; the board, the GitHub
+**Status.** Revision 6, built: the Swarm group's verbs; the board, the GitHub
 adapter and the `budget` wait for a run that needs them. This document is
-the contract for the twenty verbs, the configuration they read, the
+the contract for those verbs, the configuration they read, the
 forge calls they make, the containers they run and every file they write;
 `docs/cli.md`'s entry for the Swarm group points here. The maintainer
 reads the sections each code step's hand-back cites (the plan's decision
@@ -63,7 +63,7 @@ resume [<n>] [--type <type>] | --global`, `swarm restart [--type <type>]`, and t
 <n> [--type <type>]`, `swarm class <n> [--type <type>] routine|architecture`, `swarm approve <n> [--type <type>]`, `swarm
 merge <n> [--type <type>]`, `swarm unblock <n> [--cause <word>] [--start base] [--type <type>] <comment...>`, `swarm block <n> --by <m> [--type <type>]`,
 `swarm replan <n> [--type <type>] [direction...]`, `swarm amend <n> [--cause <word>] [--type <type>] <text...>`, `swarm close <n> [--type <type>] [comment...]` and `swarm intervene --type <type> [--issue <n>] <note...>`):
-all twenty-two are rows of the `cli` table.
+each is a row of the `cli` table.
 
 **Sources.** Revision 2 draws on five talks on software factories:
 *Software Engineering Is Becoming Factory Engineering*; *What It Actually
@@ -140,7 +140,7 @@ cadence; everything between is on the forge, and `swarm status`'s
 
 **The maintainer's side.** The maintainer's writes are the maintainer's
 own forge account's, never the swarm's, made by hand on the forge or
-through nine verbs (section 11): `swarm triage <n>` (G1, T3), `swarm
+through the maintainer's verbs (section 11): `swarm triage <n>` (G1, T3), `swarm
 accept <n>` (G2, T7), `swarm class <n> routine|architecture` (the job's
 class, which decides whether G1 and G2 hold it), `swarm approve <n>` (a formal approving review of
 the current pull request), `swarm merge <n>` (G3: the merge at the
@@ -204,7 +204,7 @@ flowchart TB
   subgraph F["Forge (Gitea API v1 or GitHub REST v3): the interface and the human record"]
     I["Issue #n = the job, its body opening Brief: path, milestone<br/>label swarm:stage = the state<br/>design thread: proposal, plan (a Daisy plan: Research, Steps as slices), direction"]
     P["Pull request on swarm/n-s = one slice, Refs #n<br/>implementation thread: description, reviews, line comments, check tail"]
-    L["16 organization labels: 9 stages, 5 flags, 2 terminals · the swarm's own account · trusted logins · marker on every swarm entry"]
+    L["organization labels: the stages, the flags, the terminals · the swarm's own account · trusted logins · marker on every swarm entry"]
   end
   subgraph A["daisy swarm apply: the reconciler, one pass every interval"]
     direction TB
@@ -1134,10 +1134,10 @@ latest changes, and report what fails.
 
 ## 5. Lifecycle
 
-An issue's stage is its stage label, one of the nine `swarm:*` labels in
+An issue's stage is its stage label, one of the `swarm:*` labels in
 the table below, grouped by what the job is at (the proposal, the plan,
 the review) and numbered by how far it has got in its group; `swarm init`
-creates them with nine that are no stage, the seven flags `swarm:gated`,
+creates them with the labels that are no stage, the flags `swarm:gated`,
 `swarm:blocked`, `swarm:paused`, `swarm:blocking`,
 `swarm:class-architecture`, `swarm:question` and `swarm:follow-up` and the terminals `swarm:done` and
 `swarm:rejected` (below), eighteen in all, and an open issue carries at
@@ -7584,7 +7584,7 @@ var ErrNotFound error     // matches the forge's 404 (errors.Is)
 var ErrNotAttached error  // a file the forge refused to attach: its attachments off, the file's size or type beyond its limits (errors.Is)
 ```
 
-These twenty-seven methods are every call Daisy makes to the forge; the only
+These methods are every call Daisy makes to the forge; the only
 other traffic with it is host-side git (fetch and push, 7.1 and 7.6, and
 `init`'s clone and push, section 11). The last three are `init`'s alone,
 made with the maintainer's token (section 11, init), each on `forge.repo`
@@ -7592,11 +7592,11 @@ as the adapter is built for it.
 **As built (Steps 1, 4, 9 and 10 of the swarm build; Step 6 of revision
 6's plan; Steps 1 and 7 of the plan for the inbox requests F27–F35;
 Step 38 of the plan remediating the 2026-11-15 design review).** The interface holds
-twenty-six: `Board` joins it with the step that builds the board, which
+every one but `Board`, which joins it with the step that builds the board; that step
 waits for a run that needs it, as the GitHub adapter does (`forge.New`
 answers kind `github` with `forge: kind github has no adapter yet; it is
 built when a run needs it (docs/swarm.md section 10)`). The `gitea`
-adapter and `forge.Fake` implement all twenty-six (Step 1 what `swarm init`
+adapter and `forge.Fake` implement every one but `Board` (Step 1 what `swarm init`
 calls, Step 4 the rest but the milestones and `Approve`, Step 9 the
 milestones, Step 10 `Approve`, Step 6 of revision 6's plan the three
 repository calls, Step 1 of the plan for the inbox requests F27–F35,
@@ -8195,7 +8195,7 @@ not, as the folder it makes the clone in (below). *As built (Step 7,
 workspace's `swarm/` is no swarm, so a verb run there finds none (`init`
 takes the workspace as its folder), and nothing reads the old layout's
 `repos[].path`, workspace `resources`, `<ws>/.env.sh` or `wiki` (Moving
-a swarm into its repository, below). The twenty-two
+a swarm into its repository, below). The Swarm group's verbs
 are built (Steps 1, 4, 5 and 6 of the plan that builds the swarm,
 `status`'s correction counts at Step 8, the maintainer's six at
 Step 10, at Step 15 `swarm block` and the issue's `pause` and
@@ -10663,35 +10663,27 @@ Each step tests at these seams first, against the Fakes, and only then
 writes the code (the plan's Phase F rule). `ops.Fake` stands in for the
 network (`HTTPFn`), processes, the clock and the prompt; `forge.Fake` and
 `runner.Fake` stand in for the forge and Docker. What the steps build
-against: **nine stage labels**, with the flags `swarm:gated`,
-`swarm:blocked`, `swarm:paused`, `swarm:blocking` and
-`swarm:class-architecture` and the terminals
-`swarm:done` and `swarm:rejected` beside them (section 5; eight stages
-and one flag before Step 15 of the swarm build, four flags before Step
-20); **twenty-seven
-transitions**, T1–T27, of which T1–T2, T3–T4, T5–T6 and T13–T14 are
+against: **the stage labels**, with the flags and the terminals
+beside them (section 5; fewer stages and flags before Steps 15 and 20
+of the swarm build); **the transitions** of section 5's table, of which T1–T2, T3–T4, T5–T6 and T13–T14 are
 gated pairs, T11's target follows G2, T14–T16 are the merge step's,
 T20–T21 the launch's and T23–T24 step 8's, for a routine job, T25
 and T26 the merge step's or `swarm merge`'s, and T27 the collection of
 the architect the rulings launch (Step 9 of the plan for the inbox
-requests F27–F35); **the trigger rule's table** of section 6 (seven
+requests F27–F35); **the trigger rule's table** of section 6 (its
 rows: `proposal-posted`, `proposal-accepted`, `plan-0-posted` and
 `plan-1-accepted` read the issue thread, the two review stages and
 `review-3-changes-requested` the current pull request's, and
 `plan-2-in-progress` and `review-2-approved` run nobody), with rule 1's
 holds and the batch trigger's two pacing conditions; and
-**twenty `Adapter` methods** (section 10): `EnsureLabels`, `Login`,
-`Issues`, `Issue`, `CreateIssue`, `Comment`, `Relabel`, `CloseIssue`,
-`Pulls`, `CreatePull`, `PullComments`, `Reviews`, `ReviewComments`,
-`Review`, `Approve`, `Merge`, `Milestones`, `EnsureMilestone` and
-`SetMilestone`, the nineteen built, and `Board`, which joins the
-interface with the step that builds the board.
+**the `Adapter` methods** (section 10), all built but `Board`, which
+joins the interface with the step that builds the board.
 
 | Step | Seam | Tested against | What it pins |
 |---|---|---|---|
 | 27 | `declare`: `swarm.json` validation | real temp workspaces | every row of section 3's error table, one case each, the message byte for byte (`gates`, `budget`, `repos` and each repository's `check` and `protected`, `trusted` and `forge.board` included, and from Step 1 a model not named, `co_author` and `forge.commit_email`; from Step CA the retired `co_author` in place of its value's check) |
 | 27 | `declare`: the wizard | a scripted `Ops.Prompt` | `--defaults` takes every default (two repositories under `<ws>` give two `repos` entries, each with the default image; without `--defaults`, question 27 is asked once per repository); each override is honoured; a refused answer asks again; EOF cancels and writes nothing; `trusted` written as question 33's logins then `Login()`'s, question 33's default without the swarm's login, and an answer naming it asked again; no `-` for a model; no co-author asked (from Step CA; before it, its default following the model, `-` its none); question 34's default the account's email |
-| 27 | `forge`: `gitea` and `github` | `ops.Fake` `HTTPFn` with one recorded request and response per method | (Step 1 built `gitea`'s `EnsureLabels`, `Login`, `Issues` and `Pulls` with these tests, and Step 4 the rest, the label id map with its repository-label shadowing among them, since `CreateIssue` and `Relabel` are its only readers; the retries wait for `Ops.After`: section 10, As built) section 10's tables for all twenty methods (`Board`'s with the board): method, endpoint, body; pagination; `Review`'s formal event and its comment-type fallback on a `422`; `Board`'s project and column lookup, a missing column created, the move by the issue's `id` and the add when it is not on the board, GitHub's refusal; `EnsureLabels` idempotent, on the organization's labels (Gitea) or each repository's (GitHub), a refused organization create (`403`) failing with the missing names byte for byte and creating nothing more, and a `404` on the organization's labels failing as not an organization; `Pulls` one list per declared repository, each `Refs` form, `merge_commit_sha`; `Relabel` on a pull request, with `remove` `""`, never touching another label, and taking a repository label that shadows an organization label of its name (the id map, `CreateIssue`'s too); `Pulls`' filter on branch and `Refs`, and its labels; `Merge`'s refusal as `ErrNotMergeable`; error text without the token; from Step 9 of the swarm build, `Milestones` in every state over pages with the forge's counts, `EnsureMilestone` finding the first of a title, a closed one included, and creating only a missing one, `SetMilestone`'s body and its `201` without the change failing, and an issue's `milestone.id` read; from Step 10, `Approve`'s formal event on `commit_id` with no fallback, a `422` its error |
+| 27 | `forge`: `gitea` and `github` | `ops.Fake` `HTTPFn` with one recorded request and response per method | (Step 1 built `gitea`'s `EnsureLabels`, `Login`, `Issues` and `Pulls` with these tests, and Step 4 the rest, the label id map with its repository-label shadowing among them, since `CreateIssue` and `Relabel` are its only readers; the retries wait for `Ops.After`: section 10, As built) section 10's tables for every method (`Board`'s with the board): method, endpoint, body; pagination; `Review`'s formal event and its comment-type fallback on a `422`; `Board`'s project and column lookup, a missing column created, the move by the issue's `id` and the add when it is not on the board, GitHub's refusal; `EnsureLabels` idempotent, on the organization's labels (Gitea) or each repository's (GitHub), a refused organization create (`403`) failing with the missing names byte for byte and creating nothing more, and a `404` on the organization's labels failing as not an organization; `Pulls` one list per declared repository, each `Refs` form, `merge_commit_sha`; `Relabel` on a pull request, with `remove` `""`, never touching another label, and taking a repository label that shadows an organization label of its name (the id map, `CreateIssue`'s too); `Pulls`' filter on branch and `Refs`, and its labels; `Merge`'s refusal as `ErrNotMergeable`; error text without the token; from Step 9 of the swarm build, `Milestones` in every state over pages with the forge's counts, `EnsureMilestone` finding the first of a title, a closed one included, and creating only a missing one, `SetMilestone`'s body and its `201` without the change failing, and an issue's `milestone.id` read; from Step 10, `Approve`'s formal event on `commit_id` with no fallback, a `422` its error |
 | 27 | `init`'s readiness warnings | real temp workspaces | each of the four warnings (the first two per repository), and none when all is present; the exit code unchanged |
 | 27 | `init` end to end | `forge.Fake`, a scripted `Ops.Prompt`, real temp workspaces | the files written, the eighteen labels ensured (fifteen from Step 15, the old stage names renamed in place, sixteen from Step 20, seventeen from Step 12 of the plan for the inbox requests F27–F35, eighteen from Step R6-B of the plan implementing the 2026-11-19 swarm roadmap), the unit file printed; a second run writing no file and creating no label; after `RefuseLabels()`, exit 1 naming the missing labels with the files written, and a re-run finding them once created; the token unset or a read failing writing nothing |
 | 27 | `status` | `ops.ReadOnly` over a Fake | it runs read-only (decision [31](swarm/decisions/0031-status-runs-under-a-widened-readonly.md)) and prints section 11's lines; zero issues per label, the gates and the declared personas after `init`; "Waiting for you" per section 5; Throughput over a scripted `runs/`; and from Step 8 of the swarm build, over a `forge.Fake` and `runs/` seeded with the first real run's shape (row 30), the stage times, each issue's correction counts, each `active` brief's milestones with their open and closed issues and the newest batch run's `Met:`, and "Waiting for you" moving from `merge` to `next slice` or `close` as the maintainer merges; from Step 9, the brief's counts read from its forge milestones, an issue the maintainer put in one counted and a swarm issue in none not, and a milestone not yet on the forge named; from Step 29, the report written whole or not at all, `pull closed`, the class beside the items after `plan` only, two `active` briefs of one file name, a note on an issue moved during the run counted as no block, and `auto` kept from `<state>/auto` for an issue gone from the forge's window |

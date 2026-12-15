@@ -207,11 +207,12 @@ through the `swarm` skill.
 `daisy swarm resume` hold and release launches, for the whole swarm or,
 given an issue's number, for that issue alone; `daisy swarm restart`
 has the running `apply` re-execute itself once no member runs, as it
-does by itself when a new build of `daisy` is installed. The nine verbs of the
+does by itself when a new build of `daisy` is installed. The verbs of the
 maintainer, the person who runs the swarm, `triage`, `accept`, `class`
 (a job routine or architecture), `approve`, `merge`, `unblock`, `block`
 (hold one job until another issue is closed), `replan` (the architect
-plans the job again, from your direction) and `close`, make your
+plans the job again, from your direction), `amend` (correct the job's
+accepted plan) and `close`, make your
 decisions on the forge under a token of your own. The contract is `docs/swarm.md`; the agent's guide
 over the verbs is the `swarm` skill (`skills/swarm/SKILL.md`).
 
@@ -353,7 +354,7 @@ chosen for a reason:
   with a marker*, a fixed first line naming the role and the run. So the
   maintainer's words and the swarm's are told apart by authorship, and a
   member's text cannot pass as the maintainer's. The maintainer's writes
-  go through nine verbs under a separate token, read by the verbs and,
+  go through the maintainer's verbs under a separate token, read by the verbs and,
   to create the swarm's repository, by `init`, never by `apply` or
   `status`; a verb refuses when its token is the swarm's.
 - *Mount only what the run owns.* A member reads untrusted text, so it
