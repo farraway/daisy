@@ -119,8 +119,7 @@ var gateHead = regexp.MustCompile(`^\*\*reconciler:\*\* gated at (\S+): `)
 
 // regated: is, flagged, was gated again since its newest gate note
 // without the flag being cleared (section 5, one note per gating event):
-// blocked, that note is not the blocked gate's (blocked while gated, Step
-// S7b of the plan implementing the 2026-11-19 swarm roadmap); not
+// blocked, that note is not the blocked gate's (blocked while gated); not
 // blocked and gated still at the stage its labels name, that note names
 // another stage (a stage moved within one pass, or by hand with the flag
 // left on), or is the blocked gate's (a block lifted at a gated stage,

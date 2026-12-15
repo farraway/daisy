@@ -79,7 +79,7 @@ type Secret struct {
 
 // Secrets are the swarm's variables: forge.token_env's, each keys env's
 // and, for a keys provider on slots, each variable its CLI reads its
-// credential from (provider.Providers' Env; Step OQ-F), in the
+// credential from (provider.Providers' Env), in the
 // providers' name order, then DAISY_MAINTAINER_TOKEN, each once, the
 // first naming it kept. repos[].env and a test services file's
 // x-daisy-env refuse each (OverSecret).

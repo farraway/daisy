@@ -10,7 +10,7 @@ import (
 // The re-plan (section 6): the maintainer's comment `Re-plan.` or
 // `Re-plan: <direction>`, which `swarm replan` posts, asks the architect
 // to revise an accepted plan's remaining slices between slices, as
-// rulings changed since the plan do (Step 9's revision): the architect
+// rulings changed since the plan do (decision 128): the architect
 // runs on plan-1-accepted in the worker's place until its next word on
 // the plan, a revised plan or STANDS:.
 

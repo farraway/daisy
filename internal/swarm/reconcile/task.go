@@ -133,8 +133,8 @@ const (
 // blockingSentence is the list of what blocks a review (section 7.11,
 // rule 1; decision 171), the same for both reviewers in every round of
 // slice s but for the repository notes' trust boundaries: "realistic",
-// which bounds every kind (rule 1 as built at Step R6-F, the
-// maintainer's ruling A4), is read by them, or by the default where the
+// which bounds every kind (rule 1, the maintainer's ruling A4 of
+// 2026-11-22), is read by them, or by the default where the
 // notes declare none (rule 2). Daisy does not read whether the slice
 // changes only documentation (ruling A3): the claim's item says how a
 // claim blocks then, for the reviewer to apply.
@@ -377,7 +377,7 @@ func (j *Job) task() string {
 		}
 		delta := r > 1 && prev != "" && prev != cur.HeadSHA
 		if delta {
-			// A delta review (Step E2): the previous round's findings and
+			// A delta review (section 7.4): the previous round's findings and
 			// what changed since the head the reviewer last reviewed, its
 			// own, the full change readable but not the task.
 			add(`This is round %d of pull request %s#%d, slice %d of issue #%d: review what changed since %s, the head you last reviewed. The change to review is "git diff --name-only -z %s...HEAD | xargs -0 -r git diff %s..HEAD --" in /job/work/%s, %s; nothing you change there is kept, and what a merge of %s brought in is not this pull request's change. The whole change, "git diff %s...HEAD", is there to read where the revision needs it; reviewing it again is not the task. First, for each blocking finding of the previous round, %s, and of your review of %s, say whether it is closed, or answered with a reason you accept. Then review what changed: check each claim of the plan's Test Plan the revision bears on against it and the check's result, and the worker's "Not established:" lists against what the revision claims.`,
@@ -471,7 +471,7 @@ func protectedPaths(r declare.Repo) []string {
 }
 
 // previousFindings is where a delta review's Task text sends the
-// reviewer for the previous round's findings (section 7.4; Step E2): the
+// reviewer for the previous round's findings (section 7.4): the
 // slice's latest round's file in the job's workspace, or, with none
 // there, the previous round's reviews the prompt shows.
 func (j *Job) previousFindings() string {

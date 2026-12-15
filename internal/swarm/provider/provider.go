@@ -95,7 +95,7 @@ var Providers = map[string]Provider{
 // the exit script's) where a provider's Command lies, read up to its
 // model and effort, each other word as Command writes it; ok is false
 // when none does. A run launched before its result named its persona
-// (Step 16b of the plan that clears the Deferred list) is read so, by
+// (before 2026-11-12) is read so, by
 // today's Command, whose words up to the effort those runs share.
 func Persona(argv []string) (name, model, effort string, ok bool) {
 	const m, e = "\x00model", "\x00effort"

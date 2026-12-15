@@ -749,9 +749,9 @@ func ProtectedIn(paths []string, r declare.Repo) []string {
 
 // defaultProtected is r's files protected whatever its protected list
 // says (section 3): its declared dockerfile (decision 162), then its
-// test services file, the one services names or compose.test.yaml
-// (Step R3-3c), so that a worker changes neither what the image builds
-// nor what the runs beside it are given.
+// test services file, the one services names or compose.test.yaml, so
+// that a worker changes neither what the image builds nor what the runs
+// beside it are given.
 func defaultProtected(r declare.Repo) []string {
 	var out []string
 	if r.Dockerfile != nil {

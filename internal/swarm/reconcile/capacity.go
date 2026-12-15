@@ -410,7 +410,7 @@ const capacityMarker = "<!-- daisy-swarm role=reconciler kind=capacity -->"
 // the newest run's entry is none of the chain's (the maintainer changed
 // the persona's model, no fallback naming the old one), `…; its last run
 // here ran on <provider> <model> (<effort>).`, since the role never ran
-// on the new one there (Step OQ-F). A batch run has no issue, and gets
+// on the new one there. A batch run has no issue, and gets
 // none. The entries are the run's chain, so on an
 // issue whose labels choose a by_label entry that entry, at the head,
 // stands for the persona (section 7.10, The model by label).

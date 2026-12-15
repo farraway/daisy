@@ -48,7 +48,7 @@ var Header = []string{
 }
 
 // firstColumns is how many of Header's columns the first header had
-// (Step 16a of the plan that clears the Deferred list), the fewest a
+// (2026-11-12), the fewest a
 // header or a row holds.
 const firstColumns = 27
 

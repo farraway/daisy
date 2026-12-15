@@ -18,8 +18,8 @@ import (
 // 2026-11-19 is that the next worker run of a slice starts from the last
 // run's kept commit unless the architect's answer or the maintainer's
 // unblock says start from base, and nothing discards kept work
-// automatically; at the stop of Step 9, a revised plan's word resets it
-// as an answer's does.
+// automatically; by the same day's ruling, a revised plan's word resets
+// it as an answer's does.
 
 // Start is where a worker run on a slice starts and why.
 type Start struct {

@@ -415,7 +415,7 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 	var cl Classification
 	if depsTimedOut || depsFailed(lines) != "" {
 		// The dependency step builds nothing of the change: a signature
-		// alone classifies its failure, whatever the head (Step R3-3c).
+		// alone classifies its failure, whatever the head.
 		cl.Signature = signature([]byte(out))
 	} else {
 		name, sha := branchRepo(c.lines), c.fetched()
@@ -640,7 +640,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 		return c.end("posted")
 	}
 	on := pullLink(s.owner(), pull)
-	unlinked := fmt.Sprintf("%s#%d", pull.Repo, pull.Number) // a note's form before Step 7 of the plan for the inbox requests F27-F35
+	unlinked := fmt.Sprintf("%s#%d", pull.Repo, pull.Number) // a note's form before 2026-11-14
 	first := fmt.Sprintf("Review round %d of %d on %s requested changes (was %s). "+architectRevises, rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress)
 	second := fmt.Sprintf("Review round %d of %d on %s "+roundLimitAgain+" (at %s). Relabel the issue %s for one more fix round or %s to re-plan, then remove %s.",
 		rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress, forge.ChangesRequested, forge.PlanPosted, forge.Blocked) + s.mention()

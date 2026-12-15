@@ -646,8 +646,7 @@ func (j *Job) proposal(m Mark, posted string) string {
 
 // cutTail is what follows the run in a cut's note to the end of its line
 // (long.note): the file's link, the continuations' count, or, in a note
-// posted before Step 38d of the plan remediating the 2026-11-15 design
-// review, nothing.
+// posted before 2026-11-17, nothing.
 var cutTail = regexp.MustCompile(`^(?: and attached as \[[^\]\n]*\]\([^)\s]*\)|; the rest follows in [1-9][0-9]* comments?)?\]$`)
 
 // shownText is the text of the swarm entry marked m, posted its text as

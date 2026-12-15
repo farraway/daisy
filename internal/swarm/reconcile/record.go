@@ -141,8 +141,7 @@ func (s *Swarm) launched(r Run, lines []string) (prov, model, effort string) {
 // line up to the first block after its prompt parts, the role's prompt
 // and its parts under their headings, which Render writes alike for
 // every run of the role whatever its issue, stage or time. That block is
-// `# Task` in a system.md written before Step E1 of the plan implementing
-// the 2026-11-19 swarm roadmap, and `# Praxis`, `# Repository notes:
+// `# Task` in a system.md written before 2026-11-21, and `# Praxis`, `# Repository notes:
 // <name>` or `# Resources` since, so one persona and its parts hash
 // alike in either order. The role's `# Output` block, between the
 // persona and the parts since the verdict fix, is Daisy's text, not the
@@ -205,10 +204,9 @@ func readCost(line string) (costUsage, bool) {
 // reported): tokens_in, tokens_out and tokens_cached as given,
 // tokens_total in and out added, and cost_estimated those tokens at the
 // model's list price (section 9), none when the cached part is not
-// known (on a cost line written before Step 28 of the plan remediating
-// the 2026-11-15 design review, claude's and grok's input count left the
-// cache out, and codex's before Step 11b of the plan for the inbox
-// requests F27-F35 held a cached part it did not say) or is over the
+// known (on a cost line written before 2026-11-16, claude's and grok's
+// input count left the cache out, and codex's before 2026-11-14 held a
+// cached part it did not say) or is over the
 // input, which holds it.
 func usage(r *metrics.Row, in, out, cached string) {
 	r.TokensIn, r.TokensOut, r.TokensCached, r.TokensTotal, r.CostEstimated = in, out, cached, "", ""
@@ -651,9 +649,8 @@ func (s *Swarm) Reprice(dryRun bool) (Repriced, error) {
 	return p, err
 }
 
-// cachedNote is the notes' part a row recorded before Step 28 of the
-// plan remediating the 2026-11-15 design review held its cached input
-// in, `<c> cached input`, which tokens_cached now holds.
+// cachedNote is the notes' part a row recorded before 2026-11-16 held
+// its cached input in, `<c> cached input`, which tokens_cached now holds.
 var cachedNote = regexp.MustCompile(`^[0-9]+ cached input$`)
 
 // withoutCachedNote is the row's notes without that part once its
