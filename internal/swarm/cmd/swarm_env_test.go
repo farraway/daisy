@@ -21,17 +21,17 @@ func TestSwarmEnvGivenToEveryRunOfTheRepository(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	a.edit(func(c *declare.Config) {
-		c.Repos[0].Env = map[string]string{"GRIDAPP_TEST_REDIS_URI": "redis://elsewhere:6379", "CGO_ENABLED": "0"}
+		c.Repos[0].Env = map[string]string{"EXAMPLE_TEST_REDIS_URI": "redis://elsewhere:6379", "CGO_ENABLED": "0"}
 	})
 	a.withDeps(goDeps)
-	a.land("app", map[string]string{"compose.test.yaml": gridappFile}, "test services")
+	a.land("app", map[string]string{"compose.test.yaml": appFile}, "test services")
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
 	a.runner.Script(1, "deps", runner.Canned{})
 	a.runner.Script(1, "check", runner.Canned{Stdout: "ok 1 test\n"})
 	a.pass()
 
-	env := []string{"CGO_ENABLED=0", "GRIDAPP_TEST_REDIS_URI=redis://elsewhere:6379"}
+	env := []string{"CGO_ENABLED=0", "EXAMPLE_TEST_REDIS_URI=redis://elsewhere:6379"}
 	deps := []string{"GOFLAGS=-modcacherw", "GOMODCACHE=/deps/go/mod"}
 	cat := func(parts ...[]string) []string { return slices.Concat(parts...) }
 	flags := func(vars []string) []string {
@@ -45,10 +45,10 @@ func TestSwarmEnvGivenToEveryRunOfTheRepository(t *testing.T) {
 	if len(workers) != 1 || len(depSteps) != 1 || len(checks) != 1 {
 		t.Fatalf("launched %d workers, %d deps, %d checks", len(workers), len(depSteps), len(checks))
 	}
-	if got, want := workers[0].Env, cat(env, gridappEnv); !reflect.DeepEqual(got, want) {
+	if got, want := workers[0].Env, cat(env, appEnv); !reflect.DeepEqual(got, want) {
 		t.Errorf("the worker's env:\n got %q\nwant %q", got, want)
 	}
-	if argv, want := workers[0].Args(), strings.Join(flags(cat(env, gridappEnv)), "\x00"); !strings.Contains(strings.Join(argv, "\x00"), want) {
+	if argv, want := workers[0].Args(), strings.Join(flags(cat(env, appEnv)), "\x00"); !strings.Contains(strings.Join(argv, "\x00"), want) {
 		t.Errorf("the worker's argv lacks %q in order:\n%q", want, argv)
 	}
 
@@ -62,7 +62,7 @@ func TestSwarmEnvGivenToEveryRunOfTheRepository(t *testing.T) {
 	if got := depSteps[0].Args(); !reflect.DeepEqual(got, want) {
 		t.Errorf("deps:\n got %q\nwant %q", got, want)
 	}
-	want = cat(head("check"), []string{"--network", checkNet}, flags(cat(env, deps, gridappEnv)), []string{"--mount", "type=bind,src=" + run + "/check,dst=/job/work/app",
+	want = cat(head("check"), []string{"--network", checkNet}, flags(cat(env, deps, appEnv)), []string{"--mount", "type=bind,src=" + run + "/check,dst=/job/work/app",
 		"--mount", "type=bind,src=" + cache + ",dst=/deps,readonly"}, stepMount(run), []string{"--workdir", "/job/work/app", "daisy-member:1"}, stepPrefix, []string{"make", "check"})
 	if got := checks[0].Args(); !reflect.DeepEqual(got, want) {
 		t.Errorf("check:\n got %q\nwant %q", got, want)

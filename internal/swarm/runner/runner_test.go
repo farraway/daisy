@@ -63,10 +63,10 @@ func TestArgs(t *testing.T) {
 		t.Errorf("xai slot member:\n got %q\nwant %q", got, want)
 	}
 	check := Spec{Name: "daisy-swarm.acme.app.3.check.1", Label: "acme/app#3/check", User: "1000:1000", Network: "none",
-		Mounts: []Mount{{Src: "/s/runs/3-worker-1/check", Dst: "/job/work/gridapp"}}, Workdir: "/job/work/gridapp", Image: "daisy-member-app:2", Argv: []string{"make", "check"}}
+		Mounts: []Mount{{Src: "/s/runs/3-worker-1/check", Dst: "/job/work/app"}}, Workdir: "/job/work/app", Image: "daisy-member-app:2", Argv: []string{"make", "check"}}
 	want := []string{"run", "--detach", "--rm", "--pull", "never", "--name", "daisy-swarm.acme.app.3.check.1", "--label", "daisy.swarm=acme/app#3/check",
 		"--user", "1000:1000", "--security-opt", "no-new-privileges", "--stop-timeout", "30", "--network", "none",
-		"--mount", "type=bind,src=/s/runs/3-worker-1/check,dst=/job/work/gridapp", "--workdir", "/job/work/gridapp", "daisy-member-app:2", "make", "check"}
+		"--mount", "type=bind,src=/s/runs/3-worker-1/check,dst=/job/work/app", "--workdir", "/job/work/app", "daisy-member-app:2", "make", "check"}
 	if got := check.Args(); !reflect.DeepEqual(got, want) {
 		t.Errorf("check:\n got %q\nwant %q", got, want)
 	}
@@ -75,10 +75,10 @@ func TestArgs(t *testing.T) {
 	// given the step's environment, one --env each, in order.
 	depsEnv := []string{"GOFLAGS=-modcacherw", "GOMODCACHE=/deps/go/mod"}
 	deps := Spec{Name: "daisy-swarm.acme.app.3.deps.1", Label: "acme/app#3/deps", User: "1000:1000", Env: depsEnv,
-		Mounts: []Mount{{Src: "/s/runs/3-worker-1/check", Dst: "/job/work/gridapp", ReadOnly: true}, {Src: "/s/deps/app", Dst: "/deps"}}, Workdir: "/job/work/gridapp", Image: "daisy-member-app:2", Argv: []string{"go", "mod", "download"}}
+		Mounts: []Mount{{Src: "/s/runs/3-worker-1/check", Dst: "/job/work/app", ReadOnly: true}, {Src: "/s/deps/app", Dst: "/deps"}}, Workdir: "/job/work/app", Image: "daisy-member-app:2", Argv: []string{"go", "mod", "download"}}
 	want = []string{"run", "--detach", "--rm", "--pull", "never", "--name", "daisy-swarm.acme.app.3.deps.1", "--label", "daisy.swarm=acme/app#3/deps",
 		"--user", "1000:1000", "--security-opt", "no-new-privileges", "--stop-timeout", "30", "--env", "GOFLAGS=-modcacherw", "--env", "GOMODCACHE=/deps/go/mod",
-		"--mount", "type=bind,src=/s/runs/3-worker-1/check,dst=/job/work/gridapp,readonly", "--mount", "type=bind,src=/s/deps/app,dst=/deps", "--workdir", "/job/work/gridapp", "daisy-member-app:2", "go", "mod", "download"}
+		"--mount", "type=bind,src=/s/runs/3-worker-1/check,dst=/job/work/app,readonly", "--mount", "type=bind,src=/s/deps/app,dst=/deps", "--workdir", "/job/work/app", "daisy-member-app:2", "go", "mod", "download"}
 	if got := deps.Args(); !reflect.DeepEqual(got, want) {
 		t.Errorf("deps:\n got %q\nwant %q", got, want)
 	}
@@ -86,7 +86,7 @@ func TestArgs(t *testing.T) {
 	check.Mounts = append(check.Mounts, Mount{Src: "/s/deps/app", Dst: "/deps", ReadOnly: true})
 	want = []string{"run", "--detach", "--rm", "--pull", "never", "--name", "daisy-swarm.acme.app.3.check.1", "--label", "daisy.swarm=acme/app#3/check",
 		"--user", "1000:1000", "--security-opt", "no-new-privileges", "--stop-timeout", "30", "--network", "none", "--env", "GOFLAGS=-modcacherw", "--env", "GOMODCACHE=/deps/go/mod",
-		"--mount", "type=bind,src=/s/runs/3-worker-1/check,dst=/job/work/gridapp", "--mount", "type=bind,src=/s/deps/app,dst=/deps,readonly", "--workdir", "/job/work/gridapp", "daisy-member-app:2", "make", "check"}
+		"--mount", "type=bind,src=/s/runs/3-worker-1/check,dst=/job/work/app", "--mount", "type=bind,src=/s/deps/app,dst=/deps,readonly", "--workdir", "/job/work/app", "daisy-member-app:2", "make", "check"}
 	if got := check.Args(); !reflect.DeepEqual(got, want) {
 		t.Errorf("check after deps:\n got %q\nwant %q", got, want)
 	}
@@ -104,7 +104,7 @@ func TestArgs(t *testing.T) {
 // slot's. One naming an env credential's variable is refused before a
 // launch (decision 193), not here.
 func TestArgsCredentialAfterDeclaredEnv(t *testing.T) {
-	declared := []string{"CODEX_HOME=/elsewhere", "APP_TEST_REDIS_URI=redis://redis:6379"}
+	declared := []string{"CODEX_HOME=/elsewhere", "EXAMPLE_TEST_REDIS_URI=redis://redis:6379"}
 	head := []string{"run", "--detach", "--rm", "--pull", "never", "--name", "daisy-swarm.acme.app.3.architect.1", "--label", "daisy.swarm=acme/app#3/architect",
 		"--user", "1000:1000", "--security-opt", "no-new-privileges", "--stop-timeout", "30"}
 	mounts := []string{"--mount", "type=bind,src=/s/runs/3-architect-1/work,dst=/work", "--mount", "type=bind,src=/s/runs/3-architect-1/io,dst=/work/.swarm",
@@ -113,7 +113,7 @@ func TestArgsCredentialAfterDeclaredEnv(t *testing.T) {
 	slot.Env = declared
 	slot.Credential, slot.Slot, slot.Home = "openai/2", "/l/swarm/credentials/openai/2", "CODEX_HOME"
 	want := slices.Concat(head, []string{"--label", "daisy.credential=openai/2", "--mount", "type=bind,src=/l/swarm/credentials/openai/2,dst=/credential",
-		"--env", "CODEX_HOME=/elsewhere", "--env", "APP_TEST_REDIS_URI=redis://redis:6379",
+		"--env", "CODEX_HOME=/elsewhere", "--env", "EXAMPLE_TEST_REDIS_URI=redis://redis:6379",
 		"--env", "CODEX_HOME=/credential"}, mounts)
 	if got := slot.Args(); !reflect.DeepEqual(got, want) {
 		t.Errorf("slot member:\n got %q\nwant %q", got, want)
@@ -126,9 +126,9 @@ func TestArgsCredentialAfterDeclaredEnv(t *testing.T) {
 	}
 }
 
-// gridapp is a check's test services: mongo on tmpfs, redis with a
+// appServices is a check's test services: mongo on tmpfs, redis with a
 // command and an environment.
-var gridapp = Services{Network: "daisy-swarm.acme.app.3.check.1", Internal: true, List: []Service{
+var appServices = Services{Network: "daisy-swarm.acme.app.3.check.1", Internal: true, List: []Service{
 	{Name: "mongo", Image: "mongo:7", Tmpfs: []string{"/data/db"}, Ulimits: []string{"nofile=64000:64000"}},
 	{Name: "redis", Image: "redis:7", Tmpfs: []string{"/a", "/b"}, Ulimits: []string{"core=0:0", "nproc=10:20"}, Env: []string{"A=1", "B=x y"}, Command: []string{"redis-server", "--save", ""}},
 }}
@@ -138,10 +138,10 @@ var gridapp = Services{Network: "daisy-swarm.acme.app.3.check.1", Internal: true
 // local image, never privileged, removed when stopped, its limits after
 // its tmpfs paths and before its environment, each in its order.
 func TestServicesArgs(t *testing.T) {
-	if got, want := gridapp.NetworkArgs(), []string{"network", "create", "--internal", "--label", "daisy.services=daisy-swarm.acme.app.3.check.1", "daisy-swarm.acme.app.3.check.1"}; !reflect.DeepEqual(got, want) {
+	if got, want := appServices.NetworkArgs(), []string{"network", "create", "--internal", "--label", "daisy.services=daisy-swarm.acme.app.3.check.1", "daisy-swarm.acme.app.3.check.1"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("network:\n got %q\nwant %q", got, want)
 	}
-	worker := Services{Network: "daisy-swarm.acme.app.3.worker.1", List: gridapp.List}
+	worker := Services{Network: "daisy-swarm.acme.app.3.worker.1", List: appServices.List}
 	if got, want := worker.NetworkArgs(), []string{"network", "create", "--label", "daisy.services=daisy-swarm.acme.app.3.worker.1", "daisy-swarm.acme.app.3.worker.1"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("worker's network:\n got %q\nwant %q", got, want)
 	}
@@ -154,10 +154,10 @@ func TestServicesArgs(t *testing.T) {
 		}
 		return append(out, rest...)
 	}
-	if got, want := gridapp.ServiceArgs(gridapp.List[0]), args("mongo", "--tmpfs", "/data/db", "--ulimit", "nofile=64000:64000", "mongo:7"); !reflect.DeepEqual(got, want) {
+	if got, want := appServices.ServiceArgs(appServices.List[0]), args("mongo", "--tmpfs", "/data/db", "--ulimit", "nofile=64000:64000", "mongo:7"); !reflect.DeepEqual(got, want) {
 		t.Errorf("mongo:\n got %q\nwant %q", got, want)
 	}
-	if got, want := gridapp.ServiceArgs(gridapp.List[1]), args("redis", "--tmpfs", "/a", "--tmpfs", "/b", "--ulimit", "core=0:0", "--ulimit", "nproc=10:20", "--env", "A=1", "--env", "B=x y", "redis:7", "redis-server", "--save", ""); !reflect.DeepEqual(got, want) {
+	if got, want := appServices.ServiceArgs(appServices.List[1]), args("redis", "--tmpfs", "/a", "--tmpfs", "/b", "--ulimit", "core=0:0", "--ulimit", "nproc=10:20", "--env", "A=1", "--env", "B=x y", "redis:7", "redis-server", "--save", ""); !reflect.DeepEqual(got, want) {
 		t.Errorf("redis:\n got %q\nwant %q", got, want)
 	}
 }
@@ -184,19 +184,19 @@ func TestDockerServices(t *testing.T) {
 		return nil, nil, nil
 	}}
 	d := Docker{O: o, Dir: "/ws"}
-	if err := d.Up(gridapp); err != nil {
+	if err := d.Up(appServices); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"docker " + strings.Join(gridapp.NetworkArgs(), " "), "docker " + strings.Join(gridapp.ServiceArgs(gridapp.List[0]), " "), "docker " + strings.Join(gridapp.ServiceArgs(gridapp.List[1]), " ")}
+	want := []string{"docker " + strings.Join(appServices.NetworkArgs(), " "), "docker " + strings.Join(appServices.ServiceArgs(appServices.List[0]), " "), "docker " + strings.Join(appServices.ServiceArgs(appServices.List[1]), " ")}
 	if !reflect.DeepEqual(ran, want) {
 		t.Errorf("up:\n got %q\nwant %q", ran, want)
 	}
 	ran, fail = nil, "redis:7"
-	if err := d.Up(gridapp); err == nil || err.Error() != "redis: docker: Error response from daemon: No such image: redis:7." || len(ran) != 3 {
+	if err := d.Up(appServices); err == nil || err.Error() != "redis: docker: Error response from daemon: No such image: redis:7." || len(ran) != 3 {
 		t.Errorf("up with a missing image: %v, ran %q", err, ran)
 	}
 	ran, fail = nil, ""
-	if err := d.Down(gridapp.Network); err != nil {
+	if err := d.Down(appServices.Network); err != nil {
 		t.Fatal(err)
 	}
 	label := "label=daisy.services=daisy-swarm.acme.app.3.check.1"
@@ -209,7 +209,7 @@ func TestDockerServices(t *testing.T) {
 		ran = append(ran, name+" "+strings.Join(args, " "))
 		return nil, nil, nil
 	}
-	if err := d.Down(gridapp.Network); err != nil || len(ran) != 2 {
+	if err := d.Down(appServices.Network); err != nil || len(ran) != 2 {
 		t.Errorf("down with nothing up: %v, ran %q", err, ran)
 	}
 }

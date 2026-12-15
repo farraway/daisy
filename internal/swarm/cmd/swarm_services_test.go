@@ -15,19 +15,19 @@ import (
 	"daisy/internal/swarm/runner"
 )
 
-// gridappFile is gridapp's test services (request F29): MongoDB on tmpfs
+// appFile is the app's test services (request F29): MongoDB on tmpfs
 // and Redis, and the two variables its tests read.
-const gridappFile = `services:
+const appFile = `services:
   mongo: { image: "mongo:7", tmpfs: [/data/db] }
   redis: { image: "redis:7" }
 x-daisy-env:
-  GRIDAPP_TEST_MONGO_URI: mongodb://mongo:27017
-  GRIDAPP_TEST_REDIS_URI: redis://redis:6379
+  EXAMPLE_TEST_MONGO_URI: mongodb://mongo:27017
+  EXAMPLE_TEST_REDIS_URI: redis://redis:6379
 `
 
 var (
-	gridappList = []runner.Service{{Name: "mongo", Image: "mongo:7", Tmpfs: []string{"/data/db"}}, {Name: "redis", Image: "redis:7"}}
-	gridappEnv  = []string{"GRIDAPP_TEST_MONGO_URI=mongodb://mongo:27017", "GRIDAPP_TEST_REDIS_URI=redis://redis:6379"}
+	appList = []runner.Service{{Name: "mongo", Image: "mongo:7", Tmpfs: []string{"/data/db"}}, {Name: "redis", Image: "redis:7"}}
+	appEnv  = []string{"EXAMPLE_TEST_MONGO_URI=mongodb://mongo:27017", "EXAMPLE_TEST_REDIS_URI=redis://redis:6379"}
 )
 
 const (
@@ -62,17 +62,17 @@ func TestSwarmServicesBesideTheCheck(t *testing.T) {
 		line   string
 		result string
 	}{
-		{"failing", runner.Canned{Code: 1, Stdout: "--- FAIL: TestImportFixture (0.20s)\nFAIL\tgridapp/cmd/gridapp\n"}, "\ncheck exited 1 ", "exit 1"},
+		{"failing", runner.Canned{Code: 1, Stdout: "--- FAIL: TestImportFixture (0.20s)\nFAIL\texample.com/owner/app/cmd/app\n"}, "\ncheck exited 1 ", "exit 1"},
 		{"timeout", runner.Canned{Code: 137, TimedOut: true, Stdout: "=== RUN   TestImportFixture\n"}, "\ncheck timeout ", "timeout after 45m"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := newApplyWS(t)
 			a.planned(oneSlice)
-			a.land("app", map[string]string{"compose.test.yaml": gridappFile}, "test services")
+			a.land("app", map[string]string{"compose.test.yaml": appFile}, "test services")
 			a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
 			a.runner.Script(1, "check", tc.canned)
 			a.pass()
-			want := []runner.Services{{Network: workerNet, List: gridappList}, {Network: checkNet, Internal: true, List: gridappList}}
+			want := []runner.Services{{Network: workerNet, List: appList}, {Network: checkNet, Internal: true, List: appList}}
 			if !reflect.DeepEqual(a.runner.Ups, want) {
 				t.Errorf("ups:\n got %+v\nwant %+v", a.runner.Ups, want)
 			}
@@ -80,13 +80,13 @@ func TestSwarmServicesBesideTheCheck(t *testing.T) {
 				t.Errorf("networks left up: %+v", a.runner.Networks)
 			}
 			workers, checks := a.launched("worker"), a.launched("check")
-			if len(workers) != 1 || workers[0].Network != workerNet || !reflect.DeepEqual(workers[0].Env, gridappEnv) {
+			if len(workers) != 1 || workers[0].Network != workerNet || !reflect.DeepEqual(workers[0].Env, appEnv) {
 				t.Errorf("workers %+v", workers)
 			}
 			run := a.state("runs/1-worker-1")
 			args := slices.Concat([]string{"run", "--detach", "--rm", "--pull", "never", "--name", "daisy-swarm.acme.swarm-app.1.check.1", "--label", "daisy.swarm=acme/swarm-app#1/check",
 				"--user", "1000:1000", "--security-opt", "no-new-privileges", "--stop-timeout", "30", "--network", checkNet,
-				"--env", gridappEnv[0], "--env", gridappEnv[1], "--mount", "type=bind,src=" + run + "/check,dst=/job/work/app"}, stepMount(run), []string{"--workdir", "/job/work/app", "daisy-member:1"}, stepPrefix, []string{"make", "check"})
+				"--env", appEnv[0], "--env", appEnv[1], "--mount", "type=bind,src=" + run + "/check,dst=/job/work/app"}, stepMount(run), []string{"--workdir", "/job/work/app", "daisy-member:1"}, stepPrefix, []string{"make", "check"})
 			if len(checks) != 1 || !reflect.DeepEqual(checks[0].Args(), args) {
 				t.Errorf("checks %+v", checks)
 			}
@@ -156,7 +156,7 @@ func TestSwarmServicesRefused(t *testing.T) {
 	a := newApplyWS(t)
 	a.planned(oneSlice)
 	refused := "services:\n  mongo:\n    image: mongo:7\n    ports: ['27017:27017']\n"
-	a.land("app", map[string]string{"test/compose.yaml": refused, "compose.test.yaml": gridappFile}, "test services")
+	a.land("app", map[string]string{"test/compose.yaml": refused, "compose.test.yaml": appFile}, "test services")
 	file := "test/compose.yaml"
 	a.edit(func(c *declare.Config) { c.Repos[0].Services = &file })
 	a.publish("services")
@@ -208,7 +208,7 @@ func TestSwarmServicesCannotStart(t *testing.T) {
 	t.Run("worker", func(t *testing.T) {
 		a := newApplyWS(t)
 		a.planned(oneSlice)
-		a.land("app", map[string]string{"compose.test.yaml": gridappFile}, "test services")
+		a.land("app", map[string]string{"compose.test.yaml": appFile}, "test services")
 		a.runner.UpErr = missing
 		a.pass()
 		r := a.result("1-worker-1")
@@ -220,7 +220,7 @@ func TestSwarmServicesCannotStart(t *testing.T) {
 	})
 	t.Run("check", func(t *testing.T) {
 		a := newApplyWS(t)
-		a.land("app", map[string]string{"compose.test.yaml": gridappFile}, "test services")
+		a.land("app", map[string]string{"compose.test.yaml": appFile}, "test services")
 		a.planned(oneSlice)
 		// The worker's services start; once it runs (the Fake runs its
 		// work under its lock), the check's cannot.
@@ -244,7 +244,7 @@ func TestSwarmServicesCannotStart(t *testing.T) {
 func TestSwarmServicesRestartedAfterTheirApplyDied(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
-	a.land("app", map[string]string{"compose.test.yaml": gridappFile}, "test services")
+	a.land("app", map[string]string{"compose.test.yaml": appFile}, "test services")
 	a.planned(oneSlice)
 	head := a.orphanWorker("exited 0 2026-11-06T15:10:00Z")
 	a.gitRunIn(a.state("git/app"), "fetch", "-q", "--no-tags", a.state("runs/1-worker-1/work"), "+refs/heads/swarm/1-1:refs/swarm-runs/1-worker-1")
@@ -253,7 +253,7 @@ func TestSwarmServicesRestartedAfterTheirApplyDied(t *testing.T) {
 	f, _ := os.OpenFile(filepath.Join(run, "result"), os.O_APPEND|os.O_WRONLY, 0)
 	f.WriteString("fetched " + head + "\nservices check up mongo redis\ncheck started 2026-11-06T15:11:00Z\n")
 	f.Close()
-	a.runner.Networks = map[string]runner.Services{checkNet: {Network: checkNet, Internal: true, List: gridappList}}
+	a.runner.Networks = map[string]runner.Services{checkNet: {Network: checkNet, Internal: true, List: appList}}
 	a.pass()
 	r := a.result("1-worker-1")
 	if len(a.runner.Ups) != 1 || len(a.runner.Networks) != 0 || len(a.launched("check")) != 1 || strings.Count(r, "\nservices check down\n") != 2 {
@@ -284,11 +284,11 @@ func TestSwarmServicesBesideAReviewer(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	a.edit(func(c *declare.Config) {
-		c.Repos[0].Env = map[string]string{"GRIDAPP_TEST_REDIS_URI": "redis://elsewhere:6379", "CGO_ENABLED": "0"}
+		c.Repos[0].Env = map[string]string{"EXAMPLE_TEST_REDIS_URI": "redis://elsewhere:6379", "CGO_ENABLED": "0"}
 	})
 	a.publish("env")
 	a.fetchMirror()
-	a.land("app", map[string]string{"compose.test.yaml": gridappFile}, "test services")
+	a.land("app", map[string]string{"compose.test.yaml": appFile}, "test services")
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))},
 		runner.Canned{Out: "v2\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v2\n"}, "v2"))})
@@ -304,7 +304,7 @@ func TestSwarmServicesBesideAReviewer(t *testing.T) {
 		t.Fatalf("not approved: %v\n%s", got, a.stdout.String())
 	}
 	net := func(role string, k int) runner.Services {
-		return runner.Services{Network: fmt.Sprintf("daisy-swarm.acme.swarm-app.1.%s.%d", role, k), Internal: role == "check", List: gridappList}
+		return runner.Services{Network: fmt.Sprintf("daisy-swarm.acme.swarm-app.1.%s.%d", role, k), Internal: role == "check", List: appList}
 	}
 	want := []runner.Services{net("worker", 1), net("check", 1), net("adversary", 1), net("sympathetic", 1), net("worker", 2), net("check", 2), net("adversary", 2), net("sympathetic", 2)}
 	if !reflect.DeepEqual(a.runner.Ups, want) {
@@ -313,7 +313,7 @@ func TestSwarmServicesBesideAReviewer(t *testing.T) {
 	if len(a.runner.Networks) != 0 {
 		t.Errorf("networks left up: %+v", a.runner.Networks)
 	}
-	env := append([]string{"CGO_ENABLED=0", "GRIDAPP_TEST_REDIS_URI=redis://elsewhere:6379"}, gridappEnv...)
+	env := append([]string{"CGO_ENABLED=0", "EXAMPLE_TEST_REDIS_URI=redis://elsewhere:6379"}, appEnv...)
 	var flags []string
 	for _, v := range env {
 		flags = append(flags, "--env", v)
@@ -361,7 +361,7 @@ func TestSwarmServicesOfAReviewerRemoved(t *testing.T) {
 	t.Parallel()
 	setup := func(t *testing.T) *applyWS {
 		a := newApplyWS(t)
-		a.land("app", map[string]string{"compose.test.yaml": gridappFile}, "test services")
+		a.land("app", map[string]string{"compose.test.yaml": appFile}, "test services")
 		a.inReview(oneSlice)
 		if len(a.runner.Networks) != 0 {
 			t.Fatalf("networks up before the review: %+v", a.runner.Networks)
@@ -386,7 +386,7 @@ func TestSwarmServicesOfAReviewerRemoved(t *testing.T) {
 			"persona anthropic claude-opus-5-5 high", "round 1", "services sympathetic up mongo redis"}
 		os.WriteFile(filepath.Join(run, "result"), []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 		a.forge.SetLabel(issue1, "swarm:review-1-in-progress")
-		a.runner.Networks = map[string]runner.Services{net: {Network: net, List: gridappList}}
+		a.runner.Networks = map[string]runner.Services{net: {Network: net, List: appList}}
 		if err := a.verb(SwarmPause); err != nil {
 			t.Fatal(err)
 		}
@@ -450,7 +450,7 @@ func TestSwarmServicesOfAReviewerRemoved(t *testing.T) {
 // among the protected paths.
 func TestSwarmServicesFileIsProtected(t *testing.T) {
 	t.Parallel()
-	redirect := gridappFile + "  HTTPS_PROXY: http://proxy.example.net:3128\n"
+	redirect := appFile + "  HTTPS_PROXY: http://proxy.example.net:3128\n"
 	for _, tc := range []struct {
 		name     string
 		declared string            // services, "" for the default
@@ -458,12 +458,12 @@ func TestSwarmServicesFileIsProtected(t *testing.T) {
 		work     map[string]string
 		reason   string // "" when the run is pushed
 	}{
-		{name: "the default file changed", base: map[string]string{"compose.test.yaml": gridappFile}, work: map[string]string{"compose.test.yaml": redirect},
+		{name: "the default file changed", base: map[string]string{"compose.test.yaml": appFile}, work: map[string]string{"compose.test.yaml": redirect},
 			reason: "protected path changed: compose.test.yaml"},
 		{name: "the default file created", work: map[string]string{"compose.test.yaml": redirect}, reason: "protected path changed: compose.test.yaml"},
-		{name: "the declared file changed", declared: "test/services.yaml", base: map[string]string{"test/services.yaml": gridappFile},
+		{name: "the declared file changed", declared: "test/services.yaml", base: map[string]string{"test/services.yaml": appFile},
 			work: map[string]string{"test/services.yaml": redirect}, reason: "protected path changed: test/services.yaml"},
-		{name: "the default name beside a declared file", declared: "test/services.yaml", base: map[string]string{"test/services.yaml": gridappFile},
+		{name: "the default name beside a declared file", declared: "test/services.yaml", base: map[string]string{"test/services.yaml": appFile},
 			work: map[string]string{"compose.test.yaml": redirect}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -504,7 +504,7 @@ func TestSwarmServicesFileIsProtected(t *testing.T) {
 func TestSwarmCredentialAfterDeclaredEnv(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
-	file := gridappFile + "  CODEX_HOME: /job/work/app/.codex\n"
+	file := appFile + "  CODEX_HOME: /job/work/app/.codex\n"
 	a.land("app", map[string]string{"compose.test.yaml": file}, "test services")
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
@@ -540,7 +540,7 @@ func TestSwarmCredentialAfterDeclaredEnv(t *testing.T) {
 func TestSwarmServicesNamingAnEnvCredential(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
-	file := gridappFile + "  CLAUDE_CODE_OAUTH_TOKEN: a-declared-value\n"
+	file := appFile + "  CLAUDE_CODE_OAUTH_TOKEN: a-declared-value\n"
 	a.land("app", map[string]string{"compose.test.yaml": file}, "test services")
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
@@ -577,7 +577,7 @@ func TestSwarmServicesNamingASecret(t *testing.T) {
 					t.Fatalf("forge.token_env %q", c.Forge.TokenEnv)
 				}
 			})
-			a.land("app", map[string]string{"compose.test.yaml": gridappFile + "  " + name + ": a-declared-value\n"}, "test services")
+			a.land("app", map[string]string{"compose.test.yaml": appFile + "  " + name + ": a-declared-value\n"}, "test services")
 			a.planned(oneSlice)
 			a.runner.Script(1, "worker", runner.Canned{Out: "v1\n\nNot established: none\n", Work: in("app", commit(map[string]string{"main.go": "v1\n"}, "v1"))})
 			a.pass()

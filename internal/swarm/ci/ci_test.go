@@ -52,7 +52,7 @@ func ciLines_(ds ...string) []string {
 }
 
 // ciRepo is the reference job's repository: its placeholders as the
-// declaration, the check gridapp's.
+// declaration, the check an app's.
 func ciRepo() declare.Repo {
 	return declare.Repo{Name: "<name>", Check: []string{"make", "check", "test", "test-integration"}, Dockerfile: new("<dockerfile>")}
 }

@@ -5,28 +5,28 @@ import (
 	"testing"
 )
 
-// gridappServices is the request's file (F29), in flow style, with the
+// appServices is the request's file (F29), in flow style, with the
 // variables its tests read.
-const gridappServices = `# The services gridapp's contract tests run against (ADR 0015).
+const appServices = `# The services the app's contract tests run against (ADR 0015).
 services:
   mongo: { image: "mongo:7", tmpfs: [/data/db] }
   redis: { image: "redis:7" }
 x-daisy-env:
-  GRIDAPP_TEST_MONGO_URI: mongodb://mongo:27017
-  GRIDAPP_TEST_REDIS_URI: "redis://redis:6379"
+  EXAMPLE_TEST_MONGO_URI: mongodb://mongo:27017
+  EXAMPLE_TEST_REDIS_URI: "redis://redis:6379"
 `
 
-var gridappWant = TestServices{
+var appWant = TestServices{
 	Services: []TestService{
 		{Name: "mongo", Image: "mongo:7", Tmpfs: []string{"/data/db"}},
 		{Name: "redis", Image: "redis:7"},
 	},
-	Env: []string{"GRIDAPP_TEST_MONGO_URI=mongodb://mongo:27017", "GRIDAPP_TEST_REDIS_URI=redis://redis:6379"},
+	Env: []string{"EXAMPLE_TEST_MONGO_URI=mongodb://mongo:27017", "EXAMPLE_TEST_REDIS_URI=redis://redis:6379"},
 }
 
-// gridappDraft is section 7.9's draft of gridapp's compose.test.yaml
-// (gridapp's adoption), as written there.
-const gridappDraft = `services:
+// appDraft is section 7.9's draft of the app's compose.test.yaml
+// (the app's adoption), as written there.
+const appDraft = `services:
   mongo:
     image: mongo:7
     tmpfs: [/data/db]
@@ -35,8 +35,8 @@ const gridappDraft = `services:
   redis:
     image: redis:7
 x-daisy-env:
-  APP_TEST_MONGO_URI: mongodb://mongo:27017
-  APP_TEST_REDIS_URI: redis://redis:6379
+  EXAMPLE_TEST_MONGO_URI: mongodb://mongo:27017
+  EXAMPLE_TEST_REDIS_URI: redis://redis:6379
 `
 
 // The subset Daisy runs (section 3, repos[].services): the request's file
@@ -44,18 +44,18 @@ x-daisy-env:
 // block style with every key of the subset, each read to the same
 // services, in name order.
 func TestParseServices(t *testing.T) {
-	got, err := ParseServices([]byte(gridappServices))
-	if err != nil || !reflect.DeepEqual(got, gridappWant) {
-		t.Errorf("flow:\n got %+v %v\nwant %+v", got, err, gridappWant)
+	got, err := ParseServices([]byte(appServices))
+	if err != nil || !reflect.DeepEqual(got, appWant) {
+		t.Errorf("flow:\n got %+v %v\nwant %+v", got, err, appWant)
 	}
 	draft := TestServices{
 		Services: []TestService{
 			{Name: "mongo", Image: "mongo:7", Tmpfs: []string{"/data/db"}, Ulimits: []string{"nofile=64000:64000"}},
 			{Name: "redis", Image: "redis:7"},
 		},
-		Env: []string{"APP_TEST_MONGO_URI=mongodb://mongo:27017", "APP_TEST_REDIS_URI=redis://redis:6379"},
+		Env: []string{"EXAMPLE_TEST_MONGO_URI=mongodb://mongo:27017", "EXAMPLE_TEST_REDIS_URI=redis://redis:6379"},
 	}
-	got, err = ParseServices([]byte(gridappDraft))
+	got, err = ParseServices([]byte(appDraft))
 	if err != nil || !reflect.DeepEqual(got, draft) {
 		t.Errorf("section 7.9's draft:\n got %+v %v\nwant %+v", got, err, draft)
 	}
@@ -173,7 +173,7 @@ func TestParseServicesRefused(t *testing.T) {
 // apply that reads its commit), the reader ends without a panic, and a
 // file refused gives no service, so none is run in part (section 3).
 func FuzzParseServices(f *testing.F) {
-	for _, s := range []string{gridappServices, gridappDraft, "run: |+\n\n\t\n  x", "l:\n- >-\n  b\n  c\n", "a: >\n  b\n\n    c\n", "0: {", "a: {b: 1, ", "- a: 1\n  b: |\n    x\n- c\n", "-\n  a: 1\n- - b\n  - c: d\n", "s:\n- a:\n  - b\n  c: 1\n", "- [,]\n"} {
+	for _, s := range []string{appServices, appDraft, "run: |+\n\n\t\n  x", "l:\n- >-\n  b\n  c\n", "a: >\n  b\n\n    c\n", "0: {", "a: {b: 1, ", "- a: 1\n  b: |\n    x\n- c\n", "-\n  a: 1\n- - b\n  - c: d\n", "s:\n- a:\n  - b\n  c: 1\n", "- [,]\n"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
