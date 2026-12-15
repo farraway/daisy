@@ -1,6 +1,7 @@
 package declare
 
 import (
+	"daisy/internal/yamlsub"
 	"fmt"
 	"maps"
 	"path"
@@ -114,12 +115,12 @@ func compareCI(kind string, r Repo, svcs *TestServices, files []Workflow) (out [
 	var jobs []ciJob
 	for _, p := range WorkflowFiles(kind, workflowPaths(files)) {
 		i := slices.IndexFunc(files, func(f Workflow) bool { return f.Path == p })
-		root, err := readYAML(files[i].Data)
+		root, err := yamlsub.Read(files[i].Data)
 		if err != nil {
 			out = append(out, fmt.Sprintf("%s: not compared: %v", p, err))
 			continue
 		}
-		if root == nil || root.kind != yMap || !onPullRequest(root.items["on"]) {
+		if root == nil || root.Kind != yamlsub.Map || !onPullRequest(root.Items["on"]) {
 			continue
 		}
 		compared = true
@@ -329,41 +330,41 @@ func joined(s []string) string {
 
 // onPullRequest is whether a workflow's on names pull_request: as a
 // scalar, a list item or a mapping's key.
-func onPullRequest(on *yNode) bool {
+func onPullRequest(on *yamlsub.Node) bool {
 	switch {
 	case on == nil:
 		return false
-	case on.kind == yScalar:
-		return on.value == "pull_request"
-	case on.kind == yList:
-		return slices.ContainsFunc(on.list, func(n *yNode) bool { return n.kind == yScalar && n.value == "pull_request" })
+	case on.Kind == yamlsub.Scalar:
+		return on.Value == "pull_request"
+	case on.Kind == yamlsub.List:
+		return slices.ContainsFunc(on.List, func(n *yamlsub.Node) bool { return n.Kind == yamlsub.Scalar && n.Value == "pull_request" })
 	}
-	_, ok := on.items["pull_request"]
+	_, ok := on.Items["pull_request"]
 	return ok
 }
 
 // field is a mapping's value at key, nil when n is not a mapping or has
 // none.
-func field(n *yNode, keys ...string) *yNode {
+func field(n *yamlsub.Node, keys ...string) *yamlsub.Node {
 	for _, k := range keys {
-		if n == nil || n.kind != yMap {
+		if n == nil || n.Kind != yamlsub.Map {
 			return nil
 		}
-		n = n.items[k]
+		n = n.Items[k]
 	}
 	return n
 }
 
 // envOver is base with a mapping's scalar variables over it.
-func envOver(base map[string]string, n *yNode) map[string]string {
+func envOver(base map[string]string, n *yamlsub.Node) map[string]string {
 	out := maps.Clone(base)
 	if out == nil {
 		out = map[string]string{}
 	}
-	if n != nil && n.kind == yMap {
-		for _, k := range n.keys {
-			if v := n.items[k]; v.kind == yScalar {
-				out[k] = v.value
+	if n != nil && n.Kind == yamlsub.Map {
+		for _, k := range n.Keys {
+			if v := n.Items[k]; v.Kind == yamlsub.Scalar {
+				out[k] = v.Value
 			}
 		}
 	}
@@ -372,33 +373,33 @@ func envOver(base map[string]string, n *yNode) map[string]string {
 
 // workflowJobs is a workflow's jobs, in its order, each step's run read
 // as commands.
-func workflowJobs(file string, root *yNode) []ciJob {
+func workflowJobs(file string, root *yamlsub.Node) []ciJob {
 	jobs := field(root, "jobs")
-	if jobs == nil || jobs.kind != yMap {
+	if jobs == nil || jobs.Kind != yamlsub.Map {
 		return nil
 	}
 	wenv := envOver(nil, field(root, "env"))
 	wdir := field(root, "defaults", "run", "working-directory")
 	var out []ciJob
-	for _, id := range jobs.keys {
-		jn := jobs.items[id]
+	for _, id := range jobs.Keys {
+		jn := jobs.Items[id]
 		j := ciJob{file: file, id: id}
-		if s := field(jn, "services"); s != nil && s.kind == yMap {
-			for _, name := range s.keys {
-				j.services = append(j.services, jobService(name, s.items[name]))
+		if s := field(jn, "services"); s != nil && s.Kind == yamlsub.Map {
+			for _, name := range s.Keys {
+				j.services = append(j.services, jobService(name, s.Items[name]))
 			}
 		}
 		jenv := envOver(wenv, field(jn, "env"))
 		jdir := field(jn, "defaults", "run", "working-directory")
-		if steps := field(jn, "steps"); steps != nil && steps.kind == yList {
-			for _, st := range steps.list {
+		if steps := field(jn, "steps"); steps != nil && steps.Kind == yamlsub.List {
+			for _, st := range steps.List {
 				run := field(st, "run")
-				if run == nil || run.kind != yScalar {
+				if run == nil || run.Kind != yamlsub.Scalar {
 					continue
 				}
 				env := envOver(jenv, field(st, "env"))
 				root := field(st, "working-directory") == nil && jdir == nil && wdir == nil
-				for _, w := range commands(run.value) {
+				for _, w := range commands(run.Value) {
 					j.cmds = append(j.cmds, ciCmd{words: w, env: env, root: root})
 				}
 			}
@@ -410,13 +411,13 @@ func workflowJobs(file string, root *yNode) []ciJob {
 
 // jobService is a job's service: its image, and the --tmpfs and --ulimit
 // of its options (a limit without :hard given for both) and its env.
-func jobService(name string, n *yNode) ciService {
+func jobService(name string, n *yamlsub.Node) ciService {
 	s := ciService{name: name}
-	if img := field(n, "image"); img != nil && img.kind == yScalar {
-		s.image = img.value
+	if img := field(n, "image"); img != nil && img.Kind == yamlsub.Scalar {
+		s.image = img.Value
 	}
-	if o := field(n, "options"); o != nil && o.kind == yScalar {
-		opts, _ := dockerArgs(slices.Concat(commands(o.value)...), runFlags, true)
+	if o := field(n, "options"); o != nil && o.Kind == yamlsub.Scalar {
+		opts, _ := dockerArgs(slices.Concat(commands(o.Value)...), runFlags, true)
 		for _, op := range opts {
 			switch op.name {
 			case "--tmpfs":

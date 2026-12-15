@@ -42,8 +42,8 @@ parsers written by hand, the shell subset of `.env.sh`
 words the same way, without expansion, by
 `internal/swarm/declare/ci.go`), and the YAML subset of a test
 services file and a workflow
-(`internal/swarm/declare/services.go`, about 950 lines, refusing a whole
-file it does not read in full); another non-JSON format is the trigger
+(`internal/yamlsub`, about 670 lines, refusing a whole file it does not
+read in full); another non-JSON format is the trigger
 to revisit it, since a third such parser would cost more than the
 dependency it avoids.
 
@@ -56,6 +56,7 @@ dependency it avoids.
 | `internal/commands` | one function per command, the swarm's verbs aside |
 | `internal/swarm/cmd` | one function per `daisy swarm` command, the swarm's verbs; `Swarms`, the swarm's half of check-secrets and metrics (`verb.Swarms`) |
 | `internal/todo`, `internal/journal`, `internal/gitx`, `internal/prompt`, `internal/skill`, `internal/identity`, `internal/settings`, `internal/workspace`, `internal/plan`, `internal/feedback`, `internal/metrics` | the domain packages behind them; `internal/gitx` makes the one commit every command that changes an existing home ends in (`plan new`, `feedback`, `eval --record`, `metrics add`, `swarm apply`'s metrics rows and a hand-run `rotate` leave their writes to the next commit) |
+| `internal/yamlsub` | the YAML subset read by hand (Standard library only, above): a services file's and a workflow's reader |
 | `internal/health` | `daisy healthcheck`: the checks, the TTL stamp and the publication scan |
 | `internal/swarm/declare` | `swarm.json`, its validation and `init`'s wizard; the secrets file, `<state>/env` |
 | `internal/swarm/forge` | the forge seam: `Adapter`, `gitea`, `Fake` |
