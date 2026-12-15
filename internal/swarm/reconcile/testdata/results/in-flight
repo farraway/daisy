@@ -1,0 +1,9 @@
+label swarm:plan-accepted
+start eee000
+branch swarm/9-1 in app
+started 2026-12-10T01:00:00Z
+deadline 2026-12-10T02:00:00Z
+exited 0 2026-12-10T01:40:00Z
+fetched fff000
+deps started 2026-12-10T01:41:00Z
+deps deadline 2026-12-10T01:51:00Z

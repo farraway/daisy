@@ -1,0 +1,54 @@
+end: exited
+has collected: true
+has recorded: true
+has question: false
+has amendment: false
+has stale: true
+has kept: false
+has passed: false
+has red: false
+has green: false
+has held: false
+has routed: false
+has warned: false
+has notes: false
+has notes kept: false
+has deadline: true
+has unpushed ccc333: false
+outcome: outcome stale
+fault: 
+failed: 
+start: start eee555
+start app: 
+start lib: 
+started: started 2026-12-03T08:00:00Z
+round: round 2
+credential: credential grok env XAI_API_KEY
+persona: persona grok grok-4.7 high
+fetched: 
+pushed: 
+created pull: 
+propose: 
+follow-ups: 
+notes-base: 
+tree: 
+already: 
+amended: 
+services check refused: 
+created 1: 
+label: swarm:review-1-ready
+branch:  in 
+cost: {usd: in: out: turns: cached:} false unreported-zero=false
+end time: 2026-12-03T08:20:00Z true
+deadline time: 2026-12-03T08:30:00Z true
+merge: merge   into  at  false
+main: main   tree  false
+pending:  
+check deadline: 0001-01-01T00:00:00Z false
+since rerun: 12 false
+deps failed: 
+fetch failures: []
+in flight: false
+warned: false
+services refused: 
+flagged blocked: false

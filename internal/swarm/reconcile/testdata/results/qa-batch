@@ -1,0 +1,13 @@
+start app 444ddd
+propose 2
+started 2026-12-05T06:00:00Z
+deadline 2026-12-05T06:40:00Z
+credential claude slot 1
+persona claude opus high
+timeout 2026-12-05T06:40:00Z
+fault: provider: overloaded\nretry later
+creating 1
+created 1 #21
+recorded
+outcome fault
+collected

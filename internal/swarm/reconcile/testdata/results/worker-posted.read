@@ -1,0 +1,54 @@
+end: exited
+has collected: true
+has recorded: true
+has question: false
+has amendment: false
+has stale: false
+has kept: false
+has passed: false
+has red: false
+has green: false
+has held: false
+has routed: false
+has warned: true
+has notes: false
+has notes kept: false
+has deadline: true
+has unpushed ccc333: false
+outcome: outcome posted
+fault: 
+failed: 
+start: start aaa111
+start app: 
+start lib: 
+started: started 2026-12-01T10:00:00Z
+round: 
+credential: credential claude slot 2
+persona: persona claude opus high
+fetched: fetched bbb222
+pushed: pushed bbb222
+created pull: created pull 12
+propose: 
+follow-ups: 
+notes-base: 
+tree: 
+already: 
+amended: 
+services check refused: 
+created 1: 
+label: swarm:plan-accepted
+branch: swarm/7-1 in app
+cost: {usd:1.25 in:120000 out:3400 turns:31 cached:90000} true unreported-zero=false
+end time: 2026-12-01T10:50:00.123456789Z true
+deadline time: 2026-12-01T11:00:00Z true
+merge: merge   into  at  false
+main: main   tree  false
+pending:  
+check deadline: 2026-12-01T11:02:00Z true
+since rerun: 27 false
+deps failed: 
+fetch failures: []
+in flight: false
+warned: true
+services refused: 
+flagged blocked: false

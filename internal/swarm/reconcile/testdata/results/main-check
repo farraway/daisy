@@ -1,0 +1,6 @@
+main app 999ccc tree aaa000
+check started 2026-12-07T04:00:00Z
+check exited 1 2026-12-07T04:05:00Z
+red
+failed: main check: exit 1
+collected

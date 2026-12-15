@@ -1,0 +1,54 @@
+end: timeout
+has collected: true
+has recorded: true
+has question: false
+has amendment: false
+has stale: false
+has kept: false
+has passed: false
+has red: false
+has green: false
+has held: false
+has routed: false
+has warned: false
+has notes: false
+has notes kept: false
+has deadline: true
+has unpushed ccc333: false
+outcome: outcome fault
+fault: fault: provider: overloaded\nretry later
+failed: 
+start: start app 444ddd
+start app: start app 444ddd
+start lib: 
+started: started 2026-12-05T06:00:00Z
+round: 
+credential: credential claude slot 1
+persona: persona claude opus high
+fetched: 
+pushed: 
+created pull: 
+propose: propose 2
+follow-ups: 
+notes-base: 
+tree: 
+already: 
+amended: 
+services check refused: 
+created 1: created 1 #21
+label: 
+branch:  in 
+cost: {usd: in: out: turns: cached:} false unreported-zero=false
+end time: 2026-12-05T06:40:00Z true
+deadline time: 2026-12-05T06:40:00Z true
+merge: merge   into  at  false
+main: main   tree  false
+pending:  
+check deadline: 0001-01-01T00:00:00Z false
+since rerun: 13 false
+deps failed: 
+fetch failures: []
+in flight: false
+warned: false
+services refused: 
+flagged blocked: false

@@ -1,0 +1,7 @@
+merge app 555eee into 666fff at 777aaa
+tree 888bbb
+check started 2026-12-06T05:00:00Z
+check deadline 2026-12-06T05:10:00Z
+check exited 0 2026-12-06T05:05:00Z
+passed
+collected

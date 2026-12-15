@@ -1,0 +1,7 @@
+label swarm:review-0-ready
+start ccc000
+round 1
+started 2026-12-09T02:00:00Z
+abandoned 2026-12-09T03:00:00Z
+outcome abandoned
+collected

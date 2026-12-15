@@ -1,0 +1,12 @@
+label swarm:review-1-ready
+start eee555
+round 2
+started 2026-12-03T08:00:00Z
+deadline 2026-12-03T08:30:00Z
+credential grok env XAI_API_KEY
+persona grok grok-4.7 high
+exited 0 2026-12-03T08:20:00Z
+stale fff666
+recorded
+outcome stale
+collected

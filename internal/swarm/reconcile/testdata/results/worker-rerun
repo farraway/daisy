@@ -1,0 +1,25 @@
+label swarm:changes-requested
+start ccc333
+branch swarm/7-2 in app
+unpushed ccc333
+started 2026-12-02T09:00:00Z
+deadline 2026-12-02T10:00:00Z
+credential codex env OPENAI_API_KEY
+persona codex gpt-5 medium
+exited 0 2026-12-02T09:30:00.5Z
+cost - tokens 5000/700 turns 4
+fetch failed: cannot read <state>/runs/7-worker-2/job/work/app
+fetched ddd444
+deps started 2026-12-02T09:31:00Z
+deps exited 0 2026-12-02T09:32:00Z
+check started 2026-12-02T09:32:00Z
+check exited 2 2026-12-02T09:40:00Z
+check rerun: environment: no space left on device
+check started 2026-12-02T09:41:00Z
+check deadline 2026-12-02T09:51:00Z
+check timeout 2026-12-02T09:51:00Z
+failed: check environment: no space left on device
+kept refs/swarm-runs/7-worker-2
+recorded
+outcome failed
+collected

@@ -1,0 +1,27 @@
+label swarm:plan-accepted
+start aaa111
+branch swarm/7-1 in app
+services worker refused: no compose file
+started 2026-12-01T10:00:00Z
+deadline 2026-12-01T11:00:00Z
+credential claude slot 2
+persona claude opus high
+relabelled swarm:plan-accepted swarm:in-progress
+warned 2026-12-01T10:48:00Z
+exited 0 2026-12-01T10:50:00.123456789Z
+cost 1.25 tokens 120000/3400 turns 31 cached 90000
+fetched bbb222
+deps started 2026-12-01T10:51:00Z
+deps deadline 2026-12-01T11:01:00Z
+deps exited 0 2026-12-01T10:52:00Z
+services check up db cache
+check started 2026-12-01T10:52:00Z
+check deadline 2026-12-01T11:02:00Z
+check exited 0 2026-12-01T10:55:00Z
+services check down
+pushed bbb222
+created pull 12
+relabelled swarm:in-progress swarm:review-0-ready
+recorded
+outcome posted
+collected

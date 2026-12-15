@@ -1,0 +1,18 @@
+start app 111aaa
+start lib 222bbb
+notes-base 333ccc
+resource lib 222bbb
+label swarm:proposal-posted
+question
+follow-ups #3 #4
+started 2026-12-04T07:00:00Z
+deadline 2026-12-04T07:20:00Z
+credential claude slot 1
+persona claude sonnet low
+exited 1 2026-12-04T07:10:00Z
+failed: exit 1
+notes unchanged
+flagged swarm:question
+recorded
+outcome question
+collected

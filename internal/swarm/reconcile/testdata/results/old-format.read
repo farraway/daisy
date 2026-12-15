@@ -1,0 +1,54 @@
+end: exited
+has collected: true
+has recorded: true
+has question: false
+has amendment: false
+has stale: false
+has kept: false
+has passed: false
+has red: false
+has green: false
+has held: false
+has routed: false
+has warned: false
+has notes: false
+has notes kept: false
+has deadline: false
+has unpushed ccc333: false
+outcome: outcome posted
+fault: 
+failed: 
+start: start ddd000
+start app: 
+start lib: 
+started: started 2026-11-01T01:00:00Z
+round: 
+credential: 
+persona: 
+fetched: 
+pushed: 
+created pull: 
+propose: 
+follow-ups: 
+notes-base: 
+tree: 
+already: 
+amended: 
+services check refused: 
+created 1: 
+label: swarm:plan-0-posted
+branch:  in 
+cost: {usd:0 in:800 out:90 turns:3 cached:} true unreported-zero=true
+end time: 2026-11-01T01:30:00Z true
+deadline time: 0001-01-01T00:00:00Z false
+merge: merge   into  at  false
+main: main   tree  false
+pending:  
+check deadline: 0001-01-01T00:00:00Z false
+since rerun: 9 false
+deps failed: 
+fetch failures: []
+in flight: false
+warned: false
+services refused: 
+flagged blocked: false

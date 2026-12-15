@@ -1,0 +1,54 @@
+end: exited
+has collected: true
+has recorded: true
+has question: false
+has amendment: false
+has stale: false
+has kept: true
+has passed: false
+has red: false
+has green: false
+has held: false
+has routed: false
+has warned: false
+has notes: false
+has notes kept: false
+has deadline: true
+has unpushed ccc333: true
+outcome: outcome failed
+fault: 
+failed: failed: check environment: no space left on device
+start: start ccc333
+start app: 
+start lib: 
+started: started 2026-12-02T09:00:00Z
+round: 
+credential: credential codex env OPENAI_API_KEY
+persona: persona codex gpt-5 medium
+fetched: fetched ddd444
+pushed: 
+created pull: 
+propose: 
+follow-ups: 
+notes-base: 
+tree: 
+already: 
+amended: 
+services check refused: 
+created 1: 
+label: swarm:changes-requested
+branch: swarm/7-2 in app
+cost: {usd:- in:5000 out:700 turns:4 cached:} true unreported-zero=false
+end time: 2026-12-02T09:30:00.5Z true
+deadline time: 2026-12-02T10:00:00Z true
+merge: merge   into  at  false
+main: main   tree  false
+pending:  
+check deadline: 2026-12-02T09:51:00Z true
+since rerun: 8 true
+deps failed: 
+fetch failures: [cannot read <state>/runs/7-worker-2/job/work/app]
+in flight: false
+warned: false
+services refused: 
+flagged blocked: false

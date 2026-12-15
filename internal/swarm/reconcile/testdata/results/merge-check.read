@@ -1,0 +1,54 @@
+end: 
+has collected: true
+has recorded: false
+has question: false
+has amendment: false
+has stale: false
+has kept: false
+has passed: true
+has red: false
+has green: false
+has held: false
+has routed: false
+has warned: false
+has notes: false
+has notes kept: false
+has deadline: false
+has unpushed ccc333: false
+outcome: 
+fault: 
+failed: 
+start: 
+start app: 
+start lib: 
+started: 
+round: 
+credential: 
+persona: 
+fetched: 
+pushed: 
+created pull: 
+propose: 
+follow-ups: 
+notes-base: 
+tree: tree 888bbb
+already: 
+amended: 
+services check refused: 
+created 1: 
+label: 
+branch:  in 
+cost: {usd: in: out: turns: cached:} false unreported-zero=false
+end time: 0001-01-01T00:00:00Z false
+deadline time: 0001-01-01T00:00:00Z false
+merge: merge app 555eee into 666fff at 777aaa true
+main: main   tree  false
+pending:  
+check deadline: 2026-12-06T05:10:00Z true
+since rerun: 7 false
+deps failed: 
+fetch failures: []
+in flight: false
+warned: false
+services refused: 
+flagged blocked: false

@@ -1,0 +1,54 @@
+end: exited
+has collected: true
+has recorded: true
+has question: true
+has amendment: false
+has stale: false
+has kept: false
+has passed: false
+has red: false
+has green: false
+has held: false
+has routed: false
+has warned: false
+has notes: true
+has notes kept: false
+has deadline: true
+has unpushed ccc333: false
+outcome: outcome question
+fault: 
+failed: failed: exit 1
+start: start app 111aaa
+start app: start app 111aaa
+start lib: start lib 222bbb
+started: started 2026-12-04T07:00:00Z
+round: 
+credential: credential claude slot 1
+persona: persona claude sonnet low
+fetched: 
+pushed: 
+created pull: 
+propose: 
+follow-ups: follow-ups #3 #4
+notes-base: notes-base 333ccc
+tree: 
+already: 
+amended: 
+services check refused: 
+created 1: 
+label: swarm:proposal-posted
+branch:  in 
+cost: {usd: in: out: turns: cached:} false unreported-zero=false
+end time: 2026-12-04T07:10:00Z true
+deadline time: 2026-12-04T07:20:00Z true
+merge: merge   into  at  false
+main: main   tree  false
+pending:  
+check deadline: 0001-01-01T00:00:00Z false
+since rerun: 18 false
+deps failed: 
+fetch failures: []
+in flight: false
+warned: false
+services refused: 
+flagged blocked: false
