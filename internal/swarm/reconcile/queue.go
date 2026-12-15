@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"daisy/internal/gitx"
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
@@ -413,9 +414,9 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	case (!launch || q.review) && (errors.As(err, &u) || err == nil && sha == ""):
 		return mergeWaits, nil // left to a pass that may launch, or to the approval
 	case errors.As(err, &u):
-		fmt.Fprintf(s.Err, "⚠ #%d: pull %s#%d's head %s not merged on the mirror (%s); blocked\n", n, name, q.cur.Number, short(q.head), oneLine.Replace(err.Error()))
+		fmt.Fprintf(s.Err, "⚠ #%d: pull %s#%d's head %s not merged on the mirror (%s); blocked\n", n, name, q.cur.Number, gitx.Short(q.head), oneLine.Replace(err.Error()))
 		return mergeEnded, s.block(q.is, max(q.k, 1), fmt.Sprintf("The merge check of pull request %s cannot run: the mirror of %s cannot merge its approved head %s into %s at %s (at %s), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then remove %s to resume.",
-			pullLink(s.owner(), q.cur), name, short(q.head), s.Cfg.Base, short(base), forge.ReviewApproved, forge.Blocked))
+			pullLink(s.owner(), q.cur), name, gitx.Short(q.head), s.Cfg.Base, gitx.Short(base), forge.ReviewApproved, forge.Blocked))
 	case err != nil:
 		return mergeWaits, err
 	case sha == "":
@@ -452,10 +453,10 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	}
 	s.mainsChanged()
 	if by != "" {
-		fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s: tree %s already passed at %s\n", n, name, q.cur.Number, short(q.head), s.Cfg.Base, short(base), short(tree), by)
-		return mergeRecorded, s.QueueJournal(filepath.Base(r.Dir), fmt.Sprintf("tree %s already passed at %s; merging", short(tree), by))
+		fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s: tree %s already passed at %s\n", n, name, q.cur.Number, gitx.Short(q.head), s.Cfg.Base, gitx.Short(base), gitx.Short(tree), by)
+		return mergeRecorded, s.QueueJournal(filepath.Base(r.Dir), fmt.Sprintf("tree %s already passed at %s; merging", gitx.Short(tree), by))
 	}
-	fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s\n", n, name, q.cur.Number, short(q.head), s.Cfg.Base, short(base))
+	fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s\n", n, name, q.cur.Number, gitx.Short(q.head), s.Cfg.Base, gitx.Short(base))
 	repo, _ := s.repo(name)
 	if err := s.startStep(r, lines, nextStep(repo, lines)); err != nil {
 		return mergeEnded, err
@@ -542,7 +543,7 @@ func (s *Swarm) collectMerge(r Run, lines []string) error {
 		}
 		result, out, _, _ := checkResult(fs, r, lines, s.Cfg.Timeout)
 		if result == "exit 0" {
-			fmt.Fprintf(s.Out, "%smerge check passed (%s on %s at %s)\n", c.head, short(m.head), s.Cfg.Base, short(m.base))
+			fmt.Fprintf(s.Out, "%smerge check passed (%s on %s at %s)\n", c.head, gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base))
 			if err := c.step("passed"); err != nil {
 				return err
 			}
@@ -571,7 +572,7 @@ func (s *Swarm) collectMerge(r Run, lines []string) error {
 		}
 		if now := s.mergeBase(m.name); now != "" && now != m.base {
 			fl, _ := Has(c.lines, "failed")
-			fmt.Fprintf(s.Out, "%smerge check failed (%s) on %s at %s, which has moved to %s: checked again\n", c.head, strings.TrimPrefix(fl, "failed: merge check: "), s.Cfg.Base, short(m.base), short(now))
+			fmt.Fprintf(s.Out, "%smerge check failed (%s) on %s at %s, which has moved to %s: checked again\n", c.head, strings.TrimPrefix(fl, "failed: merge check: "), s.Cfg.Base, gitx.Short(m.base), gitx.Short(now))
 			if err := c.step("stale " + now); err != nil {
 				return err
 			}
@@ -620,7 +621,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	}
 	switch {
 	case hold && (stage == forge.ReviewReady || stage == forge.ReviewInProgress) && pulls[len(pulls)-1].HeadSHA == m.head:
-		fmt.Fprintf(s.Out, "%smerge check failed (%s) while the pair reviews %s: held to the approval\n", c.head, result, short(m.head))
+		fmt.Fprintf(s.Out, "%smerge check failed (%s) while the pair reviews %s: held to the approval\n", c.head, result, gitx.Short(m.head))
 		return c.step("held")
 	case stage != forge.ReviewApproved:
 		fmt.Fprintf(s.Out, "%smerge check failed (%s); the issue has moved since: nothing posted\n", c.head, result)
@@ -635,7 +636,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	fmt.Fprintf(s.Out, "%smerge check failed (%s): back to the worker\n", c.head, result)
 	mk := marker("reconciler", c.r.K)
 	l := s.mergeNote(n, fmt.Sprintf("The merge check on pull request %s failed: its approved head %s merged into %s at %s fails `%s` (%s). The output is /job/memory/checks/%s.log.",
-		pullLink(s.owner(), p), short(m.head), s.Cfg.Base, short(m.base), declare.ShellLine(check), result, m.sha),
+		pullLink(s.owner(), p), gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base), declare.ShellLine(check), result, m.sha),
 		fmt.Sprintf(" Merge %s into %s, fix what fails and commit; the reviewers then review the new head.", s.Cfg.Base, branch))
 	if err := s.postNote(n, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
 		return err
@@ -698,7 +699,7 @@ func (c *collection) mergeEnvironment(reason string) error {
 	m, _ := mergeOf(c.lines)
 	if stage, ok := StageOf(is); is.Open && ok && stage == forge.ReviewApproved {
 		if err := s.block(is, c.r.K, fmt.Sprintf("The merge check of %s merged into %s at %s failed in the check environment: %s (at %s). Fix the environment, then remove %s to check it again.",
-			short(m.head), s.Cfg.Base, short(m.base), reason, forge.ReviewApproved, forge.Blocked)); err != nil {
+			gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base), reason, forge.ReviewApproved, forge.Blocked)); err != nil {
 			return err
 		}
 	}

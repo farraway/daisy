@@ -53,7 +53,7 @@ func initRepository(c *Context, w *declare.Wizard, cfg declare.Config, open open
 	if token == "" {
 		return unsetErr(c, cfg, tokenVar)
 	}
-	names := repoNames(cfg)
+	names := cfg.RepoNames()
 	f, err := open(o, cfg.Forge, names, token)
 	if err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)

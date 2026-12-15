@@ -31,6 +31,15 @@ const QARole = "qa"
 // file lists them.
 var AllRoles = append(slices.Clone(Roles), QARole)
 
+// RepoNames is the declared repositories' names, in order.
+func (c Config) RepoNames() []string {
+	var names []string
+	for _, r := range c.Repos {
+		names = append(names, r.Name)
+	}
+	return names
+}
+
 // DeclaredRoles is the personas c declares: the five, and the QA
 // with its trigger.
 func (c Config) DeclaredRoles() []string {

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"daisy/internal/gitx"
 )
 
 // driftPaths are what the clone's working tree gives the swarm and its
@@ -24,7 +26,7 @@ type Drift struct {
 
 // Cleared is the line `apply` prints once no path drifts any more.
 func (d Drift) Cleared() string {
-	return fmt.Sprintf("✓ Drift cleared: swarm.json and prompts/ are %s's %s at %s", d.Repo, d.Branch, short(d.Commit))
+	return fmt.Sprintf("✓ Drift cleared: swarm.json and prompts/ are %s's %s at %s", d.Repo, d.Branch, gitx.Short(d.Commit))
 }
 
 // ConfigDrift compares the clone's swarm.json and every file under its
@@ -98,7 +100,7 @@ func ConfigDrift(g Git, repo string) (Drift, error) {
 		}
 	}
 
-	at := fmt.Sprintf("%s's %s at %s; commit and push it", repo, branch, short(d.Commit))
+	at := fmt.Sprintf("%s's %s at %s; commit and push it", repo, branch, gitx.Short(d.Commit))
 	var paths []string
 	for p := range local {
 		paths = append(paths, p)

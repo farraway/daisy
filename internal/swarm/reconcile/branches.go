@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"daisy/internal/gitx"
 )
 
 // OpenBranch is a swarm branch of a declared repository not merged into
@@ -105,7 +107,7 @@ func (s *Swarm) writeBranches(ioDir, ownRepo, ownBranch string) (lines int, err 
 			if b.Unrelated {
 				files = "no history in common with " + s.Cfg.Base
 			}
-			out = append(out, fmt.Sprintf("- %s %s (#%d, slice %d) at %s: %s", b.Repo, b.Branch, b.N, b.S, short(b.Head), files))
+			out = append(out, fmt.Sprintf("- %s %s (#%d, slice %d) at %s: %s", b.Repo, b.Branch, b.N, b.S, gitx.Short(b.Head), files))
 		}
 	}
 	lines = len(out)

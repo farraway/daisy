@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"daisy/internal/env"
+	"daisy/internal/gitx"
 	"daisy/internal/metrics"
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
@@ -290,7 +291,7 @@ func swarmJournal(c *Context, issue int) error {
 // journalHead is the journal report's first line, its count followed by
 // on (` on #<n>`, or "").
 func journalHead(r *journalReport, on string) string {
-	count := plural(len(r.Lines), "line", "lines") + on
+	count := verb.Plural(len(r.Lines), "line", "lines") + on
 	if len(r.Lines) == 0 {
 		count = "nothing" + on
 	}
@@ -741,7 +742,7 @@ func writeConnect(out io.Writer, r *connectReport) {
 			fmt.Fprintf(out, "  #%d: no gate note of this gating on the issue\n", w.Issue)
 			continue
 		}
-		fmt.Fprintf(out, "  #%d, its gate note:\n%s\n", w.Issue, indent(*w.GateNote, "    "))
+		fmt.Fprintf(out, "  #%d, its gate note:\n%s\n", w.Issue, reconcile.Indent(*w.GateNote, "    "))
 	}
 	fmt.Fprintln(out, heldLine(r.Held))
 	fmt.Fprintln(out, "Runs: "+runsLine(r.Runs))
@@ -759,7 +760,7 @@ func writeConnect(out io.Writer, r *connectReport) {
 				fmt.Fprintf(out, "  #%d: no question of the swarm's on the issue\n", q.Issue)
 				continue
 			}
-			fmt.Fprintf(out, "  #%d, %s run %d at %s:\n%s\n", q.Issue, q.Asked.Role, q.Asked.Run, q.Asked.At, indent(strings.TrimRight(q.Asked.Text, "\n"), "    "))
+			fmt.Fprintf(out, "  #%d, %s run %d at %s:\n%s\n", q.Issue, q.Asked.Role, q.Asked.Run, q.Asked.At, reconcile.Indent(strings.TrimRight(q.Asked.Text, "\n"), "    "))
 		}
 	}
 
@@ -781,10 +782,10 @@ func writeConnect(out io.Writer, r *connectReport) {
 	fmt.Fprintf(out, "\nMetrics of the swarm's runs: %s (home %s)\n", *m.File, *m.Home)
 	switch c, root := m.Change, m.RootChange; {
 	case root != nil && c != nil:
-		fmt.Fprintf(out, "  since the last model or prompt change, %s root %s (the first run on that Daisy root, after the clone's newest commit to swarm.json or prompts/):\n", root.At, short(root.RootSHA))
+		fmt.Fprintf(out, "  since the last model or prompt change, %s root %s (the first run on that Daisy root, after the clone's newest commit to swarm.json or prompts/):\n", root.At, gitx.Short(root.RootSHA))
 		writeModels(out, m.SinceChange)
 	case root != nil:
-		fmt.Fprintf(out, "  since the last model or prompt change, %s root %s (the first run on that Daisy root; no commit to swarm.json or prompts/ in the clone):\n", root.At, short(root.RootSHA))
+		fmt.Fprintf(out, "  since the last model or prompt change, %s root %s (the first run on that Daisy root; no commit to swarm.json or prompts/ in the clone):\n", root.At, gitx.Short(root.RootSHA))
 		writeModels(out, m.SinceChange)
 	case c != nil:
 		fmt.Fprintf(out, "  since the last model or prompt change, %s %s %s (the clone's newest commit to swarm.json or prompts/):\n", c.At, c.Commit, c.Subject)
@@ -808,31 +809,8 @@ func writeModels(out io.Writer, ms []connectModel) {
 		if g.Model != nil {
 			model = *g.Model
 		}
-		fmt.Fprintf(w, "    %s\t%s, tokens %s, cost %s, estimated %s\n", model, plural(g.Rows, "row", "rows"),
-			partial(g.Tokens, "%d", g.RowsWithTokens, g.Rows), partial(g.Cost, "$%.2f", g.RowsWithCost, g.Rows), partial(g.Estimated, "$%.2f", g.RowsWithEstimated, g.Rows))
+		fmt.Fprintf(w, "    %s\t%s, tokens %s, cost %s, estimated %s\n", model, verb.Plural(g.Rows, "row", "rows"),
+			verb.Partial(g.Tokens, "%d", g.RowsWithTokens, g.Rows), verb.Partial(g.Cost, "$%.2f", g.RowsWithCost, g.Rows), verb.Partial(g.Estimated, "$%.2f", g.RowsWithEstimated, g.Rows))
 	}
 	w.Flush()
-}
-
-// partial is a sum over the k of n rows that have the value, in format:
-// `—` for none, the sum and (k/n) for some, as `daisy metrics` prints it.
-func partial[T any](sum *T, format string, k, n int) string {
-	switch {
-	case sum == nil:
-		return "—"
-	case k < n:
-		return fmt.Sprintf(format+" (%d/%d)", *sum, k, n)
-	}
-	return fmt.Sprintf(format, *sum)
-}
-
-// indent is text with each of its lines but the empty ones after by.
-func indent(text, by string) string {
-	lines := strings.Split(text, "\n")
-	for i, l := range lines {
-		if l != "" {
-			lines[i] = by + l
-		}
-	}
-	return strings.Join(lines, "\n")
 }

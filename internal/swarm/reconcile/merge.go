@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/forge"
 )
 
@@ -129,7 +130,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 						s.awaiting = append(s.awaiting, queued{is: is, cur: cur, head: head, k: k, at: pairCompleted(reviews, head, s.SwarmLogin)})
 						st = "queued"
 					}
-					fmt.Fprintf(s.Out, "#%d merge of pull %s#%d waits: its merge check on %s at %s has not passed (%s); the next pass tries again\n", n, cur.Repo, cur.Number, s.Cfg.Base, short(base), st)
+					fmt.Fprintf(s.Out, "#%d merge of pull %s#%d waits: its merge check on %s at %s has not passed (%s); the next pass tries again\n", n, cur.Repo, cur.Number, s.Cfg.Base, gitx.Short(base), st)
 					continue
 				}
 			}
@@ -179,7 +180,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 				case err != nil:
 					// The mirror cannot tell (the head not in it): the
 					// forge's report stands, and the direction names no file.
-					fmt.Fprintf(s.Err, "⚠ #%d: pull %s#%d's head %s not merged on the mirror (%s); the forge's report stands\n", n, cur.Repo, cur.Number, short(head), oneLine.Replace(err.Error()))
+					fmt.Fprintf(s.Err, "⚠ #%d: pull %s#%d's head %s not merged on the mirror (%s); the forge's report stands\n", n, cur.Repo, cur.Number, gitx.Short(head), oneLine.Replace(err.Error()))
 				case clean:
 					fmt.Fprintf(s.Out, "#%d merge of pull %s#%d refused (%s); its head merges into %s on the mirror, so the forge is taken to be recomputing and the next pass tries again\n", n, cur.Repo, cur.Number, msg, s.Cfg.Base)
 					continue
@@ -193,7 +194,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 				fmt.Fprintf(s.Out, "#%d merge of pull %s#%d refused (%s)\n", n, cur.Repo, cur.Number, msg)
 				onHead := "" // no head both approve: none to name
 				if head != "" {
-					onHead = " at " + short(head)
+					onHead = " at " + gitx.Short(head)
 				}
 				mk := marker("reconciler", max(k, 1))
 				l := s.mergeNote(n, fmt.Sprintf("merge of pull request %s%s refused: %s (at %s).", pullLink(s.owner(), cur), onHead, msg, forge.ReviewApproved),
@@ -246,7 +247,7 @@ func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, f
 	}
 	at := forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: is.Number}
 	if SentBack(comments, s.owner(), p, head, s.SwarmLogin, s.Cfg.Trusted) {
-		fmt.Fprintf(s.Out, "#%d not mergeable a second time at %s: blocked\n", is.Number, short(head))
+		fmt.Fprintf(s.Out, "#%d not mergeable a second time at %s: blocked\n", is.Number, gitx.Short(head))
 		mk := marker("reconciler", max(k, 1))
 		text, tail := sentBackAgainNote(s.owner(), s.Cfg.Base, is.Number, p, head, files)
 		l := s.mergeNote(is.Number, text, tail+s.mention())
@@ -291,15 +292,15 @@ func (c Checks) Why(head, base string) string {
 		for i, k := range c.Pending {
 			names[i] = k.Context
 		}
-		return fmt.Sprintf("its checks on %s are pending: %s", short(head), quoted(names))
+		return fmt.Sprintf("its checks on %s are pending: %s", gitx.Short(head), quoted(names))
 	}
 	if c.Unreported {
-		return fmt.Sprintf("no check has reported on %s, and %s requires them", short(head), base)
+		return fmt.Sprintf("no check has reported on %s, and %s requires them", gitx.Short(head), base)
 	}
 	if len(c.Missing) == 1 {
-		return fmt.Sprintf("%s has not reported on %s, and %s requires it", quoted(c.Missing), short(head), base)
+		return fmt.Sprintf("%s has not reported on %s, and %s requires it", quoted(c.Missing), gitx.Short(head), base)
 	}
-	return fmt.Sprintf("%s have not reported on %s, and %s requires them", quoted(c.Missing), short(head), base)
+	return fmt.Sprintf("%s have not reported on %s, and %s requires them", quoted(c.Missing), gitx.Short(head), base)
 }
 
 // HeadChecks reads the checks on head in the declared repository repo
@@ -356,7 +357,7 @@ func checksFailedNote(owner string, n int, p forge.Pull, head string, failed []f
 	for i, k := range failed {
 		named[i] = fmt.Sprintf("`%s` (%s)", k.Context, k.State)
 	}
-	return fmt.Sprintf("The checks on pull request %s failed at its approved head %s: %s.", pullLink(owner, p), short(head), strings.Join(named, ", ")),
+	return fmt.Sprintf("The checks on pull request %s failed at its approved head %s: %s.", pullLink(owner, p), gitx.Short(head), strings.Join(named, ", ")),
 		fmt.Sprintf(" Fix what they report on swarm/%d-%d and commit; the reviewers then review the new head.", n, sliceOf(p, n))
 }
 
@@ -380,7 +381,7 @@ func (s *Swarm) checksFailed(is forge.Issue, p forge.Pull, head string, k int, f
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(s.Out, "#%d checks failed at %s: back to the worker\n", is.Number, short(head))
+	fmt.Fprintf(s.Out, "#%d checks failed at %s: back to the worker\n", is.Number, gitx.Short(head))
 	mk := marker("reconciler", max(k, 1))
 	text, tail := checksFailedNote(s.owner(), is.Number, p, head, failed)
 	l := s.mergeNote(is.Number, text, tail)
@@ -417,7 +418,7 @@ func directionNote(owner, base string, n int, p forge.Pull, head string, files [
 // directionHead is how every direction on p at head begins, which tells
 // it from one on another head.
 func directionHead(owner string, p forge.Pull, head string) string {
-	return fmt.Sprintf("Pull request %s was approved at %s, but ", pullLink(owner, p), short(head))
+	return fmt.Sprintf("Pull request %s was approved at %s, but ", pullLink(owner, p), gitx.Short(head))
 }
 
 // isDirection: text begins as a direction on p at head does, or as one
@@ -475,7 +476,7 @@ func sentBackAgainNote(owner, base string, n int, p forge.Pull, head string, fil
 		conflict = " (they conflict in " + quoted(files) + ")"
 	}
 	return fmt.Sprintf("Pull request %s was sent back to merge %s at %s once already, was approved again at that head, and still does not merge into %s%s (at %s).",
-			pullLink(owner, p), base, short(head), base, conflict, forge.ReviewApproved),
+			pullLink(owner, p), base, gitx.Short(head), base, conflict, forge.ReviewApproved),
 		fmt.Sprintf(" Merge %s into %s, or relabel the issue, then remove %s.", base, branch, forge.Blocked)
 }
 

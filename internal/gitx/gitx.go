@@ -237,3 +237,7 @@ func underLink(fsys ops.FS, dir, rel string) bool {
 	}
 	return false
 }
+
+// Short is sha as Daisy prints a commit: its first seven characters, or
+// all of a shorter one.
+func Short(sha string) string { return sha[:min(7, len(sha))] }

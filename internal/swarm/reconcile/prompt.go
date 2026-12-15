@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
@@ -1027,7 +1028,7 @@ func (b *Batch) sections(j *Job) []string {
 func (b *Batch) mainSection(j *Job) string {
 	var parts []string
 	for _, r := range b.Main {
-		lines := []string{fmt.Sprintf("## %s: %s red at %s", r.Name, j.Cfg.Base, short(r.SHA)), "",
+		lines := []string{fmt.Sprintf("## %s: %s red at %s", r.Name, j.Cfg.Base, gitx.Short(r.SHA)), "",
 			fmt.Sprintf("`%s` fails on %s at %s; its output is %s/main/%s.", declare.ShellLine(r.Check), j.Cfg.Base, r.SHA, IOMount, r.File())}
 		if len(r.Breaking) == 0 {
 			lines = append(lines, "No merge since the newest green commit: a push by hand broke it.")
@@ -1038,7 +1039,7 @@ func (b *Batch) mainSection(j *Job) string {
 				if m.N != 0 {
 					by = fmt.Sprintf("swarm/%d-%d, #%d", m.N, m.Slice, m.N)
 				}
-				lines = append(lines, fmt.Sprintf("- %s merges %s (%s)", short(m.SHA), short(m.Head), by))
+				lines = append(lines, fmt.Sprintf("- %s merges %s (%s)", gitx.Short(m.SHA), gitx.Short(m.Head), by))
 			}
 		}
 		parts = append(parts, strings.Join(lines, "\n"))

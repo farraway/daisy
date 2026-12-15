@@ -165,8 +165,8 @@ func Metrics(c *Context) error {
 				code, tests, prose = g.Code.String(), g.Tests.String(), g.Prose.String()
 			}
 			fmt.Fprintf(w, "  %s\t%s\t%d\t%s\t%s\t%s\t%s\t%d\t%s\t%s\t%s\n", g.Kind, model, g.Rows,
-				some(g.Tokens, "%d", g.RowsWithTokens, g.Rows), some(g.Cached, "%d", g.RowsWithCached, g.Rows),
-				some(g.Cost, "$%.2f", g.RowsWithCost, g.Rows), some(g.Estimated, "$%.2f", g.RowsWithEstimated, g.Rows), g.Measured, code, tests, prose)
+				verb.Partial(g.Tokens, "%d", g.RowsWithTokens, g.Rows), verb.Partial(g.Cached, "%d", g.RowsWithCached, g.Rows),
+				verb.Partial(g.Cost, "$%.2f", g.RowsWithCost, g.Rows), verb.Partial(g.Estimated, "$%.2f", g.RowsWithEstimated, g.Rows), g.Measured, code, tests, prose)
 		}
 		w.Flush()
 		if len(r.Plans) > 0 {
@@ -174,8 +174,8 @@ func Metrics(c *Context) error {
 			w = tabwriter.NewWriter(c.Stdout, 0, 0, 2, ' ', 0)
 			fmt.Fprintln(w, "  plan\trows\ttokens\tcode added\ttokens per code line\treverted")
 			for _, p := range r.Plans {
-				fmt.Fprintf(w, "  %s\t%d\t%s\t%s\t%s\t%s\n", p.Plan, p.Rows, some(p.Tokens, "%d", p.RowsWithTokens, p.Rows),
-					some(p.CodeAdded, "+%d", p.Measured, p.Rows), some(p.TokensPerCodeLine, "%d", p.RowsWithTokens, p.Rows), stepsReverted(p))
+				fmt.Fprintf(w, "  %s\t%d\t%s\t%s\t%s\t%s\n", p.Plan, p.Rows, verb.Partial(p.Tokens, "%d", p.RowsWithTokens, p.Rows),
+					verb.Partial(p.CodeAdded, "+%d", p.Measured, p.Rows), verb.Partial(p.TokensPerCodeLine, "%d", p.RowsWithTokens, p.Rows), stepsReverted(p))
 			}
 			w.Flush()
 			where := "no repository (neither the working directory nor $DAISY_ROOT is in one)"
@@ -214,8 +214,8 @@ func Metrics(c *Context) error {
 				if rv.Model != nil {
 					model = *rv.Model
 				}
-				fmt.Fprintf(w, "  %s\t%s\t%d\t%s\t%s\t%s\n", rv.Role, model, rv.Rows, some(rv.Effect, "%d", rv.RowsWithEffect, rv.Rows),
-					some(rv.Tokens, "%d", rv.RowsWithTokens, rv.Rows), some(rv.TokensPerEffect, "%d", 1, 1))
+				fmt.Fprintf(w, "  %s\t%s\t%d\t%s\t%s\t%s\n", rv.Role, model, rv.Rows, verb.Partial(rv.Effect, "%d", rv.RowsWithEffect, rv.Rows),
+					verb.Partial(rv.Tokens, "%d", rv.RowsWithTokens, rv.Rows), verb.Partial(rv.TokensPerEffect, "%d", 1, 1))
 			}
 			w.Flush()
 			fmt.Fprintln(c.Stdout, "\n  A review's effect is the in-gate findings it raised that were fixed: a plan review's as its row records it,\n  a swarm review's its blocking findings when its role's next review of the pull request approves a new head.")
@@ -421,18 +421,6 @@ func ofRate(k, n int) string {
 		return fmt.Sprintf("%d of %d", k, n)
 	}
 	return fmt.Sprintf("%d of %d (%.0f%%)", k, n, 100*float64(k)/float64(n))
-}
-
-// some is a sum over the k of n rows that have the value, in format: "—"
-// for none, the sum and (k/n) for some.
-func some[T any](sum *T, format string, k, n int) string {
-	switch {
-	case sum == nil:
-		return "—"
-	case k < n:
-		return fmt.Sprintf(format+" (%d/%d)", *sum, k, n)
-	}
-	return fmt.Sprintf(format, *sum)
 }
 
 // metricsCells are the flags whose values are cells CheckCell rules on.

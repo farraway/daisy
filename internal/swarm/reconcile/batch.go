@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"daisy/internal/gitx"
 	"daisy/internal/ops"
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
@@ -199,7 +200,7 @@ func (s *Swarm) explored(g Git, product, head, from string) (string, error) {
 		return from, nil
 	}
 	if s.qaLost != from {
-		fmt.Fprintf(s.Err, "⚠ qa: %s's %s no longer holds %s, the commit the last exploration explored (it was force-pushed): its merges are counted from the branch's start\n", product, s.Cfg.Base, short(from))
+		fmt.Fprintf(s.Err, "⚠ qa: %s's %s no longer holds %s, the commit the last exploration explored (it was force-pushed): its merges are counted from the branch's start\n", product, s.Cfg.Base, gitx.Short(from))
 		s.qaLost = from
 	}
 	return "", nil

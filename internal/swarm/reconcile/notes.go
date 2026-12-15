@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode"
 
+	"daisy/internal/gitx"
 	"daisy/internal/ops"
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
@@ -709,7 +710,7 @@ func (c *collection) notes() error {
 	f := strings.Fields(line)
 	switch f[1] {
 	case "pushed":
-		fmt.Fprintf(c.s.Out, "%spushed notes %s\n", c.head, short(f[2]))
+		fmt.Fprintf(c.s.Out, "%spushed notes %s\n", c.head, gitx.Short(f[2]))
 	case "branch":
 		fmt.Fprintf(c.s.Err, "⚠ %snotes conflict with %s's head; pushed to %s\n", c.head, w.Name, f[2])
 	case "kept:":

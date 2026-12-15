@@ -86,13 +86,6 @@ func includedPrompts(c *Context) ([]string, error) {
 	return names, nil
 }
 
-func plural(n int, one, many string) string {
-	if n == 1 {
-		return "1 " + one
-	}
-	return fmt.Sprintf("%d %s", n, many)
-}
-
 func writeBriefing(c *Context, log feedback.Log, b feedback.Briefing, scope *feedback.Target) {
 	w := c.Stdout
 	entries := 0
@@ -105,14 +98,14 @@ func writeBriefing(c *Context, log feedback.Log, b feedback.Briefing, scope *fee
 	case entries == 0:
 		fmt.Fprintf(w, "Nothing pending in %s\n", feedbackFile(c))
 	default:
-		fmt.Fprintf(w, "Pending feedback: %s for %s (%s)\n", plural(entries, "entry", "entries"), plural(len(b.Pending), "target", "targets"), feedbackFile(c))
+		fmt.Fprintf(w, "Pending feedback: %s for %s (%s)\n", verb.Plural(entries, "entry", "entries"), verb.Plural(len(b.Pending), "target", "targets"), feedbackFile(c))
 	}
 	for _, g := range b.Pending {
 		label := g.Target.Label
 		if !g.Resolved {
 			label = g.Tag
 		}
-		fmt.Fprintf(w, "\n[%s] %s\n", label, plural(len(g.Entries), "entry", "entries"))
+		fmt.Fprintf(w, "\n[%s] %s\n", label, verb.Plural(len(g.Entries), "entry", "entries"))
 		switch {
 		case !g.Resolved:
 			fmt.Fprintf(w, "Target: none — '%s' names no prompt or skill. Correct the entry's **Workflow:** line (daisy feedback lists the targets).\n", g.Tag)
@@ -372,7 +365,7 @@ func OptimizeApply(c *Context) error {
 		fmt.Fprintf(c.Stdout, "  ✓ %s unchanged\n", t.Path)
 	}
 	if len(pending) > 0 {
-		fmt.Fprintf(c.Stdout, "  ✓ Archived %s to %s\n", plural(len(pending), "entry", "entries"), archivePath)
+		fmt.Fprintf(c.Stdout, "  ✓ Archived %s to %s\n", verb.Plural(len(pending), "entry", "entries"), archivePath)
 	}
 	if t.Skill && ch.path != t.Src.Root && t.Src.Form != prompt.HomeOwn {
 		fmt.Fprintf(c.Stdout, "A home override of a root skill changed. The workspace's installed copy is still the old version — propagate with:\n  daisy init %s\n", c.Env.Identity)

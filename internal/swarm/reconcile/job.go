@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"daisy/internal/gitx"
 )
 
 // The prompt's # Job (section 7.8, The prompt): a prompt on an issue
@@ -172,7 +174,7 @@ func (j *Job) readRounds() error {
 		}
 	}
 	j.mem.lastRound = latest
-	j.mem.latest = fmt.Sprintf("%d on %s: %s, %d blocking", latest, short(h[2]), strings.Join(verdicts, ", "), blocking)
+	j.mem.latest = fmt.Sprintf("%d on %s: %s, %d blocking", latest, gitx.Short(h[2]), strings.Join(verdicts, ", "), blocking)
 	return nil
 }
 
@@ -207,7 +209,7 @@ func (j *Job) keptLines() ([]string, error) {
 		if m == nil || m[1] != itoa(j.N) {
 			return nil, workspaceUnusable(j.N, rel, 0, errors.New("not one line `<n>-worker-<k> <sha>`"))
 		}
-		out = append(out, fmt.Sprintf("slice %d: %s, worker run %s", s, short(m[3]), m[2]))
+		out = append(out, fmt.Sprintf("slice %d: %s, worker run %s", s, gitx.Short(m[3]), m[2]))
 	}
 	return out, nil
 }
@@ -260,7 +262,7 @@ func (j *Job) jobSection() string {
 	if j.mem.check {
 		cur, _ := j.current()
 		first, _, _ := strings.Cut(j.Check, "\n")
-		first = strings.Replace(first, " on "+cur.HeadSHA+": ", " on "+short(cur.HeadSHA)+": ", 1)
+		first = strings.Replace(first, " on "+cur.HeadSHA+": ", " on "+gitx.Short(cur.HeadSHA)+": ", 1)
 		lines = append(lines, fmt.Sprintf("- Check: %s, %s", at("checks/"+cur.HeadSHA+".log"), first))
 	}
 	for _, k := range j.mem.kept {
@@ -284,15 +286,15 @@ func (j *Job) startLine() string {
 	_, k, _ := strings.Cut(strings.TrimPrefix(st.Kept, itoa(j.N)+"-"), "worker-")
 	none := j.Cfg.Base
 	if st.From == "head" {
-		none = "the pull request's head " + short(cur.HeadSHA)
+		none = "the pull request's head " + gitx.Short(cur.HeadSHA)
 	}
 	switch {
 	case st.From == "kept":
-		return fmt.Sprintf("%s, worker run %s's kept commits", short(st.SHA), k)
+		return fmt.Sprintf("%s, worker run %s's kept commits", gitx.Short(st.SHA), k)
 	case st.From == "moved":
-		return fmt.Sprintf("the pull request's head %s, which moved past worker run %s's kept commits %s", short(st.SHA), k, short(st.KeptSHA))
+		return fmt.Sprintf("the pull request's head %s, which moved past worker run %s's kept commits %s", gitx.Short(st.SHA), k, gitx.Short(st.KeptSHA))
 	case st.By != "":
-		return fmt.Sprintf("%s (Start: base, %s at %s); worker run %s's kept commits %s are left as they are", none, st.By, stamp(st.At), k, short(st.KeptSHA))
+		return fmt.Sprintf("%s (Start: base, %s at %s); worker run %s's kept commits %s are left as they are", none, st.By, stamp(st.At), k, gitx.Short(st.KeptSHA))
 	}
 	return none
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
@@ -347,7 +348,7 @@ func (j *Job) task() string {
 		}
 		add(`Before anything else, run "git merge --no-edit %s"; if it conflicts, resolve each conflict, keeping what both sides meant, and commit the merge, or, if you cannot, write "BLOCKED: %s conflicts in <files>" instead, naming the conflicting files.`, j.Cfg.Base, j.Cfg.Base)
 		if r := j.Red; r != nil {
-			add(`%s of %s is red at %s since this job's merge: its check fails there, its output in /job/memory/checks/%s.log. Make your branch's first commit the fix, so that the check passes on %s, then go on with the slice.`, j.Cfg.Base, r.Name, short(r.SHA), r.SHA, j.Cfg.Base)
+			add(`%s of %s is red at %s since this job's merge: its check fails there, its output in /job/memory/checks/%s.log. Make your branch's first commit the fix, so that the check passes on %s, then go on with the slice.`, j.Cfg.Base, r.Name, gitx.Short(r.SHA), r.SHA, j.Cfg.Base)
 		}
 		add(`Commit with git; do not push. Never amend, rebase or reset a commit that is already on the branch; add commits.`)
 		if check := j.repo(repo).Check; len(check) > 0 {

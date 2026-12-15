@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/runner"
 )
@@ -40,7 +41,7 @@ func (g Git) TestServices(rp declare.Repo, commit string, secrets []declare.Secr
 		return ts, true, "", nil
 	}
 	if rp.Services != nil {
-		return ts, false, p + ": no such file at " + short(commit) + " (repos[].services names it)", nil
+		return ts, false, p + ": no such file at " + gitx.Short(commit) + " (repos[].services names it)", nil
 	}
 	return ts, false, "", nil
 }

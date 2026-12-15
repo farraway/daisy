@@ -22,7 +22,7 @@ func RepoNotesFile(name string) string { return "repos/" + name + ".md" }
 // in.
 func (s *Swarm) noteRepos(j *Job, repo declare.Repo) []string {
 	if clonesEvery(j.Role) {
-		return repoNames(s.Cfg)
+		return s.Cfg.RepoNames()
 	}
 	if repo.Name == "" {
 		return nil

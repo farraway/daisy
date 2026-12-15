@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/reconcile"
@@ -530,7 +531,7 @@ func swarmApprove(c *Context, open opener) error {
 	if err := m.f.Approve(forge.Ref{Repo: cur.Repo, N: cur.Number}, cur.HeadSHA); err != nil {
 		return fmt.Errorf("Error: swarm: approving pull %s#%d: %v", cur.Repo, cur.Number, err)
 	}
-	fmt.Fprintf(c.Stdout, "#%d approved pull %s#%d at %s\n", m.n, cur.Repo, cur.Number, short(cur.HeadSHA))
+	fmt.Fprintf(c.Stdout, "#%d approved pull %s#%d at %s\n", m.n, cur.Repo, cur.Number, gitx.Short(cur.HeadSHA))
 	return nil
 }
 
@@ -602,7 +603,7 @@ func swarmMerge(c *Context, open opener) error {
 		}
 		switch {
 		case len(checks.Failed) > 0:
-			fmt.Fprintf(c.Stdout, "#%d checks failed at %s: back to the worker\n", m.n, short(head))
+			fmt.Fprintf(c.Stdout, "#%d checks failed at %s: back to the worker\n", m.n, gitx.Short(head))
 			owner, _, _ := strings.Cut(m.cfg.Forge.Repo, "/")
 			if err := m.sayOnPull(cur, reconcile.ChecksFailed(owner, m.n, cur, head, checks.Failed)); err != nil {
 				return err
@@ -618,9 +619,9 @@ func swarmMerge(c *Context, open opener) error {
 			case forge.MergeableNo:
 				return m.backToWorker(cur, head)
 			case forge.MergeableUnknown:
-				return fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d at %s refused: %s; the forge has not yet computed whether it merges, so run merge again shortly; nothing changed", m.n, cur.Repo, cur.Number, short(head), msg)
+				return fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d at %s refused: %s; the forge has not yet computed whether it merges, so run merge again shortly; nothing changed", m.n, cur.Repo, cur.Number, gitx.Short(head), msg)
 			}
-			return fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d at %s refused: %s; nothing changed", m.n, cur.Repo, cur.Number, short(head), msg)
+			return fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d at %s refused: %s; nothing changed", m.n, cur.Repo, cur.Number, gitx.Short(head), msg)
 		}
 		if err != nil {
 			return fmt.Errorf("Error: swarm: %v", err)
@@ -658,7 +659,7 @@ func (m *maintainer) mergeChecked(cur forge.Pull, head, state string) error {
 	case st != "running":
 		st = "queued"
 	}
-	return fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d waits: its merge check on %s at %s has not passed (%s); run merge again when it has; nothing changed", m.n, cur.Repo, cur.Number, m.cfg.Base, short(base), st)
+	return fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d waits: its merge check on %s at %s has not passed (%s); run merge again when it has; nothing changed", m.n, cur.Repo, cur.Number, m.cfg.Base, gitx.Short(base), st)
 }
 
 // listPulls is the issue's pull requests listed in its body after the
@@ -685,7 +686,7 @@ func (m *maintainer) backToWorker(p forge.Pull, head string) error {
 	}
 	if reconcile.SentBack(existing, owner, p, head, m.swarm, m.cfg.Trusted) {
 		return fmt.Errorf("Error: swarm: #%d: pull %s#%d was sent back to merge %s at %s once already, was approved again at that head, and the forge still reports it not mergeable; merge %s into %s, or relabel the issue; nothing changed",
-			m.n, p.Repo, p.Number, m.cfg.Base, short(head), m.cfg.Base, p.Head)
+			m.n, p.Repo, p.Number, m.cfg.Base, gitx.Short(head), m.cfg.Base, p.Head)
 	}
 	fmt.Fprintf(m.c.Stdout, "#%d not mergeable: back to the worker\n", m.n)
 	if err := m.sayOn(ref, existing, reconcile.Direction(owner, m.cfg.Base, m.n, p, head, nil)); err != nil {
@@ -1180,6 +1181,3 @@ func swarmBlock(c *Context, open opener) error {
 	}
 	return m.say(fmt.Sprintf("Blocked by #%d", b))
 }
-
-// short is a commit's first seven characters.
-func short(sha string) string { return sha[:min(7, len(sha))] }

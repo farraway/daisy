@@ -305,7 +305,7 @@ type statusRead struct {
 
 // readStatus is ReadStatus, with what it read on the forge.
 func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f forge.Adapter, warn io.Writer) (*Status, statusRead, error) {
-	ws, names := at.Root, repoNames(cfg)
+	ws, names := at.Root, cfg.RepoNames()
 	acct, err := f.Login()
 	if err != nil {
 		return nil, statusRead{}, err

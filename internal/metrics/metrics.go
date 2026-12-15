@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 
+	"daisy/internal/gitx"
 	"daisy/internal/ops"
 	"daisy/internal/prompt"
 )
@@ -449,7 +450,7 @@ func tableRow(r Row) string {
 	if r.Lines != nil {
 		code, tests, prose = r.Lines.Code(), r.Lines.Tests(), r.Lines.Prose()
 	}
-	cells := []string{r.Unit, r.Role, r.Model, r.Effort, short(r.RootSHA), short(r.HomeSHA), r.Outcome, r.ReviewRounds, tokens(r), cost(r), code, tests, prose, r.Range, r.Notes}
+	cells := []string{r.Unit, r.Role, r.Model, r.Effort, gitx.Short(r.RootSHA), gitx.Short(r.HomeSHA), r.Outcome, r.ReviewRounds, tokens(r), cost(r), code, tests, prose, r.Range, r.Notes}
 	for i, c := range cells {
 		c = strings.ReplaceAll(c, "|", `\|`)
 		cells[i] = strings.Join(strings.Fields(strings.ReplaceAll(c, "\r", " ")), " ")
@@ -470,9 +471,6 @@ func keyEnd(row string) int {
 	}
 	return len(row)
 }
-
-// short is a sha as the table shows it, its first 7 digits.
-func short(sha string) string { return sha[:min(7, len(sha))] }
 
 func tokens(r Row) string {
 	switch {

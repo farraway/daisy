@@ -118,15 +118,6 @@ func swarmInit(c *Context, open opener) error {
 	return initRepository(c, w, cfg, open)
 }
 
-// repoNames is the declared repositories' names, in order.
-func repoNames(cfg declare.Config) []string {
-	var names []string
-	for _, r := range cfg.Repos {
-		names = append(names, r.Name)
-	}
-	return names
-}
-
 // readCheck is init's check that the swarm's token reads the swarm
 // repository's issues and every declared repository's pull requests.
 func readCheck(f forge.Adapter, cfg declare.Config) error {
@@ -515,7 +506,7 @@ func openStatus(c *Context, open opener) (declare.Config, forge.Adapter, error) 
 	}
 	warnCloneEnv(c, cfg)
 	warnDrift(c, cfg)
-	f, err := open(o, cfg.Forge, repoNames(cfg), token)
+	f, err := open(o, cfg.Forge, cfg.RepoNames(), token)
 	if err != nil {
 		return cfg, nil, fmt.Errorf("Error: swarm: %v", err)
 	}
@@ -1242,7 +1233,7 @@ func readScorecard(c *Context, open opener) (string, reconcile.Scorecard, error)
 	if token == "" {
 		return "", reconcile.Scorecard{}, unsetErr(c, cfg, cfg.Forge.TokenEnv)
 	}
-	f, err := open(c.Ops, cfg.Forge, repoNames(cfg), token)
+	f, err := open(c.Ops, cfg.Forge, cfg.RepoNames(), token)
 	if err != nil {
 		return "", reconcile.Scorecard{}, fmt.Errorf("Error: swarm: %v", err)
 	}

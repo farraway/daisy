@@ -178,7 +178,7 @@ func (s *Swarm) command(n int, cmd command) error {
 			out = strings.TrimRight(out, "\n") + "\n" + err.Error()
 		}
 		// A code block, which shows the verb's lines as it printed them.
-		outcome = head + "\n\n" + indent(strings.Trim(out, "\n"), "    ") + "\n"
+		outcome = head + "\n\n" + Indent(strings.Trim(out, "\n"), "    ") + "\n"
 	}
 	body := answer(outcome)
 	if err := fs.WriteFile(record, body, 0o644); err != nil {

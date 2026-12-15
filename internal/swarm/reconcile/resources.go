@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"daisy/internal/gitx"
 	"daisy/internal/ops"
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
@@ -135,7 +136,7 @@ func (s *Swarm) checkout(dir string) (lines []string, refused string, err error)
 	var done []string
 	for _, src := range sources(g, s.Cfg) {
 		commit := s.commits[src.Repo]
-		at := short(commit)
+		at := gitx.Short(commit)
 		if src.Ref != nil {
 			at = src.Ref.Pin
 			if commit == "" {

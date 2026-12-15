@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
 )
@@ -105,15 +106,13 @@ func (c *collection) fetchRef() error {
 		return err
 	}
 	for _, h := range bad {
-		fmt.Fprintf(c.s.Err, "⚠ #%d worker run %d: commit %s has no Co-Authored-By: %s\n", c.r.N, c.r.K, short(h), coAuthor)
+		fmt.Fprintf(c.s.Err, "⚠ #%d worker run %d: commit %s has no Co-Authored-By: %s\n", c.r.N, c.r.K, gitx.Short(h), coAuthor)
 		if err := c.step("unstamped " + h); err != nil {
 			return err
 		}
 	}
 	return nil
 }
-
-func short(sha string) string { return sha[:min(7, len(sha))] }
 
 // fetched is the worker run's fetched commit.
 func (c *collection) fetched() string {
@@ -199,7 +198,7 @@ func (c *collection) refused() (string, error) {
 func (c *collection) postStatus(name, sha string, check []string) {
 	desc := fmt.Sprintf("#%d worker run %d: %s passed", c.r.N, c.r.K, declare.ShellLine(check))
 	if err := c.s.Forge.PostStatus(name, sha, forge.Check{Context: SwarmCheck, State: "success"}, desc); err != nil {
-		fmt.Fprintf(c.s.Err, "⚠ %sstatus %s not posted on %s %s at %s: %s\n", c.head, SwarmCheck, name, runBranch(c.lines), short(sha), oneLine.Replace(err.Error()))
+		fmt.Fprintf(c.s.Err, "⚠ %sstatus %s not posted on %s %s at %s: %s\n", c.head, SwarmCheck, name, runBranch(c.lines), gitx.Short(sha), oneLine.Replace(err.Error()))
 	}
 }
 
@@ -285,7 +284,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(s.Out, "%spushed %s %s\n", c.head, branch, short(sha))
+		fmt.Fprintf(s.Out, "%spushed %s %s\n", c.head, branch, gitx.Short(sha))
 		if err := c.step("pushed " + sha); err != nil {
 			return err
 		}
@@ -366,7 +365,7 @@ const noCheckBlock = "**Check:** none declared."
 // checkBlock is the worker's report's check block (section 7.6): the
 // check run on sha, its result and the tail of its output.
 func checkBlock(check []string, sha, result, tail string) string {
-	return fmt.Sprintf("**Check:** `%s` on %s: %s\n\n```\n%s\n```", declare.ShellLine(check), short(sha), result, tail)
+	return fmt.Sprintf("**Check:** `%s` on %s: %s\n\n```\n%s\n```", declare.ShellLine(check), gitx.Short(sha), result, tail)
 }
 
 // report is the worker's report as its collection posts it, its text out

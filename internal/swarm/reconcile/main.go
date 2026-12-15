@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"daisy/internal/gitx"
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
@@ -415,8 +416,8 @@ func (s *Swarm) greenAgain(st MainState) error {
 	if err := st.By.Append(fs, "green "+st.SHA); err != nil {
 		return err
 	}
-	fmt.Fprintf(s.Out, "%s of %s green at %s: its merge check passed\n", s.Cfg.Base, st.Name, short(st.SHA))
-	return s.QueueJournal(filepath.Base(st.By.Dir), fmt.Sprintf("%s green at %s", st.Name, short(st.SHA)))
+	fmt.Fprintf(s.Out, "%s of %s green at %s: its merge check passed\n", s.Cfg.Base, st.Name, gitx.Short(st.SHA))
+	return s.QueueJournal(filepath.Base(st.By.Dir), fmt.Sprintf("%s green at %s", st.Name, gitx.Short(st.SHA)))
 }
 
 // startMain starts a main check on st's base commit (section 12.1, rule
@@ -448,7 +449,7 @@ func (s *Swarm) startMain(st MainState) (bool, error) {
 		return false, err
 	}
 	s.mainsChanged()
-	fmt.Fprintf(s.Out, "main check of %s: %s at %s\n", st.Name, s.Cfg.Base, short(st.SHA))
+	fmt.Fprintf(s.Out, "main check of %s: %s at %s\n", st.Name, s.Cfg.Base, gitx.Short(st.SHA))
 	repo, _ := s.repo(st.Name)
 	if err := s.startStep(r, lines, nextStep(repo, lines)); err != nil {
 		return false, err
@@ -494,12 +495,12 @@ func (s *Swarm) collectMain(r Run, lines []string) error {
 	}
 	result, out, _, _ := checkResult(s.O.FS(), r, lines, s.Cfg.Timeout)
 	if result == "exit 0" {
-		fmt.Fprintf(s.Out, "%smain check of %s passed (%s at %s)\n", c.head, m.name, s.Cfg.Base, short(m.sha))
+		fmt.Fprintf(s.Out, "%smain check of %s passed (%s at %s)\n", c.head, m.name, s.Cfg.Base, gitx.Short(m.sha))
 		if err := c.step("passed"); err != nil {
 			return err
 		}
 		if _, red := Has(lines, "red"); red {
-			if err := s.QueueJournal(filepath.Base(r.Dir), fmt.Sprintf("%s green at %s", m.name, short(m.sha))); err != nil {
+			if err := s.QueueJournal(filepath.Base(r.Dir), fmt.Sprintf("%s green at %s", m.name, gitx.Short(m.sha))); err != nil {
 				return err
 			}
 		}
@@ -526,8 +527,8 @@ func (s *Swarm) collectMain(r Run, lines []string) error {
 func (c *collection) mainFailed(m mainLine) error {
 	s := c.s
 	l, _ := Has(c.lines, "failed")
-	fmt.Fprintf(s.Out, "%smain check of %s failed (%s): %s red at %s\n", c.head, m.name, strings.TrimPrefix(l, "failed: main check: "), s.Cfg.Base, short(m.sha))
-	if err := s.QueueJournal(filepath.Base(c.r.Dir), fmt.Sprintf("%s red at %s", m.name, short(m.sha))); err != nil {
+	fmt.Fprintf(s.Out, "%smain check of %s failed (%s): %s red at %s\n", c.head, m.name, strings.TrimPrefix(l, "failed: main check: "), s.Cfg.Base, gitx.Short(m.sha))
+	if err := s.QueueJournal(filepath.Base(c.r.Dir), fmt.Sprintf("%s red at %s", m.name, gitx.Short(m.sha))); err != nil {
 		return err
 	}
 	if err := c.routeFix(m); err != nil {
@@ -552,7 +553,7 @@ func (c *collection) mainEnvironment(reason string) error {
 		}
 	}
 	m, _ := mainOf(c.lines)
-	fmt.Fprintf(s.Out, "%sfailed (%s%s): %s of %s unchecked at %s\n", c.head, checkEnvironment, reason, s.Cfg.Base, m.name, short(m.sha))
+	fmt.Fprintf(s.Out, "%sfailed (%s%s): %s of %s unchecked at %s\n", c.head, checkEnvironment, reason, s.Cfg.Base, m.name, gitx.Short(m.sha))
 	lines, err := readUnchecked(fs, s.state())
 	if err != nil {
 		return err
@@ -742,11 +743,11 @@ func (c *collection) routeToJob(m mainLine, st MainState, log []byte) error {
 	}
 	repo, _ := s.repo(m.name)
 	text := fmt.Sprintf("%s of %s is red at %s, after the merge of %s (slice %d): `%s` fails; its output is /job/memory/checks/%s.log. This job's next worker run fixes it first.",
-		s.Cfg.Base, m.name, short(m.sha), link, b.Slice, declare.ShellLine(repo.Check), m.sha)
+		s.Cfg.Base, m.name, gitx.Short(m.sha), link, b.Slice, declare.ShellLine(repo.Check), m.sha)
 	if err := s.Forge.Comment(forge.Ref{Repo: repoName(s.Cfg.Forge.Repo), N: n}, marker("reconciler", c.r.K)+text+s.mention()); err != nil {
 		return err
 	}
-	fmt.Fprintf(s.Out, "%s%s red at %s: the fix is #%d's, whose merge broke it\n", c.head, m.name, short(m.sha), n)
+	fmt.Fprintf(s.Out, "%s%s red at %s: the fix is #%d's, whose merge broke it\n", c.head, m.name, gitx.Short(m.sha), n)
 	return c.step(fmt.Sprintf("routed #%d", n))
 }
 
@@ -774,13 +775,13 @@ func (c *collection) routeToOwner(m mainLine) error {
 		if err := fs.Remove(path); err != nil {
 			return err
 		}
-		what := fmt.Sprintf("owner batch released: %s red at %s", m.name, short(m.sha))
+		what := fmt.Sprintf("owner batch released: %s red at %s", m.name, gitx.Short(m.sha))
 		fmt.Fprintln(s.Out, strings.ToUpper(what[:1])+what[1:])
 		if err := s.QueueJournal(fmt.Sprintf("0-release-%d", k), what); err != nil {
 			return err
 		}
 	}
-	fmt.Fprintf(s.Out, "%s%s red at %s: the fix is the owner's next proposal\n", c.head, m.name, short(m.sha))
+	fmt.Fprintf(s.Out, "%s%s red at %s: the fix is the owner's next proposal\n", c.head, m.name, gitx.Short(m.sha))
 	return c.step("routed owner")
 }
 
@@ -797,7 +798,7 @@ type RedMain struct {
 }
 
 // File is the RedMain's log's name under io/main/.
-func (r RedMain) File() string { return r.Name + "-" + short(r.SHA) + ".log" }
+func (r RedMain) File() string { return r.Name + "-" + gitx.Short(r.SHA) + ".log" }
 
 // redMains is, for the owner's batch, each repository whose base is red
 // and whose fix is the owner's: no breaking job, or its issue closed

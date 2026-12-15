@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
 )
@@ -102,7 +103,7 @@ func (s *Swarm) start(j *Job, sl int, repo declare.Repo, branch string, open boo
 		}
 	}
 	if ref == "" {
-		fmt.Fprintf(s.Err, "⚠ #%d worker run %d: kept commit %s of %s is not in %s's mirror; started as with no kept run\n", j.N, j.K, short(sha), filepath.Base(run.Dir), repo.Name)
+		fmt.Fprintf(s.Err, "⚠ #%d worker run %d: kept commit %s of %s is not in %s's mirror; started as with no kept run\n", j.N, j.K, gitx.Short(sha), filepath.Base(run.Dir), repo.Name)
 		return none, nil
 	}
 	none.Kept, none.KeptSHA = filepath.Base(run.Dir), sha

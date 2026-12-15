@@ -11,6 +11,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/settings"
 	"daisy/internal/skill"
+	"daisy/internal/verb"
 )
 
 // Install links ~/bin/daisy to this root's binary and, unless --update,
@@ -183,7 +184,7 @@ func removeSkillCopies(c *Context, root, dir string) error {
 		}
 	}
 	if len(copies) > 0 {
-		fmt.Fprintf(c.Stdout, "  ✓ Removed %s from ~/.claude/skills (%s); Daisy installs skills in each workspace now: run 'daisy init' there\n", plural(len(copies), "copy of a root skill", "copies of root skills"), strings.Join(copies, ", "))
+		fmt.Fprintf(c.Stdout, "  ✓ Removed %s from ~/.claude/skills (%s); Daisy installs skills in each workspace now: run 'daisy init' there\n", verb.Plural(len(copies), "copy of a root skill", "copies of root skills"), strings.Join(copies, ", "))
 	}
 	for _, n := range kept {
 		fmt.Fprintf(c.Stdout, "  · Kept ~/.claude/skills/%s: named as a root skill but not a copy of any version of it (an edit, a file of your own, or no SKILL.md); remove it by hand if it is Daisy's\n", n)

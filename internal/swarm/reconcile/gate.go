@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/forge"
 )
 
@@ -238,7 +239,7 @@ func (s *Swarm) planItems(is forge.Issue) ([]string, error) {
 	if q := strings.Trim(strings.Join(questions, "\n"), "\n"); q == "" {
 		items = append(items, "- Open questions: none in the plan.")
 	} else {
-		items = append(items, "- Open questions, as the plan has them:", indent(q, "  "))
+		items = append(items, "- Open questions, as the plan has them:", Indent(q, "  "))
 	}
 	var risks []string
 	for _, l := range section(text, "Risks") {
@@ -278,12 +279,12 @@ func (s *Swarm) mergeItems(is forge.Issue) (string, []string, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	state := "open, head " + short(cur.HeadSHA)
+	state := "open, head " + gitx.Short(cur.HeadSHA)
 	if cur.Merged {
 		state = "merged already"
 	}
 	head, _ := ApprovedHead(reviews, comments, s.SwarmLogin)
-	subject := " " + pullLink(s.owner(), cur) + " at " + short(cmp.Or(head, cur.HeadSHA))
+	subject := " " + pullLink(s.owner(), cur) + " at " + gitx.Short(cmp.Or(head, cur.HeadSHA))
 	switch {
 	case cur.Merged:
 		subject = " " + pullLink(s.owner(), cur) + ", merged already"
@@ -313,7 +314,7 @@ func (s *Swarm) mergeItems(is forge.Issue) (string, []string, error) {
 			if err != nil {
 				return "", nil, err
 			}
-			items = append(items, fmt.Sprintf("- Merge check: %s on %s at %s.", cmp.Or(got, "queued"), s.Cfg.Base, short(base)))
+			items = append(items, fmt.Sprintf("- Merge check: %s on %s at %s.", cmp.Or(got, "queued"), s.Cfg.Base, gitx.Short(base)))
 		}
 	}
 	var findings []string
@@ -400,7 +401,8 @@ func cut(l string) string {
 	return string(r[:end]) + "…"
 }
 
-func indent(text, by string) string {
+// Indent is text with each of its lines but the empty ones after by.
+func Indent(text, by string) string {
 	lines := strings.Split(text, "\n")
 	for i, l := range lines {
 		if l != "" {

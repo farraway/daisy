@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"daisy/internal/gitx"
 	"daisy/internal/swarm/forge"
 )
 
@@ -61,7 +62,7 @@ func (fu *FollowUps) file(f forge.Adapter, owner string, is forge.Issue, p forge
 		return err
 	}
 	s := sliceOf(p, is.Number)
-	body := fmt.Sprintf("%s\n**reconciler:** follow-up of %s, merged at %s, slice %d of #%d: the reviews' findings that did not block it.\n", followUpMarker, pullLink(owner, p), short(p.MergeSHA), s, is.Number)
+	body := fmt.Sprintf("%s\n**reconciler:** follow-up of %s, merged at %s, slice %d of #%d: the reviews' findings that did not block it.\n", followUpMarker, pullLink(owner, p), gitx.Short(p.MergeSHA), s, is.Number)
 	for i, l := range findings {
 		body += fmt.Sprintf("\n%d. %s", i+1, l)
 	}

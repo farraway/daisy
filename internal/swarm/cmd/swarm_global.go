@@ -377,9 +377,9 @@ func writePlatform(out io.Writer, r *platformReport) {
 			fmt.Fprintf(out, "    waits: %s\n", strings.Join(s.Waits, "; "))
 		}
 	}
-	line := fmt.Sprintf("Reserved: %d by %s", r.Reserved, plural(r.ReservedBy, "live swarm", "live swarms"))
+	line := fmt.Sprintf("Reserved: %d by %s", r.Reserved, verb.Plural(r.ReservedBy, "live swarm", "live swarms"))
 	if r.ReservedUnknown > 0 {
-		line += fmt.Sprintf(", and %s unknown", plural(r.ReservedUnknown, "live swarm's reservation", "live swarms' reservations"))
+		line += fmt.Sprintf(", and %s unknown", verb.Plural(r.ReservedUnknown, "live swarm's reservation", "live swarms' reservations"))
 	}
 	if r.Running != nil {
 		line += fmt.Sprintf("; running %d", *r.Running)
