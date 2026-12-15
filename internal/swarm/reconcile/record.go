@@ -9,7 +9,6 @@ import (
 	"maps"
 	"math"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -64,7 +63,6 @@ func (c *collection) row(outcome string, now time.Time) (metrics.Row, string) {
 	r := s.runKey(c.r)
 	r.When, r.Outcome = now.Format(time.RFC3339), outcome
 	r.Provider, r.Model, r.Effort = s.launched(c.r, c.lines)
-	_, since16b := Has(c.lines, "persona")
 	if l, ok := Has(c.lines, "round"); ok {
 		r.ReviewRounds = strings.TrimPrefix(l, "round ")
 	}
@@ -74,10 +72,8 @@ func (c *collection) row(outcome string, now time.Time) (metrics.Row, string) {
 	r.Cause = c.cause(outcome)
 	var turns string
 	if l, ok := Has(c.lines, "cost"); ok {
-		// A run launched before the persona line wrote a cost its CLI
-		// did not report as 0 (codex's always), where it now writes `-`.
 		if u, ok := readCost(l); ok {
-			if u.usd != "-" && (since16b || u.usd != "0") {
+			if u.usd != "-" && !unreportedZero(c.lines, u.usd) {
 				r.CostReported = u.usd
 			}
 			usage(&r, u.in, u.out, u.cached)
@@ -118,9 +114,9 @@ func (c *collection) row(outcome string, now time.Time) (metrics.Row, string) {
 
 // launched is the provider, model and effort run r was launched with,
 // its result's lines being lines: the persona line the launch recorded; a
-// run without it (launched by an older Daisy, or refused before its
-// credential) the one its argv launched, else the one swarm.json
-// declares now. The collection reads the run's output with this
+// run without it (launched by an older Daisy, argvPersona, or refused
+// before its credential) the one its argv launched, else the one
+// swarm.json declares now. The collection reads the run's output with this
 // provider's adapter, never the role's as swarm.json has it by then
 // (section 7.10, The fallback).
 func (s *Swarm) launched(r Run, lines []string) (prov, model, effort string) {
@@ -128,10 +124,8 @@ func (s *Swarm) launched(r Run, lines []string) (prov, model, effort string) {
 	if f := strings.Fields(persona); len(f) == 4 {
 		return f[1], f[2], f[3]
 	}
-	if argv, err := s.O.FS().ReadFile(filepath.Join(r.Dir, "argv")); err == nil {
-		if name, model, effort, ok := provider.Persona(strings.Split(string(argv), "\n")); ok {
-			return name, model, effort
-		}
+	if name, model, effort, ok := r.argvPersona(s.O.FS()); ok {
+		return name, model, effort
 	}
 	p := s.Cfg.Personas[r.Role]
 	return p.Provider, p.Model, p.Effort
@@ -648,20 +642,6 @@ func (s *Swarm) Reprice(dryRun bool) (Repriced, error) {
 	}
 	p.Written, err = s.locked(metrics.Supersede, p.File, "swarm metrics --reprice", rows...)
 	return p, err
-}
-
-// cachedNote is the notes' part a row recorded before 2026-11-16 held
-// its cached input in, `<c> cached input`, which tokens_cached now holds.
-var cachedNote = regexp.MustCompile(`^[0-9]+ cached input$`)
-
-// withoutCachedNote is the row's notes without that part once its
-// tokens_cached is set.
-func withoutCachedNote(r metrics.Row) string {
-	if r.TokensCached == "" {
-		return r.Notes
-	}
-	parts := strings.Split(r.Notes, ", ")
-	return strings.Join(slices.DeleteFunc(parts, cachedNote.MatchString), ", ")
 }
 
 // Repriced is what a reprice did: the CSV, the rows it made (each from

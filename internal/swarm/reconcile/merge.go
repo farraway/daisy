@@ -419,11 +419,10 @@ func directionHead(owner string, p forge.Pull, head string) string {
 }
 
 // isDirection: text begins as a direction on p at head does, or as one
-// did before the pull request was linked in it (before 2026-11-14), so a head sent back before is told too.
+// did before the pull request was linked in it (unlinkedDirection), so a
+// head sent back before is told too.
 func isDirection(text, owner string, p forge.Pull, head string) bool {
-	unlinked := p
-	unlinked.URL = ""
-	return strings.HasPrefix(text, directionHead(owner, p, head)) || strings.HasPrefix(text, directionHead(owner, unlinked, head))
+	return strings.HasPrefix(text, directionHead(owner, p, head)) || strings.HasPrefix(text, unlinkedDirection(owner, p, head))
 }
 
 // quoted is paths in backticks, comma-separated.

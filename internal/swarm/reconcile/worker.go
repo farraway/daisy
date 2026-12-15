@@ -77,10 +77,10 @@ func (c *collection) fetchReason(err error) string {
 
 // workerClone is the worker run's clone, which step 1 reads (section
 // 7.6): <run>/work/<name>, <name> its repository; a run launched before
-// the run's folder, which has no <run>/job, has it at <run>/work.
+// the run's folder has it at <run>/work (beforeRunFolder).
 func (c *collection) workerClone() string {
 	work := filepath.Join(c.r.Dir, "work")
-	if _, err := c.s.O.FS().Lstat(filepath.Join(c.r.Dir, "job")); err != nil {
+	if c.r.beforeRunFolder(c.s.O.FS()) {
 		return work
 	}
 	return filepath.Join(work, branchRepo(c.lines))
@@ -641,7 +641,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 		return c.end("posted")
 	}
 	on := pullLink(s.owner(), pull)
-	unlinked := fmt.Sprintf("%s#%d", pull.Repo, pull.Number) // a note's form before 2026-11-14
+	unlinked := unlinkedPull(pull)
 	first := fmt.Sprintf("Review round %d of %d on %s requested changes (was %s). "+architectRevises, rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress)
 	second := fmt.Sprintf("Review round %d of %d on %s "+roundLimitAgain+" (at %s). Relabel the issue %s for one more fix round or %s to re-plan, then remove %s.",
 		rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress, forge.ChangesRequested, forge.PlanPosted, forge.Blocked) + s.mention()

@@ -1,7 +1,6 @@
 package reconcile
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	iofs "io/fs"
@@ -106,10 +105,9 @@ func (r Run) unusable(rel string, err error) error {
 // A run launched under an exit mark, attached (attachedExitScript) or
 // detached (exitScript), finished when its `io/exit` is a regular file
 // holding a status, whatever out.md holds; one launched before the mark
-// (its argv without either) when its out.md is a regular file.
+// when its out.md is a regular file (beforeExitMark).
 func (r Run) Finished(fs ops.FS) (ended bool, lines []string) {
-	argv, _ := fs.ReadFile(filepath.Join(r.Dir, "argv"))
-	if !bytes.Contains(argv, []byte(exitScript)) && !bytes.Contains(argv, []byte(attachedExitScript)) {
+	if r.beforeExitMark(fs) {
 		_, err := r.Output(fs)
 		return err == nil, nil
 	}
