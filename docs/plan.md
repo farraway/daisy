@@ -51,9 +51,9 @@ Collaborate on the plan until the user confirms it is ready. Use the plan phase 
 `prompts/plan.md` rules 21 and 13 state the two choices; this is why they
 read as they do.
 
-**A Sonnet-class reviewer by default (rule 21).** Plan 261111115545 ran
-its reviewers on Opus 5.5 at high effort and plan 261114125457 on Sonnet
-5.5 at high effort. The second spent 62% fewer review tokens (2.24M
+**A Sonnet-class reviewer by default (rule 21).** One plan ran its
+reviewers on Opus 5.5 at high effort and a later one on Sonnet 5.5 at
+high effort. The second spent 62% fewer review tokens (2.24M
 against 5.88M) for more code (4,839 committed code lines against 2,702),
 about 2.5 times the code per token; none of its steps took more than 2
 review passes, where seven of the first plan's took 3 to 5, and its
@@ -65,9 +65,9 @@ Decisions names a reason (a claim that is an invariant across packages,
 or simply the user's choice). It names the class, not a version, so it
 does not date.
 
-**One claim, about one screen of diff (rule 13).** Plan 261114125457's
-steps averaged about 230 code and 210 test lines and none passed 2 review
-passes; plan 261111115545's two largest, Step 16a (+827) and Step 16b
+**One claim, about one screen of diff (rule 13).** The Sonnet-reviewed
+plan's steps averaged about 230 code and 210 test lines and none passed 2
+review passes; the Opus-reviewed plan's two largest, Step 16a (+827) and Step 16b
 (+544), took 5 and 1 (effectiveness R10). The size is a claim and a
 screen, with no file count (the maintainer's choice, 2026-11-15): a rename across many files
 is still one claim. The "and" that splits a step is the one joining two
@@ -313,7 +313,7 @@ document contradicts another and a required item is missing or wrong, so
 one pass ran both and its fixes were committed without a second, while a
 code claim's fixes went to another pass, up to the cap. The batch's two
 passes replaced that for every claim. Before it a prose step paid 4 to
-5 passes: in plan 261111115545, Step 25 (prose +26/-15) took 5 passes and
+5 passes: in the Opus-reviewed plan, Step 25 (prose +26/-15) took 5 passes and
 306,203 review tokens and Step 18 (prose +155/-80) 4 passes and 341,000,
 and the late passes were the reviewer and the step agent negotiating
 wording, the loop the cap exists to stop (design review of 2026-11-15,
@@ -394,8 +394,8 @@ as the example.
 
 **Out-of-gate remarks go to the hand-back.** Until 2026-11-15 an
 out-of-gate remark went "to Deferred or nowhere", and agents chose
-Deferred: plan 261111115545 added 69 Deferred items (41 of them out of
-gate) and plan 261114125457 92 in 21 steps; the project file's Deferred
+Deferred: the Opus-reviewed plan added 69 Deferred items (41 of them out
+of gate) and the Sonnet-reviewed plan 92 in 21 steps; the project file's Deferred
 section reached 561 bullets, 417 of them struck, and triaging it cost two
 steps and 1.4M review tokens (design review of 2026-11-15, effectiveness
 F2). Now the step agent reports the remarks in its hand-back, which the
