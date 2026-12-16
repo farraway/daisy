@@ -108,6 +108,10 @@ func (s *Swarm) classGate(labels []string) (stage, gate string) {
 // passedTo is the stage a gate passed moves its issue to (T3, T7).
 var passedTo = map[string]string{lifecycle.ProposalPosted: lifecycle.ProposalAccepted, lifecycle.PlanPosted: lifecycle.PlanAccepted}
 
+// autoRow is the row of Daisy's gate passed at each gated stage: T23 at
+// proposal-posted, T24 at plan-0-posted.
+var autoRow = map[string]string{lifecycle.ProposalPosted: "T23", lifecycle.PlanPosted: "T24"}
+
 // autoPass is a routine job's gate passed by Daisy (section 5, T23 and
 // T24): is, read with its comments, at stage under gate, moved to the
 // next stage with the auto note posted, when the swarm is not paused, is
@@ -121,11 +125,9 @@ func (s *Swarm) autoPass(is forge.Issue, stage, gate string) ([]string, error) {
 	}
 	to := passedTo[stage]
 	at := s.issueRef(is.Number)
-	if err := s.Forge.Relabel(at, stage, to); err != nil {
+	if _, err := s.mover().Move(at, Move{T: autoRow[stage], From: []string{stage}, To: to, Tail: " (auto)"}); err != nil {
 		return is.Labels, err
 	}
-	s.moved(is.Number, to)
-	fmt.Fprintf(s.Out, "#%d %s → %s (auto)\n", is.Number, stage, to)
 	if err := s.recordAuto(is.Number, stage); err != nil {
 		fmt.Fprintf(s.Err, "⚠ #%d: auto: %v\n", is.Number, err)
 	}
