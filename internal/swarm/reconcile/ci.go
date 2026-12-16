@@ -97,8 +97,8 @@ func compareCI(g mirror.Git, kind string, r declare.Repo, base string, secrets [
 // (as an earlier pass did, when this one fetched none): every line on
 // stderr at the process's first pass and again only when the set of
 // lines changes, as warnUnchecked's are. It keeps the repositories for
-// notify; a read git refuses is one warning, the lines last told and the
-// repositories kept.
+// this pass's notify; a read git refuses is one warning, the lines last
+// told kept, and notify tells nothing.
 func (s *Swarm) warnCI() {
 	ds, err := CIDiffers(s.git(), s.Cfg)
 	if err != nil {

@@ -43,34 +43,49 @@ type Swarm struct {
 	// `/swarm` (section 6, The comment commands): what the verb printed,
 	// and its refusal. Nil runs none.
 	Command  func(n int, words []string) (out string, err error)
+	Stopping func() bool // the loop was signalled: launch nothing more (nil: never)
 	Out, Err io.Writer
 
-	live       map[string]*live     // run directory → its container in flight
-	mine       int                  // the swarm's containers running at the pass's start
-	started    int                  // containers this process started in this pass, members and checks
-	given      map[string][]string  // run directory → the secrets its member was given
-	Stopping   func() bool          // the loop was signalled: launch nothing more (nil: never)
-	faulted    []string             // the runs this process collected in a fault since faultPause last looked
-	moves      map[int]string       // issue → the stage this pass moved it to after step (5) gave its pull request the label
-	collected  int                  // runs collected in this pass
-	closedRead bool                 // the milestone step has read the closed issues once
-	fetched    bool                 // this pass has fetched the mirrors
-	commits    map[string]string    // the pass's commits, by repository (Commits), in a swarm repository's clone
-	pinErr     map[string]error     // a reference's pin this pass's fetch did not bring, by its name
-	driftSeen  bool                 // a pass has compared the configuration with the pushed head (drift)
-	drifting   []string             // the paths that drifted at the last comparison
-	unchecked  []string             // the warnings warnUnchecked printed last
-	qaLost     string               // the explored commit base no longer holds, warned of (explored)
-	ci         []CIDiffer           // the repositories whose CI differs, as warnCI read them this pass
-	ciErr      error                // warnCI's read refused this pass: notify tells nothing
-	ciTold     []string             // the lines warnCI printed last
-	followUps  *FollowUps           // the pass's follow-ups, the issues carrying swarm:follow-up read once (listPulls)
-	approved   []approved           // the review-2-approved issues step (5) read, for the merge queue
-	reviewing  []approved           // the review-0-ready and review-1-in-progress issues step (5) read, for the merge queue
-	awaiting   []queued             // the heads the merge step found waiting for their merge check (gate off)
-	mains      map[string]MainState // each repository's base as the pass read it (section 12.1, rule 4), nil until read
-	verdicts   Verdicts             // the checks' verdicts mains was read with
-	fixOpen    map[int]bool         // a breaking job's issue read open or closed this pass
+	// What outlives a pass, for the process's life.
+	live       map[string]*live    // run directory → its container in flight
+	given      map[string][]string // run directory → the secrets its member was given
+	faulted    []string            // the runs this process collected in a fault since faultPause last looked
+	closedRead bool                // the milestone step has read the closed issues once
+	driftSeen  bool                // a pass has compared the configuration with the pushed head (drift)
+	drifting   []string            // the paths that drifted at the last comparison
+	unchecked  []string            // the warnings warnUnchecked printed last
+	qaLost     string              // the explored commit base no longer holds, warned of (explored)
+	ciTold     []string            // the lines warnCI printed last
+
+	pass // this pass's, made anew at each pass's start (newPass); a Swarm used outside a pass has the zero pass
+}
+
+// pass is what one pass reads, counts and remembers, and the next pass
+// starts without: Pass makes it anew (newPass) before its step (2).
+type pass struct {
+	mine      int                  // the swarm's containers running at the pass's start
+	started   int                  // containers this process started in this pass, members and checks
+	moves     map[int]string       // issue → the stage this pass moved it to after step (5) gave its pull request the label
+	collected int                  // runs collected in this pass
+	fetched   bool                 // this pass has fetched the mirrors
+	commits   map[string]string    // the pass's commits, by repository (Commits), in a swarm repository's clone; read once fetched
+	pinErr    map[string]error     // a reference's pin this pass's fetch did not bring, by its name; read once fetched
+	ci        []CIDiffer           // the repositories whose CI differs, as warnCI read them this pass
+	ciErr     error                // warnCI's read refused this pass: notify tells nothing
+	followUps *FollowUps           // the pass's follow-ups, the issues carrying swarm:follow-up read once (listPulls)
+	approved  []approved           // the review-2-approved issues step (5) read, for the merge queue
+	reviewing []approved           // the review-0-ready and review-1-in-progress issues step (5) read, for the merge queue
+	awaiting  []queued             // the heads the merge step found waiting for their merge check (gate off)
+	mains     map[string]MainState // each repository's base as the pass read it (section 12.1, rule 4), nil until read
+	verdicts  Verdicts             // the checks' verdicts mains was read with
+	fixOpen   map[int]bool         // a breaking job's issue read open or closed this pass
+}
+
+// newPass is a pass's state at its start, mine of the swarm's containers
+// running: the moves and the breaking jobs' issues recorded from here
+// (a Swarm outside a pass records neither).
+func newPass(mine int) pass {
+	return pass{mine: mine, moves: map[int]string{}, fixOpen: map[int]bool{}}
 }
 
 // Openers is whose pull requests are the swarm's (section 10, Pulls):
@@ -159,15 +174,13 @@ func (s *Swarm) Pass(wait bool) error {
 	if err != nil {
 		return err
 	}
-	s.mine = 0
+	mine := 0
 	for _, c := range running {
 		if strings.HasPrefix(c.Swarm, s.Cfg.Forge.Repo+"#") {
-			s.mine++
+			mine++
 		}
 	}
-	s.collected, s.started, s.moves, s.fetched, s.followUps, s.approved, s.awaiting = 0, 0, map[int]string{}, false, nil, nil, nil
-	s.reviewing = nil
-	s.mains, s.fixOpen = nil, map[int]bool{}
+	s.pass = newPass(mine)
 	errs := []error{s.collectAll(running, !wait), s.expireCapacity(), s.release()}
 	launched := 0
 	if paused := s.paused(); paused != "" {
