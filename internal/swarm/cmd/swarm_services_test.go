@@ -440,6 +440,31 @@ func TestSwarmServicesOfAReviewerRemoved(t *testing.T) {
 	})
 }
 
+// A reviewer whose services cannot start, or whose container is refused,
+// fails once its result's first lines, its label line among them, are
+// written: launch-failed and the fault follow them, the label line not
+// written again (section 7.7).
+func TestSwarmLaunchFailedAfterTheFirstLines(t *testing.T) {
+	t.Parallel()
+	for name, fail := range map[string]func(*applyWS){
+		"services":  func(a *applyWS) { a.runner.UpErr = errors.New("redis: no such image") },
+		"container": func(a *applyWS) { a.runner.StartErr = errors.New("no socket") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := newApplyWS(t)
+			a.land("app", map[string]string{"compose.test.yaml": appFile}, "test services")
+			a.inReview(oneSlice)
+			fail(a)
+			a.pass()
+			r := a.result("1-adversary-1")
+			if n := strings.Count(r, "label swarm:review-0-ready\n"); n != 1 {
+				t.Errorf("the label line %d times:\n%s", n, r)
+			}
+			inOrder(t, r, "\nlabel swarm:review-0-ready\n", "\nstarted ", "\nlaunch-failed ", "\nfault: ", "\noutcome fault\ncollected\n")
+		})
+	}
+}
+
 // The test services file is protected by default (section 3,
 // repos[].services; 7.6, step 3), as a declared dockerfile is: a
 // worker's change to the file its repository runs, the default

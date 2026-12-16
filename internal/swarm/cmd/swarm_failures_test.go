@@ -300,6 +300,20 @@ func TestSwarmApplyFaults(t *testing.T) {
 	}
 }
 
+// A slot refused (section 7.10, rule 2; section 7.7) is recorded with
+// what the launch had prepared: the label lines, then the run's start
+// lines, then launch-failed and the fault, and collected at once.
+func TestSwarmApplySlotRefusedKeepsItsStartLines(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	os.Remove(filepath.Join(a.local, "swarm", "credentials", "openai", "1", "auth.json"))
+	a.inReview(oneSlice) // the adversary is openai's
+	a.pulls(1)
+	a.forge.Review(prRef(1), forge.Approve, mark("sympathetic", 1)+approve)
+	a.pass()
+	inOrder(t, a.result("1-adversary-1"), "label swarm:review-0-ready\n", "\nstart ", "\nlaunch-failed ", "\nfault: slot openai/1: no login", "\noutcome fault\ncollected\n")
+}
+
 // collectedRun writes a run another apply recorded and collected, ended
 // by the end line end, in a fault when reason is not "".
 func (a *applyWS) collectedRun(name, end, reason string) {
