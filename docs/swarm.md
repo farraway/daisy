@@ -7166,8 +7166,8 @@ type Adapter interface {
     Approve(pr Ref, head string) error                 // the maintainer's formal approval at head; no fallback
     Merge(pr Ref, head string) error                   // ErrNotMergeable when the forge refuses
     Status(repo, sha string) ([]Check, error)          // each context's latest status on commit sha in the declared repository repo; none when no check has reported
-    PostStatus(repo, sha string, c Check, description string) error // a commit status c (context, state) on commit sha in the declared repository repo, with description and no target URL: a worker run's passed check (Step T6)
-    RequiresChecks(repo, branch string) (required bool, contexts []string, err error)  // branch's protection in the declared repository repo requires status checks before a merge, and the contexts (globs) it requires (Step R2-B)
+    PostStatus(repo, sha string, c Check, description string) error // a commit status c (context, state) on commit sha in the declared repository repo, with description and no target URL: a worker run's passed check
+    RequiresChecks(repo, branch string) (required bool, contexts []string, err error)  // branch's protection in the declared repository repo requires status checks before a merge, and the contexts (globs) it requires
     Milestones() ([]Milestone, error)                  // forge.repo's, open and closed, with the forge's counts
     EnsureMilestone(title string) (id int64, err error) // forge.repo's milestone titled title, created when none is
     SetMilestone(n int, id int64) error                // issue n into the milestone id
@@ -7246,26 +7246,18 @@ other traffic with it is host-side git (fetch and push, 7.1 and 7.6, and
 `init`'s clone and push, section 11). The last three are `init`'s alone,
 made with the maintainer's token (section 11, init), each on `forge.repo`
 as the adapter is built for it.
-**As built (Steps 1, 4, 9 and 10 of the swarm build; Step 6 of revision
-6's plan; Steps 1 and 7 of the plan for the inbox requests F27–F35;
-Step 38 of the plan remediating the 2026-11-15 design review).** The interface holds
-every one but `Board`, which joins it with the step that builds the board; that step
-waits for a run that needs it, as the GitHub adapter does (`forge.New`
-answers kind `github` with `forge: kind github has no adapter yet; it is
-built when a run needs it (docs/swarm.md section 10)`). The `gitea`
-adapter and `forge.Fake` implement every one but `Board` (Step 1 what `swarm init`
-calls, Step 4 the rest but the milestones and `Approve`, Step 9 the
-milestones, Step 10 `Approve`, Step 6 of revision 6's plan the three
-repository calls, Step 1 of the plan for the inbox requests F27–F35,
-2026-11-14, `Status` and `RequiresChecks`, and its Step 7, 2026-11-14,
-`EditIssue` and `Pull.URL`, and Step 38 of the plan remediating the
-2026-11-15 design review, 2026-11-17, `Attach`), the label id map with a repository's label
+The interface holds every one but `Board`, which joins it when a run
+needs the board, as the GitHub adapter is built when a run needs it
+(`forge.New` answers kind `github` with `forge: kind github has no
+adapter yet; it is built when a run needs it (docs/swarm.md section
+10)`). The `gitea` adapter and `forge.Fake` implement every one but
+`Board`, with the label id map, a repository's label
 shadowing the organization's included, read by the first `CreateIssue`
-or `Relabel` of each repository and held until the next pass (from Step
-28 of the swarm build: `Swarm.Pass` drops it at its start through the
+or `Relabel` of each repository and held until the next pass
+(`Swarm.Pass` drops it at its start through the
 adapter's `NewPass`, and `EnsureLabels` drops it, a label it renames or
 creates having a new name or id; a command that makes no pass holds it
-for its run; decision [90](swarm/decisions/0090-rounds-briefs-and-the-forge.md)). The retries below are built at Step 5 of the swarm build over
+for its run; decision [90](swarm/decisions/0090-rounds-briefs-and-the-forge.md)). The retries below run over
 `Ops.After` (decision [35](swarm/decisions/0035-a-timer-in-ops.md)): a `Retry-After` in seconds or as an HTTP date,
 else 10 s, at most three retries, the request's body sent again with
 each (decisions [53](swarm/decisions/0053-what-step-1-built-of-the-forge-seam.md), [60](swarm/decisions/0060-what-step-4-built-of-the-forge-seam-and-status.md) and [61](swarm/decisions/0061-what-step-5-built-of-the-provider-and-runner-seams-and-apply.md)). In
@@ -7306,12 +7298,11 @@ reads the authenticated user: its login, and its email, which `init`
 offers as `forge.commit_email`. `Issues` excludes pull requests, keeps
 only issues that carry the label (Gitea drops a `labels` filter naming no
 label it has and answers every issue; whether the filter resolves an
-organization label's name is *not established as of 2026-11-13*: Step
-1's smoke saw it answer `200`, not that it filters), and is sorted by
-number. `Issues(state, "")`, an empty label, lists every issue in the
-state, the label query left out and no filter kept (R6, 7.11, rule 7;
-built at Step R6-B of the plan implementing the 2026-11-19 swarm
-roadmap), which the scorecard's read of an issue with no swarm label
+organization label's name is *not established as of 2026-11-13*: the
+first smoke against the instance saw it answer `200`, not that it
+filters), and is sorted by number. `Issues(state, "")`, an empty label, lists every issue in the
+state, the label query left out and no filter kept (7.11, rule 7),
+which the scorecard's read of an issue with no swarm label
 (the maintainer's own, carrying `Defect in:`) needs; the Gitea adapter
 and the fake take it, the GitHub adapter with its build, and a call
 with a label reads as above. `Pulls` reads every pull request, open and closed, of
@@ -7348,19 +7339,19 @@ one edit, the pulls block (section 5), on an issue of `forge.repo`, the
 owner's or a maintainer's, which the swarm's account, with write access
 to the repository, may edit. It posts no comment, so no thread gains an
 entry. **`EditTitle`** replaces issue n's title and nothing else, as
-`EditIssue` its body: the owner's retitle of a follow-up (7.11; from
-Step FT-2 of the plan implementing the 2026-11-19 swarm roadmap). `Pulls` reads each pull request's page, `Pull.URL`, which the
+`EditIssue` its body: the owner's retitle of a follow-up (7.11; decision
+[174](swarm/decisions/0174-the-follow-up-title.md)). `Pulls` reads each pull request's page, `Pull.URL`, which the
 block and the reconciler's notes link (sections 5 and 12). **`Review` posts a formal
 review first**, the event of its `verdict` (approve or request changes),
 and when the forge refuses that event (`422`) posts the same body as a
 comment-type review. The verdict is always read from the body's first
 line after the marker (`VERDICT: …`), never from the review's state, so
-the lifecycle is the same whichever was accepted (Step 39 ran
-comment-type reviews on Gitea and read every verdict from the body).
+the lifecycle is the same whichever was accepted (the swarm's reviews on
+Gitea are comment-type, every verdict read from the body).
 Since the swarm's account opens the swarm's pull requests, and both
 forges refuse an approval or a request for changes on one's own pull
-request, the fallback is expected on every swarm review: Step 5's smoke
-of the swarm build saw the swarm's account's formal approval of its own
+request, the fallback is expected on every swarm review: a smoke against
+the instance saw the swarm's account's formal approval of its own
 pull request refused with `422`, and the first real run's reviews were
 posted as comment-type reviews (section 13, Established by the first
 real run). **`Approve`** is the
@@ -7385,16 +7376,12 @@ them it was is read from `Pulls`' `Mergeable` (section 12, T16 and T25).
 forge's order kept and its combined state not read: the merge step and
 `swarm merge` judge the contexts (section 12, T26). **`RequiresChecks`**
 is whether a branch's protection requires status checks before a merge,
-read only when no check has reported on the head, to tell a head whose
-checks have not started from one in a repository that has none. *R2, specified ahead of its build*
-(12.1, folding in the merge step's read of required contexts): it returns
-the required contexts too, `RequiresChecks(repo, branch) (required bool,
-contexts []string, err error)`, Gitea's `status_check_contexts`, and is
-read for every head the merge step or `swarm merge` is about to merge,
-not only when no check has reported; GitHub's is not mapped, as now
-(*built at Step R2-B of the plan implementing the 2026-11-19 swarm
-roadmap*: read once no context has failed or is pending; Gitea's
-contexts only when `enable_status_check` is on).
+and the contexts (globs) it requires, Gitea's `status_check_contexts`
+(12.1, the merge step's read of required contexts), read only when
+`enable_status_check` is on; the merge step and `swarm merge` read it
+for a head they are about to merge once no context on it has failed or
+is pending, so a head whose checks have not started is told from one in
+a repository that has none; GitHub's is not mapped.
 **`Pull.Mergeable`** is the forge's own reading: Gitea's `mergeable` is a
 boolean computed by its pull request checker, `false` while the checker
 recomputes a pull request after a push to its base as well as when the
@@ -7414,7 +7401,7 @@ fault. An
 error reads `forge: <METHOD> <path>: <status> <message
 from the body>`, but for `EnsureLabels`'s two messages above (a refused create, an owner that is not an organization).
 
-**The milestones** (Step 9 of the swarm build) are `forge.repo`'s, which
+**The milestones** are `forge.repo`'s, which
 `apply` keeps as a mirror of the briefs (section 11): a view of a
 brief's progress on the forge's own pages, which no rule reads.
 `Milestones` lists them, open and closed, each with the number of its
@@ -7440,7 +7427,7 @@ one detected (or than the file's), questions 3 and 5 default to that
 kind's values on the same origin by the same rules: kind `github`
 `https://api.github.com` and `GITHUB_TOKEN`, kind `gitea` the API on
 the origin's host, its scheme and port kept as above, and `GITEA_TOKEN`
-(from Step 20 of the plan that clears the Deferred list; decision
+(decision
 [120](swarm/decisions/0120-declare-forge-and-runner-loose-ends.md)). An
 origin cannot name a self-hosted forge's API when it
 is served on another scheme or port (an SSH origin carries neither), so
@@ -7470,7 +7457,7 @@ its pages in turn up to an empty page or one shorter than an earlier
 page: an instance whose `MAX_RESPONSE_ITEMS` is below `limit=50`
 answers pages of its own size, so a page shorter than 50 need not be
 the last, and a list whose first page is short reads one more, empty
-(both from Step 20 of the plan that clears the Deferred list; decision
+(decision
 [120](swarm/decisions/0120-declare-forge-and-runner-loose-ends.md)).
 
 | Method | HTTP | Endpoint | Request body | Response fields read |
@@ -7496,7 +7483,7 @@ the last, and a list whose first page is short reads one more, empty
 | `Merge` | `POST` | `/repos/{o}/{r}/pulls/{pr}/merge` | `{"do": "merge", "head_commit_id": <head>}` | the status: `200` merged; `405` or `409` refused |
 | `Status` | `GET` | `/repos/{o}/{r}/commits/{sha}/status` (repoGetCombinedStatusByRef; its first page alone) | — | `statuses[].context`, `statuses[].status` (`statuses` `null` or empty: none reported); the combined `state` is not read |
 | `PostStatus` | `POST` | `/repos/{o}/{r}/statuses/{sha}` (repoCreateStatus; the token's write access to the repository) | `{"context", "description", "state"}`, no `target_url` | `201`; any other status the error |
-| `RequiresChecks` | `GET` | `/repos/{o}/{r}/branches/{branch}` (repoGetBranch, which any reader of the repository may make; the branch protection endpoints carry the same fields for its administrators) | — | `enable_status_check` |
+| `RequiresChecks` | `GET` | `/repos/{o}/{r}/branches/{branch}` (repoGetBranch, which any reader of the repository may make; the branch protection endpoints carry the same fields for its administrators) | — | `enable_status_check`, `status_check_contexts` (read only when `enable_status_check` is `true`) |
 | `Milestones` | `GET` | `/repos/{o}/{r}/milestones?state=all&page=<p>&limit=50` (without `state=all` Gitea lists the open ones alone) | — | `[].id`, `[].title`, `[].open_issues`, `[].closed_issues` |
 | `EnsureMilestone` | `GET` as `Milestones`, then `POST` when no milestone has the title | `/repos/{o}/{r}/milestones?state=all&page=<p>&limit=50`; `/repos/{o}/{r}/milestones` | —; `{"title"}` | as `Milestones`; `201`: `id` |
 | `SetMilestone` | `PATCH` | `/repos/{o}/{r}/issues/{n}` | `{"milestone": <id>}` | `201`: `milestone.id`, which must be `<id>`: Gitea's edit drops the field, still answering `201`, for the issue's poster without write access to the repository's issues (as its source reads; *to confirm*), and the call then fails with `forge: PATCH <path>: 201 with milestone <got>, not <id>; the token's account needs write access to the issues of <o>/<r>` |
@@ -7505,35 +7492,34 @@ the last, and a list whose first page is short reads one more, empty
 | `AddCollaborator` | `PUT` | `/repos/{o}/{r}/collaborators/{login}` | `{"permission": "write"}` | `204` |
 | `Board` | `GET`, `GET`, `GET`, `POST` per missing column, `POST` (then `POST` on a `404` or `422`) | `/repos/{o}/{r}/issues/{n}`; `/orgs/{o}/projects?state=open&page=<p>&limit=50`; `/orgs/{o}/projects/{id}/columns?page=<p>&limit=50`; `/orgs/{o}/projects/{id}/columns`; `/orgs/{o}/projects/{id}/issues/{issue_id}/move`; `/orgs/{o}/projects/{id}/columns/{column_id}/issues/{issue_id}` | —; —; —; `{"title": <stage>}`; `{"column_id"}`; — | `id` (`{issue_id}`); `[].id`, `[].title` (the first project titled `forge.board`); `[].id`, `[].title`; `id`; the status: `204`; `201` |
 
-Step 1 recorded the pairs of `EnsureLabels`, `Login`, `Issues` and
-`Pulls` from Gitea's Swagger (`swagger.v1.json`, version 29.0.0+dev, by
+The pairs of `EnsureLabels`, `Login`, `Issues` and `Pulls` are
+recorded from Gitea's Swagger (`swagger.v1.json`, version 29.0.0+dev, by
 operationId `orgListLabels`, `orgCreateLabel`, `userGetCurrent`,
 `issueListIssues`, `repoListPullRequests`), which documents `201`, `404`
-and `422` for `orgCreateLabel` and no `403`. Step 4 recorded the rest
+and `422` for `orgCreateLabel` and no `403`; the rest
 from the same Swagger (by operationId `issueGetIssue`, `issueGetComments`,
 `repoListLabels`, `issueCreateIssue`, `issueCreateComment`,
 `issueAddLabel`, `issueRemoveLabel`, `issueEditIssue`,
 `repoCreatePullRequest`, `repoListPullReviews`,
 `repoGetPullReviewComments`, `repoCreatePullReview`,
-`repoMergePullRequest`), and Step 9 the milestones' from the Swagger of
+`repoMergePullRequest`); the milestones' from the Swagger of
 version 29.0.0+dev-160 (by operationId `issueGetMilestonesList`, whose
 `state` defaults to `open`, `issueCreateMilestone`, answering `201`, and
 `issueEditIssue` again, whose `EditIssueOption` takes `milestone` as an
-id; `issueGetMilestone` is not used, the list carrying the counts), and
-Step 10 `Approve`'s from the same (`repoCreatePullReview`, whose
+id; `issueGetMilestone` is not used, the list carrying the counts);
+`Approve`'s from the same (`repoCreatePullReview`, whose
 `CreatePullReviewOptions` takes `commit_id` beside `event` and `body`,
-answering `200`, `404` or `422`), and Step 15 the rename's
+answering `200`, `404` or `422`); the rename's
 (`orgEditLabel`, `PATCH /orgs/{org}/labels/{id}`, whose `EditLabelOption`
 fields are each optional, answering `200` with the Label; its route
 requires the organization's ownership as `orgCreateLabel`'s does, so a
-member's token is answered `403`, recorded as the create's), and Step 6
-of revision 6's plan the repository calls' from the Swagger of version
+member's token is answered `403`, recorded as the create's); the
+repository calls' from the Swagger of version
 29.0.0+dev-160 (by operationId `repoGet`, `200` or `404`;
 `createOrgRepo`, whose `CreateRepoOption` requires `name` and takes
 `private`, answering `201`, `400`, `403`, `404`, `409` or `422`; and
 `repoAddCollaborator`, whose `AddCollaboratorOption` takes `permission`,
-answering `204`, `403`, `404` or `422`), and Step 1 of the plan for the
-inbox requests F27–F35 the checks calls' from the Swagger of version
+answering `204`, `403`, `404` or `422`); the checks calls' from the Swagger of version
 29.0.0+dev-160 (read 2026-11-14; by operationId
 `repoGetCombinedStatusByRef`, taking `page` and `limit`, answering `200`
 with a `CombinedStatus`, `400` or `404`, whose `statuses` are
@@ -7541,18 +7527,18 @@ with a `CombinedStatus`, `400` or `404`, whose `statuses` are
 `pending`, `success`, `error`, `failure`, `warning` and `skipped`; and
 `repoGetBranch`, answering `200` with a `Branch`, whose fields include
 `protected`, `enable_status_check` and `status_check_contexts`, or
-`404`), and its Step 7 `EditIssue`'s from `issueEditIssue` again (as
-Steps 4 and 9 read it: its `EditIssueOption`'s fields each optional,
+`404`); `EditIssue`'s from `issueEditIssue` again (its
+`EditIssueOption`'s fields each optional,
 `body` among them, answering `201`), with `Pulls`' `html_url`
-(`PullRequest`'s), and Step 38 of the plan remediating the 2026-11-15
-design review `Attach`'s from the Swagger of version
+(`PullRequest`'s); and `Attach`'s from the Swagger of version
 29.0.0+dev-160-g55186ca39b (read 2026-11-17; by operationId
 `issueCreateIssueAttachment`, consuming multipart/form-data with the
 file in `attachment` and the query `name`, answering `201` with an
 `Attachment`, whose fields include `name`, `size`, `uuid` and
 `browser_download_url`, or `400`, `404`, `413`, `422` or `423`), the
-limits from Gitea's `app.example.ini` read the same day. Step
-4's pairs settle four of the points left open:
+limits from Gitea's `app.example.ini` read the same day. The pairs
+settle four of the points revision 5 left open (decision
+[60](swarm/decisions/0060-what-step-4-built-of-the-forge-seam-and-status.md)):
 the comment endpoints take no page (`since` and `before` only) and the
 review comments' none; the review `event`s are `APPROVED`,
 `REQUEST_CHANGES` and `COMMENT`; the line comment's line is `position`;
@@ -7561,24 +7547,24 @@ the merge body is `do` (required) and `head_commit_id`, refused with
 and `issueEditIssue` answers `201`. Where the Swagger
 documents a refusal's body as empty (`repoMergePullRequest`'s `405`, the
 `404`s), the pairs record both that and a body carrying Gitea's
-`message`, the error reading the status text for the first (from Step 28
-of the swarm build). Settled on the instance (Gitea 28.3.0) by the
-recorded runs: the refusal of a self-approval, `422` (Step 5's smoke;
+`message`, the error reading the status text for the first.
+Settled on the instance (Gitea 28.3.0) by the
+recorded runs: the refusal of a self-approval, `422` (a smoke;
 section 13, Established by the first real run); that a team member with
 Write may not create organization labels, its create answered `403`
-(Step 1's smoke; section 8, rule 5); and that an issue in one repository
+(a smoke; section 8, rule 5); and that an issue in one repository
 of the organization and a pull request in another take an organization
 label's id (the first real run: the issue in the product, its pull
 requests in the library, the label copied to each). *Not established
 as of 2026-11-13*, against the instance's `/api/swagger`: the
-`labels` filter selecting by an organization label's name (Step 1's
+`labels` filter selecting by an organization label's name (a
 smoke saw it answer `200`, not yet that it filters; `Issues` keeps only
 the issues carrying the label either way), that the instance's version
-documents the same pairs, and from Step 14 of the swarm build that
+documents the same pairs, and that
 `issueAddLabel` and `issueRemoveLabel` relabel a closed issue (the
 terminal is set after the
 close);
-for the repository calls (Step 6 of revision 6's plan), that the
+for the repository calls, that the
 instance's version documents the same three pairs, that a repository
 created empty is cloned and its first push sets its default branch, and
 that the maintainer's account may create one in the organization and add
@@ -7640,13 +7626,13 @@ Labels are named in paths and bodies (a name in a path is escaped:
 | `Approve` | `POST` | `/repos/{o}/{r}/pulls/{pr}/reviews` | `{"event": "APPROVE", "commit_id": <head>}` | — |
 | `Merge` | `PUT` | `/repos/{o}/{r}/pulls/{pr}/merge` | `{"sha": <head>, "merge_method": "merge"}` | the status: `200` merged; `405` or `409` refused |
 | `Status`, `PostStatus`, `RequiresChecks` | none | not mapped, as the milestones: GitHub's Actions report check runs (`/repos/{o}/{r}/commits/{ref}/check-runs`) beside the commit statuses, and its branch's `protection.required_status_checks` is read only with the branch's protection; recorded when the GitHub adapter is built | — | — |
-| `Milestones`, `EnsureMilestone`, `SetMilestone` | none | not mapped: the GitHub adapter waits for a run that needs it (the swarm build's Non-goals), and its milestone pairs are recorded when it is built | — | — |
+| `Milestones`, `EnsureMilestone`, `SetMilestone` | none | not mapped: the GitHub adapter waits for a run that needs it, and its milestone pairs are recorded when it is built | — | — |
 | `Repository`, `CreateRepository`, `AddCollaborator` | none | not mapped, as the milestones: recorded when the GitHub adapter is built | — | — |
 | `Board` | none | not supported in version 1: GitHub's boards (Projects v2, whose API is GraphQL-first, with items and field values rather than columns) are not mapped; validation refuses `forge.board` for kind `github` (section 3), so the method is never called, and the adapter returns an error naming this | — | — |
 
 `Relabel`'s `POST` adds without replacing (the `PUT` form would replace
-every label). *To confirm at Step 27* against GitHub's REST reference: the
-recorded pair per method.
+every label). *To confirm when the adapter is built*, against GitHub's REST
+reference: the recorded pair per method.
 
 ### `forge.Fake`
 
@@ -7660,7 +7646,7 @@ exist for `Relabel`, `Review` stores a review on the pull
 request's current head, `Issues` excludes pull requests, `Relabel` with
 `remove` equal to `add` leaves the issue without it, as Gitea's `POST`
 then `DELETE` does, `Merge` refuses, in Gitea's order (its handler checks
-mergeability before the head; from Step 28 of the swarm build), a pull
+mergeability before the head), a pull
 request not `MergeableYes`
 (`405 Please try again later`, as Gitea answers both a conflict and a
 check in progress), one whose base requires checks (`RequireChecks`)
@@ -7672,8 +7658,7 @@ and a pull request closed unmerged is not found (`404`, `ErrNotFound`, not
 `ErrNotMergeable`: Gitea's handler answers its `ErrIsClosed` with `404`,
 by the triage's reading of it, which the recorded pairs do not cover:
 *not established as of 2026-11-13*; reachable only in a race, the
-callers refusing a closed pull request first; from Step 20 of the plan
-that clears the Deferred list),
+callers refusing a closed pull request first),
 and closes no issue; `Review` stores a commented review, the fallback,
 since the Fake opens every pull request as its own login; `Board`
 keeps each issue's column), and has helpers the real forge does not need:
@@ -7709,8 +7694,8 @@ one set for all its repositories, as Gitea's organization labels are. A test mer
 Tests assert on the Fake's state after a pass, never on which methods were
 called.
 
-**As built (Step 4 of the swarm build).** `forge.NewFake(o, repo, names,
-account)`: the clock `o`, the issues repository `repo`
+`forge.NewFake(o, repo, names,
+account)` builds it: the clock `o`, the issues repository `repo`
 (`<owner>/<repo>`), the declared repositories `names`, the token's
 account. Besides the helpers above (but `FailBoard`, which waits with
 `Board`), `AddLabels(names…)` creates labels as an owner does by hand.
@@ -7725,7 +7710,7 @@ commit, a SHA-1 of the repository, number and head. A method given a
 number the Fake does not hold fails as the forge's `404`; a helper given
 one panics, the test's own mistake.
 
-**As built (Step 10 of the swarm build).** `As(account)` is the same
+`As(account)` is the same
 forge under another account's token, as the maintainer's token reaches
 it: its reads are the shared forge's, and its writes (issues, comments,
 reviews, label changes, closes, merges) are authored by that account.
@@ -7736,7 +7721,7 @@ on the Fake's state. `Approve` stores a formal approval by the account
 on `head`, and refuses one on the account's own pull request as the
 forge does (`422`).
 
-**As built (Step 6 of revision 6's plan).** The swarm repository on
+The swarm repository on
 the Fake is `forge.repo`, held or not, never git: `SetSSHURL(u)` is the
 `ssh_url` it reports (its default branch `main`), which a test points at
 an upstream through git's `url.<up>.insteadOf`; `AddRepository()` makes
@@ -7749,22 +7734,21 @@ none; `RefuseRepository()` makes every later create and
 the forge holds it (private, its creator, its collaborators), which a
 test asserts on.
 
-**As built (Step 36 of the plan remediating the 2026-11-15 design
-review).** `Clone(o)` is a copy of the forge under the same token, its
+`Clone(o)` is a copy of the forge under the same token, its
 clock `o`: what either is given after, the other does not hold. The
-lifecycle's explorer (section 13) forks the forge with it at each state
-it reaches.
+lifecycle's explorer forks the forge with it at each state
+it reaches (decision
+[146](swarm/decisions/0146-the-lifecycle-is-explored.md)).
 
-**As built (Step 38 of the plan remediating the 2026-11-15 design
-review).** `Attach` holds the file on the issue or pull request, served
+`Attach` holds the file on the issue or pull request, served
 at `https://forge.example.net/attachments/<id>`, and refuses one the
 forge does not hold as its `404`; `RefuseAttachments()` makes every
 later `Attach` the forge's `413`, `ErrNotAttached`; and `Attachments(at)`
 is the files attached to an issue or a pull request, oldest first, with
-their bytes, which a test asserts on. `Clone` copies them.
+their bytes, which a test asserts on. `Clone` copies them (decision
+[147](swarm/decisions/0147-screenshots-reach-the-pull-request-and-the-reviewers.md)).
 
-**As built (Step T8a of the plan implementing the 2026-11-19 swarm
-roadmap).** `Save(path)` writes the Fake's state to a JSON file, and
+`Save(path)` writes the Fake's state to a JSON file, and
 `LoadFake(o, path, account)` reads it back as the same forge, under the
 token of `account` and on the clock `o`, which the file does not hold:
 `forge.repo` and the declared repositories' names, the labels, every
@@ -7801,17 +7785,13 @@ forge's file <file> holds <owner>/<repo> with repositories <name>, …;
 swarm.json declares <owner>/<repo> with repositories <name>, …` (exit 1);
 a file that does runs as above.
 
-**As built (Step T8b of the plan implementing the 2026-11-19 swarm
-roadmap).** `openForge` (`internal/swarm/cmd`) reads `DAISY_FORGE`
+`openForge` (`internal/swarm/cmd`) reads `DAISY_FORGE`
 through `Ops.Getenv`; `forge.FileForge` implements `Adapter` over the
-file. Decision [177](swarm/decisions/0177-the-fake-forges-file.md).
+file; `OpenFile` loads the file once to compare its forge with the
+declared one, and refuses a mismatch. Decision
+[177](swarm/decisions/0177-the-fake-forges-file.md).
 
-**As built (the maintainer's ruling of 2026-11-27 on Step T8b's open
-question).** `OpenFile` loads the file once to compare its forge with
-the declared one, and refuses a mismatch; before, the file's forge was
-not compared with `swarm.json`'s.
-
-**As built (Step T8c of the same plan).** Two acceptance cases drive the
+Two acceptance cases drive the
 binary over the file: `tests/cases/93-swarm-init-fake-forge.sh` (`init
 --defaults` in a folder holding the product's clone, then again from
 the swarm repository's clone) and
@@ -7838,51 +7818,38 @@ swarm repository's clone, or run 'daisy swarm init'`. Any argument a
 verb does not take is a usage error: its usage line on stderr, exit 2.
 None commits but `init` and `prompt build`, which commit the files they
 write in the clone and push them (below); every other edit of the clone
-is the maintainer's to commit and push. Revision 6 ([docs/swarm-changelog.md](swarm-changelog.md)) was built by
-Steps 2–6 of its plan. *As built (Step 2, 2026-11-10;
-decision [105](swarm/decisions/0105-finding-the-swarm-and-its-secrets-as-built.md)):* the lookup above is the one function that
-decides the layout (`declare.Find`), and every verb, `init` included,
-runs from a clone holding `swarm.json` with no Daisy workspace, reading
-its secrets from `<state>/env` (section 3, Secret values), printing the
-unit for the clone and running `docker` and `id` there. *As built (Step
-6, 2026-11-10; decision [109](swarm/decisions/0109-init-creates-and-seeds-the-swarm-repository.md)):* `init` run where no clone holding
+is the maintainer's to commit and push. The lookup above is the one
+function that decides the layout (`declare.Find`): every verb, `init`
+included, runs from a clone holding `swarm.json` with no Daisy
+workspace, reading its secrets from `<state>/env` (section 3, Secret
+values), printing the unit for the clone and running `docker` and `id`
+there (decision [105](swarm/decisions/0105-finding-the-swarm-and-its-secrets-as-built.md)). `init` run where no clone holding
 `swarm.json` is found takes the working folder, in a Daisy workspace or
-not, as the folder it makes the clone in (below). *As built (Step 7,
-2026-11-10; decision [112](swarm/decisions/0112-the-workspace-layout-retired.md)):* the old layout is retired: a `swarm.json` in a
-workspace's `swarm/` is no swarm, so a verb run there finds none (`init`
-takes the workspace as its folder), and nothing reads the old layout's
-`repos[].path`, workspace `resources`, `<ws>/.env.sh` or `wiki` (Moving
-a swarm into its repository, below). The Swarm group's verbs
-are built (Steps 1, 4, 5 and 6 of the plan that builds the swarm,
-`status`'s correction counts at Step 8, the maintainer's six at
-Step 10, at Step 15 `swarm block` and the issue's `pause` and
-`resume`, at Step 20 `swarm class`, `prompt build` at Step 7 of
-the plan that clears the Deferred list, `metrics` at Step 5 of
-the plan for the inbox requests F27–F35, `list` and `journal` at
-its Step 15, `restart` at its Step 19, `replan` at its Step 20, `amend` at Steps O7-B6 and O7-B7 of the plan implementing the 2026-11-19 swarm roadmap, and
-`connect` at Step 33 of the plan remediating the 2026-11-15 design
-review and `intervene` at Step 6 of the plan implementing the
-2026-11-19 swarm roadmap: `apply`'s
-As built paragraph says what it leaves out); the board, the GitHub
-adapter and the `budget` are specified here ahead of their build wherever this section names them: `swarm.json`
-validates their fields as section 3 says and nothing acts on them until
-the step that builds each, which waits for a run that needs it.
+not, as the folder it makes the clone in (below; decision [109](swarm/decisions/0109-init-creates-and-seeds-the-swarm-repository.md)).
+A `swarm.json` in a workspace's `swarm/`, the retired workspace layout,
+is no swarm, so a verb run there finds none (`init` takes the workspace
+as its folder), and nothing reads that layout's `repos[].path`,
+workspace `resources`, `<ws>/.env.sh` or `wiki` (Moving a swarm into
+its repository, below; decision [112](swarm/decisions/0112-the-workspace-layout-retired.md)). The board, the GitHub
+adapter and the `budget` are specified here though not built: `swarm.json`
+validates their fields as section 3 says and nothing acts on them
+(the paragraphs after `apply`'s table say what a pass leaves out).
 
 ### daisy swarm init
 
 | Field | Value |
 |---|---|
-| Usage | `daisy swarm init [--defaults] [--api <url>]`; it commits, so it takes `--co-author "Name <email>"` leading its arguments, and its commit ends with that `Co-Authored-By` trailer, else `DAISY_CO_AUTHOR`'s (`docs/cli.md`, Commits; Step S2 of the plan implementing the 2026-11-19 swarm roadmap) |
+| Usage | `daisy swarm init [--defaults] [--api <url>]`; it commits, so it takes `--co-author "Name <email>"` leading its arguments, and its commit ends with that `Co-Authored-By` trailer, else `DAISY_CO_AUTHOR`'s (`docs/cli.md`, Commits) |
 | Reads | `<swarm>/swarm.json` when `init` runs in a clone of a swarm repository (its values are the defaults); else, for detection, the clones directly under the working folder (each one's `origin` and `core.sshCommand`), never the working folder's own `origin` nor a `swarm.json` there; `<state>/env` when present, else the environment (the swarm's token and `DAISY_MAINTAINER_TOKEN`; section 3, Secret values); the environment's `GITEA_API_URL` or `GITHUB_API_URL`, by the kind question 2 answered, for question 3's default when no `swarm.json` gives one (never `<state>/env`, whose place follows from that answer); each declared repository's mirror at `<base>` (the readiness warnings and `repos/<name>.md`'s seed) |
 | Asks | the wizard below, through `Ops.Prompt`, questions on stderr; `--defaults` asks nothing and takes every default; `--api <url>` is question 3's default over every other, the file's included, with or without `--defaults`, its value checked as question 3's answer is |
-| Forge | with the swarm's token: `Login()` (the swarm's login, added to `trusted`, refused as a maintainer's and given access below; its email, the default of `forge.commit_email`); with the maintainer's: `Login()` (refused when it is the swarm's), then `Repository()` (Gitea `GET /repos/{o}/{r}`: `ssh_url` and `default_branch`, or `404`, none), `CreateRepository()` when the forge holds none (`POST /orgs/{o}/repos`, `{"name": <repo>, "private": true}`, `201`: always private, the maintainer changing its visibility on the forge if wanted; decision [109](swarm/decisions/0109-init-creates-and-seeds-the-swarm-repository.md)), and `AddCollaborator(<swarm-login>)` (`PUT /repos/{o}/{r}/collaborators/{login}`, `{"permission": "write"}`, `204`; made again on every run, which changes nothing once given), each on `forge.repo`, `{o}/{r}`; then with the swarm's token again: `Issues(Open, "swarm:proposal-posted")` (it can read the swarm repository's issues), `Pulls(0)` (no issue is numbered 0, so an empty list, read from every declared repository: it can read each), then `EnsureLabels` with the eighteen labels (section 5), which renames each old stage name it finds. The three calls on the repository are methods of the forge seam (section 10), added at Step 6 of revision 6's plan |
+| Forge | with the swarm's token: `Login()` (the swarm's login, added to `trusted`, refused as a maintainer's and given access below; its email, the default of `forge.commit_email`); with the maintainer's: `Login()` (refused when it is the swarm's), then `Repository()` (Gitea `GET /repos/{o}/{r}`: `ssh_url` and `default_branch`, or `404`, none), `CreateRepository()` when the forge holds none (`POST /orgs/{o}/repos`, `{"name": <repo>, "private": true}`, `201`: always private, the maintainer changing its visibility on the forge if wanted; decision [109](swarm/decisions/0109-init-creates-and-seeds-the-swarm-repository.md)), and `AddCollaborator(<swarm-login>)` (`PUT /repos/{o}/{r}/collaborators/{login}`, `{"permission": "write"}`, `204`; made again on every run, which changes nothing once given), each on `forge.repo`, `{o}/{r}`; then with the swarm's token again: `Issues(Open, "swarm:proposal-posted")` (it can read the swarm repository's issues), `Pulls(0)` (no issue is numbered 0, so an empty list, read from every declared repository: it can read each), then `EnsureLabels` with the eighteen labels (section 5), which renames each old stage name it finds. The three calls on the repository are methods of the forge seam (section 10) |
 | Writes | the swarm repository on the forge when absent, and the swarm's access to it (the maintainer's token); the clone, `git clone <ssh_url> <dir>/<repo>`, when `init` runs outside a clone of the swarm repository and `<dir>/<repo>` is absent (`<dir>` the working folder; a `<dir>/<repo>` that is a clone of it holding no `swarm.json` is the clone, taken as it is; one that is not a clone of it, or that holds a `swarm.json`, is refused before any write); in the clone, the files of section 2's table that are absent or whose answers changed, then one commit of those paths and of each file of that table the clone holds and its `HEAD` lacks (an earlier run's whose commit failed), by the clone's git identity (the maintainer's) and its push, `git -C <swarm> push origin HEAD:<branch>`, `<branch>` the repository's `default_branch`, with the clone's own credentials; `<state>/env` when absent; `<state>/home` when absent and `init` runs in a Daisy workspace (its `.daisy/home`'s name); the mirrors, `<state>/git/<repo>` and `<state>/git/<name>` per declared repository, made and fetched as 7.1, step 1 says; the labels (the swarm's token) |
 | Order | answers 1–21 and 27–32; validation as section 3 (the prompt files and the clone's `origin` excepted, which this run may write and clone, and `trusted` and `forge.commit_email`, which the account fills); outside a clone, `<dir>/<repo>` checked (absent, or a clone of the swarm repository holding no `swarm.json`); the swarm's token set and its `Login()`; the maintainer's token set, not the swarm's, and its `Login()` not the swarm's login; questions 33 and 34, asked only now, so that 33's default leaves out the swarm's login and an answer naming it is refused and asked again (`swarm.json: trusted: "<login>" is the token's own login; the swarm needs its own forge account (section 8)`), and 34's default is the account's email; the repository read, created when absent, and the swarm's account given access; the clone; the swarm's read check; question 35, the notes; validation again, the clone's `origin` included; the declared repositories' mirrors, made and fetched (7.1, step 1), which `repos/<name>.md`'s seed and the readiness warnings read; the files; the commit and the push; `<state>/env`; `<state>/home`; the swarm repository's mirror, after the push, so that it holds what `init` pushed and `status` shows no drift; `EnsureLabels`; the readiness warnings; the unit file printed. A failure stops there, so a failed token check writes nothing, and a re-run after any later failure takes up where it stopped |
-| Stdout | in this order, each write named with the token that made it: `✓ Maintainer <login>: <owner>/<repo> created` or `  Maintainer <login>: <owner>/<repo> exists`; `✓ Maintainer <login>: <swarm-login> may write to <owner>/<repo>`; `✓ Cloned <owner>/<repo> into <swarm>` when it cloned; `✓ Token $<VAR> reads <owner>/<repo> as <login>` (after the read check); `✓ Wrote swarm.json` or `  Unchanged swarm.json`, the first after `✓ Dropped co_author from <k> entries: the co-author trailer is now the model's` (`1 entry`) when the file held the retired `co_author` on `<k>` of its personas, fallback and `by_label` entries (section 3; from Step CA of the plan implementing the 2026-11-19 swarm roadmap, the maintainer's ruling of 2026-11-26); per role `✓ Wrote prompts/<role>.md` or `  Kept prompts/<role>.md (exists)`, and the same for each other file of section 2's table, in its order (`repos/<name>.md` per declared repository, the `README.md` at the top, then in `briefs/`, `notes/` and `docs/`, and `.gitignore`); `✓ Committed and pushed <short sha> to <owner>/<repo>'s <branch> as <git author>` (`<short sha>` seven hex digits, `<git author>` `<name> <<email>>`) when it committed (a file it wrote, or one of section 2's table the clone holds and its `HEAD` lacks), else `  Nothing to commit`; `✓ Wrote <state>/env (mode 0600)` or `  Kept <state>/env (exists)`; `✓ Wrote <state>/home (<home>): each run's metrics row goes to that home`, `  Kept <state>/home (exists)` or, outside a Daisy workspace, `  No Daisy workspace here: <state>/home not written; the journal alone records each run`; `✓ Mirrors: <repo>, <name>, … fetched`; `✓ Token $<VAR>: labels 18 present (<c> created, <r> renamed)`; a blank line, then the unit file and the install line (below) |
-| Stderr | the questions; a refused answer's validation message (without `Error: `), then the same question again; `Cancelled — no answer on stdin (EOF); nothing written.`; `⚠️  <state>/env <problem>` for a line of it that cannot be read (it and the lines after it are not, as `check-secrets` says of a `.env.sh`); `⚠ <state>/env: $<VAR> is not set; its line is commented out: fill it in, or set $<VAR> in apply's environment` for each variable it wrote commented out (unset, empty or blanks alone in its environment); `⚠ prompts/<role>.md <is empty|is a link to nothing|cannot be read (<error>)>; apply refuses it: write the role's prompt, or remove it and run 'daisy swarm prompt build' for the default` for a prompt it kept that validation refuses (section 3, missing prompt; Step 20 of the plan that clears the Deferred list); `⚠ <state>/home not written: <reason>` when the workspace's binding cannot be read (a broken `.daisy`, no `home` file, a name that is no home's); the readiness warnings (below) |
+| Stdout | in this order, each write named with the token that made it: `✓ Maintainer <login>: <owner>/<repo> created` or `  Maintainer <login>: <owner>/<repo> exists`; `✓ Maintainer <login>: <swarm-login> may write to <owner>/<repo>`; `✓ Cloned <owner>/<repo> into <swarm>` when it cloned; `✓ Token $<VAR> reads <owner>/<repo> as <login>` (after the read check); `✓ Wrote swarm.json` or `  Unchanged swarm.json`, the first after `✓ Dropped co_author from <k> entries: the co-author trailer is now the model's` (`1 entry`) when the file held the retired `co_author` on `<k>` of its personas, fallback and `by_label` entries (section 3; decision [176](swarm/decisions/0176-the-co-author-is-the-models.md)); per role `✓ Wrote prompts/<role>.md` or `  Kept prompts/<role>.md (exists)`, and the same for each other file of section 2's table, in its order (`repos/<name>.md` per declared repository, the `README.md` at the top, then in `briefs/`, `notes/` and `docs/`, and `.gitignore`); `✓ Committed and pushed <short sha> to <owner>/<repo>'s <branch> as <git author>` (`<short sha>` seven hex digits, `<git author>` `<name> <<email>>`) when it committed (a file it wrote, or one of section 2's table the clone holds and its `HEAD` lacks), else `  Nothing to commit`; `✓ Wrote <state>/env (mode 0600)` or `  Kept <state>/env (exists)`; `✓ Wrote <state>/home (<home>): each run's metrics row goes to that home`, `  Kept <state>/home (exists)` or, outside a Daisy workspace, `  No Daisy workspace here: <state>/home not written; the journal alone records each run`; `✓ Mirrors: <repo>, <name>, … fetched`; `✓ Token $<VAR>: labels 18 present (<c> created, <r> renamed)`; a blank line, then the unit file and the install line (below) |
+| Stderr | the questions; a refused answer's validation message (without `Error: `), then the same question again; `Cancelled — no answer on stdin (EOF); nothing written.`; `⚠️  <state>/env <problem>` for a line of it that cannot be read (it and the lines after it are not, as `check-secrets` says of a `.env.sh`); `⚠ <state>/env: $<VAR> is not set; its line is commented out: fill it in, or set $<VAR> in apply's environment` for each variable it wrote commented out (unset, empty or blanks alone in its environment); `⚠ prompts/<role>.md <is empty|is a link to nothing|cannot be read (<error>)>; apply refuses it: write the role's prompt, or remove it and run 'daisy swarm prompt build' for the default` for a prompt it kept that validation refuses (section 3, missing prompt); `⚠ <state>/home not written: <reason>` when the workspace's binding cannot be read (a broken `.daisy`, no `home` file, a name that is no home's); the readiness warnings (below) |
 | Exit codes | 0 written (or unchanged), or cancelled at EOF; 1 an invalid file or default (`Error: swarm.json: …`), a token unset, the maintainer's token the swarm's or answering the swarm's login (`Error: swarm: $DAISY_MAINTAINER_TOKEN holds the swarm's token ($<VAR>); the maintainer's writes act with your own (docs/swarm.md section 8)`, `Error: swarm: $DAISY_MAINTAINER_TOKEN is <login>'s token, the swarm's account ($<VAR>'s); the maintainer's writes act with your own (docs/swarm.md section 8)`), a forge kind without an adapter (`Error: swarm: forge: kind github has no adapter yet; …`), the repository's read, creation or access refused (`Error: swarm: $DAISY_MAINTAINER_TOKEN cannot <read\|create\|give <swarm-login> write access to> <owner>/<repo>: <forge error>`), the clone refused (`Error: swarm: <dir>/<repo> exists and is not a clone of <owner>/<repo>`, `Error: swarm: <dir>/<repo> is the swarm's clone; run 'daisy swarm init' in it, where its swarm.json gives the answers`, or `Error: swarm: git clone <ssh_url> <dir>/<repo>: <git's error>`), the read check failing (`Error: swarm: $<VAR> cannot read <owner>/<repo>: <forge error>`, `Error: swarm: $<VAR> cannot read the declared repositories: <forge error>`, `Error: swarm: $<VAR> cannot read its own account: <forge error>`), a write failing (a file, or the commit: `Error: swarm: commit in <swarm>: <git's error>`), the push refused (`Error: swarm: push <swarm>: <git's error>; the commit stays in the clone: pull, then push it`), a mirror's fetch failing, `EnsureLabels` failing (a refused rename or create among the causes; the files stay written; a re-run completes it); 2 usage. A readiness warning never changes the exit code |
 | Ops | Real |
-| Idempotence | `init --defaults` run twice: the second run writes no file and makes no label (Step 1's claim, held on its Fakes and on the instance, where the fourth run reported `Unchanged`, five `Kept` and `8 present (0 created)`, the line before the terminals and Step 15's renames); in revision 6 the second run, from the clone the first made, creates no repository, commits nothing and keeps `<state>/env` (Step 6 of revision 6's plan, on its Fakes) |
+| Idempotence | `init --defaults` run twice: the second run, from the clone the first made, writes no file, makes no label, creates no repository, commits nothing and keeps `<state>/env` |
 
 **Readiness warnings.** A product without its own instructions, checks or
 roadmap tends to get worse under a swarm, not better, so `init` names
@@ -7892,45 +7859,41 @@ what is missing, on stderr, without refusing:
 `⚠ Readiness: <name>: check is empty; no member's work is executed (set it in swarm.json)`
 (these two once per declared repository), and, with `gates.merge` false,
 after the second, `⚠ Readiness: swarm.json: repos[<i>] (<name>) has no check and gates.merge is false: no check of Daisy's runs on its pull requests before the merge step merges them`,
-`apply`'s warning of the same repository (section 3; Step S8 of the plan implementing the 2026-11-19 swarm roadmap, decision [181](swarm/decisions/0181-the-maintainers-verbs-close-their-gaps.md)),
+`apply`'s warning of the same repository (section 3; decision [181](swarm/decisions/0181-the-maintainers-verbs-close-their-gaps.md)),
 `⚠ Readiness: resources is empty; the owner proposes from the code alone` and
 `⚠ Readiness: trusted holds no maintainer login; no comment of yours reaches a member`.
-From Step R3-5 of the plan implementing the 2026-11-19 swarm roadmap
-(7.9; decisions
+Once the mirrors are fetched (7.9; decisions
 [160](swarm/decisions/0160-one-declared-check-environment.md) and
-[162](swarm/decisions/0162-ci-builds-the-declared-image.md)), once
-the mirrors are fetched, `⚠ Readiness: <name>: CI differs from the
+[162](swarm/decisions/0162-ci-builds-the-declared-image.md)), `⚠ Readiness: <name>: CI differs from the
 declared check environment: <difference>` for each difference 7.9's
 comparison with CI finds at the repository's `<base>`, after that
 repository's lines above, never a refusal.
 
-*As built (Step 3 of revision 6's plan, 2026-11-10; decision
-[106](swarm/decisions/0106-product-repositories-by-forge-name-as-built.md)):* in a clone, `init` asks question 1 for forge names and question
-4 as `Swarm repository`, with no follow-up (the swarm repository is the
-swarm's own) and question 35 for `notes/`; after the files it makes and
-fetches the swarm repository's mirror and each declared repository's
-(`✓ Mirrors: <repo>, <name>, … fetched`, the swarm repository's
-since Step 4, its `HEAD` its default branch; a fetch that fails is
-`Error: swarm: mirror <name>: <git's error>`, exit 1),
+In a clone, `init` asks question 1 for forge names, question 4 as
+`Swarm repository`, with no follow-up (the swarm repository is the
+swarm's own), and question 35 for `notes/` (decision
+[106](swarm/decisions/0106-product-repositories-by-forge-name-as-built.md)). It
+fetches the declared repositories' mirrors before the files and the
+swarm repository's after them (the Order above; `✓ Mirrors: <repo>,
+<name>, … fetched`, the swarm repository's `HEAD` its default branch; a
+fetch that fails is `Error: swarm: mirror <name>: <git's error>`, exit 1),
 and the first readiness warning reads `AGENTS.md` and `CLAUDE.md` in
-the mirror at `<base>` (`git cat-file -e`). *As built at Step 5:* in a
-clone the declared repositories' mirrors are fetched before the files
-and the swarm repository's after them (the Order above), and after the
-prompts `init` writes `repos/<name>.md` for each declared repository
+the mirror at `<base>` (`git cat-file -e`). After the prompts `init`
+writes `repos/<name>.md` for each declared repository
 where the clone has none (`✓ Wrote repos/<name>.md` or `  Kept
-repos/<name>.md (exists)`), the seed of section 4, which Step 6's
+repos/<name>.md (exists)`), the seed of section 4, which its
 commit carries. Detection reads the clones
 directly under the folder holding the swarm repository's clone (the
 folder `init` ran in when it made the clone), the swarm
 repository's own clone left out; with a `swarm.json`, question 1's
-default is its repositories (`repos[].repo`). Since Step 7 of revision
-6's plan there is no other wizard: the old layout's questions (paths in
-the workspace, the issues repository and its "own" follow-up, the wiki)
+default is its repositories (`repos[].repo`). There is no other
+wizard: the retired layout's questions (paths in the
+workspace, the issues repository and its "own" follow-up, the wiki)
 are gone with it (decision [112](swarm/decisions/0112-the-workspace-layout-retired.md)).
 
-*As built (Step 6 of revision 6's plan, 2026-11-10; decision
-[109](swarm/decisions/0109-init-creates-and-seeds-the-swarm-repository.md)):* `init` is the table above. In a folder holding no clone of a
-swarm repository (Finding the swarm) detection reads the clones directly
+In a folder holding no clone of a
+swarm repository (Finding the swarm; decision
+[109](swarm/decisions/0109-init-creates-and-seeds-the-swarm-repository.md)) detection reads the clones directly
 under that folder and never the folder's own `origin`, and validation
 leaves out the clone's `origin` until the clone is made, then checks it.
 Before any forge call, `<dir>/<repo>` is checked: absent, it is cloned
@@ -7953,23 +7916,22 @@ push is `git push origin HEAD:<branch>`. `<state>/env` is written after
 the push, from the process environment (each value single-quoted; a
 variable unset there written commented out, `# <VAR>=`, so that
 `apply`'s environment still supplies it), with the warnings above, and
-kept when present. `<state>/home` follows it (Step 16b of the plan that
-clears the Deferred list): when absent, the name in the `.daisy/home` of
+kept when present. `<state>/home` follows it: when absent, the name in the `.daisy/home` of
 the Daisy workspace `init` runs in (the folder its working directory is
 in, as `daisy` finds a workspace), so that each run's metrics row goes
 to the home the maintainer works in; outside a workspace none is
 written, and the journal alone records the runs (7.6, The run's
 record). `swarm.json` names no home: a home is one machine's, as
 `<state>` is. A present file is kept, never rewritten: the maintainer
-edits it. For a swarm `init` set up before Step 16b, or outside a
+edits it. For a swarm `init` set up before 2026-11-12, or outside a
 workspace, the maintainer writes it in one line, `echo <home> >
 <state>/home` (the home's registered name; an absent or empty file
 records no rows); `init` run again in the clone inside a workspace
 writes it too, but asks the wizard's questions again. A re-run after a failure
 takes up where it stopped: the forge's repository and access are read
 again, the clone is found, the files written are kept, and a commit
-whose push was refused is the maintainer's to push. *As built at Step
-6b:* question 3's default is `--api`'s value, else the file's
+whose push was refused is the maintainer's to push. Question
+3's default is `--api`'s value, else the file's
 `forge.api`, else `$GITEA_API_URL` or `$GITHUB_API_URL` by the kind
 question 2 answered (read from the process environment; a variable of
 the other kind is not read), else detection;
@@ -7988,14 +7950,14 @@ any folder's), each one's `origin` and `core.sshCommand`.
 
 | # | Question | Default without a `swarm.json` |
 |---|---|---|
-| 1 | `Product repositories (comma-separated <owner>/<name>, the product first) [<d>]: ` | every clone directly under the working folder whose `origin` is on a forge, in name order, but one whose `origin`'s `<repo>` begins `swarm-` in any case (section 3's convention for the swarm repository, which is no product repository; Step 30 of the swarm build), each as its `origin`'s `<owner>/<repo>`, its `core.sshCommand` the entry's `ssh_command`; none found, no default (`--defaults`: `Error: swarm.json: repos: no repository (at least one is required)`); each entry's `name` is the answer's `<name>`. An entry not of that form is refused, `swarm.json: repos[<i>].repo: "<entry>" is not <owner>/<name>`, and asked again, its placeholders printed as they stand: at question 1 no owner or name is known yet (`forge.repo` is question 4), where validation of a file fills both in (section 3) |
+| 1 | `Product repositories (comma-separated <owner>/<name>, the product first) [<d>]: ` | every clone directly under the working folder whose `origin` is on a forge, in name order, but one whose `origin`'s `<repo>` begins `swarm-` in any case (section 3's convention for the swarm repository, which is no product repository), each as its `origin`'s `<owner>/<repo>`, its `core.sshCommand` the entry's `ssh_command`; none found, no default (`--defaults`: `Error: swarm.json: repos: no repository (at least one is required)`); each entry's `name` is the answer's `<name>`. An entry not of that form is refused, `swarm.json: repos[<i>].repo: "<entry>" is not <owner>/<name>`, and asked again, its placeholders printed as they stand: at question 1 no owner or name is known yet (`forge.repo` is question 4), where validation of a file fills both in (section 3) |
 | 2 | `Forge kind (gitea, github) [<d>]: ` | detected (section 10) |
-| 3 | `Forge API [<d>]: ` | `--api`'s value; else `$GITEA_API_URL` for kind `gitea`, `$GITHUB_API_URL` for kind `github`, when set and not empty; else detected (section 10). With a file, `--api`'s value, else the file's `forge.api` while question 2 answered the file's kind: the variable does not override it; for another kind, as without a file, detection giving that kind's API (section 10, Detection; Step 20 of the plan that clears the Deferred list) |
-| 4 | `Swarm repository [<d>]: ` (section 3, `forge.repo`: it holds the issues; an answer that is one of question 1's repositories is refused, `swarm.json: forge.repo: <owner>/<repo> is a declared repository, which holds product code; the swarm repository holds none`, and asked again) | the clone's `origin` when `init` runs in a clone of a swarm repository; else `<owner>/<repo>` of the first clone directly under the working folder, in name order, whose `origin`'s `<repo>` begins `swarm-` in any case (question 1's rule) on the forge's host (Step 35 of the swarm build); else `<owner>/swarm-<name>`, `<owner>` and `<name>` the first product repository's (decision [103](swarm/decisions/0103-init-creates-and-seeds-the-swarm-repository.md)) |
+| 3 | `Forge API [<d>]: ` | `--api`'s value; else `$GITEA_API_URL` for kind `gitea`, `$GITHUB_API_URL` for kind `github`, when set and not empty; else detected (section 10). With a file, `--api`'s value, else the file's `forge.api` while question 2 answered the file's kind: the variable does not override it; for another kind, as without a file, detection giving that kind's API (section 10, Detection) |
+| 4 | `Swarm repository [<d>]: ` (section 3, `forge.repo`: it holds the issues; an answer that is one of question 1's repositories is refused, `swarm.json: forge.repo: <owner>/<repo> is a declared repository, which holds product code; the swarm repository holds none`, and asked again) | the clone's `origin` when `init` runs in a clone of a swarm repository; else `<owner>/<repo>` of the first clone directly under the working folder, in name order, whose `origin`'s `<repo>` begins `swarm-` in any case (question 1's rule) on the forge's host; else `<owner>/swarm-<name>`, `<owner>` and `<name>` the first product repository's (decision [103](swarm/decisions/0103-init-creates-and-seeds-the-swarm-repository.md)) |
 | 5 | `Token variable [<d>]: ` | `GITEA_TOKEN` or `GITHUB_TOKEN`, by the kind question 2 answered; with a file, its `forge.token_env` while that kind is the file's |
 | 6 | `Base branch [<d>]: ` | `main` |
 | 7–21 | for each role in the order owner, architect, worker, adversary, sympathetic: `<role> provider (anthropic, openai, xai) [<d>]: `, `<role> model [<d>]: ` (no `-`: every role names its model), `<role> effort [<d>]: `; once the five are answered, a provider a persona names and `keys` does not gets its default credential (`anthropic` `{"env": "CLAUDE_CODE_OAUTH_TOKEN"}`, `openai` `{"slots": 1}`, `xai` `{"env": "XAI_API_KEY"}`), the file's keys kept, in either form: `openai` and `xai` each take `env` or `slots` (section 8), as the file declares | section 3's example, or the file's; the model's default the provider's (`claude-opus-5-5`, `gpt-6.1-sol`, `grok-4.5`) when the answer moves the role to another provider |
-| 22–26 | none: the co-author questions, retired at Step CA of the plan implementing the 2026-11-19 swarm roadmap, the co-author being the model's (7.6, The trailer; decision [176](swarm/decisions/0176-the-co-author-is-the-models.md)); the questions after them keep their numbers | — |
+| 22–26 | none: the retired co-author questions, the co-author being the model's (7.6, The trailer; decision [176](swarm/decisions/0176-the-co-author-is-the-models.md)); the questions after them keep their numbers | — |
 | 27 | `<name> image [<d>]: `, once per declared repository, in order | `daisy-member:1` |
 | 28 | `Max members [<d>]: ` | 3 |
 | 29 | `Max rounds [<d>]: ` | 5 (section 3) |
@@ -8004,7 +7966,7 @@ any folder's), each one's `origin` and `core.sshCommand`.
 | 32 | `Resources (comma-separated: paths in the swarm repository, or <name>:<path> in a declared one; - for none) [<d>]: ` | `briefs/, docs/`, the directories `init` seeds (with a file, its `resources`' paths; an answered path the file has keeps its note, which is not asked) |
 | 33 | `Maintainer logins (comma-separated, not the swarm's; - for none) [<d>]: ` | none; with a file, its `trusted` without the swarm's login |
 | 34 | `Commit email [<d>]: ` (without a default, `Commit email: `) | the file's `forge.commit_email`, else the swarm account's email as `Login()` reports it, else none (`--defaults` then fails: `Error: swarm.json: forge.commit_email: missing`) |
-| 35 | `Research notes, in <owner>/<repo>'s notes/ (yes, no) [<d>]: ` (Step 23 of the swarm build) | `yes` when the file's `notes` is `true`, else `no` (section 3); the answer sets `notes`; `init` seeds the `README.md` in `notes/` either way (section 2) |
+| 35 | `Research notes, in <owner>/<repo>'s notes/ (yes, no) [<d>]: ` | `yes` when the file's `notes` is `true`, else `no` (section 3); the answer sets `notes`; `init` seeds the `README.md` in `notes/` either way (section 2) |
 
 `trusted` is written as the answer to question 33 followed by the swarm's
 login from `Login()`. `owner.max_open_proposals`, each repository's `check`,
@@ -8059,29 +8021,27 @@ Install (your step): save the unit above as ~/.config/systemd/user/daisy-swarm@.
 `\` or a `"` in them takes a `\` before it, and a `%`, which systemd
 reads as a specifier, is doubled, so is a `$` in `<daisy>`, which
 `ExecStart=` reads as a variable; a path with a space or any of these
-stays one word (Step 20 of the plan that clears the Deferred list).
+stays one word.
 
 `Restart=on-failure` starts the loop again when it exits other than by a
 stop: a start refused (the lock held by a hand-run `apply --once`,
 Docker not yet reachable) is tried again one interval later, as the
 timer of earlier versions tried a failed pass. `KillMode=mixed` sends a
-stop's SIGTERM to `apply` alone: its members, whose `docker run` would
-pass the signal on to them, run on while `apply` collects them as they
-exit (Without `--once`, below); `TimeoutStopSec` is the swarm's
-`timeout`, as long as a member may run, so a stop or a restart waits
-for the drain up to that long, each member running at the stop ended by
-its own `timeout` within it, but for `docker stop`'s 30 seconds' grace
-before its kill (7.2, The wall clock), by which a member launched just
-before the stop can outlast it (decision [96](swarm/decisions/0096-the-configuration-and-the-unit.md)); at the stop timeout,
+stop's SIGTERM to `apply` alone, which ends its loop at the pass's end
+(Without `--once`, below): its members, detached containers, run on,
+and the next `apply` collects each from its `out.md` once its
+`<run>/io/exit` says the member finished (7.7, *ended*; decision
+[170](swarm/decisions/0170-capacity.md)). `TimeoutStopSec` is the swarm's
+`timeout`, as long as a member may run (decision [96](swarm/decisions/0096-the-configuration-and-the-unit.md)); at the stop timeout,
 reached by a collection that runs past it (a check, a push), the rest of the
-unit is killed, the `docker run` clients with it and the containers
-left running, and the next `apply` collects each from its `out.md`
-once its `<run>/io/exit` says the member finished (7.7, *ended*). A changed `interval` takes effect at the loop's next
+unit is killed, the containers left running for the next `apply` to
+collect as above. A changed `interval` takes effect at the loop's next
 pass, which reads `swarm.json` again; the unit's description and restart
 delay, and a changed `timeout`'s stop timeout, only when the unit is
 printed and installed again. A new build of `<daisy>` reaches the loop
-without a `systemctl restart`, whose stop waits for the drain: the loop
-re-executes itself once nothing runs (`swarm restart`, The restart,
+without a `systemctl restart`: the loop re-executes itself at the end
+of the first pass after a request, or of the pass after the one that
+sees a new build, members running (`swarm restart`, The restart,
 below), the same main PID, which systemd does not see as a restart. A swarm moved into its repository runs
 under a new instance, its clone's path (Moving a swarm into its
 repository, below). A swarm
@@ -8098,8 +8058,7 @@ default (section 4) reaches a new swarm only. `prompt build` brings an
 existing swarm's prompts to this Daisy's defaults where the maintainer
 has not edited them, and shows where they have. A swarm whose
 additions to a role's prompt are prompt parts (`prompt_parts`, section
-3; Step R3-13 of the plan implementing the 2026-11-19 swarm roadmap)
-keeps `prompts/<role>.md` unedited, so `prompt build` replaces it whole
+3) keeps `prompts/<role>.md` unedited, so `prompt build` replaces it whole
 with each newer default, the parts, which it never reads or writes,
 staying as they are.
 
@@ -8117,42 +8076,38 @@ staying as they are.
 **The table of earlier defaults** is `defaultHistory` in
 `internal/swarm/declare/prompts.go`: per role, the sha256 of each
 distinct default the role has had since the defaults were introduced
-(b3ec5eb, Step 1 of the swarm build), oldest first and the current one
+(b3ec5eb, 2026-11-06), oldest first and the current one
 last, from the root's history of that file, each the text `init` wrote,
 byte for byte. The owner has had seven, the architect nine, the worker
 six, the adversary eight, the sympathetic reviewer nine, the QA
-one (talk A17); the owner's sixth, the architect's seventh, the
+one; the owner's sixth, the architect's seventh, the
 worker's fourth, the adversary's fifth and the sympathetic reviewer's
-fourth moved its paths to `/job` (Step R1-6 of the plan implementing
-the 2026-11-19 swarm roadmap), the sympathetic reviewer's fifth dropping
-the reading guide (Step R3-10); each reviewer's sixth reads the diff the
-Task names, the whole diff in round 1 (Step E2b, decision
+fourth moved its paths to `/job`, the sympathetic reviewer's fifth dropping
+the reading guide; each reviewer's sixth reads the diff the
+Task names, the whole diff in round 1 (decision
 [168](swarm/decisions/0168-a-delta-review.md)); the architect's eighth,
 the worker's fifth, the adversary's seventh and the sympathetic
-reviewer's seventh, take review by risk (Step R6-A, decision
+reviewer's seventh, take review by risk (decision
 [171](swarm/decisions/0171-review-by-risk-with-an-end.md)), the
 sympathetic reviewer's eighth holds a slice that changes only
-documentation to the statements it added or changed (Step R6-F), and the
+documentation to the statements it added or changed, and the
 architect's ninth names a slice's documents in its item under `## Steps`
-and its Test Plan claims (Step S1), the worker's sixth has Daisy run the
-declared check after the run (Step T7); the adversary's eighth and the
+and its Test Plan claims, the worker's sixth has Daisy run the
+declared check after the run; the adversary's eighth and the
 sympathetic reviewer's ninth drop the bullet that had a failing check
 request changes, the adversary's also saying Daisy ran the whole check
 only where `# Check` gives its result and reading an untrusted input as
 realistic only when it gives an attacker something or corrupts data or
-behaviour (Step OQ-F). A change to a
+behaviour. A change to a
 default appends its hash: `TestDefaultHistoryHoldsEachCurrentDefault`
 fails while a role's current default is not its last entry, so a prompt
 still at the old default is rewritten rather than taken for an edit. No
-maintainer's text is in the table. *As built (Step 7 of the plan that
-clears the Deferred list, 2026-11-12; decision [117](swarm/decisions/0117-swarm-prompt-build-reseeds-the-prompts-from-the-defaults.md)).*
-*As built (Step S2 of the plan implementing the 2026-11-19 swarm
-roadmap; decision [178](swarm/decisions/0178-the-maintainers-swarm-commits.md)):*
-the message names the commit the binary was built from, where it named
+maintainer's text is in the table (decision [117](swarm/decisions/0117-swarm-prompt-build-reseeds-the-prompts-from-the-defaults.md)).
+The commit's message names the commit the binary was built from, not
 `$DAISY_ROOT`'s `HEAD`, which need not be the build whose defaults were
 written; the clone's origin is checked before any write, as `init`'s
 validation checks it; and the commit, as `init`'s, ends with the
-`--co-author` trailer.
+`--co-author` trailer (decision [178](swarm/decisions/0178-the-maintainers-swarm-commits.md)).
 
 ### daisy swarm apply
 
@@ -8160,22 +8115,21 @@ validation checks it; and the commit, as `init`'s, ends with the
 |---|---|
 | Usage | `daisy swarm apply [--once]` |
 | Reads | `swarm.json` and `prompts/` in the clone (each pass), the clone's `origin` and `core.sshCommand` (each pass, 7.1), `<state>/env` (token and `env` credentials; `DAISY_MAINTAINER_TOKEN`, there or in the environment, only when a comment command is run, section 6), each used slot's `auth.json`, `<state>`, from the mirrors at the pass's commits the briefs under `resources` (the batch prompt, 7.3, and the milestones, step 8), the resources and `repos/<name>.md` (7.1), and with `notes` the notes in each run's copy and the changed notes an owner's or architect's run left (7.6, The notes); `<state>/home`, the registry, the home's `HEAD` and its metrics CSV, `$DAISY_ROOT`'s `HEAD`, each run's `<run>/io/system.md`, and the journal's day files on the swarm repository's head (7.6, The run's record); without `--once`, the binary it runs from (`Ops.Executable`) and `<state>/restart` (The restart, below) |
-| Start | validation; the token and every used provider's `env` credential set (a slot's login is checked at its launch: section 3, Secret values); `<state>` created when absent; the lock (below), before anything is read from the forge or Docker; `Login()`; `id -u` and `id -g`; `docker ps` once (failing: `Error: swarm: docker: <message>`, exit 1); then `EnsureLabels` with the eighteen labels (one deleted since `init` is created again, Step 39; an old stage name renamed, Step 15; `swarm:question` created, Step 12 of the plan for the inbox requests F27–F35; `swarm:follow-up` created, Step R6-B of the plan implementing the 2026-11-19 swarm roadmap), printing `✓ Labels: 18 present (<c> created, <r> renamed)` when it made one; its failure, a refused rename or create included (section 10), is `Error: …` and exit 1, with or without `--once`, before any pass |
-| A pass | (1) re-read and validate `swarm.json` (without `--once`, a failure is printed and the pass skipped, and so is a pass whose `forge.kind`, `api`, `repo` or `token_env` changed since the start, which the lock, the adapter and the token belong to: `Error: swarm: swarm.json's forge (kind, api, repo or token_env) changed since apply started; pass skipped: restart apply to act on it`), then, with `gates.merge` false, the warning of each repository with no check (section 3, A merge with no check); (2) the running set: `docker ps --filter label=daisy.swarm --format '{{.Names}} {{.Label "daisy.swarm"}} {{.Label "daisy.credential"}}'`, keeping this swarm's (`<owner>/<repo>`) for rules 2 and 4 and every swarm's busy slots, to which every container this process starts during the pass, a check in (3) included, is added; a `docker ps` failure ends the pass there, nothing collected or launched; (3) collect this process's finished runs and checks, and retry every run with an end line but no `collected` (7.6); of the runs this process did not start, one with `started`, no end line and no container in the running set is marked `ended` and collected from its `out.md` when its member finished (its `<run>/io/exit`, 7.7), else marked `abandoned`, a worker's commits kept as its run's ref and its issue taken back from the in-progress stage its launch wrote (T22), then `collected` and its `work/` and `job/` removed, and one whose container has outlived `timeout` is stopped and abandoned (7.7), a batch run's `BLOCKED: waiting on #<n>, …` reading `Issue(m)` for each issue it names (section 6, G0); then, when `owner-held` records issues it waits on, `Issue(m)` for each, and `owner-held` removed, a journal line queued, once every one is closed (section 6, G0: the hold released by its issues; paused or not; an issue that names none is a warning and holds nothing, Step R2-A); (4) when `paused` exists, print it, launch nothing and skip the merge step; the budget (section 3), once it is enforced, is checked here and before each launch; (5) for each label in section 5's order, `Issues(Open, label)`, and for each issue by number `Issue(n)` (an issue `Issue(n)` reads closed, or with a stage other than the listed one, is passed over: it is read at its own stage, or at the next pass), then `Pulls(n)`, then the comment commands (section 6, The comment commands: `PullComments(m)` for the current pull request when it is open; for each command run, the verb's calls under `DAISY_MAINTAINER_TOKEN` as the maintainer's verbs make them, below, then `Comment(<its thread>, <answer>)`; and once one ran, `Issue(n)` and `Pulls(n)` again, the issue passed over as above when it left the stage), and `PullComments(m)`, `Reviews(m)` and `ReviewComments(m)` for the current pull request when it is open and the stage reads it (section 7.3); the current pull request, when open, given the issue's label (section 5); an issue carrying `swarm:blocked` read for the maintainer's word that answers it (section 6, The maintainer's word: the current pull request's `PullComments(m)`, `Reviews(m)` and `ReviewComments(m)`, read once, when it is open and the stage reads it), and with one `Relabel(n, "swarm:blocked", "")`; with `forge.board`, `Board(n, <stage>)` for each issue that carries exactly one stage label, `<stage>` that label without `swarm:` (a board fault: `⚠ #<n>: board: <error>`, no further `Board` call this pass, and the pass goes on); a forge error here (a board fault excepted) ends the pass's launching, with `Error: …` on stderr: the role rule (section 6) decides, an issue carrying `swarm:blocked` or `swarm:paused`, or with an open dependency (rule 1, section 12.1: `Issue(m)` for each issue its newest `Depends:` declaration or its `Blocked by` comments name; the plan read from its workspace first, and the pull request's thread after), launching nothing, and a worker's first build of a slice read for rule 2 only when a launch can follow (a member slot free): the repository's mirror fetched, `Pulls(n)` once for each other issue with an open swarm branch there and `Issue(n)` for each open slice, and launches run until `max_members` are running, both reviewers of a pair in the same pass, each worker's and each reviewer's launched on `review-0-ready` writing its in-progress stage once its container has started (7.1, step 6), so the issue is read again under that stage later in the same step, its roles not decided again; the mirrors are fetched before the pass's first launch (7.1); (6) with `gates.merge` false, the merge step for each `review-2-approved` issue neither blocked nor paused (section 12); (7) the owner's batch trigger: unless no member slot is free (rule 4: `max_members` running, those the pass started counted), the swarm is paused or a signal has come, the trigger then making no read (from Step D7 of the plan implementing the 2026-11-19 swarm roadmap), or `owner-held` exists or a batch run is running or not yet collected, the briefs under `resources` read from the mirrors at the pass's commits, the mirrors fetched first when the pass has not yet fetched them (7.1, step 1; no `active` brief holds the trigger, section 6, G0; a brief that cannot be read is an error of the pass), then its pacing reading, with the triage gate on, `Issue(n)` for each open `proposal-accepted` issue without `swarm:class-architecture` (its class, section 6, G0), and its prompt reading `Issues(Closed, label)` for each stage and terminal label and `Pulls(n)` and `Issue(n)` for each recently closed issue, and, from Step R6-B of the plan implementing the 2026-11-19 swarm roadmap, `Issues(Open, "swarm:follow-up")` for `# Follow-ups` (7.11, Follow-ups); then, with `qa` declared, the QA trigger (section 6, The QA trigger): unless no member slot is free, the swarm is paused or a signal has come, the trigger then making no read, as the owner's (from Step D7 of the plan implementing the 2026-11-19 swarm roadmap), or `qa-held` exists or a batch run is running or not yet collected, the mirrors fetched first when the pass has not yet fetched them, `git rev-list` or `git tag --list` in the first repository's mirror, and its prompt reading `Issues(Open, label)` for each stage, `Issues(Closed, label)` for each stage and terminal label and `Pulls(n)` and `Issue(n)` for each issue closed in the last 30 days; (8) after the runs `--once` waits for (so that the flag follows the labels its collections moved and a batch's proposals are in it), paused or not and signalled or not, the comparison with CI (7.9, from Step R3-5 of the plan implementing the 2026-11-19 swarm roadmap): for each declared repository `git rev-parse`, `ls-tree` and `cat-file` in its mirror at `<base>`, as the pass's fetch left it or, with none this pass, an earlier one, and its lines on stderr when they are the process's first or changed; then, unless a signal has come, and paused or not, the maintainer's flag (section 5): `Issues(Open, label)` for each stage and `Issues(Open, "swarm:gated")`; by number, for each open issue at `proposal-posted` with the triage gate on or at `plan-0-posted` with the plan gate on, `Issue(n)` for its class (section 5, The job class; a read refused is `⚠ #<n>: class: <error>` and the issue is left as it is this pass), and for a routine job the gate passed (T23, T24): with the swarm not paused, the issue neither blocked nor paused and the stage's role having nothing to answer, `Relabel(n, <stage>, <next stage>)` then `Comment(n, <auto note>)` (a refusal: `⚠ #<n>: auto: <error>`); then `Relabel(n, "", "swarm:gated")` for each open issue that is gated (section 5: one stage, a gate on that holds its class, or `swarm:blocked`) and lacks it, each followed by its gate note (section 5: `Issue(n)`, at the merge gate `Pulls(n)`, `Reviews(m)` and `PullComments(m)` for the current pull request, then `Comment(n, <gate note>)`; at the blocked gate `Pulls(n)`), and `Relabel(n, "swarm:gated", "")` for each other carrying it, and, the flag on, a gate note for an issue gated again (section 5); then the copy of step (5) for each issue the pass moved after step (5) read it, `Pulls(n)` and the current pull request, when open, given the stage the move wrote (a failure: `⚠ #<n>: pull request label: <error>`); then, by number, each open swarm issue the flag's lists read listed in its body (section 5, The pull requests on the issue): `Pulls(n)`, `Reviews(m)` and `PullComments(m)` for each open pull request, and, only when the block would change, `Issue(n)`, then for each pull request merged whose item the block does not yet show `merged` its follow-up (7.11, Follow-ups, from Step R6-B of the plan implementing the 2026-11-19 swarm roadmap: at the pass's first, `Issues(Open, "swarm:follow-up")` and `Issues(Closed, "swarm:follow-up")`, then, unless one is the pull request's, `Reviews(m)`, `PullComments(m)` and, with a finding left, `CreateIssue`), and `EditIssue(n, <body>)` (a failure: `⚠ #<n>: pull requests: <error>`, the block not written); then the milestones: with an `active` brief, `Milestones()`, then `EnsureMilestone(<slug>: <milestone>)` for each `## ` heading of each `active` brief (`<slug>` its file name without `.md`) that has no milestone of its title, then `Issues(Open, label)` for each stage (the flag's list, read again only when that read failed) and, when it created a milestone or at the process's first reading, `Issues(Closed, label)` for each stage and terminal, and `SetMilestone(n, <id>)` for each issue in no milestone whose `Brief:` line (section 4) names a milestone of an `active` brief; an issue already in a milestone is left in it, the maintainer's choice or an earlier one's; then, with `notify`, what waits for the maintainer (section 5, Notify): `Issues(Open, "swarm:gated")`, `Issue(n)` for each, `Pulls(n)` for each at `review-2-approved` not blocked, the swarm repository's mirror's notes branches (`for-each-ref`) and `<state>/paused`, then the command once per item `<state>/notified` does not hold, and that file written when the items changed; every failure in (8), the flag's, the milestones' or notify's, is a warning, never a fault, an exit code or an end to the pass; in a swarm repository's clone, Drift (below), the swarm repository's mirror fetched first when the pass fetched nothing (7.1, step 1); then the journal's lines the pass queued, and any an earlier pass kept, pushed (7.6, The run's record; also after the drain of a signalled `apply`); (9) the summary line |
+| Start | validation; the token and every used provider's `env` credential set (a slot's login is checked at its launch: section 3, Secret values); `<state>` created when absent; the lock (below), before anything is read from the forge or Docker; `Login()`; `id -u` and `id -g`; `docker ps` once (failing: `Error: swarm: docker: <message>`, exit 1); then `EnsureLabels` with the eighteen labels (one deleted since `init` is created again; an old stage name renamed), printing `✓ Labels: 18 present (<c> created, <r> renamed)` when it made one; its failure, a refused rename or create included (section 10), is `Error: …` and exit 1, with or without `--once`, before any pass |
+| A pass | (1) re-read and validate `swarm.json` (without `--once`, a failure is printed and the pass skipped, and so is a pass whose `forge.kind`, `api`, `repo` or `token_env` changed since the start, which the lock, the adapter and the token belong to: `Error: swarm: swarm.json's forge (kind, api, repo or token_env) changed since apply started; pass skipped: restart apply to act on it`), then, with `gates.merge` false, the warning of each repository with no check (section 3, A merge with no check); (2) the running set: `docker ps --filter label=daisy.swarm --format '{{.Names}} {{.Label "daisy.swarm"}} {{.Label "daisy.credential"}}'`, keeping this swarm's (`<owner>/<repo>`) for rules 2 and 4 and every swarm's busy slots, to which every container this process starts during the pass, a check in (3) included, is added; a `docker ps` failure ends the pass there, nothing collected or launched; (3) collect this process's finished runs and checks, and retry every run with an end line but no `collected` (7.6); of the runs this process did not start, one with `started`, no end line and no container in the running set is marked `ended` and collected from its `out.md` when its member finished (its `<run>/io/exit`, 7.7), else marked `abandoned`, a worker's commits kept as its run's ref and its issue taken back from the in-progress stage its launch wrote (T22), then `collected` and its `work/` and `job/` removed, and one whose container has outlived `timeout` is stopped and abandoned (7.7), a batch run's `BLOCKED: waiting on #<n>, …` reading `Issue(m)` for each issue it names (section 6, G0); then, when `owner-held` records issues it waits on, `Issue(m)` for each, and `owner-held` removed, a journal line queued, once every one is closed (section 6, G0: the hold released by its issues; paused or not; an issue that names none is a warning and holds nothing); (4) when `paused` exists, print it, launch nothing and skip the merge step; the budget (section 3), once it is enforced, is checked here and before each launch; (5) for each label in section 5's order, `Issues(Open, label)`, and for each issue by number `Issue(n)` (an issue `Issue(n)` reads closed, or with a stage other than the listed one, is passed over: it is read at its own stage, or at the next pass), then `Pulls(n)`, then the comment commands (section 6, The comment commands: `PullComments(m)` for the current pull request when it is open; for each command run, the verb's calls under `DAISY_MAINTAINER_TOKEN` as the maintainer's verbs make them, below, then `Comment(<its thread>, <answer>)`; and once one ran, `Issue(n)` and `Pulls(n)` again, the issue passed over as above when it left the stage), and `PullComments(m)`, `Reviews(m)` and `ReviewComments(m)` for the current pull request when it is open and the stage reads it (section 7.3); the current pull request, when open, given the issue's label (section 5); an issue carrying `swarm:blocked` read for the maintainer's word that answers it (section 6, The maintainer's word: the current pull request's `PullComments(m)`, `Reviews(m)` and `ReviewComments(m)`, read once, when it is open and the stage reads it), and with one `Relabel(n, "swarm:blocked", "")`; with `forge.board`, `Board(n, <stage>)` for each issue that carries exactly one stage label, `<stage>` that label without `swarm:` (a board fault: `⚠ #<n>: board: <error>`, no further `Board` call this pass, and the pass goes on); a forge error here (a board fault excepted) ends the pass's launching, with `Error: …` on stderr: the role rule (section 6) decides, an issue carrying `swarm:blocked` or `swarm:paused`, or with an open dependency (rule 1, section 12.1: `Issue(m)` for each issue its newest `Depends:` declaration or its `Blocked by` comments name; the plan read from its workspace first, and the pull request's thread after), launching nothing, and a worker's first build of a slice read for rule 2 only when a launch can follow (a member slot free): the repository's mirror fetched, `Pulls(n)` once for each other issue with an open swarm branch there and `Issue(n)` for each open slice, and launches run until `max_members` are running, both reviewers of a pair in the same pass, each worker's and each reviewer's launched on `review-0-ready` writing its in-progress stage once its container has started (7.1, step 6), so the issue is read again under that stage later in the same step, its roles not decided again; the mirrors are fetched before the pass's first launch (7.1); (6) with `gates.merge` false, the merge step for each `review-2-approved` issue neither blocked nor paused (section 12); (7) the owner's batch trigger: unless no member slot is free (rule 4: `max_members` running, those the pass started counted), the swarm is paused or a signal has come, the trigger then making no read, or `owner-held` exists or a batch run is running or not yet collected, the briefs under `resources` read from the mirrors at the pass's commits, the mirrors fetched first when the pass has not yet fetched them (7.1, step 1; no `active` brief holds the trigger, section 6, G0; a brief that cannot be read is an error of the pass), then its pacing reading, with the triage gate on, `Issue(n)` for each open `proposal-accepted` issue without `swarm:class-architecture` (its class, section 6, G0), and its prompt reading `Issues(Closed, label)` for each stage and terminal label and `Pulls(n)` and `Issue(n)` for each recently closed issue, and `Issues(Open, "swarm:follow-up")` for `# Follow-ups` (7.11, Follow-ups); then, with `qa` declared, the QA trigger (section 6, The QA trigger): unless no member slot is free, the swarm is paused or a signal has come, the trigger then making no read, as the owner's, or `qa-held` exists or a batch run is running or not yet collected, the mirrors fetched first when the pass has not yet fetched them, `git rev-list` or `git tag --list` in the first repository's mirror, and its prompt reading `Issues(Open, label)` for each stage, `Issues(Closed, label)` for each stage and terminal label and `Pulls(n)` and `Issue(n)` for each issue closed in the last 30 days; (8) after the runs `--once` waits for (so that the flag follows the labels its collections moved and a batch's proposals are in it), paused or not and signalled or not, the comparison with CI (7.9): for each declared repository `git rev-parse`, `ls-tree` and `cat-file` in its mirror at `<base>`, as the pass's fetch left it or, with none this pass, an earlier one, and its lines on stderr when they are the process's first or changed; then, unless a signal has come, and paused or not, the maintainer's flag (section 5): `Issues(Open, label)` for each stage and `Issues(Open, "swarm:gated")`; by number, for each open issue at `proposal-posted` with the triage gate on or at `plan-0-posted` with the plan gate on, `Issue(n)` for its class (section 5, The job class; a read refused is `⚠ #<n>: class: <error>` and the issue is left as it is this pass), and for a routine job the gate passed (T23, T24): with the swarm not paused, the issue neither blocked nor paused and the stage's role having nothing to answer, `Relabel(n, <stage>, <next stage>)` then `Comment(n, <auto note>)` (a refusal: `⚠ #<n>: auto: <error>`); then `Relabel(n, "", "swarm:gated")` for each open issue that is gated (section 5: one stage, a gate on that holds its class, or `swarm:blocked`) and lacks it, each followed by its gate note (section 5: `Issue(n)`, at the merge gate `Pulls(n)`, `Reviews(m)` and `PullComments(m)` for the current pull request, then `Comment(n, <gate note>)`; at the blocked gate `Pulls(n)`), and `Relabel(n, "swarm:gated", "")` for each other carrying it, and, the flag on, a gate note for an issue gated again (section 5); then the copy of step (5) for each issue the pass moved after step (5) read it, `Pulls(n)` and the current pull request, when open, given the stage the move wrote (a failure: `⚠ #<n>: pull request label: <error>`); then, by number, each open swarm issue the flag's lists read listed in its body (section 5, The pull requests on the issue): `Pulls(n)`, `Reviews(m)` and `PullComments(m)` for each open pull request, and, only when the block would change, `Issue(n)`, then for each pull request merged whose item the block does not yet show `merged` its follow-up (7.11, Follow-ups: at the pass's first, `Issues(Open, "swarm:follow-up")` and `Issues(Closed, "swarm:follow-up")`, then, unless one is the pull request's, `Reviews(m)`, `PullComments(m)` and, with a finding left, `CreateIssue`), and `EditIssue(n, <body>)` (a failure: `⚠ #<n>: pull requests: <error>`, the block not written); then the milestones: with an `active` brief, `Milestones()`, then `EnsureMilestone(<slug>: <milestone>)` for each `## ` heading of each `active` brief (`<slug>` its file name without `.md`) that has no milestone of its title, then `Issues(Open, label)` for each stage (the flag's list, read again only when that read failed) and, when it created a milestone or at the process's first reading, `Issues(Closed, label)` for each stage and terminal, and `SetMilestone(n, <id>)` for each issue in no milestone whose `Brief:` line (section 4) names a milestone of an `active` brief; an issue already in a milestone is left in it, the maintainer's choice or an earlier one's; then, with `notify`, what waits for the maintainer (section 5, Notify): `Issues(Open, "swarm:gated")`, `Issue(n)` for each, `Pulls(n)` for each at `review-2-approved` not blocked, the swarm repository's mirror's notes branches (`for-each-ref`) and `<state>/paused`, then the command once per item `<state>/notified` does not hold, and that file written when the items changed; every failure in (8), the flag's, the milestones' or notify's, is a warning, never a fault, an exit code or an end to the pass; in a swarm repository's clone, Drift (below), the swarm repository's mirror fetched first when the pass fetched nothing (7.1, step 1); then the journal's lines the pass queued, and any an earlier pass kept, pushed (7.6, The run's record; also after the drain of a signalled `apply`); (9) the summary line |
 | `--once` | one pass; then it waits for every run it launched, collects each (starting and waiting for a worker run's check), and exits: the maintainer's smokes, not the unit's command |
-| Without `--once` | (R4, 7.10, rule 2, built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap: a signal ends the loop at its pass's end, exit 0, with no drain, its members running on for the next `apply`, which holds them by their records; the second signal's 130 goes; what follows is the loop before it) the loop the unit runs: a pass every `interval`, start to start, whatever runs: a pass waits for none of its members, and each run is collected by the first pass after it ends (a worker run's check started there and collected by a later pass in turn); until SIGINT or SIGTERM: then no launch, its running members and checks collected as they exit (a worker run's check started for it, as its collection needs), exit 0; a second signal, during the pass the first ended or while the loop collects, exits at once (130), leaving its members to finish and be collected by a later `apply` from their `out.md` (7.7, *ended*); after each pass not signalled, the restart (The restart, below) |
-| Forge | reads: `Login`, `Issues`, `Issue`, `Pulls`, `PullComments`, `Reviews`, `ReviewComments`, `Milestones`; writes: `EnsureLabels`, `CreateIssue`, `Comment`, `Relabel`, `CreatePull`, `Review` (7.6; the owner's batch's `EditTitle`, from Step FT-2 of the plan implementing the 2026-11-19 swarm roadmap), `EditIssue`, `EnsureMilestone` and `SetMilestone` (step 8; `EditIssue` also after T15), with `gates.merge` false `Merge` and `CloseIssue` (section 12), and with `forge.board` `Board`; for a comment command, the maintainer's verb's reads and writes, by the maintainer's account (section 6, The comment commands); with `notify`, its command run on the host (section 5, Notify); host git fetches from and pushes `swarm/<n>-<s>` to the forge, and with `notes` clones and fetches the swarm repository and pushes the notes' commits to its branch (the repository's default) or to `swarm/notes-<n>-<role>-<k>` (7.1, 7.6) |
+| Without `--once` | the loop the unit runs: a pass every `interval`, start to start, whatever runs: a pass waits for none of its members, and each run is collected by the first pass after it ends (a worker run's check started there and collected by a later pass in turn); until SIGINT or SIGTERM, which ends the loop at its pass's end, exit 0, with no drain: its running members and checks run on, and the next `apply` holds them by their records and collects them (7.10, rule 2; 7.7, *ended*; decision [170](swarm/decisions/0170-capacity.md)); after each pass not signalled, the restart (The restart, below) |
+| Forge | reads: `Login`, `Issues`, `Issue`, `Pulls`, `PullComments`, `Reviews`, `ReviewComments`, `Milestones`; writes: `EnsureLabels`, `CreateIssue`, `Comment`, `Relabel`, `CreatePull`, `Review` (7.6; the owner's batch's `EditTitle`), `EditIssue`, `EnsureMilestone` and `SetMilestone` (step 8; `EditIssue` also after T15), with `gates.merge` false `Merge` and `CloseIssue` (section 12), and with `forge.board` `Board`; for a comment command, the maintainer's verb's reads and writes, by the maintainer's account (section 6, The comment commands); with `notify`, its command run on the host (section 5, Notify); host git fetches from and pushes `swarm/<n>-<s>` to the forge, and with `notes` clones and fetches the swarm repository and pushes the notes' commits to its branch (the repository's default) or to `swarm/notes-<n>-<role>-<k>` (7.1, 7.6) |
 | Writes | `<state>/lock`, `<state>/restart` (removed, The restart, below), `<state>/paused` (a swarm fault; the budget once it is enforced, section 3), `<state>/owner-held`, `<state>/qa-held`, `<state>/commands/` (section 6, The comment commands), `<state>/auto`, `<state>/notified` (section 5, Notify), `<state>/git/`, `<state>/notes/`, `<state>/journal`, `<state>/runs/`, for a slot run `<slot>.lock` and the clearing of `<slot>`, and, when `<state>/home` names a home, that home's `<home>/metrics/metrics.csv` and `$DAISY_LOCAL/metrics.lock` (section 2; 7.6, The run's record); nothing else |
-| Stdout | `✓ Labels: 18 present (<c> created, <r> renamed)` at the start when a label was made; `#<n> <role> run <k>: launched`, then `#<n> <role> run <k>: <stage> → <in-progress stage>` for a worker and a reviewer launched on `review-0-ready` (T20, T21); at collection one line per step done, `#<n> <role> run <k>: ` then `deps started`, `deps exited <code>` (or `deps timeout`) with the repository's `deps`, `check started`, `check exited <code>` (or `check timeout`), from R3 (7.9, built at Step R3-7) `check failed in the environment (<reason>): run again` before a classified failure's one rerun, with the repository's test services file `services <worker\|adversary\|sympathetic\|check> up <service> …` and `services <worker\|adversary\|sympathetic\|check> down`, or `test services refused (<reason>): the check did not run` (7.6, step 4), `posted comment`, `posted review (<approve\|request-changes>)`, `pushed swarm/<n>-<s> <short sha>`, `created pull <name>#<m>`, `<from> → <to>`, `blocked` (`swarm:blocked` set), `question` (`swarm:question` set, section 6, The question), `pushed notes <short sha>` (7.6, The notes); a failure `#<n> <role> run <k>: failed (<reason>)` and then its steps; a fault `#<n> <role> run <k>: fault (<reason>)`; a label copied to a pull request `#<n> pull <name>#<m>: <label>`; a comment command `#<n> <its first command line> by <login> (comment <id>): <outcome>` (`done`, `refused (<error>)`, `not run (more than one command)` or `not run (edited)`, section 6), and `#<n> comment <id>: answer posted again`; the merge step `#<n> merged pull <name>#<m> (slice <s> of <S>)`, then `#<n> swarm:review-2-approved → swarm:plan-1-accepted` or `#<n> closed (last slice merged)` and `#<n> swarm:review-2-approved → swarm:done` (and `#<n> <flag> cleared` for each flag it carried), or `#<n> merge of pull <name>#<m> refused (<message>)` then `#<n> blocked` (T16), or `#<n> not mergeable: back to the worker` then `#<n> swarm:review-2-approved → swarm:review-3-changes-requested` (T25), or `#<n> not mergeable a second time at <short sha>: blocked` then `#<n> blocked` (T25's second time), or `#<n> merge of pull <name>#<m> refused (<message>); its mergeability is not settled, so the next pass tries again`, or `#<n> merge of pull <name>#<m> refused (<message>); its head merges into <base> on the mirror, so the forge is taken to be recomputing and the next pass tries again`; the batch run `owner run <k>: launched`, `owner run <k>: proposed #<n> <title>` per issue, or `owner run <k>: proposed nothing; batch held (<state>/owner-held)` (another reason in its place for a failure, `blocked: <question>` for `BLOCKED:`, and `; batch held until #<n> … is closed` or `are closed` for a hold that waits on issues, section 6, G0), after `owner run <k>: follow-up #<f> closed (triaged)` for each follow-up its `Triaged:` lines closed (7.6, from Step R6-B of the plan implementing the 2026-11-19 swarm roadmap), itself after `owner run <k>: follow-up #<f> retitled` for each `Retitled:` line (7.6, from Step FT-2 of the plan implementing the 2026-11-19 swarm roadmap); `Owner batch released: #<n> … closed` (the hold released by its issues, step 3); the QA's `qa run <k>: launched`, `qa run <k>: proposed #<n> <title>` per issue, `qa run <k>: no failure`, or `qa run <k>: <reason>; qa held (<state>/qa-held)` (`blocked: <why>` for `BLOCKED:`, `proposed nothing`, or a failure's reason, section 6, The QA trigger); `Paused since <time>[: <reason>] (<state>/paused): launching nothing`; a routine job's gate passed, `#<n> <stage> → <next stage> (auto)` and `#<n> auto note posted`; the flag's `#<n> gated`, `#<n> gate note posted` and `#<n> gated cleared`; `#<n> question cleared` (T29, or T17 and T30 beside the block); the block's `#<n> pull requests listed` (step 8, and the merge step's after its `swarm:done`), after `#<n> follow-up of <owner>/<name>#<m> filed as #<f>` for each follow-up its listing filed (7.11, Follow-ups); the milestones' `milestone created: <title>` and `#<n> milestone: <title>`; notify's `Notified: <line>` (section 5, Notify); R4's `#<n> capacity note posted` after a run's `launched` (7.10, The note; built at Step R4-A of the plan implementing the 2026-11-19 swarm roadmap); R4's `Capacity: <provider>/<credential> <model> available again` after the collections (7.10, The fallback; built at Step R4-A of the plan implementing the 2026-11-19 swarm roadmap); the restart's `Restart (<why>): <r> running; re-executing <daisy> swarm apply` (7.10, The restart; built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap; before it, `Restart pending (<why>): waiting for a pass with no member running` and `Restart (<why>): no member running; re-executing <daisy> swarm apply`, The restart, below); `✓ Drift cleared: swarm.json and prompts/ are <owner>/<repo>'s <branch> at <short sha>` (Drift, below); each pass ends `Pass <HH:MM:SS>: launched <a>, collected <c>, running <r>` |
-| Stderr | `⚠️  <state>/env <problem>` (as `init`); `⚠ <swarm>/.env.sh: …` (section 3, Secret values) and the drift warnings (Drift, below), each when it applies; with `gates.merge` false, `⚠ swarm.json: repos[<i>] (<name>) has no check and gates.merge is false: no check of Daisy's runs on its pull requests before the merge step merges them` for each repository whose `check` is `[]`, at the process's first pass and again only when the set of them changes (section 3, A merge with no check); `⚠ <name>: CI differs from the declared check environment: <difference>` for each difference the comparison with CI finds (7.9; from Step R3-5 of the plan implementing the 2026-11-19 swarm roadmap), likewise at the process's first pass and again only when the set of lines changes, and `⚠ comparing <name>'s CI: <error>` for a read git refuses (the lines last printed kept); a comment command's verb's own stderr (its warnings, below) and `⚠ #<n>: a command by <login> has no comment id on the forge, so its run could not be recorded; not run` (section 6); warnings `⚠ #<n>: Blocked by #<m> names no issue; not held` (section 6, rule 1), `⚠ #<n> worker run <k>: commit <short sha> has no Co-Authored-By: <co-author>` (7.6, The trailer), `⚠ #<n> <worker\|adversary\|sympathetic> run <k>: test services refused (<reason>): launched without them` (7.6, step 4; a reviewer's from Step R3-3 of the plan implementing the 2026-11-19 swarm roadmap), `⚠ #<n> worker run <k>: kept commit <short sha> of <n>-worker-<j> is not in <name>'s mirror; started as with no kept run` (7.8, The start), `⚠ #<n>: carries <label> and <label>; skipped`, `⚠ #<n>: <label> but its current pull request is not open; skipped`, `⚠ #<n>: relabelled to <label> during the run; not relabelled` (`during the merge step` for the merge step's), the merge step's `⚠ #<n>: pull <name>#<m>'s head <short sha> not merged on the mirror (<error>); the forge's report stands` (section 12), `⚠ #<n> closed during the run; nothing posted`, the notes' `⚠ #<n> <role> run <k>: notes conflict with the wiki's head; pushed to swarm/notes-<n>-<role>-<k>` (`with <owner>/<repo>'s head` with `notes`) and `⚠ #<n> <role> run <k>: notes not pushed (<reason>); kept in <run>/notes` (7.6), the run's record's `⚠ #<n> <role> run <k>: metrics row not written: <reason>`, `⚠ #<n> <role> run <k>: root_sha left empty: …` (`home_sha` likewise), `⚠ #<n> <role> run <k>: lines not counted: <error>`, `⚠ #<n> <role> run <k>: cause left empty: "<word>" is not one of plan, prerequisite, main-red, environment, forge-fact, kept-work, ruling, scope, capacity` and `⚠ journal not pushed (<reason>); its <c> lines are kept in <state>/journal for the next pass` (7.6, The run's record), `⚠ #<n>: board: <error>` (a board fault: logged only, never a swarm fault, never blocking a launch or a collection, never an exit code); the flag's warnings `⚠ #<n>: gated: <error>` (a relabel refused), `⚠ #<n>: gate note: <error>` (a read or the post refused: that gating event has no note), `⚠ #<n>: class: <error>` (the class's read refused: the issue left as it is this pass), `⚠ #<n>: auto: <error>` (a routine job's relabel refused, tried again at the next pass, or its auto note refused) and `⚠ gated: <error>` (a list unreadable: no flag changed this pass); the block's `⚠ #<n>: pull requests: <error>` (a read or the edit refused: the block left as it is this pass); the milestones' warnings, each pass while the cause stands, for an open issue `⚠ #<n>: its Brief: line names "<milestone>", which is no milestone of <path>; no milestone set` (a heading renamed or removed since) and `⚠ #<n>: its Brief: line names <path>, which is no brief under resources; no milestone set`, `⚠ milestones: <path> and <path> share the name <slug>; <path> is mirrored to no milestone` (the second in path order), `⚠ milestone <title>: <error>` (a refused create), `⚠ #<n>: milestone <title>: <error>`, and `⚠ milestones: <error>` (the briefs or a list unreadable); a closed issue's line, and a brief not `active`, give none; notify's `⚠ notify: <line>: <error>[: <its output>]` (the command refused, not told again) and `⚠ notify: <error>; nothing told this pass` (a read refused, the record kept); the restart's warnings (The restart, below); errors `Error: …` |
+| Stdout | `✓ Labels: 18 present (<c> created, <r> renamed)` at the start when a label was made; `#<n> <role> run <k>: launched`, then `#<n> <role> run <k>: <stage> → <in-progress stage>` for a worker and a reviewer launched on `review-0-ready` (T20, T21); at collection one line per step done, `#<n> <role> run <k>: ` then `deps started`, `deps exited <code>` (or `deps timeout`) with the repository's `deps`, `check started`, `check exited <code>` (or `check timeout`), `check failed in the environment (<reason>): run again` (7.9) before a classified failure's one rerun, with the repository's test services file `services <worker\|adversary\|sympathetic\|check> up <service> …` and `services <worker\|adversary\|sympathetic\|check> down`, or `test services refused (<reason>): the check did not run` (7.6, step 4), `posted comment`, `posted review (<approve\|request-changes>)`, `pushed swarm/<n>-<s> <short sha>`, `created pull <name>#<m>`, `<from> → <to>`, `blocked` (`swarm:blocked` set), `question` (`swarm:question` set, section 6, The question), `pushed notes <short sha>` (7.6, The notes); a failure `#<n> <role> run <k>: failed (<reason>)` and then its steps; a fault `#<n> <role> run <k>: fault (<reason>)`; a label copied to a pull request `#<n> pull <name>#<m>: <label>`; a comment command `#<n> <its first command line> by <login> (comment <id>): <outcome>` (`done`, `refused (<error>)`, `not run (more than one command)` or `not run (edited)`, section 6), and `#<n> comment <id>: answer posted again`; the merge step `#<n> merged pull <name>#<m> (slice <s> of <S>)`, then `#<n> swarm:review-2-approved → swarm:plan-1-accepted` or `#<n> closed (last slice merged)` and `#<n> swarm:review-2-approved → swarm:done` (and `#<n> <flag> cleared` for each flag it carried), or `#<n> merge of pull <name>#<m> refused (<message>)` then `#<n> blocked` (T16), or `#<n> not mergeable: back to the worker` then `#<n> swarm:review-2-approved → swarm:review-3-changes-requested` (T25), or `#<n> not mergeable a second time at <short sha>: blocked` then `#<n> blocked` (T25's second time), or `#<n> merge of pull <name>#<m> refused (<message>); its mergeability is not settled, so the next pass tries again`, or `#<n> merge of pull <name>#<m> refused (<message>); its head merges into <base> on the mirror, so the forge is taken to be recomputing and the next pass tries again`; the batch run `owner run <k>: launched`, `owner run <k>: proposed #<n> <title>` per issue, or `owner run <k>: proposed nothing; batch held (<state>/owner-held)` (another reason in its place for a failure, `blocked: <question>` for `BLOCKED:`, and `; batch held until #<n> … is closed` or `are closed` for a hold that waits on issues, section 6, G0), after `owner run <k>: follow-up #<f> closed (triaged)` for each follow-up its `Triaged:` lines closed (7.6), itself after `owner run <k>: follow-up #<f> retitled` for each `Retitled:` line (7.6); `Owner batch released: #<n> … closed` (the hold released by its issues, step 3); the QA's `qa run <k>: launched`, `qa run <k>: proposed #<n> <title>` per issue, `qa run <k>: no failure`, or `qa run <k>: <reason>; qa held (<state>/qa-held)` (`blocked: <why>` for `BLOCKED:`, `proposed nothing`, or a failure's reason, section 6, The QA trigger); `Paused since <time>[: <reason>] (<state>/paused): launching nothing`; a routine job's gate passed, `#<n> <stage> → <next stage> (auto)` and `#<n> auto note posted`; the flag's `#<n> gated`, `#<n> gate note posted` and `#<n> gated cleared`; `#<n> question cleared` (T29, or T17 and T30 beside the block); the block's `#<n> pull requests listed` (step 8, and the merge step's after its `swarm:done`), after `#<n> follow-up of <owner>/<name>#<m> filed as #<f>` for each follow-up its listing filed (7.11, Follow-ups); the milestones' `milestone created: <title>` and `#<n> milestone: <title>`; notify's `Notified: <line>` (section 5, Notify); `#<n> capacity note posted` after a run's `launched` (7.10, The note); `Capacity: <provider>/<credential> <model> available again` after the collections (7.10, The fallback); the restart's `Restart (<why>): <r> running; re-executing <daisy> swarm apply` (7.10, The restart; The restart, below); `✓ Drift cleared: swarm.json and prompts/ are <owner>/<repo>'s <branch> at <short sha>` (Drift, below); each pass ends `Pass <HH:MM:SS>: launched <a>, collected <c>, running <r>` |
+| Stderr | `⚠️  <state>/env <problem>` (as `init`); `⚠ <swarm>/.env.sh: …` (section 3, Secret values) and the drift warnings (Drift, below), each when it applies; with `gates.merge` false, `⚠ swarm.json: repos[<i>] (<name>) has no check and gates.merge is false: no check of Daisy's runs on its pull requests before the merge step merges them` for each repository whose `check` is `[]`, at the process's first pass and again only when the set of them changes (section 3, A merge with no check); `⚠ <name>: CI differs from the declared check environment: <difference>` for each difference the comparison with CI finds (7.9), likewise at the process's first pass and again only when the set of lines changes, and `⚠ comparing <name>'s CI: <error>` for a read git refuses (the lines last printed kept); a comment command's verb's own stderr (its warnings, below) and `⚠ #<n>: a command by <login> has no comment id on the forge, so its run could not be recorded; not run` (section 6); warnings `⚠ #<n>: Blocked by #<m> names no issue; not held` (section 6, rule 1), `⚠ #<n> worker run <k>: commit <short sha> has no Co-Authored-By: <co-author>` (7.6, The trailer), `⚠ #<n> <worker\|adversary\|sympathetic> run <k>: test services refused (<reason>): launched without them` (7.6, step 4), `⚠ #<n> worker run <k>: kept commit <short sha> of <n>-worker-<j> is not in <name>'s mirror; started as with no kept run` (7.8, The start), `⚠ #<n>: carries <label> and <label>; skipped`, `⚠ #<n>: <label> but its current pull request is not open; skipped`, `⚠ #<n>: relabelled to <label> during the run; not relabelled` (`during the merge step` for the merge step's), the merge step's `⚠ #<n>: pull <name>#<m>'s head <short sha> not merged on the mirror (<error>); the forge's report stands` (section 12), `⚠ #<n> closed during the run; nothing posted`, the notes' `⚠ #<n> <role> run <k>: notes conflict with the wiki's head; pushed to swarm/notes-<n>-<role>-<k>` (`with <owner>/<repo>'s head` with `notes`) and `⚠ #<n> <role> run <k>: notes not pushed (<reason>); kept in <run>/notes` (7.6), the run's record's `⚠ #<n> <role> run <k>: metrics row not written: <reason>`, `⚠ #<n> <role> run <k>: root_sha left empty: …` (`home_sha` likewise), `⚠ #<n> <role> run <k>: lines not counted: <error>`, `⚠ #<n> <role> run <k>: cause left empty: "<word>" is not one of plan, prerequisite, main-red, environment, forge-fact, kept-work, ruling, scope, capacity` and `⚠ journal not pushed (<reason>); its <c> lines are kept in <state>/journal for the next pass` (7.6, The run's record), `⚠ #<n>: board: <error>` (a board fault: logged only, never a swarm fault, never blocking a launch or a collection, never an exit code); the flag's warnings `⚠ #<n>: gated: <error>` (a relabel refused), `⚠ #<n>: gate note: <error>` (a read or the post refused: that gating event has no note), `⚠ #<n>: class: <error>` (the class's read refused: the issue left as it is this pass), `⚠ #<n>: auto: <error>` (a routine job's relabel refused, tried again at the next pass, or its auto note refused) and `⚠ gated: <error>` (a list unreadable: no flag changed this pass); the block's `⚠ #<n>: pull requests: <error>` (a read or the edit refused: the block left as it is this pass); the milestones' warnings, each pass while the cause stands, for an open issue `⚠ #<n>: its Brief: line names "<milestone>", which is no milestone of <path>; no milestone set` (a heading renamed or removed since) and `⚠ #<n>: its Brief: line names <path>, which is no brief under resources; no milestone set`, `⚠ milestones: <path> and <path> share the name <slug>; <path> is mirrored to no milestone` (the second in path order), `⚠ milestone <title>: <error>` (a refused create), `⚠ #<n>: milestone <title>: <error>`, and `⚠ milestones: <error>` (the briefs or a list unreadable); a closed issue's line, and a brief not `active`, give none; notify's `⚠ notify: <line>: <error>[: <its output>]` (the command refused, not told again) and `⚠ notify: <error>; nothing told this pass` (a read refused, the record kept); the restart's warnings (The restart, below); errors `Error: …` |
 | Lock | `Ops.FS().Lock(<state>/lock, "apply[ --once] since <time>")` takes an exclusive `flock` without waiting (but for a child of its own process, which holds a lock the process released until the child's exec closes the descriptor) and writes the holder line (adding `pid <pid>`); the kernel releases it when the process exits, however it exits, and when it re-executes itself (The restart, below: the descriptor is close-on-exec). Held: `Error: swarm apply is already running for <owner>/<repo> (<holder line>); lock: <state>/lock`, exit 1, nothing read from the forge |
-| Exit codes | 0 the pass or passes ran (a member's failure is reported on the forge, not in the exit code; a pause is reported on stdout); 1 no swarm found (Finding the swarm, above), invalid `swarm.json` at start, `<state>/env` readable by others, a token or a used provider's `env` credential unset (a slot without a login is its run's fault at the launch, not an exit code), `docker` unavailable (`Error: swarm: docker: <message>`), the lock held, `EnsureLabels` failing at start (a refused rename or create included, with or without `--once`), and with `--once` a forge (a board fault and step (8), the flag and the milestones, excepted), git or `docker ps` error during the pass (a run's clone failing, or a resource no longer passing its checks, at a launch is not one but that run's swarm fault, *clone failed* or *resource refused*, 7.7, and a job's file Daisy cannot use, at step (5) or the merge step, is not one but its issue's block, 7.7; without `--once` such an error is printed and the next pass runs); 2 usage (until Step R4-B of the plan implementing the 2026-11-19 swarm roadmap, 130 a second signal while the loop collected its running members: no loop drains now, 7.10, rule 2) |
+| Exit codes | 0 the pass or passes ran (a member's failure is reported on the forge, not in the exit code; a pause is reported on stdout); 1 no swarm found (Finding the swarm, above), invalid `swarm.json` at start, `<state>/env` readable by others, a token or a used provider's `env` credential unset (a slot without a login is its run's fault at the launch, not an exit code), `docker` unavailable (`Error: swarm: docker: <message>`), the lock held, `EnsureLabels` failing at start (a refused rename or create included, with or without `--once`), and with `--once` a forge (a board fault and step (8), the flag and the milestones, excepted), git or `docker ps` error during the pass (a run's clone failing, or a resource no longer passing its checks, at a launch is not one but that run's swarm fault, *clone failed* or *resource refused*, 7.7, and a job's file Daisy cannot use, at step (5) or the merge step, is not one but its issue's block, 7.7; without `--once` such an error is printed and the next pass runs); 2 usage |
 | Ops | Real |
 
-**As built (Steps 5 and 6 of the swarm build).** The table as written,
-but for the board (`Board` and its fault) and the budget (`swarm.json`
-validates it; nothing reads the spend), which wait for a run that needs
-them. A pass's step (5) reads every stage, those without a role
+A pass leaves out the board (`Board` and its fault) and the budget
+(`swarm.json` validates it; nothing reads the spend), neither built. A
+pass's step (5) reads every stage, those without a role
 included, for the copy of the label to the pull request, and launches
 the stages with a role; with `paused` it still reads and copies but
 launches nothing, merges nothing and runs no batch. A worker run's check
@@ -8184,82 +8138,68 @@ ended; a check started by an `apply` that died, with no end line and no
 container, is started again, and one outliving `timeout` is stopped.
 Without `--once`, a signal that arrives during a pass ends that pass's
 launching and skips its merge step; the members it launched before the
-signal are collected in the drain, which starts at the pass's end
-without waiting out the interval.
+signal run on, held by the next `apply` from their records (7.10, rule 2).
 Two faults in a row pause the swarm only when the second was collected
 by this process (decision [62](swarm/decisions/0062-what-step-6-built-of-the-lifecycle-and-the-verbs.md)), so a `resume` is not undone at
 the next pass by the same two runs.
 
-**As built (Step 9 of the swarm build).** Step (8), the milestones, as
-the table says (decision [66](swarm/decisions/0066-forge-milestones-mirror-the-briefs.md)). Without `--once`, a batch run is
-collected at a later pass's step (3), and its proposals are put in their
-milestones at that pass's step (8). The step reads every swarm issue,
-open and closed, at each pass with an `active` brief: a list call per
-label and page beside `Milestones()`, and writes only what is missing.
-From Step 28 of the swarm build it reads them less (decision
-[90](swarm/decisions/0090-rounds-briefs-and-the-forge.md)): the open ones are those the flag's lists, earlier in step (8), have
-just read, and the
-closed ones are read only when the step created a milestone, or at the
-process's first pass that reaches them (every `--once`).
+Without `--once`, a batch run is collected at a later pass's step (3),
+and its proposals are put in their milestones at that pass's step (8)
+(decision [66](swarm/decisions/0066-forge-milestones-mirror-the-briefs.md)). The milestone step writes only what is missing; of
+the swarm issues it reads, the open ones are those the flag's lists,
+earlier in step (8), have just read, and the closed ones are read only
+when the step created a milestone, or at the process's first pass that
+reaches them (every `--once`; decision
+[90](swarm/decisions/0090-rounds-briefs-and-the-forge.md)).
 
-**As built (Step 14 of the swarm build).** Step (8)'s flag as the table
-says (section 5; decision [73](swarm/decisions/0073-the-maintainers-labels.md)), each pass, paused or not: nine
-list calls (the eight stages and the flag), and a relabel only where the
-flag is wrong. The closed lists of steps (7) and (8) read the two
-terminals beside the eight stages, so an issue closed as `swarm:done` or
-`swarm:rejected` is still a recently closed swarm issue. The merge step's
+Step (8)'s flag makes, each pass, paused or not, ten list calls (the
+nine stages and the flag), and a relabel only where the flag is wrong
+(section 5; decisions [73](swarm/decisions/0073-the-maintainers-labels.md) and [74](swarm/decisions/0074-the-label-vocabulary.md)). The closed lists of steps (7) and (8)
+read eleven (the nine stages and the two terminals), so an issue closed
+as `swarm:done` or `swarm:rejected` is still a recently closed swarm
+issue; each list is one call per page. The merge step's
 T15 closes, then relabels; a relabel refused after the close is the
 pass's error (`--once` exits 1), and the issue stays closed with its
 stage, which no rule reads.
 
-**As built (Step 16 of the swarm build).** Step (8)'s gate note as the
-table says (section 5; decision [76](swarm/decisions/0076-the-gate-note-and-an-answer-without-a-commit.md)): one `Issue(n)` and one
+Step (8)'s gate note (section 5; decision [76](swarm/decisions/0076-the-gate-note-and-an-answer-without-a-commit.md)) costs one `Issue(n)` and one
 comment per flag added, and at the merge gate three reads more, so a
-pass that adds no flag makes no call more than before. The collection of
+pass that adds no flag makes no call for it. The collection of
 a reviewer's run reads `PullComments(m)` beside `Reviews(m)` for the
 worker's answers without a commit (section 6), and a worker's answer
 without a commit on `review-3-changes-requested` is collected as posted:
 its comment, T12, `outcome posted`, nothing pushed.
 
-**As built (Step 15 of the swarm build).** The table as written, with
-nine stages: step (8)'s flag makes ten list calls (the nine stages and
-the flag), the closed lists read eleven (the stages and the terminals), and the
-milestone step twenty beside `Milestones()` (decision [74](swarm/decisions/0074-the-label-vocabulary.md)), each
-list one call per page (from Step 28, the milestone step reads fewer,
-as Step 9's paragraph says). The in-progress write is
+The in-progress write is
 the launch's last call, after the container has started and `launched`
 is printed; a refused write is the pass's error and ends its launching,
-the container left running for the drain or a later pass to collect. An
+the container left running for `--once`'s drain or a later pass to collect. An
 abandoned run is collected by the same code as any other, its end line
 written first, so a refused T22 leaves it uncollected and retried. Every
 relabel a collection makes, T22's included, first reads the issue again
 and moves it from the stage of the run it carries, the in-progress stage
-or the stage the run was launched on; a run recorded before the rename
-names its stage by the old name, which is read as the new one
+or the stage the run was launched on; a run recorded before 2026-11-07,
+under the old stage names, names its stage by the old name, which is read as the new one
 (`lifecycle.Current`). A closed issue is relabelled by no collection.
 
-**As built (Step 18 of the swarm build).** The table as written (decision
-[78](swarm/decisions/0078-the-pass-does-not-wait-the-pair-in-one-pass.md)). The unit runs the loop; `--once` keeps its meaning for the
+The unit runs the loop (decision
+[78](swarm/decisions/0078-the-pass-does-not-wait-the-pair-in-one-pass.md)); `--once` keeps its meaning for the
 smokes. A run this process started is collected by the first pass whose
 step (3) finds its `docker run` returned: no pass waits for a member, so
 a launch never waits on another issue's run, and with `interval` at
 `1m` an outcome is posted within a minute of its run's end. A run
 another `apply` started is collected from the disk alone, the running
 set saying its container is gone and `<run>/io/exit` whether its member
-finished, with its exit status (7.2); its cost and a provider's fault
-were held by the `apply` that died and are not recovered (but for a run
-launched detached, from Step R4-B of the plan implementing the 2026-11-19 swarm roadmap, collected with both from its
-files: 7.10, The detached run). Until Step R3-10 both
-reviewers launched in one pass when both had something to answer and a
-free credential, the first whose container started writing
-review-1-in-progress and the other launched on it; since it the
-adversary launches alone and writes it, and the sympathetic reviewer is
+finished, with its exit status (7.2), and its cost and a provider's
+fault from its files, the run having been launched detached (7.10, The
+detached run; decision [170](swarm/decisions/0170-capacity.md)). The
+adversary launches alone and writes review-1-in-progress, and the
+sympathetic reviewer is
 launched on it once the adversary's review of the head approves
 (section 6; decision [163](swarm/decisions/0163-the-sympathetic-reviewer-after-the-adversary-approves.md)).
 
-**As built (Step 19 of the swarm build).** The table as written
-(decision [79](swarm/decisions/0079-the-research-wiki.md)). With `notes` (since Step 23 of the swarm build,
-decision [83](swarm/decisions/0083-the-swarms-own-repository-issues-briefs-and-notes-in-owner.md); the research wiki of Step 19 retired with the old layout, decision
+With `notes` (decisions [79](swarm/decisions/0079-the-research-wiki.md) and
+[83](swarm/decisions/0083-the-swarms-own-repository-issues-briefs-and-notes-in-owner.md); the research wiki retired with the old layout, decision
 [112](swarm/decisions/0112-the-workspace-layout-retired.md)), the notes' clone is refreshed beside the mirrors before a pass's
 first launch; each run is given a copy (7.1), the owner's and
 the architect's prompts the index (7.3), and their collections publish
@@ -8269,8 +8209,7 @@ cannot reach the forge leaves the collection to be retried; a conflict,
 a refused push or a secret in a note is a warning, never the run's
 outcome.
 
-**As built (Step D7 of the plan implementing the 2026-11-19 swarm
-roadmap).** Step (7)'s two triggers, the owner's and the QA's, ask the
+Step (7)'s two triggers, the owner's and the QA's, ask the
 question the launch asks before it starts a container, through the one
 function both use (`launchesNothing`: no member slot free, counting the
 containers running at the pass's start and those it started since; the
@@ -8285,29 +8224,28 @@ later still pays the reads. Test:
 
 ### daisy swarm status
 
-*R2* (12.1, What status shows), *built at Step R2-A of the plan implementing the 2026-11-19 swarm roadmap*: `Held:` names each open dependency, `#<n> blocked by
+`Held:` names each open dependency, `#<n> blocked by
 #<m>`, and each overlap that holds a first build, `#<n> overlaps #<m>`
-(JSON `held.blocked_by` and `held.overlaps`, each `issue` and `by`), the
+(12.1, What status shows; JSON `held.blocked_by` and `held.overlaps`, each `issue` and `by`), the
 overlap read from the mirrors as their last fetch left them; a held
-issue is in no role's `Capacity:` queue. *R2* (12.1, rules 3 and 4), *built at Step R2-C of the plan implementing the 2026-11-19 swarm roadmap*: a `Queue <name>:` line per repository
-with a check follows `Running:`, and Waiting for you gains `main red
-<name>` and `main unchecked <name>`, which notify tells (section 5,
-Notify). *R4* (7.10, rule 3), *built at Step R4-C of the plan implementing the 2026-11-19 swarm roadmap*: a `Capacity:` block follows
+issue is in no role's `Capacity:` queue. A `Queue <name>:` line per repository
+with a check follows `Running:`, and Waiting for you also lists `main red
+<name>` and `main unchecked <name>`, which notify tells (12.1, rules 3 and 4; section 5,
+Notify). A `Capacity:` block follows
 `Personas:`, each role's queue and what holds it, the unavailable
-models and the token budgets, and `Bottleneck: <role> (<why>)`; JSON `capacity` (7.10, The slots per
-role). *Built at Step R4-L of that plan* (7.10, The model by label):
-each `by_label` entry under its role's `Personas:` line and its own
-`Capacity:` line, JSON `personas.<role>.by_label` and `capacity`'s
-`label`.
+models and the token budgets, and `Bottleneck: <role> (<why>)`; JSON `capacity` (7.10, rule 3; 7.10, The slots per
+role). Each `by_label` entry is listed under its role's `Personas:` line
+with its own `Capacity:` line, JSON `personas.<role>.by_label` and
+`capacity`'s `label` (7.10, The model by label).
 
 | Field | Value |
 |---|---|
 | Usage | `daisy swarm status [--json] [--waiting \| --global]`; with `--global`, The platform view (below), from anywhere; `--global` with `--waiting` is usage (exit 2): what waits is read on each swarm's forge, which `--global` never calls |
 | Reads | `swarm.json` in the clone (validated as `apply` validates it, the prompts included), `<state>/env` (the token), `<state>/paused`, `<state>/restart`, `<state>/owner-held`, `<state>/qa-held`, `<state>/auto`, `<state>/capacity`, `<state>/runs/*/result` and each batch run's `<run>/io/out.md`, the briefs under `resources` in the mirrors at their last fetch (their `Status:` lines and `## ` headings, section 4; `status` fetches nothing), and for Drift (below) the clone's `swarm.json` and `prompts/` against the swarm repository's mirror, and the mirror's `swarm/notes-*` branches (`for-each-ref`), and for the reverted line (Throughput, below) each worker run's mirror's base at its last fetch (`git log`) and its `FETCH_HEAD`'s time; the forge: `Login()`, `Issues(Open, label)` for each of the nine stages and `Issues(Closed, label)` for each of them and the two terminals, `Issue(m)` for each blocker an open issue's newest maintainer comment names (`Blocked by #<m>`), `Milestones()` when a brief is `active`, and for each open issue and each issue the batch prompt counts as recently closed (closed in the last 30 days, at most 20, 7.3) `Issue(n)`, `Pulls(n)`, and `PullComments(m)`, `Reviews(m)` and `ReviewComments(m)` for each of its pull requests: the reads `apply`'s pass makes; `docker ps` as `apply` runs it |
 | Writes | nothing, anywhere |
-| Stdout | `Swarm: <owner>/<repo> on <forge-host> (<kind>), repositories <name>, …`; `State: <state>`, then ` — paused since <time>[: <reason>]`, ` — restart requested at <time>` (`<state>/restart`, The restart, below) and ` — owner batch held: <reason>` when so (`<reason>` `owner-held`'s, followed by ` (released once #<n> … is closed)` or `are closed)` when the hold waits on issues, section 6, G0), and ` — owner batch held: no brief is active` when no brief under `resources` is `active` (section 6), and ` — qa held: <reason>` (`qa-held`'s, section 6, The QA trigger); `Gates: triage <on\|off>, plan <on\|off>, merge <on\|off>`; one line per stage, `  %-26s %d` and the issue numbers (`  proposal-posted            2  #20 #21`); `Running: #<n> <role>, …` or `Running: none` or `Running: unknown (docker: <message>)`; `Personas:` and one line per role (the QA's last, when `swarm.json` declares it), `  %-12s %-10s %s %s` (provider, model, effort); `Capacity:` and its lines (7.10, The slots per role); `Throughput:` and its lines (below); `Briefs:` and one line per `active` brief in path order (below), or `Briefs: none active`; last, nearest the prompt after a long report, `Waiting for you: ` then `triage #…`, `plan #…`, `merge #…`, `next slice #…`, `close #…`, `pull closed #…`, `question #…`, `blocked #…`, `notes swarm/notes-<n>-<role>-<k> …`, `no check <name> …`, `ci differs <name> …` (7.9; from Step R3-5 of the plan implementing the 2026-11-19 swarm roadmap), separated by `; `, each issue `#<n>` under `triage` and `plan` and `#<n> (<class>)` under the others (section 5's list, a `review-2-approved` issue under the one of `merge`, `next slice`, `close` and `pull closed` its current pull request calls for, below), or `nothing`; `Held: ` then `paused #…` and `#<n> blocked by #<m>` for each issue held by an open blocker, separated by `; `, or `nothing`; the report is written whole once every read is made, so a failure prints none of it; with `--waiting`, the `Waiting for you: ` line alone; with `--json`, the same facts as one JSON document, the stderr lines under its `warnings` and nothing on stderr, with `--waiting` too only `waiting` and `warnings` (docs/cli.md, `--json` and `daisy swarm status`) |
+| Stdout | `Swarm: <owner>/<repo> on <forge-host> (<kind>), repositories <name>, …`; `State: <state>`, then ` — paused since <time>[: <reason>]`, ` — restart requested at <time>` (`<state>/restart`, The restart, below) and ` — owner batch held: <reason>` when so (`<reason>` `owner-held`'s, followed by ` (released once #<n> … is closed)` or `are closed)` when the hold waits on issues, section 6, G0), and ` — owner batch held: no brief is active` when no brief under `resources` is `active` (section 6), and ` — qa held: <reason>` (`qa-held`'s, section 6, The QA trigger); `Gates: triage <on\|off>, plan <on\|off>, merge <on\|off>`; one line per stage, `  %-26s %d` and the issue numbers (`  proposal-posted            2  #20 #21`); `Running: #<n> <role>, …` or `Running: none` or `Running: unknown (docker: <message>)`; `Personas:` and one line per role (the QA's last, when `swarm.json` declares it), `  %-12s %-10s %s %s` (provider, model, effort); `Capacity:` and its lines (7.10, The slots per role); `Throughput:` and its lines (below); `Briefs:` and one line per `active` brief in path order (below), or `Briefs: none active`; last, nearest the prompt after a long report, `Waiting for you: ` then `triage #…`, `plan #…`, `merge #…`, `next slice #…`, `close #…`, `pull closed #…`, `question #…`, `blocked #…`, `notes swarm/notes-<n>-<role>-<k> …`, `no check <name> …`, `ci differs <name> …` (7.9), separated by `; `, each issue `#<n>` under `triage` and `plan` and `#<n> (<class>)` under the others (section 5's list, a `review-2-approved` issue under the one of `merge`, `next slice`, `close` and `pull closed` its current pull request calls for, below), or `nothing`; `Held: ` then `paused #…` and `#<n> blocked by #<m>` for each issue held by an open blocker, separated by `; `, or `nothing`; the report is written whole once every read is made, so a failure prints none of it; with `--waiting`, the `Waiting for you: ` line alone; with `--json`, the same facts as one JSON document, the stderr lines under its `warnings` and nothing on stderr, with `--waiting` too only `waiting` and `warnings` (docs/cli.md, `--json` and `daisy swarm status`) |
 | Exit codes | 0 (also when Docker cannot be reached: the running set is `unknown`; a drift warning on stderr changes nothing); 1 no swarm found, `swarm.json` invalid, `<state>/env` readable by others, the token unset, a forge call failing (`Error: swarm: forge: …`), a brief, `<state>/auto`, `<state>/capacity` (or a line of it not of its form), a run's `result` or a batch run's `out.md` unreadable, or a mirror's history git cannot read for the reverted line (`Error: swarm: reading the reverts in the mirrors: …`); 2 with any positional argument |
-| Ops | ReadOnly, which since Step 4 of the swarm build lets through an `HTTP` request whose method is `GET` or `HEAD` and the `Exec` of `docker ps` for every command it wraps (decision [31](swarm/decisions/0031-status-runs-under-a-widened-readonly.md)), and from Step 4 of revision 6's plan the `Exec` of git's reading commands on a mirror (`ls-tree`, `cat-file`, `hash-object` without `-w`), which the briefs and Drift read, and from Step 8 of the plan for the inbox requests F27–F35 `for-each-ref`, which the notes' branches read; every other write, `Exec` and `Start` stays refused |
+| Ops | ReadOnly, which lets through an `HTTP` request whose method is `GET` or `HEAD` and the `Exec` of `docker ps` for every command it wraps (decision [31](swarm/decisions/0031-status-runs-under-a-widened-readonly.md)), the `Exec` of git's reading commands on a mirror (`ls-tree`, `cat-file`, `hash-object` without `-w`), which the briefs and Drift read, and `for-each-ref`, which the notes' branches read; every other write, `Exec` and `Start` stays refused |
 
 **Waiting for you.** The line lists the open issues that are gated, by
 the flag's predicate (section 5), the issues `apply`'s step (8) gives
@@ -8397,7 +8335,7 @@ Throughput:
 `cost` sums the amounts of the runs' `cost` lines, `today` those of the
 runs started since 00:00 UTC, and `<u>` counts the runs with no `cost`
 line or with `cost -`, whose CLI reported no cost (section 3; a run
-recorded before Step 16b of the plan that clears the Deferred list
+recorded before 2026-11-12
 holds `cost 0` there and counts as costed). `runs` counts each run
 with a `result` under the outcome its `outcome` line names, `posted`,
 `blocked`, `question` (a member's question, section 6, The question),
@@ -8406,7 +8344,7 @@ with a `result` under the outcome its `outcome` line names, `posted`,
 its row's `cost_estimated` is (7.6, The run's record) from its `persona`
 line's model and its `cost` line, a run reporting its cost included, and
 `<v>` counts the runs with none: no `persona` line (launched before
-Step 16b of the plan that clears the Deferred list), no `cost` line, no
+2026-11-12), no `cost` line, no
 `cached <c>` on it, or a model section 9's table does not price. `approved` counts the runs whose `result` holds a relabel from a review
 stage (`swarm:review-0-ready` or `swarm:review-1-in-progress`) to
 `swarm:review-2-approved`, the round-limit count those holding both
@@ -8444,9 +8382,9 @@ each names: per issue, the larger of its lines in `<state>/auto`
 (section 2) and, for the open issues and those the batch prompt counts as
 recently closed (7.3), its auto notes on the forge (section 5, The job
 class), so an issue that leaves that window keeps its count; a gate
-passed before Step 29 of the swarm build, or by an `apply` on another
-machine, counts only while its issue is read. A run recorded before Step 15 of
-the swarm build names the old stages (`relabelled swarm:in-review
+passed before 2026-11-09, or by an `apply` on another
+machine, counts only while its issue is read. A run recorded before 2026-11-07
+names the old stages (`relabelled swarm:in-review
 swarm:approved`, and the round limit's second time as `relabelled
 swarm:in-review swarm:blocked`): each name is read as its new one
 (section 5, The rename), so those count the same. `runs` counts the run directories holding a
@@ -8460,8 +8398,7 @@ batch run, which has none),
 and `check` the median from `check started` to `check exited`, from
 `deps started` when the dependency step ran before that check (7.6,
 step 4; a rerun of the check alone counted from its own `check
-started`; Step S9 of the plan implementing the 2026-11-19 swarm
-roadmap, decision [182](swarm/decisions/0182-the-check-time-counts-the-dependency-step.md)); the
+started`; decision [182](swarm/decisions/0182-the-check-time-counts-the-dependency-step.md)); the
 median of an even count is the mean of the middle two, to the second;
 each with the number of runs it is taken over, in section 5's order
 after `batch`, `check` last, a stage without a timed run left out. The
@@ -8482,7 +8419,7 @@ run, which blocked nothing, and the note that rulings changed since the
 plan, section 6); and per swarm pull request, by slice, `rounds` its
 review rounds as section 6 counts them, over all its reviews, and
 `maintainer comments` its comments but its command comments (section
-6, The comment commands; Step S10 of the plan implementing the 2026-11-19 swarm roadmap), reviews and line comments by a
+6, The comment commands), reviews and line comments by a
 login in `trusted` that is not the swarm's.
 
 **Briefs.** Each `active` brief's line is its path, then, separated by
@@ -8522,7 +8459,7 @@ Drift cleared: swarm.json and prompts/ are <owner>/<repo>'s <branch> at
 <short sha>` on stdout. A drift warning holds nothing up and changes no
 exit code.
 
-*As built (Step 5 of revision 6's plan):* the clone's side is every file
+The clone's side is every file
 under `swarm.json` and `prompts/` that `git ls-files --cached --others
 --exclude-standard` names and the working tree holds, so a file git
 ignores (an editor's swap file) is never compared and a tracked file
@@ -8557,7 +8494,7 @@ Each row is the one the run's collection makes (7.6, The run's record),
 read from what the run left in `<run>`: the persona from its `persona`
 line, else from its `argv`; the tokens, the cost and the turns from its
 `cost` line (an old `cost 0` read as no cost); a reviewer's round from
-its `round` line (none before Step 16b); the estimate at the list price;
+its `round` line (none before 2026-11-12); the estimate at the list price;
 a worker's lines over `start..pushed` in its mirror under `<state>/git`
 (a range gone from the mirror: the cells empty, `lines not counted` in
 the notes); a reviewer's `review_effect` from its role's runs on the
@@ -8578,8 +8515,7 @@ before it): for each issue and reviewer role of a backfilled review,
 the last row of each review of that role on the issue whose effect the
 runs now give otherwise and known is superseded, as a collection
 supersedes it (7.6, The run's record), every other cell carried over,
-an unknown effect superseding nothing (from Step 7 of the plan
-implementing the 2026-11-19 swarm roadmap). Every
+an unknown effect superseding nothing. Every
 row is made, and each worker's range measured, before
 `$DAISY_LOCAL/metrics.lock` is taken; under it, the CSV is read once,
 the runs it now holds a row of dropped, and the rest written in one
@@ -8601,14 +8537,11 @@ line (7.6, The run's record): `tokens_in` every input token,
 `tokens_total` the two added, and `cost_estimated` at today's list
 price; for a reviewer's run, `review_effect` as a collection makes it
 from its role's runs on the issue (7.6, decision [142](swarm/decisions/0142-a-reviews-effect-read-from-the-runs.md)), so the
-reviews recorded before Step 30 of the plan remediating the 2026-11-15
-design review get their effect, while an effect the runs read unknown
+reviews recorded before 2026-11-16 get their effect, while an effect the runs read unknown
 keeps the held row's, which may have been set by hand; and the notes
-without `<c> cached input`, which a row recorded before Step 28 holds
-beside, once repriced, `tokens_cached` (from Step 7 of the plan
-implementing the 2026-11-19 swarm roadmap); and `config_hash` as a
-collection makes it from the run's kept `<run>/io/system.md` (from Step
-R3-12b), so a row recorded before the column gets it, while a run
+without `<c> cached input`, which a row recorded before 2026-11-16 holds
+beside, once repriced, `tokens_cached`; and `config_hash` as a
+collection makes it from the run's kept `<run>/io/system.md`, so a row recorded before the column gets it, while a run
 without the file, or one holding no configuration's text, keeps the
 held row's. When any of the seven cells
 or the notes differs from the held row's, it writes a row superseding
@@ -8624,7 +8557,7 @@ a row whose key's last row is already that row dropped, so a second
 reprice writes nothing. `--dry-run` makes and prints the rows and takes
 no lock. A `codex` run recorded before gpt-6.1-sol was priced gets its
 cached count and its estimate (93-worker-1: 3,390,208 of 3,476,833
-cached, $0.641961); a `claude` or `grok` run recorded before Step 28 its
+cached, $0.641961); a `claude` or `grok` run recorded before 2026-11-16 its
 cache's tokens in `tokens_in`; and a run of a model priced since its row
 was written, or given its cached rate since (decision [152](swarm/decisions/0152-every-model-in-use-priced-from-its-providers-page.md)), its estimate.
 
@@ -8642,7 +8575,7 @@ metrics` sums a home's rows by kind and model, every swarm whose
 total is the sum of those lines only when it is the home's one swarm,
 to within a cent per model of `status`'s.
 
-**The scorecard** (R0 of the 2026-11-19 swarm roadmap; decision
+**The scorecard** (decision
 [156](swarm/decisions/0156-a-scorecard-per-merged-slice.md)). `--scorecard`
 reads what each merged slice cost and why its runs stopped, and writes
 nothing: no row is stored, each figure computed when read from the
@@ -8717,8 +8650,7 @@ By configuration, since <time> until <time>:
   and `none` alone for no stop;
 - **interventions**, the slice's `intervention` records by type (their
   `cause`, section 11, The interventions' record), `none` for none;
-- **escapes** (7.11, The balance; built at Step R6-C of the plan
-  implementing the 2026-11-19 swarm roadmap), each made up to
+- **escapes** (7.11, The balance), each made up to
   `--until`: `reverted` when its merge is, as the reverted line reads it
   of `base` as it stood at `--until`; `<b>` the issues filed against its
   pull request; `<h>` its fixes by hand; the parenthesis naming only the
@@ -8727,7 +8659,7 @@ By configuration, since <time> until <time>:
   pull <m>` line names on its branch (the largest, should several), so a
   slice whose runs name none has no escape but its revert;
 - **follow-up**, its follow-up's items and those proved real (7.11, The
-  balance; the same step), `none` for a slice with no follow-up.
+  balance), `none` for a slice with no follow-up.
 
 The summary is over the window: from `--since`, else from the swarm's
 first record or merge not after `--until`, to `--until` or now,
@@ -8743,8 +8675,7 @@ counts it), `<w>` the worker runs and `<s>` those whose `outcome` is
 `blocked` or `question`, and `<v>` the interventions; `<r/m>` and
 `<v/d>` to one decimal, `<i/m>` whole, `<p>` whole; a rate with no
 merge or no worker run is `—`; and, of the `<m>` slices merged in it,
-their escapes and follow-up items summed (Step R6-C of the plan
-implementing the 2026-11-19 swarm roadmap), `<rv>` the slices reverted;
+their escapes and follow-up items summed, `<rv>` the slices reverted;
 and the blocking findings of the window's adversary and sympathetic
 reviewer runs whose `outcome` is `posted`, each line of the run's
 `<run>/io/out.md` beginning `[blocking]` counted by the kind its first
@@ -8756,8 +8687,7 @@ whatever their dates up to `--until`, so a slice merged in the window
 counts runs made before `--since`, while the summary's counts take only
 the window's records.
 
-**By configuration** (Step R3-12 of the plan implementing the
-2026-11-19 swarm roadmap; the config hash since its Step R3-12b) groups
+**By configuration** groups
 the window's `swarm-run` records, those the summary counts, by role and
 configuration: the row's `provider`, `model`, `effort` and
 `config_hash` (7.6, The run's record: the sha256 of the role's prompt
@@ -8775,23 +8705,20 @@ line counts them;
 **stops** the runs counted as a slice's stops are; and for the
 adversary and the sympathetic reviewer, **review effect** `<f>` the
 `review_effect` of the runs that record one summed, `<k>` how many do
-(an effect still unknown, 7.6, is not counted), and (Step R6-C of the
-plan implementing the 2026-11-19 swarm roadmap; 7.11, The balance)
+(an effect still unknown, 7.6, is not counted), and (7.11, The balance)
 **merged heads approved** `<a>` its runs whose approval of a merged
 head stood, the newest posted review of its role on that slice
 approving the head merged (its `<run>/io/out.md`'s verdict, its
 `start` line the merge's second parent), **escaped** `<e>` those slices'
 escapes summed, and **follow-up items raised** `<f>` the items of the
 slices' follow-ups its runs raised, `<p>` of them proved real. A change to Daisy's own
-Task texts, as the delta review of Step E2 of the plan implementing the
-2026-11-19 swarm roadmap, or to a role's `# Output` (the verdict fix),
+Task texts, as the delta review, or to a role's `# Output` (the verdict fix),
 changes no `config_hash`, which covers the persona and its parts alone: its before and after are read as two
 windows, `--until` and `--since` the time its build was installed, each
 row's `root_sha` naming the root its run was collected under (decision
 [168](swarm/decisions/0168-a-delta-review.md)).
 
-**The balance** (7.11, rule 7; built at Step R6-C of the plan
-implementing the 2026-11-19 swarm roadmap): the
+**The balance** (7.11, rule 7): the
 scorecard reads the escaped-defect side beside the cost. A slice's line
 adds its escapes (its merge reverted, as the reverted line reads it;
 each issue of `forge.repo`, open or closed, whose body holds `Defect in:
@@ -8812,9 +8739,8 @@ writes nothing.
 
 ### The platform view
 
-*Built at Step SP1 of the plan implementing the 2026-11-19 swarm roadmap*
-(decision [194](swarm/decisions/0194-the-platform-divided-by-max-members.md)).
-A swarm's boundary is the platform: each swarm's `max_members` is its
+A swarm's boundary is the platform (decision
+[194](swarm/decisions/0194-the-platform-divided-by-max-members.md)): each swarm's `max_members` is its
 reservation of the machine, and `--global` on `status`, `pause` and
 `resume` acts on every swarm whose `<state>` is under
 `$DAISY_LOCAL/swarm`, from anywhere, reading this machine alone.
@@ -8925,7 +8851,7 @@ collected while it read.
 | Usage | `daisy swarm connect [--json]`, in the clone; any positional argument is usage (exit 2) |
 | Reads | what `status` reads (above: `swarm.json`, `<state>/env`, the state's files, the runs, the mirrors and the forge, the same calls and no other); what `journal` reads (above); `AUTHORITIES.md` at the clone's top (section 2), as it stands in the clone; `<state>/home`, the registry (`$DAISY_CONFIG/homes`) and that home's metrics CSV; and in the clone `git log -1 --format=%cI %h %s -- swarm.json prompts/` |
 | Writes | nothing, anywhere: the mark moves only by `journal --mark` |
-| Stdout | the briefing of `prompts/swarm-connect.md` rule 2, in its order: `Swarm: <owner>/<repo> on <forge-host>, clone <swarm>`, `status`'s `State:` line and its `Running:` line; a blank line and `Since the last connect: ` followed by `journal`'s first line, then its lines by the issue each names (`journal --issue`'s rule), `  #<n>` over each issue's in issue order and `  no issue` over the lines of no issue last, each line indented four spaces, then `journal`'s `Mark them seen: daisy swarm journal --mark <run>` when a line is shown; a blank line and `status`'s `Waiting for you:` line, then for each issue in it `  #<n>, its gate note:` and the text of the gate note that put it there (section 5, the gate note: the newest of the swarm's gate notes on it, while it carries `swarm:gated` and the note is of its gating now, the blocked gate's for a blocked issue and otherwise one at its stage with no plan posted after it), after its marker line, each line indented four spaces, or `  #<n>: no gate note of this gating on the issue`; `status`'s `Held:` line; `Runs: ` and Throughput's runs line; a blank line and `Questions the swarm answers: ` then `#<n> for the <architect|owner>` for each open issue carrying `swarm:question` (section 6, The question; the answerer as the question run's rule finds it), separated by `; `, or `none`, and for each `  #<n>, <role> run <k> at <time>:` and the newest of the swarm's questions on it, indented four spaces (`  #<n>: no question of the swarm's on the issue` for a flag set by hand); a blank line and `Authorities: <swarm>/AUTHORITIES.md, quoted verbatim; Daisy acts on none of it`, the file's bytes as they stand (a newline added when it ends without one), then `End of AUTHORITIES.md`, or with no file `Authorities: none granted (no AUTHORITIES.md in <swarm>)`; a blank line and `Metrics of the swarm's runs: <csv> (home <name>)`, the swarm's `swarm-run` rows of the metrics CSV of the home `<state>/home` names (`daisy metrics --swarm <owner>/<repo>`'s rows), `  since the last model or prompt change, <time> <short sha> <subject> (the clone's newest commit to swarm.json or prompts/):` (`  no commit to swarm.json or prompts/ in the clone` when none is) and the rows written since that commit's time; when the first of the swarm's runs on the Daisy root its newest run names (by the rows' `when` and `root_sha`, an earlier run naming another root: a Daisy update, which changes the Task texts or praxis) is later than that commit, or there is no commit, the part is cut at that run instead, its line `  since the last model or prompt change, <time> root <short sha> (the first run on that Daisy root, after the clone's newest commit to swarm.json or prompts/):` (`; no commit to swarm.json or prompts/ in the clone):` with no commit; Step S11 of the plan implementing the 2026-11-19 swarm roadmap, decision [184](swarm/decisions/0184-the-connects-metrics-cut-at-a-newer-root.md)), then `  in all:` and every row, each a line per model, `    <model>  <k> rows, tokens <t>, cost $<c>, estimated $<e>` (`1 row` for one; `<time>` in UTC; a sum over some of the rows `<sum> (k/n)`, over none `—`, a model left empty `(none)`; `    none` for no row); or `Metrics of the swarm's runs: none (<why>)`: `<state>/home names no Daisy home`, `<state>/home names <name>: <the registry's refusal>`, `no metrics recorded yet: <csv> does not exist`, or the read that failed. The report is written whole once every read is made; with `--json`, the same facts as one JSON document (docs/cli.md, `daisy swarm connect`) |
+| Stdout | the briefing of `prompts/swarm-connect.md` rule 2, in its order: `Swarm: <owner>/<repo> on <forge-host>, clone <swarm>`, `status`'s `State:` line and its `Running:` line; a blank line and `Since the last connect: ` followed by `journal`'s first line, then its lines by the issue each names (`journal --issue`'s rule), `  #<n>` over each issue's in issue order and `  no issue` over the lines of no issue last, each line indented four spaces, then `journal`'s `Mark them seen: daisy swarm journal --mark <run>` when a line is shown; a blank line and `status`'s `Waiting for you:` line, then for each issue in it `  #<n>, its gate note:` and the text of the gate note that put it there (section 5, the gate note: the newest of the swarm's gate notes on it, while it carries `swarm:gated` and the note is of its gating now, the blocked gate's for a blocked issue and otherwise one at its stage with no plan posted after it), after its marker line, each line indented four spaces, or `  #<n>: no gate note of this gating on the issue`; `status`'s `Held:` line; `Runs: ` and Throughput's runs line; a blank line and `Questions the swarm answers: ` then `#<n> for the <architect|owner>` for each open issue carrying `swarm:question` (section 6, The question; the answerer as the question run's rule finds it), separated by `; `, or `none`, and for each `  #<n>, <role> run <k> at <time>:` and the newest of the swarm's questions on it, indented four spaces (`  #<n>: no question of the swarm's on the issue` for a flag set by hand); a blank line and `Authorities: <swarm>/AUTHORITIES.md, quoted verbatim; Daisy acts on none of it`, the file's bytes as they stand (a newline added when it ends without one), then `End of AUTHORITIES.md`, or with no file `Authorities: none granted (no AUTHORITIES.md in <swarm>)`; a blank line and `Metrics of the swarm's runs: <csv> (home <name>)`, the swarm's `swarm-run` rows of the metrics CSV of the home `<state>/home` names (`daisy metrics --swarm <owner>/<repo>`'s rows), `  since the last model or prompt change, <time> <short sha> <subject> (the clone's newest commit to swarm.json or prompts/):` (`  no commit to swarm.json or prompts/ in the clone` when none is) and the rows written since that commit's time; when the first of the swarm's runs on the Daisy root its newest run names (by the rows' `when` and `root_sha`, an earlier run naming another root: a Daisy update, which changes the Task texts or praxis) is later than that commit, or there is no commit, the part is cut at that run instead, its line `  since the last model or prompt change, <time> root <short sha> (the first run on that Daisy root, after the clone's newest commit to swarm.json or prompts/):` (`; no commit to swarm.json or prompts/ in the clone):` with no commit; decision [184](swarm/decisions/0184-the-connects-metrics-cut-at-a-newer-root.md)), then `  in all:` and every row, each a line per model, `    <model>  <k> rows, tokens <t>, cost $<c>, estimated $<e>` (`1 row` for one; `<time>` in UTC; a sum over some of the rows `<sum> (k/n)`, over none `—`, a model left empty `(none)`; `    none` for no row); or `Metrics of the swarm's runs: none (<why>)`: `<state>/home names no Daisy home`, `<state>/home names <name>: <the registry's refusal>`, `no metrics recorded yet: <csv> does not exist`, or the read that failed. The report is written whole once every read is made; with `--json`, the same facts as one JSON document (docs/cli.md, `daisy swarm connect`) |
 | Stderr | `status`'s and `journal`'s lines; with `--json`, under the document's `warnings`, stderr empty |
 | Exit codes | 0 (the metrics' problem is a line of the report, not an exit code); 1 as `status` (no swarm found, `swarm.json` invalid, the token unset, a forge call failing, a file of the runs or a mirror unreadable), the journal unreadable, or `AUTHORITIES.md` present and unreadable (`Error: swarm connect: <error>`: a file Daisy cannot read is no "none granted"); 2 usage |
 | Ops | ReadOnly, widened as for `status` (its forge `GET`s, `docker ps`, git's reading commands, `log` among them) |
@@ -8949,8 +8875,8 @@ whatever workspace the session is in.
 |---|---|---|
 | Usage | `daisy swarm pause [<n>] [--type <type>] \| --global` | `daisy swarm resume [<n>] [--type <type>] \| --global` |
 | Reads | `swarm.json`'s forge fields only (to name `<state>`); no secret, no forge call | the same |
-| Writes | `<state>/paused` (and `<state>` when absent) | removes `<state>/paused`, whoever wrote it, `<state>/owner-held` and `<state>/qa-held`, and (R4, 7.10; built at Step R4-A) `<state>/capacity` |
-| Stdout | `Paused: no new member will launch (<state>/paused); running members finish and are posted`; already paused: `Already paused since <time>[: <reason>]` | `Resumed: members launch at the next pass`, and `Owner batch released` when `owner-held` was present (a hold waiting on issues is released by them too, at the first pass at which all are closed: section 6, G0), and `QA released` when `qa-held` was, and (R4, 7.10; built at Step R4-A of the plan implementing the 2026-11-19 swarm roadmap) `Capacity released: every model is tried again at the next pass` when `capacity` was; none present: `Not paused` |
+| Writes | `<state>/paused` (and `<state>` when absent) | removes `<state>/paused`, whoever wrote it, `<state>/owner-held`, `<state>/qa-held`, `<state>/capacity` (7.10) and `<state>/main-unchecked` (12.1, The red main) |
+| Stdout | `Paused: no new member will launch (<state>/paused); running members finish and are posted`; already paused: `Already paused since <time>[: <reason>]` | `Resumed: members launch at the next pass`, and `Owner batch released` when `owner-held` was present (a hold waiting on issues is released by them too, at the first pass at which all are closed: section 6, G0), and `QA released` when `qa-held` was, `Capacity released: every model is tried again at the next pass` when `capacity` was (7.10), and `Main checks released: each unchecked base is checked again at the next pass` when `main-unchecked` was (12.1); none present: `Not paused` |
 | Effect | the next pass of every `apply` (a running loop included) launches nothing and merges nothing; collection continues | the next pass launches as the role rule says; the owner's batch trigger and the QA's are re-armed; once the budget is enforced (section 3), a budget still reached pauses again at that pass |
 | Exit codes | 0; 1 no swarm found, invalid forge fields, the write failing, `--type`'s refusals (The interventions' record, below); 2 with a second argument but `--type <type>`, or `--type`'s usage | the same |
 | Ops | Real | Real |
@@ -8968,17 +8894,15 @@ pass's other work goes on (section 5, The flags). Neither touches
 independent, and both hold an issue's launches. **With `--type
 <type>`** (after `<n>`, or leading as a value flag) either records the
 maintainer's intervention, on issue `<n>` or, for the whole swarm, on
-none (The interventions' record, below). *R4* (7.10, rule 1), *built at Step R4-A of the plan
-implementing the 2026-11-19 swarm roadmap*: the bare
-`resume` also removes `<state>/capacity`, so every model is tried
+none (The interventions' record, below). The bare
+`resume` also removes `<state>/capacity` (7.10, rule 1), so every model is tried
 again at the next pass, printing `Capacity released: every model is
-tried again at the next pass`. *R2* (12.1, The red main), *built at Step R2-C of the plan implementing the 2026-11-19 swarm roadmap*: the bare
-`resume` also removes `<state>/main-unchecked`, so a main check runs again on the
+tried again at the next pass`, and `<state>/main-unchecked` (12.1, The red main),
+so a main check runs again on the
 commits it names, printing `Main checks released: each unchecked base is
 checked again at the next pass`.
 
-**With `--global`** (*built at Step SP1 of the plan implementing the
-2026-11-19 swarm roadmap*; The platform view, above) each runs from
+**With `--global`** (The platform view, above) each runs from
 anywhere and acts on every `<state>` under `$DAISY_LOCAL/swarm` (as
 `swarm list` finds them, `credentials/` left out), live or stale, as the
 bare verb acts on its own: `pause` writes each one's `paused` (one
@@ -9000,38 +8924,40 @@ commands): a comment acts on its own swarm alone.
 | Usage | `daisy swarm restart [--type <type>]`, in the clone, `--type` a leading value flag that records the intervention, on no issue (The interventions' record, below); an argument is usage (exit 2) |
 | Reads | `swarm.json`'s forge fields only (to name `<state>`), `<state>/restart`; no secret, no forge call |
 | Writes | `<state>/restart` (and `<state>` when absent), `restart <RFC 3339 time>`, when absent |
-| Stdout | `Restart requested (<state>/restart): the running apply re-executes itself at the end of its next pass` (before Step R4-B of the plan implementing the 2026-11-19 swarm roadmap: `… at its first pass with no member running`); already requested: `Restart already requested at <time>` |
-| Effect | the running `apply` loop's next pass re-executes it at its end, its members running on (R4, 7.10, rule 2, built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap; before it, its first pass after which the swarm was idle, below); `--once` neither reads nor removes the request; with no loop running, the request waits for the next one |
+| Stdout | `Restart requested (<state>/restart): the running apply re-executes itself at the end of its next pass`; already requested: `Restart already requested at <time>` |
+| Effect | the running `apply` loop's next pass re-executes it at its end, its members running on (7.10, rule 2; The restart, below); `--once` neither reads nor removes the request; with no loop running, the request waits for the next one |
 | Exit codes | 0; 1 no swarm found, invalid forge fields, the write failing, `--type`'s refusals; 2 with an argument, or `--type`'s usage |
 | Ops | Real |
 
-**The restart** (Step 19 of the plan for the inbox requests F27–F35;
-decision [137](swarm/decisions/0137-restart-onto-a-new-build-when-idle.md)). At its start, the loop reads the binary it runs
-from (`Ops.Executable`, `<daisy>`): its path, its size and modification
-time, and its content's SHA-256. After each pass that no signal
-ended, it looks again: a file whose size or modification time changed
-is read and hashed, and waits one pass, so a build still being written
-is never run; a file unchanged since the last pass whose content is not
-the build the loop started from is **a new build** (the same build
-written again, `make build` with no change, is none). With a new build
-or `<state>/restart`, the loop looks whether the swarm is **idle**:
-nothing of this swarm in flight, that is no container this process
-started, no container of this swarm in a new read of the running set
-(`docker ps`, as step (2) reads it), and no run under `<state>/runs`
-with `started` or an end line and no `collected` (the runs rule 2
-counts as holding their issues, on none). Not idle, it prints `Restart
-pending (<why>): waiting for a pass with no member running` and waits
-for a later pass; `<why>` is `daisy swarm restart at <time>`, `a new
-build at <daisy>`, or both, `; `-separated. Idle, it removes
-`<state>/restart`, queues the journal line `- <HHMM>
-0-restart-<YYYYMMDDTHHMMSSZ>: apply re-executed (<why>)` (the build
-named `a new build`, without its path: the journal is pushed to the
-forge), prints `Restart (<why>): no member running; re-executing
-<daisy> swarm apply`, and replaces itself with the binary at `<daisy>`
+**The restart** (decision
+[137](swarm/decisions/0137-restart-onto-a-new-build-when-idle.md), amended
+by decision [170](swarm/decisions/0170-capacity.md); 7.10, rule 2). At its
+start, the loop reads the binary it runs from (`Ops.Executable`,
+`<daisy>`): its path, its size, modification time and change time, and
+its content's SHA-256. After each pass that no signal ended, it looks
+again: a file whose size, modification time or change time changed is
+read and hashed, and waits one pass, so a build still being written is
+never run (a copy that keeps the times still changes the change time);
+a file unchanged since the last pass whose content is not the build the
+loop started from is **a new build** (the same build written again,
+`make build` with no change, is none). With a new build or
+`<state>/restart`, the loop re-executes at the end of that pass, its
+members running on: it counts this swarm's containers in a new read of
+the running set, `<r>`; removes `<state>/restart`; records each
+container whose wait has returned, so that its end is not read as
+abandoned; queues the journal line `- <HHMM>
+0-restart-<YYYYMMDDTHHMMSSZ>: apply re-executed (<why>), <r> running`
+(`<why>` `daisy swarm restart at <time>`, `a new build`, or both,
+`; `-separated: the build named without its path, the journal being
+pushed to the forge); prints `Restart (<why>): <r> running;
+re-executing <daisy> swarm apply` (the build named `a new build at
+<daisy>`); and replaces itself with the binary at `<daisy>`
 (`Ops.Reexec`, `execve`): the same PID, arguments (`swarm apply`),
 environment and working folder, so the unit's main process stays and
 systemd records no restart. The new process starts as any `apply` does
-(the start, above) and pushes the queued line at its first pass. **The
+(the start, above): its first pass finds each run its predecessor
+launched by its record and holds it as its own, and pushes the queued
+line. **The
 lock** is released by the exec itself: Go opens every file
 close-on-exec, so the descriptor holding `<state>/lock` closes as the
 exec succeeds, and a failed exec leaves it held; between the exec and
@@ -9045,7 +8971,8 @@ build is checked again at the next pass` (the file gone mid-build, say)
 and `⚠ restart: <error>; not restarted at this pass` (the running set
 or the runs unreadable); a request that cannot be removed, `⚠ restart:
 <error>; not restarted, so that the process it starts does not take the
-request again`; an exec refused (a truncated or foreign build, the
+request again`; a record that fails, `⚠ restart: <error>`, the restart
+going on; an exec refused (a truncated or foreign build, the
 binary removed) returns before anything is replaced: `⚠ restart: exec
 <daisy>: <error>; apply goes on from the build it started with`, the
 journal line `0-restart-<…>-failed: exec failed: <error>; apply goes on
@@ -9054,19 +8981,10 @@ later one, or `swarm restart`, tries again. A new build that is
 executed and dies at its start (a validation it now refuses, say) exits
 the unit's main process other than by a stop: `Restart=on-failure`
 starts `<daisy> swarm apply` again after `RestartSec`, one `interval`,
-as long as it fails, and a loop run by hand ends there. A signal before
-the exec ends the loop as at any pass, the request kept for the next
-`apply`. **No bound** is put on the wait for idle: a swarm that always
-has a member in flight never restarts by itself; `swarm pause` lets it
-drain (its running members are collected, nothing launched), it then
-restarts, and `swarm resume` launches again from the new build. `--once`
-never restarts. *R4, specified ahead of its build* (7.10, rule 2): the loop re-executes at the end of
-the first pass after the request or a new build, members running, the
-new process holding each run by its record; the wait for an idle pass,
-its `Restart pending` line and the bound it lacked go; the new build is
-told by its size, modification time and change time; and a signal ends
-the loop at its pass's end without draining (built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap,
-7.10, The restart).
+as long as it fails, and a loop run by hand ends there. A signal ends
+the loop at the end of its pass with no drain and no restart, the
+members running on for the next `apply` to hold, and the request kept
+for it (7.10, The restart). `--once` never restarts.
 
 ### The maintainer's verbs: triage, accept, class, approve, merge, unblock, block and close
 
@@ -9080,58 +8998,52 @@ else.
 | Usage | `daisy swarm triage <n>`, `daisy swarm accept <n>`, `daisy swarm class <n> routine\|architecture` (any other word for the class is usage), `daisy swarm approve <n>`, `daisy swarm merge <n>`, `daisy swarm unblock <n> [--cause <word>] [--start base] <comment...>` (or `--cause <word> <n> <comment...>`, the value flag leading; the word one of section 7.5's nine, else usage, as is `--cause` without one; `--start` likewise, its word `base` alone, else usage, as is `--start` without it; either flag given twice is usage), `daisy swarm block <n> --by <m>` (or `--by <m> <n>`, the value flag leading), `daisy swarm close <n> [comment...]`; `<n>` and `<m>` positive issue numbers, else usage; the words after `<n>` (and `unblock`'s `--cause <word>` and `--start base`) are one comment, and blank ones are none (`unblock` without a comment is usage; `close` with blank ones posts none); each also takes `--type <type>` (The interventions' record, below), right after `<n>`, in any order with `unblock`'s `--cause <word>` and `--start base` and `block`'s `--by <m>`, or leading as a value flag |
 | Reads | `swarm.json` in the clone (validated as `status` validates it, the prompts included), `<state>/env` or the environment for `DAISY_MAINTAINER_TOKEN`, and for the value of the variable `forge.token_env` names, which is only compared, never sent; nothing else under `<state>`, but for `unblock --cause` `<state>/home`, the results of the issue's runs under `<state>/runs` and the metrics CSV of the home `<state>/home` names, and with `--type` `<state>/home`, the registry, that CSV and the journal as this machine holds it (`journal`, below) |
 | Start | in this order, every refusal before any write: `<n>`; validation; `DAISY_MAINTAINER_TOKEN` set, and not equal to the swarm's token (refused before the forge is reached); the adapter built with it and `Login()`, refused when the login is the swarm's (`trusted`'s last, as `init` writes it: section 3); `Maintainer <login> on <owner>/<repo>`; `Issue(n)`, which must be an issue, not a pull request (the forges number both together, and `Issue` reads either), open, and carry exactly one stage label (section 5: the flags and the terminals are none; `Error: swarm: #<n> carries no stage label; nothing changed` without one), the one the verb's row names |
-| Each verb | every relabel below, and `unblock`'s clearing of `swarm:blocked`, of an issue carrying `swarm:gated` is followed by `Relabel(n, "swarm:gated", "")` unless the labels the write leaves are gated by section 5's predicate (the issue still blocked, or unblocked at a gate that is on and holds its class), where the flag stays, as the pass would set it, and for an issue unblocked the next pass posts that gate's note (one still blocked gets none, section 5); that removal refused is a warning, the write being made, which the next pass of `apply` clears; every comment a verb posts (`unblock`'s, `close`'s, `block`'s, `class`'s statement and `merge`'s direction or checks' note) is not posted when its thread's newest comment is already the maintainer's with that text (`unblock`'s also when that text is followed only by its `Blocked by #<m>`, below), so a verb run again after a later write was refused posts it once; and every close by `Relabel(n, <stage>, <terminal>)` and the removal of each flag the issue carries (section 5); `swarm:blocked` and `swarm:paused` are cleared only by `unblock` and `resume <n>`, a relabel leaving them as they are. `triage`: at `swarm:proposal-posted`, `Relabel(n, "swarm:proposal-posted", "swarm:proposal-accepted")` (T3). `accept`: at `swarm:plan-0-posted`, `Relabel(n, "swarm:plan-0-posted", "swarm:plan-1-accepted")` (T7). `class`: at any stage; when `<n>`'s class (section 5, The job class) is already the one named, nothing, but for an architecture job without the flag (no class statement, or the maintainer's own issue), which is given it, `Relabel(n, "", "swarm:class-architecture")`, so the forge shows its class; else `architecture`: `Relabel(n, "", "swarm:class-architecture")` then `Comment(n, "Class: architecture")`; `routine`: refused when the maintainer's login is not in `trusted`, whose statement no rule would read, else `Relabel(n, "swarm:class-architecture", "")` when it carries the flag, then `Comment(n, "Class: routine")`; either statement is the class's newest, wakes no role, and the next pass passes the triage or plan gate of a job made routine (T23, T24). `approve`: at any stage, `Pulls(n)`, and `Approve(m, <head>)` on the current pull request, which must be open. `merge`: at `swarm:review-2-approved`, `Pulls(n)`; the current pull request open: `Reviews(m)`, then the checks on `<head>` as the merge step reads them (`Status(<name>, <head>)`, and `RequiresChecks(<name>, <base>)` when none has reported, section 12): a check `failure` or `error`: `Comment(m, <the checks' note>)`, section 12's text naming each, then `Relabel(n, "swarm:review-2-approved", "swarm:review-3-changes-requested")` (T26), exit 0 and nothing merged; a check `pending`, or none reported while `<base>` requires them: refused, nothing changed, the merge being a person's act that waits for no pass; else `Merge(m, <head>)`, `<head>` the commit both the swarm's newest reviews approve, as the merge step reads it (section 12); merged already: nothing; closed unmerged, or no head both approve: refused; the merge refused and the pull request reported not mergeable (`Pull.Mergeable`, section 10): `Comment(m, <the direction>)`, section 12's text, then `Relabel(n, "swarm:review-2-approved", "swarm:review-3-changes-requested")` (T25), the maintainer's hand routing of the swarm's first conflict made the verb's, exit 0 and nothing merged; refused with its mergeability unknown, or reported mergeable: refused; else, by the slices the accepted plan declares as the merge step counts them, `Relabel(n, "swarm:review-2-approved", "swarm:plan-1-accepted")` when a slice follows `<s>` (T13), else `CloseIssue(n)` and `Relabel(n, "swarm:review-2-approved", "swarm:done")`; then the issue's pull requests listed in its body (section 5, The pull requests on the issue: `Pulls(n)`, `Reviews(m)` and `PullComments(m)` of each open one, and, when the block changes, `Issue(n)`, the follow-up of the pull request merged and not yet shown so, `Issues(Open, "swarm:follow-up")`, `Issues(Closed, "swarm:follow-up")`, `Reviews(m)`, `PullComments(m)` and `CreateIssue` as a pass files it (7.11, Follow-ups; from Step R6-B of the plan implementing the 2026-11-19 swarm roadmap), then `EditIssue(n, <body>)`), as a pass lists them, since no pass reads the issue the verb closes; a failure there is a warning, the merge being made. `unblock`: at any stage, the issue carrying `swarm:blocked` (refused when it does not), and refused at `swarm:review-1-in-progress`, or at `swarm:review-0-ready` where T21's write was refused, when the newest of the reconciler's notes that blocked it (section 7.6: every note but the round limit's first and, from Step 29 of the swarm build, a note on an issue moved during the run, which blocked nothing, and the note that rulings changed since the plan, section 6) is the round limit's second, where no role runs, naming `swarm:review-3-changes-requested` and `swarm:plan-0-posted` as the relabels to make on the forge first; with `--cause <word>`, the run whose stop set the block (section 7.5, The stop's cause): of the issue's collected runs whose result holds `flagged swarm:blocked`, the one that ended last, refused when none did or when a run of the issue started after it ended (the block set again since, by the merge step or by hand, which no row records), then, before the comment, its row in the metrics CSV of the home `<state>/home` names superseded by the CSV's own rule for a correction, a later row of the run's key written under the metrics lock as `swarm metrics --reprice` writes one: the held row with `cause` the word and its notes ending `retagged`, every other cell carried over; refused when no usable home is named or the CSV holds no row of the run; nothing written when its cause is the word already; `Comment(n, <comment>)`, with `--start base` `Comment(n, "Start: base\n\n<comment>")`, the line the slice's next worker run reads to start where it would with no kept run (7.8, The start) (on the current pull request instead, when it is open and the stage is `swarm:review-3-changes-requested`, whose worker reads that thread), then, when the comment is on the issue and the issue's newest maintainer comment before it was `Blocked by #<m>` with `<m>` open (`Issue(m)`, a `<m>` the forge does not hold warned as the pass warns, section 6, rule 1), `Comment(n, "Blocked by #<m>")` again, so the hold the comment would end stands (Step SF-3 of the plan implementing the 2026-11-19 swarm roadmap); each of the two is posted once however often the verb is run (review pass 1 of Steps SF-3 to S7b of that plan): a thread found ending with the comment has its hold read as it stood before the comment, and one found ending with the comment and then `Blocked by #<m>`, both the maintainer's, with that line the issue's hold, gets neither, `<m>` unread, then `Relabel(n, "swarm:blocked", "")` (T18) and the gated flag's removal as above, the comment first, so the role the stage runs reads it. `block`: `<m>` not `<n>`, `Issue(m)` an open issue (not a pull request), then `Relabel(m, "", "swarm:blocking")` unless it carries it and `Comment(n, "Blocked by #<m>")`, warned when the maintainer's login is not in `trusted`, whose comment the role rule does not read, which holds `<n>`'s launches while it is `<n>`'s newest maintainer comment and `<m>` is open (section 6, rule 1), `unblock` placed after it posting it again. `close`: at any stage, `Comment(n, <comment>)` when given, then `CloseIssue(n)` and `Relabel(n, <stage>, "swarm:rejected")` (T19): `close` is the rejection, and a job done is closed through `merge`, which finds a pull request merged by hand; the pull requests are left as they are, read with `Pulls(n)` before any write and each still open named on stdout, so the maintainer closes it |
+| Each verb | every relabel below, and `unblock`'s clearing of `swarm:blocked`, of an issue carrying `swarm:gated` is followed by `Relabel(n, "swarm:gated", "")` unless the labels the write leaves are gated by section 5's predicate (the issue still blocked, or unblocked at a gate that is on and holds its class), where the flag stays, as the pass would set it, and for an issue unblocked the next pass posts that gate's note (one still blocked gets none, section 5); that removal refused is a warning, the write being made, which the next pass of `apply` clears; every comment a verb posts (`unblock`'s, `close`'s, `block`'s, `class`'s statement and `merge`'s direction or checks' note) is not posted when its thread's newest comment is already the maintainer's with that text (`unblock`'s also when that text is followed only by its `Blocked by #<m>`, below), so a verb run again after a later write was refused posts it once; and every close by `Relabel(n, <stage>, <terminal>)` and the removal of each flag the issue carries (section 5); `swarm:blocked` and `swarm:paused` are cleared only by `unblock` and `resume <n>`, a relabel leaving them as they are. `triage`: at `swarm:proposal-posted`, `Relabel(n, "swarm:proposal-posted", "swarm:proposal-accepted")` (T3). `accept`: at `swarm:plan-0-posted`, `Relabel(n, "swarm:plan-0-posted", "swarm:plan-1-accepted")` (T7). `class`: at any stage; when `<n>`'s class (section 5, The job class) is already the one named, nothing, but for an architecture job without the flag (no class statement, or the maintainer's own issue), which is given it, `Relabel(n, "", "swarm:class-architecture")`, so the forge shows its class; else `architecture`: `Relabel(n, "", "swarm:class-architecture")` then `Comment(n, "Class: architecture")`; `routine`: refused when the maintainer's login is not in `trusted`, whose statement no rule would read, else `Relabel(n, "swarm:class-architecture", "")` when it carries the flag, then `Comment(n, "Class: routine")`; either statement is the class's newest, wakes no role, and the next pass passes the triage or plan gate of a job made routine (T23, T24). `approve`: at any stage, `Pulls(n)`, and `Approve(m, <head>)` on the current pull request, which must be open. `merge`: at `swarm:review-2-approved`, `Pulls(n)`; the current pull request open: `Reviews(m)`, then the checks on `<head>` as the merge step reads them (`Status(<name>, <head>)`, and `RequiresChecks(<name>, <base>)` when none has reported, section 12): a check `failure` or `error`: `Comment(m, <the checks' note>)`, section 12's text naming each, then `Relabel(n, "swarm:review-2-approved", "swarm:review-3-changes-requested")` (T26), exit 0 and nothing merged; a check `pending`, or none reported while `<base>` requires them: refused, nothing changed, the merge being a person's act that waits for no pass; else `Merge(m, <head>)`, `<head>` the commit both the swarm's newest reviews approve, as the merge step reads it (section 12); merged already: nothing; closed unmerged, or no head both approve: refused; the merge refused and the pull request reported not mergeable (`Pull.Mergeable`, section 10): `Comment(m, <the direction>)`, section 12's text, then `Relabel(n, "swarm:review-2-approved", "swarm:review-3-changes-requested")` (T25), the maintainer's hand routing of the swarm's first conflict made the verb's, exit 0 and nothing merged; refused with its mergeability unknown, or reported mergeable: refused; else, by the slices the accepted plan declares as the merge step counts them, `Relabel(n, "swarm:review-2-approved", "swarm:plan-1-accepted")` when a slice follows `<s>` (T13), else `CloseIssue(n)` and `Relabel(n, "swarm:review-2-approved", "swarm:done")`; then the issue's pull requests listed in its body (section 5, The pull requests on the issue: `Pulls(n)`, `Reviews(m)` and `PullComments(m)` of each open one, and, when the block changes, `Issue(n)`, the follow-up of the pull request merged and not yet shown so, `Issues(Open, "swarm:follow-up")`, `Issues(Closed, "swarm:follow-up")`, `Reviews(m)`, `PullComments(m)` and `CreateIssue` as a pass files it (7.11, Follow-ups), then `EditIssue(n, <body>)`), as a pass lists them, since no pass reads the issue the verb closes; a failure there is a warning, the merge being made. `unblock`: at any stage, the issue carrying `swarm:blocked` (refused when it does not), and refused at `swarm:review-1-in-progress`, or at `swarm:review-0-ready` where T21's write was refused, when the newest of the reconciler's notes that blocked it (section 7.6: every note but the round limit's first and a note on an issue moved during the run, which blocked nothing, and the note that rulings changed since the plan, section 6) is the round limit's second, where no role runs, naming `swarm:review-3-changes-requested` and `swarm:plan-0-posted` as the relabels to make on the forge first; with `--cause <word>`, the run whose stop set the block (section 7.5, The stop's cause): of the issue's collected runs whose result holds `flagged swarm:blocked`, the one that ended last, refused when none did or when a run of the issue started after it ended (the block set again since, by the merge step or by hand, which no row records), then, before the comment, its row in the metrics CSV of the home `<state>/home` names superseded by the CSV's own rule for a correction, a later row of the run's key written under the metrics lock as `swarm metrics --reprice` writes one: the held row with `cause` the word and its notes ending `retagged`, every other cell carried over; refused when no usable home is named or the CSV holds no row of the run; nothing written when its cause is the word already; `Comment(n, <comment>)`, with `--start base` `Comment(n, "Start: base\n\n<comment>")`, the line the slice's next worker run reads to start where it would with no kept run (7.8, The start) (on the current pull request instead, when it is open and the stage is `swarm:review-3-changes-requested`, whose worker reads that thread), then, when the comment is on the issue and the issue's newest maintainer comment before it was `Blocked by #<m>` with `<m>` open (`Issue(m)`, a `<m>` the forge does not hold warned as the pass warns, section 6, rule 1), `Comment(n, "Blocked by #<m>")` again, so the hold the comment would end stands; each of the two is posted once however often the verb is run: a thread found ending with the comment has its hold read as it stood before the comment, and one found ending with the comment and then `Blocked by #<m>`, both the maintainer's, with that line the issue's hold, gets neither, `<m>` unread, then `Relabel(n, "swarm:blocked", "")` (T18) and the gated flag's removal as above, the comment first, so the role the stage runs reads it. `block`: `<m>` not `<n>`, `Issue(m)` an open issue (not a pull request), then `Relabel(m, "", "swarm:blocking")` unless it carries it and `Comment(n, "Blocked by #<m>")`, warned when the maintainer's login is not in `trusted`, whose comment the role rule does not read, which holds `<n>`'s launches while it is `<n>`'s newest maintainer comment and `<m>` is open (section 6, rule 1), `unblock` placed after it posting it again. `close`: at any stage, `Comment(n, <comment>)` when given, then `CloseIssue(n)` and `Relabel(n, <stage>, "swarm:rejected")` (T19): `close` is the rejection, and a job done is closed through `merge`, which finds a pull request merged by hand; the pull requests are left as they are, read with `Pulls(n)` before any write and each still open named on stdout, so the maintainer closes it |
 | Forge | reads: `Login`, `Issue` (`block` reads `<m>` too, and `unblock` the `<m>` of a `Blocked by #<m>` it posts again), `Pulls`, `Reviews`, `PullComments`; writes: `Relabel`, `Comment`, `Approve`, `Merge`, `CloseIssue`, `EditIssue` (`merge`'s block), each by the maintainer's account; no entry it posts carries the marker (section 6): a comment opening with it is refused, and so is one holding a command line (`/swarm …` on a line of its own, section 6, The comment commands), which would make it a command that no member reads |
 | Writes | nothing but those forge writes, `unblock --cause`'s row in the home's metrics CSV and, with `--type`, the intervention's record, its row in that CSV and its line in `<state>/journal`: no other file, no container, no commit |
-| Stdout | `Maintainer <login> on <owner>/<repo>`, then per write `#<n> <from> → <to>`, `#<n> class-architecture` (`class`'s flag set), `#<n> already <class>`, `#<n> commented on the issue` (`unblock` at `swarm:review-3-changes-requested`, and `merge` sending a pull request back: `#<n> commented on pull <name>#<m>`), `#<n> comment already posted on the issue` (or `… already posted on pull <name>#<m>`) for one not posted again, each naming the thread the comment is on (Step SF-4 of the plan implementing the 2026-11-19 swarm roadmap), `#<n> not mergeable: back to the worker` and `#<n> checks failed at <short sha>: back to the worker` (`merge`, before its comment and relabel), `#<m> blocking`, `unblock`'s `#<n> held by #<m>: Blocked by #<m> posted again`, `#<n> closed`, `#<n> approved pull <name>#<m> at <short sha>`, `#<n> merged pull <name>#<m> (slice <s> of <S>)` or `#<n> pull <name>#<m> already merged (slice <s> of <S>)`, `#<n> closed (last slice merged)`, then the terminal `#<n> <stage> → swarm:done` or `#<n> <stage> → swarm:rejected`, and `#<n> <flag> cleared` for each flag a relabel (`gated`, unless the new labels are gated), an unblock (`blocked`, then `gated` the same), `class <n> routine` (`class-architecture`) or a close (each it carried) removes; `close`'s `#<n> pull <name>#<m> left open (<url>): close it on the forge` last, for each of the issue's pull requests still open; `merge`'s `#<n> pull requests listed` when it edits the block, after `#<n> follow-up of <owner>/<name>#<m> filed as #<f>` when it filed the follow-up (7.11, Follow-ups); `unblock --cause`'s `#<n> <run> cause <old> → <word>` (`—` for an empty cell), or `#<n> <run> cause already <word>`, before its comment; with `--type`, last, `Intervention <n>-intervention-<k> recorded: <type>` |
+| Stdout | `Maintainer <login> on <owner>/<repo>`, then per write `#<n> <from> → <to>`, `#<n> class-architecture` (`class`'s flag set), `#<n> already <class>`, `#<n> commented on the issue` (`unblock` at `swarm:review-3-changes-requested`, and `merge` sending a pull request back: `#<n> commented on pull <name>#<m>`), `#<n> comment already posted on the issue` (or `… already posted on pull <name>#<m>`) for one not posted again, each naming the thread the comment is on, `#<n> not mergeable: back to the worker` and `#<n> checks failed at <short sha>: back to the worker` (`merge`, before its comment and relabel), `#<m> blocking`, `unblock`'s `#<n> held by #<m>: Blocked by #<m> posted again`, `#<n> closed`, `#<n> approved pull <name>#<m> at <short sha>`, `#<n> merged pull <name>#<m> (slice <s> of <S>)` or `#<n> pull <name>#<m> already merged (slice <s> of <S>)`, `#<n> closed (last slice merged)`, then the terminal `#<n> <stage> → swarm:done` or `#<n> <stage> → swarm:rejected`, and `#<n> <flag> cleared` for each flag a relabel (`gated`, unless the new labels are gated), an unblock (`blocked`, then `gated` the same), `class <n> routine` (`class-architecture`) or a close (each it carried) removes; `close`'s `#<n> pull <name>#<m> left open (<url>): close it on the forge` last, for each of the issue's pull requests still open; `merge`'s `#<n> pull requests listed` when it edits the block, after `#<n> follow-up of <owner>/<name>#<m> filed as #<f>` when it filed the follow-up (7.11, Follow-ups); `unblock --cause`'s `#<n> <run> cause <old> → <word>` (`—` for an empty cell), or `#<n> <run> cause already <word>`, before its comment; with `--type`, last, `Intervention <n>-intervention-<k> recorded: <type>` |
 | Stderr | `⚠️  <state>/env <problem>` (as `init`); `unblock`'s `⚠ <login> is not in trusted: no member reads your comment (docs/swarm.md section 6)` and `⚠ #<n>: Blocked by #<m> names no issue; not held`; `block`'s `⚠ <login> is not in trusted: the role rule does not read your Blocked by #<m>, so it holds nothing (docs/swarm.md section 6)`; `⚠ #<n>: swarm:gated not cleared (<error>); the next pass of apply clears it`; `merge`'s `⚠ #<n>: pull requests: <error>`; errors |
 | Exit codes | 0 the writes made; 1 no swarm found, `swarm.json` invalid, `<state>/env` readable by others, `Error: swarm: $DAISY_MAINTAINER_TOKEN is not set (in <state>/env or the environment)`, `Error: swarm: $DAISY_MAINTAINER_TOKEN holds the swarm's token ($<VAR>); the maintainer's verbs act with your own (docs/swarm.md section 8)`, `Error: swarm: $DAISY_MAINTAINER_TOKEN is <login>'s token, the swarm's account (trusted's last login); the maintainer's verbs act with your own (docs/swarm.md section 8)`, the issue closed, in another stage, with no stage label or with two, no open pull request to approve, no pull request to merge, one closed unmerged, no head both reviews approve, `unblock` of an issue not blocked (`Error: swarm: #<n> is not blocked; nothing changed`) or blocked at the round limit, `unblock --cause` of a block no run's stop set (`Error: swarm: #<n>: --cause: no run's stop set this block (<why>); unblock it without --cause; nothing changed`), with no usable home or no row of the run (`Error: swarm: #<n>: --cause: <reason>; nothing changed`), `block` by itself or by an issue not open (`Error: swarm: #<n> cannot block itself; nothing changed`, `Error: swarm: #<m> is not an open issue; nothing changed`), `class <n> routine` by a login not in `trusted` (`Error: swarm: <login> is not in trusted, so Daisy would not read your class statement; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`), a merge the forge refuses of a pull request it reports mergeable (`Error: swarm: #<n>: merge of pull <name>#<m> at <short sha> refused: <message>; nothing changed`: no note and no block, the maintainer being there to read it) or whose mergeability it has not computed (`Error: swarm: #<n>: merge of pull <name>#<m> at <short sha> refused: <message>; the forge has not yet computed whether it merges, so run merge again shortly; nothing changed`), a head whose checks are pending or have not reported while `<base>` requires them (`Error: swarm: #<n>: merge of pull <name>#<m> waits: its checks on <short sha> are pending: <contexts>; run merge again when they have passed; nothing changed`, or `… waits: no check has reported on <short sha>, and <base> requires them; …`), one whose checks failed being T26 and exit 0, one it reports not mergeable being T25 and exit 0, but for a head sent back once already (`Error: swarm: #<n>: pull <name>#<m> was sent back to merge <base> at <short sha> once already, was approved again at that head, and the forge still reports it not mergeable; merge <base> into swarm/<n>-<s>, or relabel the issue; nothing changed`: T25's second time, section 12), an approval the forge refuses (its `422` among them), a marked comment, a comment holding a command line (`Error: swarm: the comment holds a command line (<line>), which would make it a command that no member reads; nothing posted`, `<line>` the first, without the whitespace at its ends), a forge call failing, the close made and its terminal refused (`Error: swarm: #<n> is closed, but not relabelled swarm:<done\|rejected>: <error>; relabel it on the forge`) or, the terminal set, a flag's removal refused (`Error: swarm: #<n> is closed and relabelled swarm:<done\|rejected>, but <flag> is not cleared: <error>; remove it on the forge`), and `--type`'s refusals (The interventions' record, below); 2 usage, `unblock` without a comment, or with `--cause` and no word or a word outside section 7.5's nine, `--start` with no word or one but `base`, or either flag given twice, and `--type`'s usage, among it |
 | Ops | Real; no `Exec` but git's for the validation, no `Start` |
 
-**As built (Step 10 of the swarm build).** The table as written. A
-refusal after the forge is opened has read it, never written: the writes
-are each verb's last calls, and a verb that fails between two of them
-(`unblock`'s comment posted and its relabel refused, `merge`'s merge made
-and its relabel refused) is run again: `unblock` posts its comment a
-second time, and `merge` finds the pull request merged and goes on to
-the relabel or the close. A close whose terminal is refused is not run
-again (the issue is closed, so the verb refuses): its labels are the
-maintainer's to set on the forge, or to leave, informational (section
-5). From Step 14 of the swarm build, the flag and the terminals as the
-table says; from Step 15, the new stage names, `unblock` clearing the
-flag the block set, `block`, and `pause <n>` and `resume <n>` (decision
-[74](swarm/decisions/0074-the-label-vocabulary.md)): `block` flags `<m>` first and then comments, so a re-run
-after a refused comment finds the flag and posts the comment. The swarm's
-login is `trusted`'s last, the login `init` appends after the
-maintainer's (decision [67](swarm/decisions/0067-the-maintainers-verbs.md)). From Step 20, `class` (decision
-[80](swarm/decisions/0080-gates-by-job-class.md)): the flag first, then the statement, so a re-run after a
-refused comment reads the class as the flag left it and posts the
-statement only when the class still differs. From Step 21, `merge` of a
-pull request the forge reports not mergeable (decision [81](swarm/decisions/0081-conflicts-handled-by-the-swarm.md)): the
-direction first, then the relabel, so a re-run after a refused relabel
-finds the issue still approved, is refused the merge again and posts the
-direction a second time, as `unblock` posts its comment. From Step 29
-(decision [91](swarm/decisions/0091-the-maintainers-verbs-and-status.md)), the flag, the comments and the refusals as the
-table says: a verb whose write after its comment was refused is run
-again and finds the comment the thread's newest, so `unblock`, `close`
-and `merge`'s T25 post theirs once and go on; a flag removal refused
-after the verb's relabel is a warning (the next pass clears the flag),
-and after a close's terminal an error naming the flag, where a re-run
-refuses (the issue is closed).
+A refusal after the forge is opened has read it, never written: the
+writes are each verb's last calls, ordered so that a verb that fails
+between two of them is run again and completes them (decisions
+[67](swarm/decisions/0067-the-maintainers-verbs.md) and
+[91](swarm/decisions/0091-the-maintainers-verbs-and-status.md)). A verb
+whose write after its comment was refused (`unblock`'s comment posted
+and its relabel refused, say) finds the comment the thread's newest
+when run again, so `unblock`, `close` and `merge`'s T25 post theirs
+once and go on; `merge` whose merge was made and its relabel refused
+finds the pull request merged and goes on to the relabel or the close.
+`block` flags `<m>` first and then comments, so a re-run after a refused
+comment finds the flag and posts the comment (decision
+[74](swarm/decisions/0074-the-label-vocabulary.md)). `class` writes the
+flag first, then the statement, so a re-run after a refused comment
+reads the class as the flag left it and posts the statement only when
+the class still differs (decision
+[80](swarm/decisions/0080-gates-by-job-class.md)). `merge` of a pull
+request the forge reports not mergeable posts the direction first, then
+the relabel, so a re-run after a refused relabel finds the issue still
+approved, is refused the merge again and finds the direction already
+posted (decision [81](swarm/decisions/0081-conflicts-handled-by-the-swarm.md)).
+`unblock --cause <word>` checks the word before anything is read, finds
+the run and its row before any write and writes the row first, so a run
+again after a refused comment or relabel finds its cause the word
+already and writes no second row (decision
+[154](swarm/decisions/0154-daisys-own-stops-carry-a-cause.md)). A flag
+removal refused after the verb's relabel is a warning (the next pass
+clears the flag), and after a close's terminal an error naming the
+flag. A close whose terminal is refused is not run again (the issue is
+closed, so the verb refuses): its labels are the maintainer's to set on
+the forge, or to leave, informational (section 5). `close` names each
+open pull request it leaves, and a verb's comment holding a command
+line is refused, as the table says (decision
+[181](swarm/decisions/0181-the-maintainers-verbs-close-their-gaps.md)).
+The swarm's login is `trusted`'s last, the login `init` appends after
+the maintainer's (decision [67](swarm/decisions/0067-the-maintainers-verbs.md)).
 
-From Step 5 of the plan implementing the 2026-11-19 swarm roadmap
-(decision [154](swarm/decisions/0154-daisys-own-stops-carry-a-cause.md)), `unblock --cause <word>`: the word checked before
-anything is read, the run and its row found before any write, the row
-written first, so a run again after a refused comment or relabel finds
-its cause the word already and writes no second row.
-
-From Step S8 of the plan implementing the 2026-11-19 swarm roadmap (decision [181](swarm/decisions/0181-the-maintainers-verbs-close-their-gaps.md)), `close` names each open pull request it leaves,
-and a verb's comment holding a command line is refused, as the table
-says, where `close` and `unblock` posted it and only `replan` refused
-it (its message then naming the direction).
-
-**From a comment** (Step 13 of the plan for the inbox requests F27–F35;
-decision [131](swarm/decisions/0131-the-comment-commands.md)). Each of these verbs, and `pause <n>` and `resume
+**From a comment** (decision [131](swarm/decisions/0131-the-comment-commands.md)). Each of these verbs, and `pause <n>` and `resume
 <n>`, also runs from a comment command (section 6, The comment
 commands): `/swarm <verb> <words>` by a login in `trusted` other than
 the swarm's, on the issue or its current pull request, is run by
@@ -9144,22 +9056,19 @@ runs under the token `<state>/env` holds, whichever trusted login
 posted it: the comment's author authorizes it, by `trusted`, and the
 token acts.
 
-**A plain comment** (Step 14 of the plan for the inbox requests
-F27–F35; decision [132](swarm/decisions/0132-the-maintainers-word.md)) does `unblock`'s work without the verb:
+**A plain comment** (decision [132](swarm/decisions/0132-the-maintainers-word.md)) does `unblock`'s work without the verb:
 the maintainer's comment answering a block, on a thread the stage's
 role reads, lifts it at `apply`'s next pass (section 6, The
 maintainer's word). The flag is removed under the swarm's token; the
 maintainer's is not read for it.
 
-**From R1** (7.8; the line `Start: base` built at Step R1-8 of the
-plan implementing the 2026-11-19 swarm roadmap). `unblock`'s comment,
+**The job's workspace in the maintainer's verbs** (7.8). `unblock`'s comment,
 and the maintainer's word that lifts a block, may carry the line `Start:
 base`, as the architect's answer or revised plan may: the slice's next
 worker run then starts where it would without its kept commits (7.8,
 The start), which stay in the job's workspace and the mirror; the verb
 reads and writes nothing more for it. `swarm unblock <n> --start base
-<comment...>` (built at Step R1-13 of that plan, the maintainer's
-answer of 2026-11-20 to its Open Question 16) writes the line for the
+<comment...>` (the maintainer's ruling of 2026-11-20) writes the line for the
 maintainer: the comment posted is `Start: base`, a blank line, then the
 comment, the line first so that no fenced block the comment opens can
 hold it; and a comment command carries it as a flag, `/swarm unblock
@@ -9170,14 +9079,12 @@ with `--cause` and `--type`, or leading as a value flag, and any other
 word, none, or the flag given twice is usage. `swarm merge` counts the slices
 from the job's `plan.md`, as `status` and notify do; for a job without
 a workspace each builds it in memory as 7.8's Rollout builds it, and
-writes nothing. `swarm merge` refuses such a job (built at Step R1-4 of
-the plan implementing the 2026-11-19 swarm roadmap, its plan built in
-memory as the replay would leave it, a job without `built` or whose
-`plan.md` is not there; the count from `plan.md` built at Step R1-9),
-before any write,
+writes nothing. `swarm merge` refuses such a job (one without `built`
+or whose `plan.md` is not there, its plan built in memory as the replay
+would leave it), before any write,
 when its plan, so built, is taken from a post cut on the forge whose
-run's `out.md` is gone (the rollout window; the maintainer's yes at the
-stop of Step 9, 2026-11-19): `Error: swarm: #<n>: the plan of <run> is
+run's `out.md` is gone (the rollout window; the maintainer's ruling of
+2026-11-19): `Error: swarm: #<n>: the plan of <run> is
 cut on the forge and runs/<run>/io/out.md is gone, so its slices cannot
 be counted (docs/swarm.md section 7.8, Rollout); nothing changed`, exit
 1, where the next pass of `apply` builds the workspace and blocks the
@@ -9201,8 +9108,7 @@ variable `DAISY_MAINTAINER_TOKEN`.
 
 ### daisy swarm replan
 
-The maintainer's request that the architect re-plan a job (Step 20 of
-the plan for the inbox requests F27–F35; section 6, The re-plan;
+The maintainer's request that the architect re-plan a job (section 6, The re-plan;
 decision [138](swarm/decisions/0138-re-plan-on-request.md)). It is one of the maintainer's verbs above, with
 their Start (the maintainer's token, its two refusals, `Maintainer
 <login> on <owner>/<repo>`, `Issue(n)` open with one stage, at any
@@ -9222,10 +9128,10 @@ Ops, and runs from a comment as they do, `/swarm replan
 | Stdout | `Maintainer <login> on <owner>/<repo>`, `#<n> commented on the issue` (or `#<n> comment already posted on the issue`), then `#<n> <from> → <to>` and `#<n> gated cleared` for a relabel |
 | Exit codes | 0 the comment posted, and the relabel made; 1 the verbs' start refusals, `Error: swarm: <login> is not in trusted, so no member would read your direction; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`, `Error: swarm: #<n> waits for the answer to a member's question (swarm:question); replan once it is answered; nothing changed`, `Error: swarm: #<n> is swarm:proposal-posted, with no plan to re-plan: triage it (swarm triage <n>), and the architect plans it; nothing changed`, `Error: swarm: #<n>: a worker runs on it (swarm:plan-2-in-progress); replan once its run is collected; nothing changed`, `Error: swarm: #<n>: <role> run <k> is not yet collected; replan once it is; nothing changed`, `Error: swarm: #<n>: pull request <owner>/<name>#<m> (<url>) is open (<stage>); close or merge it first, then replan; nothing changed`, `Error: swarm: the comment holds a command line (<line>), which would make it a command that no member reads; nothing posted`, and a forge error; 2 usage |
 
-**As built.** The table as written. The request runs the architect
-through Step 9's machinery, not a stage of its own: the architect's
-Task text on `swarm:plan-1-accepted` (7.4), its collection and T27
-serve both the rulings and the request. No journal line is the verb's
+The request has no stage of its own: it runs the architect as the
+rulings do (section 6, The rulings), the architect's Task text on
+`swarm:plan-1-accepted` (7.4), its collection and T27 serving both the
+rulings and the request. No journal line is the verb's
 (no verb writes the journal); from a comment the command's line is
 (section 6, The comment commands), and the architect's run is the
 journal's as any run. `status` shows nothing new: the issue waits for
@@ -9235,9 +9141,8 @@ gate.
 ### daisy swarm amend
 
 The maintainer's correction of a job's plan, which the architect checks
-and Daisy applies to `plan.md` as a numbered amendment (Step O7-design
-of the plan implementing the 2026-11-19 swarm roadmap, R5(c); section
-6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); built at Steps O7-B6 and O7-B7 of that plan). It is one of the maintainer's verbs above, with
+and Daisy applies to `plan.md` as a numbered amendment (section
+6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md)). It is one of the maintainer's verbs above, with
 their Start, their Each verb (the comment not posted again when it is
 already the thread's newest by the maintainer; the gated flag's removal
 after the block's), Forge, Writes and Ops, and runs from a comment as
@@ -9254,27 +9159,19 @@ comment commands); it differs in what follows.
 | Stdout | `Maintainer <login> on <owner>/<repo>`, `#<n> commented on the issue` (or `#<n> comment already posted on the issue`), then, on a blocked issue, `unblock`'s lines: `#<n> held by #<m>: Blocked by #<m> posted again`, `#<n> blocked cleared` and `#<n> gated cleared` |
 | Exit codes | 0 the comment posted, and the block lifted; 1 the verbs' start refusals, `Error: swarm: <login> is not in trusted, so no member would read your amendment; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`, `Error: swarm: #<n> waits for the answer to a member's question (swarm:question); amend once it is answered; nothing changed`, `Error: swarm: #<n> is <stage>, with no accepted plan to amend: comment for the architect, or replan; nothing changed`, `Error: swarm: #<n>: a worker runs on it (swarm:plan-2-in-progress); amend once its run is collected; nothing changed`, `Error: swarm: #<n>: <role> run <k> is not yet collected; amend once it is; nothing changed`, `Error: swarm: #<n> is not blocked, so --cause names no stop; amend it without --cause; nothing changed`, `unblock --cause`'s refusals, `Error: swarm: the comment holds a command line (<line>), which would make it a command that no member reads; nothing posted`, and a forge error; 2 usage |
 
-**As built** (Step O7-B6 of the plan implementing the 2026-11-19 swarm
-roadmap): the command table's row, `docs/cli.md`, the swarm skill and
-the list of the verbs that take `--type` (The interventions' record,
-below); the verb's usage without `--cause`, its comment, its refusals
-by stage, the not-trusted refusal and the command line's
-(`swarmAmend` in `internal/swarm/cmd/swarm_maintainer.go`, the stage
-read as the role rule reads it, `reconcile.Amendable`). The architect's
-Task text for a pending request (7.4), the role rule's request (rule 3),
-the collection (7.5, 7.8) and the reopening (The maintainer's word) were
-built at Steps O7-B3 to O7-B5. At Step O7-B7: the block's lift (T34,
-`sayAndRehold` and `lift` as `unblock`'s), `Blocked by #<m>` posted
-again, `--cause` (`valueFlags`, shared with `unblock`) and its refusal
-on an issue not blocked, the lift at the round limit's second note, and
-the comment command (`amend` among `commentVerbs`) with its line in
-section 6's list.
+The verb is `swarmAmend` in `internal/swarm/cmd/swarm_maintainer.go`,
+the stage read as the role rule reads it (`reconcile.Amendable`); the
+block's lift (T34) and `Blocked by #<m>` posted again are `unblock`'s
+(`sayAndRehold` and `lift`), and so is `--cause` (`valueFlags`); the
+comment command is `amend` among `commentVerbs`, with its line in
+section 6's list. The architect's Task text for a pending request
+(7.4), the role rule's request (rule 3), the collection (7.5, 7.8) and
+the reopening (section 6, The maintainer's word) serve the request.
 
 ### The interventions' record: `--type` and daisy swarm intervene
 
 Each time the maintainer steps in to keep the swarm going is a swarm
-failure case (Step 6 of the plan implementing the 2026-11-19 swarm
-roadmap, R0; decision [155](swarm/decisions/0155-interventions-recorded.md)), and Daisy records it, so that the
+failure case (decision [155](swarm/decisions/0155-interventions-recorded.md)), and Daisy records it, so that the
 interventions a day are counted from the record and not by hand. Every
 verb that changes the swarm's state on the maintainer's behalf takes
 `--type <type>`: `triage`, `accept`, `class`, `approve`, `merge`,
@@ -9293,8 +9190,7 @@ intervene --type <type> [--issue <n>] <note...>`, on issue `<n>` when the
 act was on one.
 
 **The types** are the catalogue's, the maintainer's (2026-11-18; `I15`
-to `I17` ruled at Step SF-5 of the plan implementing the 2026-11-19
-swarm roadmap, 2026-11-22, and `I18` at its Step SF2, 2026-11-22),
+to `I18` ruled on 2026-11-22),
 fixed as section 7.5's causes are: `I` and a number from 1 to 18, `I1`
 to `I18`, written without a leading zero; any other word is usage (exit
 2) before anything is read. A new type is the maintainer's ruling and a
@@ -9355,7 +9251,7 @@ intervene`.
 
 | Field | Value |
 |---|---|
-| Usage | `daisy swarm intervene --type <type> [--issue <n>] <note...>`, in the clone, `--type` and `--issue` leading value flags in either order, the words after them the note; `--issue <n>` the issue the act was on, a positive issue number written without a leading zero, not looked up on the forge (Step R0-7 of the plan implementing the 2026-11-19 swarm roadmap); without `--type`, a type outside `I1` to `I18`, `--issue` not an issue number or given twice, or with no note (blank words are none): usage (exit 2), before anything is read |
+| Usage | `daisy swarm intervene --type <type> [--issue <n>] <note...>`, in the clone, `--type` and `--issue` leading value flags in either order, the words after them the note; `--issue <n>` the issue the act was on, a positive issue number written without a leading zero, not looked up on the forge; without `--type`, a type outside `I1` to `I18`, `--issue` not an issue number or given twice, or with no note (blank words are none): usage (exit 2), before anything is read |
 | Reads | `swarm.json`'s forge fields (to name `<state>`), `<state>/home`, the registry, the home's metrics CSV, the journal as this machine holds it; no secret, no forge call, no Docker |
 | Writes | the intervention's record (above), its row in the home's metrics CSV and its line in `<state>/journal`, on issue `<n>` with `--issue` (`<n>-intervention-<k>`, the notes and the line ending `#<n>`, the scorecard counting it on the issue's slice), else on no issue (`0-intervention-<k>`); nothing else |
 | Stdout | `Intervention <n>-intervention-<k> recorded: <type>` (`<n>` `0` without `--issue`) |
@@ -9364,17 +9260,16 @@ intervene`.
 
 ### Moving a swarm into its repository
 
-**The old layout**, the only one before revision 6, was read by every
-verb until Step 7 of revision 6's plan retired it (2026-11-10, once the
-maintainer had moved every swarm; decision [112](swarm/decisions/0112-the-workspace-layout-retired.md)). The current
-Daisy reads none of its files: a `swarm.json` in a workspace's `swarm/`
+**The old layout**, a swarm declared in a Daisy workspace, is retired
+(decision [112](swarm/decisions/0112-the-workspace-layout-retired.md)): Daisy
+reads none of its files: a `swarm.json` in a workspace's `swarm/`
 is no swarm (a verb run there exits 1 with section 3's not-found
 message, and `init` takes the workspace as the folder it makes a clone
 in), and a `swarm.json` holding the old layout's fields is refused
 (`swarm.json: repos[0].path: unknown field`, `swarm.json: wiki: unknown
 field`). What follows describes the old files, so that a maintainer
-moving a swarm still in that layout finds them; only a Daisy older than
-Step 7 runs such a swarm.
+moving a swarm still in that layout finds them; only a Daisy built
+before 2026-11-10, when the layout was retired, runs such a swarm.
 
 In the old layout the swarm is declared in a Daisy workspace,
 `<ws>/swarm/swarm.json` and `<ws>/swarm/prompts/<role>.md`, files of the
@@ -9431,9 +9326,9 @@ example in it:
 
 **Moving by hand.** There is no migrate verb (decision [104](swarm/decisions/0104-moving-a-swarm-by-hand.md)):
 the maintainer moves a swarm, once, in these steps, with no member
-running. Step 1 needs the Daisy that runs the old swarm, one older than
-Step 7 of revision 6's plan; steps 2 to 5 are by hand; steps 6 to 8 are
-the current Daisy's.
+running. Step 1 needs the Daisy that runs the old swarm, one built before
+2026-11-10; steps 2 to 5 are by hand; steps 6 to 8 are the current
+Daisy's.
 
 1. **Stop the swarm**, with the older Daisy: `daisy swarm pause` in the
    workspace, wait until `daisy swarm status` reads `Running: none`,
@@ -9524,14 +9419,14 @@ the current Daisy's.
   `apply`'s, brought up to date by its passes), so its direction names
   no file. A head sent back once already (below) the verb refuses,
   nothing changed: the maintainer is there to read why.
-- *R6* (7.11, rule 6; built at Step R6-B of the plan implementing the 2026-11-19 swarm roadmap): when the merge
+- **The follow-up** (7.11, rule 6). When the merge
   step or a pass's listing (section 5, The pull requests on the issue)
   finds a swarm pull request merged whose item the issue's pulls block
   does not yet show `merged`, it files the follow-up first: the non-blocking findings of the pull
   request's reviews, each once, `CreateIssue` with `swarm:follow-up`;
   `swarm merge` files that of the pull request it merged, under the
-  maintainer's token (7.11, Follow-ups). The merge itself, its checks and its gates are
-  unchanged.
+  maintainer's token (7.11, Follow-ups). Filing it changes nothing of the
+  merge itself, its checks or its gates.
 - **Two approvals are not evidence that the change is maintainable**: both
   reviewers are models, and the maintainer's reading at merge is the review
   that certifies it (with the merge gate off, no one's is, and a
@@ -9541,7 +9436,7 @@ the current Daisy's.
   gate holds both job classes (section 5, The job class): for a routine
   job, whose triage and plan Daisy passed, it is the maintainer's first
   reading, and its gate note names the class.
-- *R2* (12.1, rule 3), *built at Step R2-B of the plan implementing the 2026-11-19 swarm roadmap*: with either gate, an approved head merges only
+- **The merge check** (12.1, rule 3). With either gate, an approved head merges only
   after the merge queue's check on `base` plus the head has passed on
   `base` as it is now; a conflict the queue's merge finds is T25 at once,
   and a failed merge check is T32 (12.1, The merge queue).
@@ -9640,17 +9535,16 @@ the current Daisy's.
   protection requires status checks, the merge waits as for a pending
   one (`… waits: no check has reported on <short sha>, and <base>
   requires them; …`), the forge itself refusing it; otherwise the merge
-  is made as before checks were read, a repository with no checks
+  is made, a repository with no checks
   merging at once. A forge whose branch reports no requirement (a
   version without the field among them) reads as none: the merge is
-  tried, and a refusal is T16 as before. Any other state (`success`,
+  tried, and a refusal is T16. Any other state (`success`,
   Gitea's `warning` or `skipped`) is the forge's to merge or refuse:
-  only then does a refusal follow T16 or T25 as below. *R2* (12.1,
-  folding in the merge step's read of required contexts), *built at Step R2-B*: `RequiresChecks`
+  only then does a refusal follow T16 or T25 as below. `RequiresChecks`
   also returns `<base>`'s required contexts (Gitea's
   `status_check_contexts`, each a glob), and a required context that has
   not reported on the head holds the merge as a pending one does (a failed context is T26
-  first), `…
+  first; 12.1), `…
   waits: <context> has not reported on <short sha>, and <base> requires
   it; …`. `swarm merge`
   sends a failed head back as the step does (exit 0) and refuses a
@@ -9659,8 +9553,7 @@ the current Daisy's.
   maintainer's merge is a person's act, made again by hand, never a
   block.
   **Whether the merge waits for the forge's CI**, as these rules read
-  (Step T6 of the plan implementing the 2026-11-19 swarm roadmap,
-  decision [187](swarm/decisions/0187-the-worker-check-as-a-commit-status.md)):
+  (decision [187](swarm/decisions/0187-the-worker-check-as-a-commit-status.md)):
   a context `pending` on the approved head holds the merge; a context
   `<base>` requires that has not reported holds it; a context `failure`
   or `error` is T26; a workflow that does not run on the pull request
@@ -9672,7 +9565,7 @@ the current Daisy's.
   whose CI runs the declared check unchanged may require `swarm/check`
   on `<base>` and let the workflow skip the swarm's pull requests: the
   merge then waits for no second run of the check. The merge reads the
-  statuses as before; `swarm/check` is one of them, so a `<base>` that
+  statuses as above; `swarm/check` is one of them, so a `<base>` that
   requires status checks without naming a context is met by it alone.
 - **The direction** is one form, the merge step's under the
   reconciler's marker and `swarm merge`'s as the maintainer's comment,
@@ -9692,11 +9585,11 @@ the current Daisy's.
   swarm/<n>-<s> last took it in: they conflict in <files>.`, each file
   in backticks, comma-separated. Every direction on one head begins
   `Pull request [<owner>/<name>#<m>](<url>) was approved at <short sha>, but `,
-  by which the second time is told, or, posted before Step 7 of the plan
-  for the inbox requests F27–F35, `Pull request <owner>/<name>#<m> was
+  by which the second time is told, or, posted before 2026-11-14,
+  `Pull request <owner>/<name>#<m> was
   approved at <short sha>, but `.
 - **The pull request is linked** in the first line of every note about
-  one (Step 7 of the plan for the inbox requests F27–F35): the merge
+  one: the merge
   gate's and the blocked gate's (section 5), T16's, the direction, the
   second time's, the checks' and the round limit's (7.6) name it
   `[<owner>/<name>#<m>](<url>)`, its page as `Pulls` reports it
@@ -9736,8 +9629,8 @@ the current Daisy's.
   request changes on the forge, and a branch protection rule requiring an
   approval is met by the maintainer's, not by the swarm's comment-type
   reviews (section 10, `Review`: the fallback expected on every swarm
-  review, the self-approval's `422` met at Step 5's smoke of the swarm
-  build). Under that rule, with the merge gate off, the merge step's
+  review, since the forge refuses the swarm's approval of its own pull
+  request with a `422`). Under that rule, with the merge gate off, the merge step's
   `Merge` is refused (T16, the issue blocked at
   `swarm:review-2-approved`) unless the maintainer has approved the head;
   the maintainer then approves and unblocks the issue (T18). `swarm
@@ -9746,47 +9639,46 @@ the current Daisy's.
 
 ### 12.1 Integration control
 
-*R2, specified ahead of its build* (Step 12 of the plan implementing
-the 2026-11-19 swarm roadmap; decision
-[169](swarm/decisions/0169-integration-control.md)), to be built at
-Step 13 of that plan. Sections 1, 2, 5, 6, 7.3, 7.4, 7.7, 7.8, 7.9, 10, 11 and 12 mark
-where R2 changes them, each mark naming this section; until the build,
-each reads as it did before.
+Integration control (decision
+[169](swarm/decisions/0169-integration-control.md), which records the
+maintainer's rulings of 2026-11-19 it carries out) holds launches on
+declared dependencies and on overlapping slices, merges each
+repository's approved heads one at a time after a check of `base` plus
+the head, and keeps `base` green. Sections 1, 2, 5, 6, 7.3, 7.4, 7.7,
+7.8, 7.9, 10, 11 and 12 name this section where it changes them.
 
-*Rules 1, 2 and 5 built at Step R2-A of that plan* (with `status`'s
-`Held:` and the triage and plan gates' bullets of What `status` shows,
-and the owner's and the architect's Task texts): `Dependencies`,
-`OpenDependencies`, `BlockedBy` (every `Blocked by` among the
-maintainer's newest comments), `SliceTouch` and `Overlap` in
+Rules 1, 2 and 5 (with `status`'s `Held:` and the triage and plan
+gates' bullets of What `status` shows, and the owner's and the
+architect's Task texts) are `Dependencies`, `OpenDependencies`,
+`BlockedBy` (every `Blocked by` among the maintainer's newest
+comments), `SliceTouch` and `Overlap` in
 `internal/swarm/reconcile/depends.go` and `rule.go`; the pass holds a
 launch on an open dependency after the job's plan is read, and a
 worker's first build on `(touchRead).overlapping`; the merge step
 merges nothing of an issue with one; the owner's hold is released
-through the same `openIssues` test. Rules 3 and 4, the queue and the red
-main, are built at Steps R2-B and R2-C, below.
+through the same `openIssues` test.
 
-*Rule 3 built at Step R2-B of that plan* (the merge queue, with the
-merge step's read of required contexts, L346): `MergeCommit` in
-`internal/swarm/mirror/git.go` writes the merge commit at
-`refs/swarm-merge/<n>-<s>`; `mergeQueue`, `queuedHeads`, `startMerge`,
-`collectMerge` and `MergeChecked` in `queue.go` start, collect and read
-the merge checks, run `<n>-merge-<k>`; the merge step and `swarm merge`
-refuse a head of a repository with a check that has no passed merge
-check on `base` as the mirror holds it. As built, and where it differs
-from the words below: the queue reads the forge only when a check can
-start (a member slot free, the swarm not paused), and an approved issue
-whose current head the records show checked (passed) or running on
-`base` as it is now costs no read; with the merge gate off it reads
-nothing the merge step has not read, the merge step reading no
-`Status` for a head whose merge check has not passed and printing `#<n>
-merge of pull <name>#<m> waits: its merge check on <base> at <short
-sha> has not passed (queued|running); the next pass tries again`;
-`swarm merge`'s refusal says `(queued)` or `(running)`, without the
-place in the queue. A head the mirror cannot merge into `base` (git's
-error, not a conflict) is blocked with the reconciler's note, `The merge
-check of pull request <pull link> cannot run: the mirror of <name>
-cannot merge its approved head <short sha> into <base> at <short sha>
-(at swarm:review-2-approved), so it is not merged unchecked …`, and the
+Rule 3 (the merge queue, with the merge step's read of required
+contexts) is `MergeCommit` in `internal/swarm/mirror/git.go`,
+which writes the merge commit at `refs/swarm-merge/<n>-<s>`, and
+`mergeQueue`, `queuedHeads`, `startMerge`, `collectMerge` and
+`MergeChecked` in `queue.go`, which start, collect and read the merge
+checks, run `<n>-merge-<k>`; the merge step and `swarm merge` refuse a
+head of a repository with a check that has no passed merge check on
+`base` as the mirror holds it. Beyond the words below: the queue reads
+the forge only while the swarm is not paused, and only for the heads
+its records do not show checked (passed) or running on `base` as it is
+now, which cost no read; with the merge gate off it reads nothing the
+merge step has not read, the merge step reading no `Status` for a head
+whose merge check has not passed and printing `#<n> merge of pull
+<name>#<m> waits: its merge check on <base> at <short sha> has not
+passed (queued|running); the next pass tries again`; `swarm merge`'s
+refusal says `(queued)` or `(running)`, without the place in the
+queue. A head the mirror cannot merge into `base` (git's error, not a
+conflict) is blocked with the reconciler's note, `The merge check of
+pull request <pull link> cannot run: the mirror of <name> cannot merge
+its approved head <short sha> into <base> at <short sha> (at
+swarm:review-2-approved), so it is not merged unchecked …`, and the
 warning `⚠ #<n>: pull <name>#<m>'s head <short sha> not merged on the
 mirror (<git's error>); blocked` (the maintainer's ruling 5 of
 2026-11-21); the merge step's own read of a head the mirror cannot read
@@ -9795,11 +9687,9 @@ log is `checks/<merge sha>.log`, its `# Check` line `<check> on <merge
 sha>: <result> (<head> merged into <base> at <base sha>)`; a merge
 check's result ends `passed` or `failed: merge check: <result>` (or
 `failed: check environment: <reason>`), then `collected`, and has no
-`outcome` line and no metrics row. Not built here: the main check and
-the red main (rule 4, Step R2-C, so the queue does not yet wait for a
-green `base`), the merge gate note's `- Merge check:` bullet, `status`'s
-`Queue <name>:` line, and the replay of a merge check's log into a
-rebuilt workspace. Tests: `TestMergeCommit`,
+`outcome` line and no metrics row. A rebuilt workspace's replay does
+not restore a merge check's log (it replays the worker runs' checks
+alone). Tests: `TestMergeCommit`,
 `TestSwarmMergeCheckRunsOnBasePlusHead`,
 `TestSwarmMergeQueueMergesOnlyACheckedHead`,
 `TestSwarmMergeCheckFailedBackToTheWorker`,
@@ -9815,17 +9705,16 @@ result gains `stale <sha>` and the queue checks the head again on
 on `base` as it is now is T32 at once, and a conflict T25 at once
 (`TestSwarmMergeCheckFailedOnAMovedBaseCheckedAgain`).
 
-*Rule 4 built at Step R2-C of that plan* (the red main, with `status`'s
+Rule 4 (the red main, with `status`'s
 `Queue <name>:` line, Waiting for you's `main red` and `main unchecked`,
 notify's items, the merge gate note's `- Merge check:` and the bare
-`resume`'s removal of `<state>/main-unchecked`): `ReadVerdicts`,
+`resume`'s removal of `<state>/main-unchecked`) is `ReadVerdicts`,
 `ReadMainState`, `mainChecks`, `startMain`, `collectMain`, `routeFix`,
 `fixes`, `FixesLine`, `redHolds`, `redMains` and `mainStatus` in
-`internal/swarm/reconcile/main.go`. As built, and where it differs from
-the words below: a merge check's result gains `tree <tree>` (its merge
+`internal/swarm/reconcile/main.go`. Beyond the words below: a merge
+check's result gains `tree <tree>` (its merge
 commit's tree, green once it passes) and `red` when it starts on a red
-`base`, so a merge check recorded before this step names no tree and the
-first pass after the install checks each `base` once; the main checks
+`base` (a merge check recorded before 2026-11-27 names no tree); the main checks
 start after the merge step and before the queue, only when a check can
 start (a member slot free, the swarm not paused), the mirrors then
 fetched once for the pass, and read no forge; a worker's launch reads
@@ -9873,47 +9762,33 @@ run. Tests: `TestSwarmMainGreenByTheMergeCheck`,
 `TestSwarmStatusQueueAndMain`, `TestSwarmQueueWaitsForTheMainCheck`, `TestSwarmMainCheckHoldsTheBatch`; the test workspace starts with `base`
 checked green, as does each slice it lands.
 
-*Rule 3 amended, specified ahead of its build* (Step T1 of that plan,
-the maintainer's request of 2026-11-29; decision
-[186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md)): the
-merge check keyed on trees, started with the pair's review, and a
-failure found before the approval held to it; to be built at Steps T2
-to T5 of that plan, each marking here what it builds. Rule 3 below and
-The merge queue (rule 3) carry the amended words; until each part's
-build, it reads as it did before.
-
-*Rule 3's tree key built at Step T2 of that plan*: `passedBy` in
+Rule 3 as decision
+[186](swarm/decisions/0186-the-merge-check-keyed-on-trees.md) amends it
+(the maintainer's request of 2026-11-29) keys the merge check on trees,
+starts it with the pair's review, and holds a failure found before the
+approval to it. The tree key is `passedBy` in
 `internal/swarm/reconcile/queue.go`, which `startMerge` asks once the
-merge commit is written, reads `ReadVerdicts` (a record made without
+merge commit is written: it reads `ReadVerdicts` (a record made without
 running names the check that ran, its `already <run>`), then, the
 merge's tree being the head's own, the worker runs of the issue whose
 result holds `fetched <head>` in that repository and whose check ended
 `exit 0` (`checkResult`, a rerun's result being the check's). The record
 prints `#<n> merge check of pull <name>#<m>: <short head> merged into
-<base> at <short sha>: tree <short tree> already passed at <run>`. As
-built, and where it differs from the words below: the record still
-waits, as a check does, for a member slot and for a repository with no
-merge check running, and the queue's turn for that repository ends
-with it (Step T3 lifts the wait for a slot and the end of the turn, not the
-wait for a repository's running check). Tests:
-`TestSwarmMergeCheckSkippedOnAPassedTree`; the queue's tests that run
-a merge check land a commit on `base` first, so that the merge's tree
-is new.
+<base> at <short sha>: tree <short tree> already passed at <run>`.
+`mergeQueue` runs whenever the swarm is not paused, a member slot free
+or not, and takes each repository's heads in the queue's order; a head
+recorded passed by its tree (`mergeRecorded`) passes the turn to the
+next, and the first that is not takes it, its check started when a slot
+is free (`mergeStarted`) or the head sent back or blocked
+(`mergeEnded`); with no slot free it waits, nothing written (no T25 and
+no block), and the heads after it are still recorded. A repository with
+a merge check running records no head until it is collected. Tests:
+`TestSwarmMergeCheckSkippedOnAPassedTree`,
+`TestSwarmMergeCheckSkipNeedsNoSlot`; the queue's tests that run a
+merge check land a commit on `base` first, so that the merge's tree is
+new.
 
-*The record's slot built at Step T3 of that plan*: `mergeQueue` runs
-whenever the swarm is not paused, a member slot free or not, and takes
-each repository's heads in the queue's order; a head recorded passed by
-its tree (`mergeRecorded`) passes the turn to the next, and the first
-that is not takes it, its check started when a slot is free
-(`mergeStarted`) or the head sent back or blocked (`mergeEnded`); with
-no slot free it waits, nothing written (no T25 and no block), and the
-heads after it are still recorded. As built, and where it differs from
-the words below: a repository with a merge check running records no
-head until it is collected, as it started none before, and the queue reads the
-forge for an approved head its records do not show passed or running
-with no slot free too. Tests: `TestSwarmMergeCheckSkipNeedsNoSlot`.
-
-*The check beside the review built at Step T4 of that plan*: step (5)
+The check beside the review: step (5)
 keeps the issues it read at `swarm:review-0-ready` and
 `swarm:review-1-in-progress` (`s.reviewing`), and `reviewingHeads` in
 `queue.go` queues each one's current head, under either merge gate,
@@ -9922,12 +9797,7 @@ the records show any merge check of that head on `base` as it is now
 (passed, running or failed); its dependencies are read only then. For
 such a head a conflict, or a head the mirror cannot merge, waits for
 the approval, nothing written. The approval finds the check by
-`MergeChecked`, as any. As built, and where it differs from the words
-below: a merge check that fails beside the review posts nothing and
-relabels nothing (`mergeFailed` reads the issue off
-`swarm:review-2-approved`), and the head is not checked again while the
-pair reviews it; at the approval it is T32 with no new check (built
-at Step T5, below). An issue step (5) read at two
+`MergeChecked`, as any. An issue step (5) read at two
 stages in one pass (the adversary's launch relabels it) is queued once,
 so that its merge ref is written once a pass and the check's next step
 clones the commit it started on. Tests:
@@ -9937,14 +9807,14 @@ clones the commit it started on. Tests:
 approves a head on an unmoved `base` find its merge check recorded
 passed beside the review, so the merge step merges a pass sooner.
 
-*The early failure held to the approval built at Step T5 of that plan*:
+The early failure held to the approval:
 `mergeFailed` in `queue.go`, at the collection of a merge check that
 failed while the issue is at `swarm:review-0-ready` or
 `swarm:review-1-in-progress` with its current pull request open at the
 head checked, posts and relabels nothing and records `held` before
 `collected`, printing `#<n> merge run <k>: merge check failed (<result>)
 while the pair reviews <short head>: held to the approval`; on another
-stage it posts nothing, as before (the pair requested a change: the
+stage it posts nothing (the pair requested a change: the
 failure is superseded). At the approval `startMerge` asks `heldFailure`
 first: when the newest merge check of the approved head on `base` as it
 is now is `held` and not `sent back`, it is T32 from that run, its note
@@ -9959,21 +9829,8 @@ merge check that fails in the check environment beside the review
 environment: <reason>` and blocks nothing off `swarm:review-2-approved`,
 the head is not checked again while the pair reviews it, and at the
 approval the queue checks it again in a fresh container, a persisting
-environment failure then blocking the issue (T17) as before. Tests:
+environment failure then blocking the issue (T17). Tests:
 `TestSwarmEarlyMergeCheckFailureAtApproval`.
-
-**The rulings.** The maintainer's, of 2026-11-19 (Step 1 of that plan):
-machine-read `Depends:` and `Touches:`, several blockers per issue, the
-architect marking an overlap safe (R2b, reversing section 1's "depends
-on is prose"); a serial merge queue per repository, the check on `base`
-plus the head as they would merge, a queued head checked again when
-`base` moves, a failure back to the worker with the log (R2a); `base`
-checked after each merge, worker launches on its repository held while
-it is red, the fix given to the breaking job's worker when its job is
-open, else to the owner's next proposal (R2c, reversing section 1's
-"post-merge signals are not read"). The owner's hold becomes the
-dependency graph (R2d, the roadmap's; with R10's owner on events, which
-R2 does not build).
 
 **The rules.** Five, each quoted in the same words by decision
 [169](swarm/decisions/0169-integration-control.md), but rule 2, which
@@ -10037,23 +9894,23 @@ comment by a login in `trusted` other than the swarm's whose text is the
 line alone. A declaration is no counted entry, as a class statement is
 not (section 6, Trust): it wakes no role, and it is aside where rule 1
 of section 6 reads the maintainer's newest comment. The `Blocked by
-#<m>` comments `swarm block <n> --by <m>` posts count as before but
+#<m>` comments `swarm block <n> --by <m>` posts count
 together: every such comment among the maintainer's comments on the
 issue since the newest that is not one (a class statement, a command
 comment and a declaration aside) holds the issue, so `swarm block`
 run twice in a row holds it by both, and any other comment of the
-maintainer's lifts them all, as one lifts the one today. A dependency
+maintainer's lifts them all. A dependency
 on the issue itself is ignored; one the forge does not hold (its `404`)
 holds nothing, with section 6's warning, `⚠ #<n>: Depends: #<m> names
 no issue; not held`; an issue that depends, through open issues, on
 itself is held (each issue of the cycle has an open dependency, and the
-test follows no chain, so it ends), with `⚠ #<n>: depends on itself
-through #<m>, …; held until a declaration breaks the cycle`, in the pass
-and in `status`, *specified ahead of its build*: Step R2-A holds a cycle
-and does not warn. A
+test follows no chain, so it ends), and Daisy does not warn of it (the
+warning `⚠ #<n>: depends on itself through #<m>, …; held until a
+declaration breaks the cycle`, in the pass and in `status`, is
+specified, not built). A
 dependency is open while the forge reads its issue open, whatever its
 stage; closed, as `done` or `rejected`, it holds nothing. Daisy sets
-`swarm:blocking` only as `swarm block` does today, never for a
+`swarm:blocking` only as `swarm block` does, never for a
 declaration.
 
 **The overlap** (rule 2). A slice's `Touches:` patterns are those of the
@@ -10066,9 +9923,7 @@ stands for every slice of the job; each pattern is read as a
 `path.Match`), but for a **root file**: a last element without `*`, `?`
 or `[` that names a file at the root of `base` in the repository's
 mirror is that one path (decision
-[190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md),
-built at Steps O2 to O4 of the plan implementing the 2026-11-19 swarm
-roadmap).
+[190](swarm/decisions/0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md)).
 `Safe with: #<m>, …` alone on a line of the item names the issues whose
 slices it may run beside. An **open slice** is one whose branch
 `swarm/<m>-<s>` has an open pull request (section 5), or whose worker
@@ -10174,19 +10029,18 @@ in the mirror as the pass fetched it, and ends `passed`; when `base`
 moves, every passed check on the old commit is stale, so a queued head
 is checked again when it is again the first without one. The repository
 without a `check` has no merge check: its queue merges as section 12
-does today, and `status` still lists it under `no check`.
+says, with no merge check, and `status` still lists it under `no check`.
 
 A **passed** head is merged: with the merge gate off, by the merge step,
 the first passed head of each repository at each pass, after the forge's
 checks (section 12, The checks), a merge into a repository ending that
 repository's merges for the pass (the other heads' checks are stale
-then; the step today goes on to try the next head of the repository,
-which is changed here); with it on, by the maintainer's `swarm merge`,
+then); with it on, by the maintainer's `swarm merge`,
 which reads `base` as the mirror's last fetch left it and refuses a head
 without a passed merge check on `base` as it is now as it refuses one
 whose checks are pending,
 `Error: swarm: #<n>: merge of pull <name>#<m> waits: its merge check on
-<base> at <short sha> has not passed (queued at <p>, or running); run
+<base> at <short sha> has not passed (queued|running); run
 merge again when it has; nothing changed`. With the gate on a passed
 head waiting for the maintainer holds no other: the next queued head is
 checked on the same `base`, so the maintainer may merge in any order,
@@ -10240,7 +10094,7 @@ check runs again on that commit.
 While `base` is red, in that repository: no worker launches (section 6,
 rule 1), but on the fix's issue; the queue starts no merge check, but
 for the fix's head, which must pass on the red `base`; reviewers, the
-architect and the owner run as before. **The breaking merges** are the
+architect and the owner still run. **The breaking merges** are the
 merge commits on `base`'s first-parent line after the newest green
 commit, and **the breaking job** is the job of the newest of them whose
 second parent a worker run of the swarm pushed (`swarm/<n>-<s>`, the
@@ -10278,9 +10132,9 @@ them, the dependent job held by rule 1 until they close; `BLOCKED:
 waiting on #<n>, …: <why>` is for a batch with nothing it can propose
 even so. Such a hold's `0-owner-<k> waits #<n> …` line (section 6, The
 hold released by its issues) is read as issue 0's dependencies and
-released by rule 1's test, every one closed, which is today's release
-in one function with the issues'; a hold without that line waits for
-`swarm resume` as before. The dependent proposals count towards
+released by rule 1's test, every one closed, the same release
+as the issues'; a hold without that line waits for
+`swarm resume`. The dependent proposals count towards
 `owner.max_open_proposals` as any (section 6, G0): the pacing is the
 brake, and no new one is set.
 
@@ -10296,626 +10150,77 @@ declared`) and `- Touches: <patterns>.` (or `none declared`); the merge
 gate's, `- Merge check: passed on <base> at <short sha>.`, or `queued`,
 `running` or `failed`.
 
-**Rollout.** No issue open at the build carries a declaration, so
-nothing is held by rule 1 but its `Blocked by` comments, read as before
-when there is one; no slice declares `Touches:`, so rule 2 holds a
-first build only by another branch's files matching its patterns,
-none; an issue at `swarm:review-2-approved` at the build is queued and
-checked before it merges.
-
 ## 13. Seams
 
-The first table's Step column numbers the steps of the plan that
-specified this document (its Steps 27–30, which planned the build; its
-Step 39, below, ran the five roles by hand). The swarm build replaced
-those steps with its own ([docs/swarm-changelog.md](swarm-changelog.md)), so a row is the specifying plan's
-record of what its seam pins, amended where a step of the swarm build
-added a case: inside a row, `from Step <N>` and any other step number
-name the swarm build's step, and `Step <N>'s row` names a row of this
-table. Row 30, the first real run, is history, not a step to come: it
-ran as Step 7 of the swarm build, and what it established is recorded
-under Established by the first real run, below.
+The swarm's tests stand on these seams. The file system is never faked:
+every test reads and writes real temp directories.
 
-Each step tests at these seams first, against the Fakes, and only then
-writes the code (the plan's Phase F rule). `ops.Fake` stands in for the
-network (`HTTPFn`), processes, the clock and the prompt; `forge.Fake` and
-`runner.Fake` stand in for the forge and Docker. What the steps build
-against: **the stage labels**, with the flags and the terminals
-beside them (section 5; fewer stages and flags before Steps 15 and 20
-of the swarm build); **the transitions** of section 5's table, of which T1–T2, T3–T4, T5–T6 and T13–T14 are
-gated pairs, T11's target follows G2, T14–T16 are the merge step's,
-T20–T21 the launch's and T23–T24 step 8's, for a routine job, T25
-and T26 the merge step's or `swarm merge`'s, and T27 the collection of
-the architect the rulings launch (Step 9 of the plan for the inbox
-requests F27–F35); **the trigger rule's table** of section 6 (its
-rows: `proposal-posted`, `proposal-accepted`, `plan-0-posted` and
-`plan-1-accepted` read the issue thread, the two review stages and
-`review-3-changes-requested` the current pull request's, and
-`plan-2-in-progress` and `review-2-approved` run nobody), with rule 1's
-holds and the batch trigger's two pacing conditions; and
-**the `Adapter` methods** (section 10), all built but `Board`, which
-joins the interface with the step that builds the board.
+- **`ops.Fake`** (`internal/ops`) stands in for the network (`HTTPFn`),
+  processes (`ExecFn`, `StartFn`: it starts no process it was not
+  given), the clock (`NowFn`, and `AfterFn`, which the retries and the
+  wall clock wait on, decision [35](swarm/decisions/0035-a-timer-in-ops.md)),
+  signals (`SignalsFn`: none given, it never signals) and the prompt
+  (`PromptFn`, the wizard's scripted answers). `status` runs under
+  `ops.ReadOnly` over it (decision [31](swarm/decisions/0031-status-runs-under-a-widened-readonly.md)).
+  The `gitea` adapter is tested over `HTTPFn` with one recorded request
+  and response per method (section 10's tables); `runner.Docker` over
+  `Exec`, `Start` and `After`, its argvs (section 7.2) byte for byte.
+- **`forge.Fake`** (`internal/swarm/forge`) is the forge: issues, pull
+  requests, labels, milestones, comments, reviews, attachments and their
+  timeline (`Events`), under more than one account (`As`), with the
+  forge's refusals scripted (`RefuseLabels`, `RefuseMerge`,
+  `RefuseMilestones`, `RefuseAttachments`, `RefuseRepository`). It
+  implements every `Adapter` method; `Board` joins the interface when
+  the board is built. Saved to a file, the same Fake is the forge every
+  process of a test opens, under the account its token names (section
+  10, The fake forge's file).
+- **`runner.Fake`** (`internal/swarm/runner`) is Docker: it records each
+  launch's `Spec` and answers it with what the test scripted for its
+  issue and role (the `out.md`, the exit and standard output, a worker's
+  commits in its clone, notes in the copy at `/work/.notes`), runs a
+  check as a scripted exit and output, reports a running set it did not
+  start, and holds networks that refuse what Docker's refuse.
+- **Real git and real temp workspaces.** `declare` validates real temp
+  workspaces and clones; the clone, the mirrors, the commit-msg hook,
+  the notes and the collection run real git in temp directories, each
+  upstream a bare repository reached through a mapped URL.
+- **Opt-in checks against a real tool.** A test that needs a real CLI is
+  skipped unless the environment names one: `TestRealGrokTakesTheArgv`
+  runs the real `grok` on the argv only when `DAISY_TEST_GROK_HOME`
+  names a scratch copy of a logged-in grok home (`DAISY_TEST_GROK_MODEL`
+  its model).
 
-| Step | Seam | Tested against | What it pins |
-|---|---|---|---|
-| 27 | `declare`: `swarm.json` validation | real temp workspaces | every row of section 3's error table, one case each, the message byte for byte (`gates`, `budget`, `repos` and each repository's `check` and `protected`, `trusted` and `forge.board` included, and from Step 1 a model not named, `co_author` and `forge.commit_email`; from Step CA the retired `co_author` in place of its value's check) |
-| 27 | `declare`: the wizard | a scripted `Ops.Prompt` | `--defaults` takes every default (two repositories under `<ws>` give two `repos` entries, each with the default image; without `--defaults`, question 27 is asked once per repository); each override is honoured; a refused answer asks again; EOF cancels and writes nothing; `trusted` written as question 33's logins then `Login()`'s, question 33's default without the swarm's login, and an answer naming it asked again; no `-` for a model; no co-author asked (from Step CA; before it, its default following the model, `-` its none); question 34's default the account's email |
-| 27 | `forge`: `gitea` and `github` | `ops.Fake` `HTTPFn` with one recorded request and response per method | (Step 1 built `gitea`'s `EnsureLabels`, `Login`, `Issues` and `Pulls` with these tests, and Step 4 the rest, the label id map with its repository-label shadowing among them, since `CreateIssue` and `Relabel` are its only readers; the retries wait for `Ops.After`: section 10, As built) section 10's tables for every method (`Board`'s with the board): method, endpoint, body; pagination; `Review`'s formal event and its comment-type fallback on a `422`; `Board`'s project and column lookup, a missing column created, the move by the issue's `id` and the add when it is not on the board, GitHub's refusal; `EnsureLabels` idempotent, on the organization's labels (Gitea) or each repository's (GitHub), a refused organization create (`403`) failing with the missing names byte for byte and creating nothing more, and a `404` on the organization's labels failing as not an organization; `Pulls` one list per declared repository, each `Refs` form, `merge_commit_sha`; `Relabel` on a pull request, with `remove` `""`, never touching another label, and taking a repository label that shadows an organization label of its name (the id map, `CreateIssue`'s too); `Pulls`' filter on branch and `Refs`, and its labels; `Merge`'s refusal as `ErrNotMergeable`; error text without the token; from Step 9 of the swarm build, `Milestones` in every state over pages with the forge's counts, `EnsureMilestone` finding the first of a title, a closed one included, and creating only a missing one, `SetMilestone`'s body and its `201` without the change failing, and an issue's `milestone.id` read; from Step 10, `Approve`'s formal event on `commit_id` with no fallback, a `422` its error |
-| 27 | `init`'s readiness warnings | real temp workspaces | each of the four warnings (the first two per repository), and none when all is present; the exit code unchanged |
-| 27 | `init` end to end | `forge.Fake`, a scripted `Ops.Prompt`, real temp workspaces | the files written, the eighteen labels ensured (fifteen from Step 15, the old stage names renamed in place, sixteen from Step 20, seventeen from Step 12 of the plan for the inbox requests F27–F35, eighteen from Step R6-B of the plan implementing the 2026-11-19 swarm roadmap), the unit file printed; a second run writing no file and creating no label; after `RefuseLabels()`, exit 1 naming the missing labels with the files written, and a re-run finding them once created; the token unset or a read failing writing nothing |
-| 27 | `status` | `ops.ReadOnly` over a Fake | it runs read-only (decision [31](swarm/decisions/0031-status-runs-under-a-widened-readonly.md)) and prints section 11's lines; zero issues per label, the gates and the declared personas after `init`; "Waiting for you" per section 5; Throughput over a scripted `runs/`; and from Step 8 of the swarm build, over a `forge.Fake` and `runs/` seeded with the first real run's shape (row 30), the stage times, each issue's correction counts, each `active` brief's milestones with their open and closed issues and the newest batch run's `Met:`, and "Waiting for you" moving from `merge` to `next slice` or `close` as the maintainer merges; from Step 9, the brief's counts read from its forge milestones, an issue the maintainer put in one counted and a swarm issue in none not, and a milestone not yet on the forge named; from Step 29, the report written whole or not at all, `pull closed`, the class beside the items after `plan` only, two `active` briefs of one file name, a note on an issue moved during the run counted as no block, and `auto` kept from `<state>/auto` for an issue gone from the forge's window |
-| 27 | smoke | the Gitea instance, a scratch repository of an organization without the labels | `init --defaults` creates the organization's labels (eight before Step 14 of the swarm build, eleven at it, fifteen from Step 15, which renames the old stage names, sixteen from Step 20, seventeen from Step 12 of the plan for the inbox requests F27–F35, eighteen from Step R6-B of the plan implementing the 2026-11-19 swarm roadmap), or, when the swarm's account may not, fails naming them, which is recorded, and after the maintainer creates them a re-run finds them all; a second run creates none |
-| 28 | `provider` | table test | section 9's argv for each adapter (both prompt files, `codex`'s `--cd <W>` and `grok`'s `--cwd <W>`: `/work`, or `/work/<first name>` for the owner and the architect of a provider not confined; `claude`'s `--settings` turning its attribution off; `grok`'s `--trust`; one `--add-dir` per directory of `D` for `claude` and `codex`, none for `grok` whatever it is given; from Step 25a of the swarm build, over `apply` with the architect on `xai`, no `--add-dir`, `--cwd /work` and `--workdir /work`, every absolute path its argv, `system.md` and `prompt.md` name and every mount but `/credential` under it, and the prompt naming `/work/<first name>` as the repository; an opt-in check, `TestRealGrokTakesTheArgv`, skipped unless `DAISY_TEST_GROK_HOME` names a scratch copy of a logged-in grok home, runs the real `grok` on the argv with a resource under its `--cwd`); `Report` over a recorded output per CLI (`grok`'s, until a run records one, the shapes of its headless guide), a fault included |
-| 28 | the clone | real git in temp directories | 7.1 step 3: no remote, a local `<base>`, the identity `<role> (Daisy swarm) <commit_email>`, `/.swarm/` excluded (from Step 25a of the swarm build, `git add -A` staging nothing under `.swarm/`, `.notes/` or `.resources/`), and the `commit-msg` hook stamping `Co-Authored-By: <co-author>` (the launched model's, from Step CA) on a commit made in the clone, once when the message already carries it |
-| 28 | `runner.Docker` | `ops.Fake` `Exec`/`Start` and the `After` hook (decision [35](swarm/decisions/0035-a-timer-in-ops.md)) | section 7.2's two argvs (mounts, the run's repository's image, `--workdir` `/work` or `/work/<first name>` for the owner and the architect of a provider not confined, label, name, user, `no-new-privileges`, the env-file or the slot's mount, label and home variable (`CODEX_HOME`, `GROK_HOME`) for the member only, `--network none` for the check, stop-timeout), an `env` value on stdin only, `docker stop` at the wall clock |
-| 28 | the prompt files | `forge.Fake`, a temp `<run>` | each section of 7.3 per role from the Fake's entries (the `Clone` lines: `/work`, or `/work/<name>` per repository for the owner and the architect), verbatim but for shifted headings; `Opened by owner, run <k>`; `None.` for each empty section; headings shifted; the Task texts' `protected` (the architect's per repository, `<name>: <patterns>`) and `Not established:` sentences, the architect's Daisy-plan headings with `## Research` first and its repository prefix for slices, the architect's open-slice sentence in `plan-0-posted` and in `proposal-accepted` with the pull request's thread and `# Check` in its prompt while the current pull request is open, on a second revision too, and the `proposal-accepted` text with that sentence in `plan-0-posted` when there is no plan, the adversary's named-test sentence, the worker's `in <owner>/<name>` and its pin sentence for `<s>` > 1; the batch prompt's `# Briefs` from a temp resources tree holding an `active` brief, a `done` one left out, and a file without a `Status:` line left out, in path order (never `None.`: the batch trigger holds while no brief is `active`, section 6); a read-back that differs, or an empty heading field, is *prompt refused* and launches nothing |
-| 28 | the slots | a temp `$DAISY_LOCAL`, `ops.Fake` `Exec` | the lowest free slot taken; a held lock, a container labelled `daisy.credential` in the pass's snapshot, or one seen only by the re-read under the lock, makes the next slot be tried; none free launches nothing; every entry but `auth.json` removed; an `auth.json` that is a link is *slot refused* and its target untouched; a slot without a login *slot refused* with its provider's login line (`TestTakeSlotRefusesAnXAISlotWithoutALogin`); the lock released when `docker run` returns |
-| 28 | the role rule | table over (label, newest counted entry's marker and author, running set) | launch or not, per section 6's table, the marker regex, the author check (a marked entry by a maintainer's login is not the swarm's) and an untrusted newest entry included |
-| 28 | `reconcile`, `proposal-accepted → plan-0-posted` | `forge.Fake`, `runner.Fake` | the architect runs once; its output is a marked comment; T5; a second pass launches nothing; `Say` from a trusted login runs it again, from another login does not |
-| 28 | smoke | a real container from a product image rebuilt over this revision's base (section 7.2), run by the maintainer with `daisy swarm apply --once` | one comment on the real issue, the label moved, `docker ps` empty, both prompt files under `runs/`, a `cost` line in `result`; a commit made in the run's clone during the run carrying the role's identity and its `Co-Authored-By` trailer; and one `Review` by the swarm's account on a scratch pull request it opened, the accepted event or the refusal's status recorded |
-| 29 | `reconcile`, the lifecycle | `forge.Fake`, `runner.Fake` | T1, T3, T5, T7–T13, T17, T18, T20–T22: an issue from `proposal-posted` to `review-2-approved` with two approvals through all five roles in two rounds, on `swarm/<n>-1` with `Refs #<n>`, at `plan-2-in-progress` during each worker run and at `review-1-in-progress` from each launch of a reviewer on `review-0-ready` to the pair's end; merged by the test as the maintainer and relabelled `plan-1-accepted`, the next slice on `swarm/<n>-2`; severity (a `request-changes` without a blocking finding is *bad verdict*); `max_rounds` then T11 to `plan-0-posted` with the first note, the architect's revision, T7 by the test, the rounds counted again from the revised plan, a retried collection of the first-time run not taken for a second time, and the limit a second time on the same pull request blocked at `review-1-in-progress` with the second note; every work-failure row of 7.7 then T22 and T17, the stage the run was launched on in the note and `swarm:blocked` beside it, and a failed worker's commits kept; protected paths; the check's clone fetching the run's ref, then run and posted; the pull request's label copied from the issue's by the next pass, the maintainer's other labels kept; the batch trigger, its two pacing conditions, `owner-held` and the hold while no brief is `active`; the batch over two `active` briefs creating issues whose bodies open with the `Brief:` line as the canned output wrote them, a `Met:` line left in `out.md` and not a proposal |
-| 29 | `reconcile`, the milestones (Step 9 of the swarm build) | `forge.Fake`, `runner.Fake` | two `active` briefs with three milestones (a fenced `## ` line none of them) and a `done` brief: after a pass whose batch proposes three jobs, the forge holds three milestones titled `<slug>: <milestone>`, each proposal in the one its `Brief:` line names, and the swarm issues from before them, open and closed, in theirs; a `done` brief's issue, an issue without a `Brief:` line and a closed issue naming a missing milestone or brief left, an open one naming either a warning; a second pass writing nothing and leaving an issue the maintainer moved; a paused pass mirroring; after `RefuseMilestones()`, the warnings, exit 0 and nothing paused |
-| 29 | `reconcile`, the gates off | `forge.Fake`, `runner.Fake` | T2, T4, T6, T14–T16: with every gate off and a `budget`, an issue goes from the batch to closed over two slices with nothing from the maintainer; T11 to `proposal-accepted` with the plan gate off, the architect's `proposal-accepted` text carrying the open-slice sentence, then T6 and the worker continuing the pull request; a refused merge is T16; the worker's merge of `base`; from Step 21, T25 and the unsettled merge (section 12); from Step 32, the mirror's reading of a refusal and T25's second time |
-| 29 | `reconcile`, two repositories | `forge.Fake` with two repositories, `runner.Fake` | a plan of two slices, the first in the second declared repository and the second, moving the first's pin, in the first: each built in its repository's mirror, clone, image, check and `protected`, and its pull request opened there on `swarm/<n>-<s>`, the one outside `forge.repo` carrying `Refs <owner>/<repo>#<n>`; `Pulls(n)` finds both; slice 2 starts after slice 1 is merged and its `# Earlier pull requests` names slice 1's repository and merge commit; the owner's and the architect's clones at `/work/<name>` in the first repository's image; a plan naming an undeclared repository, a slice line naming none, or a plan without slice lines, is *bad slices* then T17, as is a worker's slice whose repository was removed from `repos` after the plan, while with one repository declared an unnamed slice and a plan without slice lines are in it; the stage labels from one `EnsureLabels` carried in both repositories |
-| 29 | the secret check | `forge.Fake`, `runner.Fake`, a temp mirror | an `env` value, or a slot's long string read at the launch or the return, in `out.md`, in an architect's builder plan, in any object the push would send (a blob with a path, a merge, a commit header) or in the posted check tail, or outside it in a failed check's output: *secret in output*, nothing posted or pushed, the note naming where and never the value |
-| 29 | swarm faults and the budget | `forge.Fake`, `runner.Fake` | a fault writes nothing to the forge; two in a row write `paused` with the reason; the budget reached writes `paused`; `resume` while still over pauses again (not built: the budget is validated, not enforced, section 3, and `TestSwarmApplyGatesOff` pins that a budget reached writes no `paused`) |
-| 29 | the board | `forge.Fake` with `forge.board` | each open issue's card in its stage's column after a pass, moved when the label moves; after `FailBoard()`, the warning on stderr each pass, the lifecycle unchanged, no `paused`, `--once` exit 0 |
-| 29 | the maintainer's verbs (Step 10 of the swarm build) | `forge.Fake` under two accounts (`As`) with its timeline (`Events`), an `ops.Fake` refusing every process but git's; the cli and the `gitea` adapter over an in-memory forge | each verb's writes by the maintainer's login and none marked: `triage` (T3), `accept` (T7), `approve` at the head, `merge` then T13, `merge` of the last slice then the close, a merge made by hand then T13, from Step 21 `merge` of a pull request not mergeable then T25, `close` with a comment and without, `unblock` to the stage the newest note that blocked the issue names, its comment first; every verb refusing and writing nothing with the token unset, the swarm's token (before the forge is opened) and a token of the swarm's account; each verb's own refusals (another stage, closed, two labels or none, no pull request, closed unmerged, no approved head, the merge or the approval refused, no note, a marked comment, no issue number); no member launched; `apply` (with no comment command to run) and `status` never asking for `DAISY_MAINTAINER_TOKEN` and opening the forge under the swarm's token alone; through the cli and `gitea`, every request of `triage` under the maintainer's token; from Step 29, `.env.sh` kept for the names asked alone, the gated flag kept where the labels a verb leaves are gated and cleared on `accept`, `merge`'s T13 and the merge step's T15 of a flagged issue, a flag removal refused after the write, a comment posted once by a verb run again, a blank comment, `class <n> architecture` flagging an unflagged architecture job, `block`'s warning, and `unblock` refused at the round limit at `review-0-ready` |
-| 29 | the comment commands (Step 13 of the plan for the inbox requests F27–F35) | `forge.Fake` under two accounts with its timeline and `EditComment`, `runner.Fake`, `<state>/env` with both tokens | an untrusted login's `/swarm accept` running nothing; the maintainer's on `plan-0-posted` relabelled by the maintainer's account, answered once, journalled, the worker launched in the same pass, and a second pass running nothing; a refused `merge` answered with the refusal, no member launched and not run again; an edited comment, two commands in one, `prompt build`, `/swarm` alone, an argument too many and the token missing each answered once with nothing written, the answer naming `<state>`; the answer edited away and the pause lifted by hand, pausing nothing again and the answer posted once more from `<state>/commands/<id>`; the swarm's own comment (a worker's `BLOCKED:` carrying a command line, and one unmarked) running nothing; `merge` on the pull request's thread merging and closing the job, `approve` there answered with the answer left out of the reviewers' prompts, and `pause` holding the issue before its worker launches; `commandLines`, `Marked` and `NewestCounted` over commands and answers, `BlockedBy` past a command |
-| 29 | the maintainer's word (Step 14 of the plan for the inbox requests F27–F35) | `forge.Fake`, `runner.Fake` | a worker's `BLOCKED:`: the reconciler's note, the gate note and an untrusted login's comment waking no one, then the maintainer's comment on the issue clearing `swarm:blocked` and the worker running in the same pass with it under `# Direction`; a reviewer's failure at `review-0-ready`, the other's approval standing: the maintainer's comment on the issue lifting nothing, one on the pull request lifting the block and running both reviewers, the pair completed by the two new reviews (T10), not by the standing approval, and the worker's earlier round reading `reviewed again after the maintainer's comment`; a reviewer's question passed to the maintainer (T30) at `review-0-ready`, the maintainer's comment on the issue lifting it and only the asker running; `Lifting` over the note alone, a comment before it, a flag set by hand, a gate note after the note, and the swarm's, an untrusted login's, a command, a class statement and a `Blocked by #<m>`; `Triggered` in review over the maintainer's comment, before and after the reviews, and the swarm's notes, a command and a `Blocked by #<m>` |
-| 29 | the connect's reads (Step 15 of the plan for the inbox requests F27–F35) | `forge.Fake`, `runner.Fake`, a scratch home, the swarm repository's push refused by a hook | `<state>/clone` written by `apply`; `swarm list` from outside any clone and from inside one, `swarm journal` over a pushed line and a queued one, `swarm status` and `metrics --swarm --since` changing no file of `<state>`, the clone or the home; `--mark` refused for a run the journal lacks, then moving the mark, so the next `journal` shows the line collected after it alone; a line both pushed and queued shown once; a lost mark showing the newest day; `swarm list` with no state, an unrecorded clone, a moved one and a paused swarm |
-| 29 | the test services (Step 16 of the plan for the inbox requests F27–F35) | `forge.Fake`, `runner.Fake` (its networks refusing a container on one not up and a removal while a container started on it runs, as Docker's do), `ops.Fake` for the docker argvs | the example product `app`'s file on `main`: the worker launched on its own network with `x-daisy-env`, its services up and then down before its fetch; the check on the head's internal network in place of `none`, with the variables, its two services up before it and the services and network gone after it failed, and after it timed out; no file: no network, no service, the worker and the check launched byte for byte as before; a file outside the subset at `repos[].services`'s path: the worker launched without it, with the warning, and no check, the refusal posted as the check's result and in the reviewers' `# Check`; an image not on the host at the worker's launch and at the check: a fault, nothing posted, T22, the network removed; a check whose `apply` died with its services up: the old ones removed, new ones started, then removed; `ParseServices` over the request's file in flow and in block style, and each refusal; the network's and a service's `docker` argvs and `Up`'s and `Down`'s commands; from Step R3-3 of the plan implementing the 2026-11-19 swarm roadmap, the file on the head alone: each reviewer of the pair, in both rounds of a changes-requested review, on its own network beside the head's services with `env` then `x-daisy-env`, each set down at its collection, and down after an abandoned second reviewer, a launch refused and services that cannot start; a refused file warned of for each reviewer as for the worker; with `env` alone, the reviewers given it on Docker's default network; with neither, the reviewers' argv byte for byte as before |
-| 29 | the hold released by its issues (Step 17 of the plan for the inbox requests F27–F35) | `forge.Fake`, `runner.Fake` | a batch run's `BLOCKED: waiting on #1, #2, #3: …` with #2 closed: `owner-held` recording `0-owner-1 waits #1 #3`, the stdout line and `status`'s `State:` line naming them; #1 closed, still held; #3 closed, released at the next pass with its stdout and journal lines and the batch run in that pass; released while the maintainer's pause stands, the pause kept and the batch run only after `resume`; a `BLOCKED:` naming only a closed issue, an issue that does not exist, or an open one in passing, and *proposed nothing*, each holding with no second line and not released once the issue closes; `WaitingOn` over the form and its near misses |
-| 29 | `pause`, `resume`, the lock | temp `<state>`, `forge.Fake`, `runner.Fake` | `pause` mid-lifecycle stops launches and `resume` continues; `apply` runs `EnsureLabels` after taking the lock, creating a deleted label again, and after `RefuseLabels()` and a deleted label exiting 1 before any pass; two concurrent `apply --once` launch each role once, the second exiting with the holder's name |
-| 29 | `reconcile`, the lifecycle explored (Step 36 of the plan remediating the 2026-11-15 design review; decision [146](swarm/decisions/0146-the-lifecycle-is-explored.md)) | `forge.Fake` and its `Clone`, `runner.Fake`, an in-memory file system; `apply`'s pass but the launch's preparation and the worker's collection, which reach git | every sequence of up to five events (a pass; a member's end, a reviewer's verdict or `BLOCKED:`, the worker's push; the maintainer's pause, resume, unblock, block and accept; a CI status; a merge refused, a mergeability unknown, checks required, a relabel refused) over #1 approved and #2 ready for review, the merge gate off, each state expanded once: each open issue carries exactly one stage, no pull request merges with a check failed or pending on its head, nothing launches on an issue blocked, paused or held by its `Blocked by #<m>`, and every label Daisy writes is a row of section 5's table, which the test holds to the table's text; the shortest sequence that breaks one is the failure (`TestExploreLifecycle`, `TestSectionFiveTable`; `-explore.depth` explores deeper) |
-| 29 | `reconcile`, the screenshots (Step 38 of the plan remediating the 2026-11-15 design review; decision [147](swarm/decisions/0147-screenshots-reach-the-pull-request-and-the-reviewers.md)) | `forge.Fake` (`Attachments`, `RefuseAttachments`), `runner.Fake` writing a worker's `/work/.swarm/artifacts/`; the `gitea` adapter's recorded pairs | a worker run's screenshot attached to its pull request and recorded, each reviewer's prompt ending in `# Artifacts` with its path and URL, the file copied to the reviewer's `/work/.swarm/artifacts/` and the reviewer's Task sentence; every worker's Task sentence; without screenshots no `artifact` line, no attachment and no `# Artifacts`; a link to a host file, a link out of the directory, the directory itself a link, a subdirectory, a name beginning `.` or `-` or holding a space, another extension and a content not of its extension's type each skipped, warned of and recorded once; a file the forge refuses recorded `not attached`, the run posted and the reviewers given it; a secret in a screenshot *secret in output*, nothing pushed; `Attach`'s `201`, `413`, `422` and a `500` after its retries (`TestSwarmWorkerArtifactsReachThePullAndTheReviewers`, `TestSwarmWorkerWithoutArtifacts`, `TestSwarmWorkerArtifactsUntrusted`, `TestSwarmWorkerArtifactsDirectoryLink`, `TestSwarmWorkerArtifactRefused`, `TestSwarmApplyWorkFailures`, `TestGiteaAttach`) |
-| 29 | `reconcile`, a text cut on the forge (Step 38b of the plan remediating the 2026-11-15 design review, request F40; decision [148](swarm/decisions/0148-a-text-cut-on-the-forge-reaches-the-member-whole.md); since Step R1-10 of the plan implementing the 2026-11-19 swarm roadmap, read from the job's workspace) | `forge.Fake`, `runner.Fake` writing outputs over 60 000 bytes; a scratch `<state>` | a plan, a worker's description and a review each over the limit, posted cut with the note naming the run; the worker and each reviewer pointed at the plan whole in `/job/memory/plan.md`, the reviewers at the description in `texts/`, the worker answering the review given its `[blocking]` lines whole and its round's file, the round-2 reviewers the review's `[blocking]` lines read whole, no prompt holding a cut note and no io a copy; a cut text a prompt shows read whole from `texts/`, or from its run's out.md with no file there; a note a swarm text quotes, one naming another run, one in a trusted login's comment and one of a run not readable left as posted; a run whose out.md is a link, missing, of another issue or failed for a secret never given; a text there that cannot be read blocking the launch (`TestSwarmCutTextReachesTheMemberWhole`, `TestSwarmUncutTextIsNotCopied`, `TestRenderTextsFromTheWorkspace`, `TestRenderCutNoteForms`, `TestOutputs`, `TestReadTextUnusable`, `TestUnreadableTextBlocksTheLaunch`) |
-| 29 | `reconcile`, Daisy's own reads of a cut text (Step 38c of the plan remediating the 2026-11-15 design review, request F40; decision [149](swarm/decisions/0149-daisy-reads-a-text-it-cut-whole.md)) | `forge.Fake`, `runner.Fake` writing a plan over 60 000 bytes with its `## Steps` past the cut and a review with a finding past it; a scratch `<state>` | the plan gate's note counting two slices; the worker given slice 1 of 2 in its Task text and under `# Job`; the merge step merging slice 1 and handing the issue back, not closing it, and the worker given slice 2 of 2; with the run's out.md deleted after its collection, the same, the plan read from the job's `plan.md` (7.8, Daisy's own reads, Step R1-9); the merge gate's note's slice count and the non-blocking finding past the cut, `status` waiting on the next slice, each with every run's out.md deleted (`plan.md`, `texts/`); `swarm merge` handing the issue back, closing it when the note names another run, and refusing, nothing merged, when the out.md cannot be read, and, the workspace built, reading `plan.md` with the out.md gone and refusing when `plan.md` cannot be read; an earlier round's blocking count and the previous round's `[blocking]` lines read whole; a note naming another run or issue, a link, a missing out.md, a run failed for a secret, a reconciler's note, a comment not the swarm's and no state read as posted, an unreadable out.md an error (`TestSwarmCutPlanIsReadWhole`, `TestSwarmCutTextsTheMaintainerIsToldOf`, `TestSwarmMergeVerbReadsTheCutPlanWhole`, `TestRenderCutReviewFindingsWhole`, `TestOutputs`) |
-| 29 | `reconcile`, a long text posted whole (Step 38d of the plan remediating the 2026-11-15 design review, request F40; decision [150](swarm/decisions/0150-a-long-text-is-posted-whole.md)) | `forge.Fake` (`Attachments`, `RefuseAttachments`), a Fake whose comment fails once, `runner.Fake` writing outputs over 60 000 bytes; a scratch `<state>` | a 70 KB plan posted cut, its comment ending in the link to the plan whole, attached to the issue as `1-architect-1.md`, attached once and posted once across a collection retried after a failed comment; with the forge refusing files, a plan over two comments' length cut and followed by two continuations, each within the limit, which with the post hold the plan whole, each posted once across a collection retried between them, the refusal recorded and not tried again; no second plan counted, no architect woken, and the worker's prompt showing the plan once with no continuation; the plan gate's note over the limit cut before `Decide:` and the mention, attached as `1-gate-<time>.md` or continued, one gate note, the issue waiting once, and a revised plan's note attached as a second file; with every upload failing as a `5xx` does, the plan and the gate note continued at the first pass, the run collected and the note posted on its first gating; a merge step's note naming 1 500 failed checks cut on the pull request before its last sentence, attached as `1-merge-<time>.md` or continued there, posted once across a merge step retried after a refused relabel; the rulings note over the limit cut before its last sentence and attached; a proposal over the limit opening its issue cut, continued on it once across a retried collection, and shown whole in the architect's prompt; a worker's description and a review over the limit continued on the pull request, the pair's verdict T10 alone; a text within the limit with no file, no continuation and no line; the post and its continuations rejoining the text at line breaks, inside a wide line before a character, and over bytes that are no text; the note's forms; the cut read in every form, the earlier included, and in no other (`TestSwarmLongTextIsAttachedWhole`, `TestSwarmLongTextContinuedWhenRefused`, `TestSwarmLongGateNote`, `TestSwarmGateNoteFilePerGating`, `TestGateNotePostedWhenAttachFails`, `TestLongMergeNoteAttached`, `TestLongRulingsNote`, `TestLongProposalBodyContinued`, `TestSwarmShortTextIsPostedAsBefore`, `TestSwarmCutTextReachesTheMemberWhole`, `TestLongPosted`, `TestLongNote`, `TestCutRun`, `TestRenderCutNoteForms`) |
-| 29 | `reconcile`, the QA (Step 39 of the plan remediating the 2026-11-15 design review, talk A17; decision [151](swarm/decisions/0151-a-qa-run-after-merges.md)) | `forge.Fake`, `runner.Fake`, the upstreams' commits and tags as the maintainer's merges and releases make them, a scratch `<state>`; `declare` over real temp clones | with `qa.merges` 2, no launch after one commit on `main`, one after a second, in the first repository's image at `/work/app` over every repository's clone, its `system.md` holding its Task text and the page map in app's repository notes, its prompt the open and recently closed issues and no `# Briefs`; its two failures created as `proposal-posted` issues marked `role=qa`, the one whose first line is `Class: routine` without `swarm:class-architecture`; no second launch until two more commits, then `NO FAILURE:` creating nothing; with `qa.tag` `v*`, a launch after `v1.0` alone, none after a commit and the tag `nightly-1`, one after `v1.1`, its failure `proposal-accepted` with the triage gate off; `BLOCKED:`, *proposed nothing* and a failure each writing `qa-held`, which `status` names and `--json` carries and which holds the QA through two merges until `resume` (`QA released`), the resumed QA running at once since no exploration completed, the owner's hold untouched; a fault holding nothing; the owner's batch and the QA due in one pass taking turns; no QA run undeclared, and its persona in `status` once declared; `prompt build` writing the QA's prompt once declared, `init` not before; `status`'s `Met:` read from the owner's runs alone; each row of section 3's QA errors byte for byte, its prompt required once declared, `Format`'s lines and their round trip; the QA's class line first and no other (`TestSwarmQAAfterMerges`, `TestSwarmQAAfterATag`, `TestSwarmQAHeld`, `TestSwarmQAUndeclared`, `TestSwarmQAAfterTheOwner`, `TestSwarmPromptBuildWritesTheQAPrompt`, `TestSwarmStatusMetFromBatchRunsOnly`, `TestSwarmStatusJSON`, `TestValidateTheQA`, `TestFormatQA`, `TestProposalClass`, `TestClassOf`) |
-| 30 | the real run | a real product workspace declaring two repositories of one organization (the product, then a library it depends on), the issue in the product's, and the Gitea instance, every gate on | one real issue through the lifecycle over two slices, the first in the library and the second in the product moving the product's pin to the first's merge commit, each pull request merged by the maintainer, then the issue closed by the maintainer; the library's pull request carrying `Refs <owner>/<repo>#<n>`, and whether Gitea shows it as a cross-reference recorded; the second slice's check with the moved pin under `--network none` recorded as passed or failed for want of the upstream (decision [51](swarm/decisions/0051-dependency-order-and-pins.md)); every comment the swarm posted carries the marker and is authored by the swarm's account, and the maintainer's approval is a formal review; `status`'s Throughput is the cost recorded |
+The contract's own tables are tests' inputs: section 3's error table
+and example (`TestFormatIsSectionThreesExample`), section 4's persona
+prompts (`TestDefaultPromptsAreSectionFours`) and section 5's table
+(`TestSectionFiveTable`), which `TestExploreLifecycle` holds every label
+Daisy writes to. Nothing is tested against a real forge or a real
+container: those are the maintainer's smoke and the real runs below.
+The `github` adapter, the board and the budget's enforcement are not
+built, so no test stands on them.
 
-**Not established by Step 39**, which ran the five roles by hand, so not
-to be claimed until the step named (a step of the plan that specified
-this document, a row above) confirms it: an API key for either
-provider (`OPENAI_API_KEY` or `CODEX_API_KEY`, `ANTHROPIC_API_KEY`); a
-host uid the image's passwd lacks; a credential refresh, and two slots
-refreshing in parallel; whether `codex exec` starts its daemon; a
-slot's login landing in `auth.json` under `cli_auth_credentials_store`;
-`docker inspect` during a run; `--effort` and `codex`'s `--model`;
-whether `codex` writes a commit trailer of its own, and accepts
-`--add-dir` beside its sandbox bypass; a provider fault's signal, and whether a bot account's formal review is
-accepted (all Step 28); an image digest (the next base build); the
-forge's pagination, every adapter pair, the project endpoints, the
-organization's labels and the token's scopes (Step 27; Step 1 recorded
-`init`'s pairs from Gitea's Swagger, and its smoke on the instance
-confirms them); a job across two
-repositories, with a pin moved to a merged commit, and Gitea's rendering
-of `Refs <owner>/<repo>#<n>` as a cross-reference (Step 30); and the
-reconciler itself, since no transition was made by `apply` (Steps 28–30).
-
-**Established by the first real run** (Step 7 of the swarm build,
-2026-11-07, row 30 above: one issue in the product, its plan of two
-slices both in the library, each pull request reviewed by the pair and
-merged by the maintainer, then the issue closed): `docker inspect`
-during a run (the check's container without a network, under the
-host's uid); `--effort` and `codex`'s `--model` as the argv passes
-them; a pin moved to a merged commit, slice 2 built on slice 1's merge
-named in `# Earlier pull requests`, and its check passing under
-`--network none`; `Refs <owner>/<repo>#<n>` in a pull request outside
-`forge.repo` (Gitea's rendering of it is the maintainer's to see);
-the reconciler's own transitions T5, T8, T9, T10 and T12, the label's
-copy to the pull request and the batch's pacing; the pair's reviews
-posted as comment-type reviews, the forge refusing the swarm's account
-a formal review of its own pull request; one slot's login
-used by three `codex` runs without a refresh; `codex` reporting no
-cost (its `cost` line is `0`, its tokens counted). From the smoke
-before it (Step 5): a host uid the image's passwd lacks, `codex exec`'s
-daemon (none left), the slot's login in `auth.json`, no `codex`
-trailer, `--add-dir` beside the bypass, and the bot's formal approval
-of its own pull request refused (`422`). Still not
-established: an API key for either provider; a credential refresh and
-two slots refreshing in parallel; a provider fault's signal; an image
+**Established by the first real run** (2026-11-07: one issue in the
+product, its plan of two slices both in the library, each pull request
+reviewed by the pair and merged by the maintainer, then the issue
+closed): `docker inspect` during a run (the check's container without
+a network, under the host's uid); `--effort` and `codex`'s `--model`
+as the argv passes them; a pin moved to a merged commit, slice 2 built
+on slice 1's merge named in `# Earlier pull requests`, and its check
+passing under `--network none`; `Refs <owner>/<repo>#<n>` in a pull
+request outside `forge.repo` (Gitea's rendering of it is the
+maintainer's to see); the reconciler's own transitions T5, T8, T9, T10
+and T12, the label's copy to the pull request and the batch's pacing;
+the pair's reviews posted as comment-type reviews, the forge refusing
+the swarm's account a formal review of its own pull request; one
+slot's login used by three `codex` runs without a refresh; `codex`
+reporting no cost (its `cost` line is `0`, its tokens counted). From
+the smoke before it (2026-11-06): a host uid the image's passwd lacks,
+`codex exec`'s daemon (none left), the slot's login in `auth.json`, no
+`codex` trailer, `--add-dir` beside the bypass, and the bot's formal
+approval of its own pull request refused (`422`). Not established by
+either: an API key for either provider; a credential refresh and two
+slots refreshing in parallel; a provider fault's signal; an image
 digest; the forge's paging beyond one page, the project endpoints and
-the board; and a job whose slices span two repositories.
-
-**As built (Step 5 of the swarm build).** The rows for `provider`,
-`runner.Docker`, the prompt files, the slots, the role rule and `ready →
-planning` are Go tests (`internal/swarm/provider`, `internal/swarm/runner`,
-`internal/swarm/reconcile`, `internal/swarm/cmd/swarm_apply_test.go`); a
-read-back that differs is not reached by a test (the file system is not
-faked), the empty heading field is. The runner interface holds `Start`
-(a `Spec`, the wall clock) and `Running`; the stop is `Docker`'s own at
-the wall clock, and the orphan stop joins with Step 6.
-
-**As built (Step 6 of the swarm build).** Step 29's rows but the board's
-and the budget's are Go tests over both Fakes and real git in temp
-directories (`internal/swarm/cmd/swarm_lifecycle_test.go`,
-`swarm_gates_test.go`, `swarm_failures_test.go`, `swarm_repos_test.go`):
-the lifecycle with every gate on, the round limit with the plan gate on
-and off, every gate off, the refused merge, the label copy, each
-work-failure row of 7.7 then T17 and T18, the trailer, the secret check
-(in `out.md`, a blob, a commit message and the check's tail; its merge
-and commit-header cases tested since Step 25 of the swarm build, its
-slot-at-launch case not yet),
-the faults, the batch trigger, two repositories and *bad slices*, the
-abandoned and orphan runs, `pause` and `resume`, the labels at the start,
-two `apply --once` at once, and the loop with one signal and with two.
-The runner interface gains `Stop` (the orphan's stop and the wall
-clock's); `runner.Fake`'s scripted run gains `Work`, what the member does
-in its clone (a worker's commits, made through the clone's own hook),
-and a check is scripted under the role `check`; `forge.Fake` is safe for
-concurrent use, as two `apply` share it. A test that needs a pull
-request's head wraps the Fake so that it follows the branch the push
-moved in the test's upstream, the Fake holding no git. `Ops` gains
-`Signals` (SIGINT and SIGTERM), which the loop reads; a Fake without one
-never signals.
-
-**As built (Step 10 of the swarm build).** The maintainer's verbs' row
-is Go tests: `internal/swarm/forge` (`TestGiteaApprove`,
-`TestFakeAsAnotherAccount`), `internal/swarm/reconcile`
-(`TestBlockedBy`, Step 15's successor of Step 10's test), `internal/swarm/cmd` (`TestSwarmMaintainerVerbs`,
-`TestSwarmMaintainerCloseUnblockMerged`,
-`TestSwarmMaintainerRefusesTheSwarmsToken`,
-`TestSwarmMaintainerRefusals`,
-`TestSwarmApplyAndStatusNeverReadTheMaintainersToken`) and `cmd/daisy`
-(`TestSwarmTriageThroughGitea`). Not established: `Approve`'s pair on
-the instance (section 10's *not established*) and each verb on the real
-swarm, which the step's smoke runs.
-
-**As built (Step 9 of the swarm build).** The milestones' rows are Go
-tests: `internal/swarm/forge` (`TestGiteaMilestones`,
-`TestGiteaEnsureMilestone`, `TestGiteaSetMilestone`, the milestone in
-`TestGiteaIssues` and `TestGiteaIssue`, `TestFakeMilestones`),
-`internal/swarm/brief` (`TestMilestonesAndTitles`) and
-`internal/swarm/cmd` (`TestSwarmApplyMilestones`,
-`TestSwarmApplyMilestonesRefused`, and the status tests' brief lines).
-Not established: the pairs on the instance (section 10's *not established*).
-
-**As built (Step 14 of the swarm build).** The flag and the terminals
-(section 5) are Go tests on the Fakes: `internal/swarm/reconcile`
-(`TestGated`: each gated stage exactly when its gate is on, `blocked`
-always, every other stage and the three labels that are no stage never;
-`TestBatchLinesNameTheStage`), `internal/swarm/forge` (`TestGiteaRelabel`
-with `add` `""`, `TestFakeRelabel`, the eleven in
-`TestGiteaEnsureLabels`), and `internal/swarm/cmd`
-(`TestSwarmApplyGatedFlag`: an issue at each stage under each gate on
-and off, the flag alone and two stages cleared, a stage moved by hand
-cleared at the next pass, and `status`'s Waiting line equal to the set
-of open issues carrying the flag after every pass;
-`TestSwarmFlagAndTerminalsAreNoStage`; `TestSwarmMaintainerFlagAndTerminals`:
-the verbs' removal, `close` to `swarm:rejected` and the last slice's
-`merge` to `swarm:done`, with no stage and no flag;
-`TestSwarmBatchReadsTheTerminals`; T15's `swarm:done` in
-`TestSwarmApplyGatesOff`; and the flag asserted at each transition of
-`TestSwarmApplyLifecycle` and the failure and gate tests). Not
-established: the relabel of a closed issue on the instance (section
-10's *not established*), and the first pass on the real swarm, which the
-step's smoke runs.
-
-**As built (Step 15 of the swarm build).** The rename, the in-progress
-stages and the flags (section 5) are Go tests on the Fakes:
-`internal/swarm/forge` (`TestGiteaEnsureLabels`: the eleven of Step 14
-under their old names renamed by `PATCH` by id, then the four new
-created; an old name beside its new one left; a refused rename naming
-every rename and create still to make; `TestFakeEnsureLabelsRenamesTheOldNames`:
-the Fake renaming in place, every open and closed issue and pull request
-reading the new name, a second run making nothing, a refused one
-changing nothing), `internal/swarm/reconcile` (`TestGated` with
-`swarm:blocked` at every stage under every gate; `TestBlockedBy`: the
-newest maintainer comment, the swarm's and an untrusted login's passed
-over, a later maintainer comment lifting the hold), `internal/swarm/cmd`
-(`TestSwarmApplyEnsuresTheLabels`: the migration through `apply`;
-`TestSwarmApplyLifecycle` and `TestSwarmApplyWorkFailures` through the
-in-progress stages and back; `TestSwarmInProgressTakenBack`: a worker's
-fault, an abandoned worker run, its refused restore retried, a first
-reviewer's stale run, and a launch whose in-progress write was refused;
-`TestSwarmCollectsARunRecordedUnderTheOldNames`; `TestSwarmApplyHolds`:
-a paused issue launching and merging nothing until resumed, a blocking
-comment holding the job until #m closes, a later comment lifting it;
-`TestSwarmMaintainerHolds` and the refusals for `pause <n>`, `resume
-<n>` and `block`; `TestSwarmStatusStages` for the Held line;
-`TestSwarmStatusThroughput` over runs recorded under the old names and
-the new), and `cmd/daisy` (`TestSwarmInitThroughGitea`: the migration
-through the cli and the gitea adapter over an in-memory forge). Not
-established: the rename on the instance under the swarm's token, which
-Step 1's smoke makes an owner's right (section 10), and the first pass
-on the real swarm, which the step's smoke runs.
-
-**As built (Step 16 of the swarm build).** The gate note and the answer
-without a commit (sections 5 and 6) are Go tests on the Fakes:
-`internal/swarm/reconcile` (`TestSwarmsReadsTheMarkerAndTheAuthor` with
-the gate note's marker; `TestNewestCounted`: a gate note by the swarm's
-login never counted, the same line by a maintainer counted;
-`TestAtTheRoundLimit`: a gate note after the round limit's second note,
-neither hiding it nor counted as a block; `TestLaunchInReview`: reviews
-of the head before the worker's `NO CHANGE:` answer no longer count, a
-maintainer's copy of the words and a worker's comment not beginning so
-changing nothing; `TestRoundsCountTheAnswers`;
-`TestRenderAdversaryNoChange`: both Task texts), and `internal/swarm/cmd`
-(`TestSwarmApplyGateNotes`: one note at each of the four gates, byte for
-byte, an issue on another milestone and one naming another, none from a
-second pass, no role woken, the Waiting line equal to the flagged set,
-and a new note on a re-gating; `TestSwarmApplyGatedFlag` and
-`TestSwarmApplyReadyToPlanning`: the note beside each flag added, and
-none in the architect's prompt; `TestSwarmApplyNoChange`: the answer
-collected as posted, T12, round 2 on the same head through to T9, and
-the run without the line, or on `plan-1-accepted`, the failure *no
-commits*). Not established: the first gating event and the first
-`NO CHANGE:` run on the real swarm, which the step's smoke watches for.
-
-**As built (Step 17 of the swarm build).** The compacted pull-request
-thread (7.3) is Go tests in `internal/swarm/reconcile` over a Fake
-thread of six rounds, each round with three blocking findings, each
-review with a non-blocking one and about 1.8kB of reasoning, as each report:
-`TestRenderReviewCompact` (round 7's review prompt: five round lines, the previous round's findings alone, the
-newest report and the maintainer's comment and line comment in full,
-none of the earlier reports or bodies; prompt.md under a quarter of the
-thread's text), `TestRenderReviewStopsGrowing` (rounds 5, 6 and 7
-within two round lines of each other while the thread grows by four
-reviews and two reports), `TestRenderWorkerRevisionCompact`,
-`TestRenderArchitectKeepsEveryFinding` and `TestRenderRoundLinesAnswer`
-(a `NO CHANGE:` round's line, and the other reviewer's review of the
-same head before the answer shown as the previous round's). Not
-established: the real swarm's input tokens on a multi-round review,
-which the step's smoke reads.
-
-**As built (Step 18 of the swarm build).** The loop, the collection
-from disk and the pair in one pass are Go tests:
-`internal/swarm/reconcile` `TestLaunch` (a check holding the worker)
-and `TestLaunchInReview` (both reviewers returned together at either
-review stage, each held by its own run, a worker's run holding both;
-since Step R3-10 the adversary alone, the sympathetic reviewer once the
-adversary's review of the head approves), and
-`internal/swarm/cmd` `TestSwarmApplyLoopCollectsALaterPass` (a member
-held over two intervals while the next pass launches another issue's
-run and a later one collects that; the held run collected by the first
-pass after it ends, one comment and one relabel, nothing left for the
-drain; a probe making the loop's passes wait for their members fails
-it), `TestSwarmApplyCollectsARunAnotherApplyStarted` (`ended`, posted
-and relabelled once, nothing launched), `TestSwarmApplyAbandonedAndOrphans`
-(no `out.md`: still abandoned), `TestSwarmApplyLifecycle` (each round
-one pass: both reviewers launched in it, review-1-in-progress written
-once, the second's `label swarm:review-1-in-progress`; since Step
-R3-10 the adversary's pass and the sympathetic reviewer's are two),
-`TestSwarmApplyHolds` (a busy slot splits the pair: the sympathetic
-reviewer alone writes review-1-in-progress, and the adversary follows
-once the hold is lifted; since Step R3-10 a busy adversary's slot
-launches no one, the sympathetic reviewer waiting for the adversary's
-approval), `TestSwarmPassDecidesAnIssueOnce` (the
-adversary's launch refused is not tried again in the pass whose
-sympathetic launch moved the issue; since Step R3-10 the pass whose
-relabel by the maintainer moved it, the sympathetic reviewer not
-launched) and
-`TestSwarmInitDefaults` (the service). Not established: the real
-swarm's gap between a push and its first review, which the step's
-smoke reads.
-
-**As built (Step 19 of the swarm build).** The research wiki (sections
-3, 7.1–7.4 and 7.6) is Go tests on the Fakes, the wiki an upstream bare
-repository on the branch `master` reached through the mapped
-`<wiki-url>`, real git on the host: `internal/swarm/declare`
-(`TestFormatWiki`: written after `resources` only when `true`, absent
-read as `false`, `null` refused; `TestWizardWiki`: question 35's
-default, a refused answer asked again, `--defaults` keeping the file's),
-`internal/swarm/reconcile` (`TestWikiURL` over section 10's three
-`origin` forms; `TestReadNotes`: the header by a brief's rule, a fenced
-or late `Subject:`, a link, a subdirectory and another page no note;
-`TestRenderResearchNotes`: the index line for a declared repository's
-pin with its count, a pin not in the mirror, no pin and an external
-source, the age, the section after `# Repository` for the architect and
-the batch, the Task's sentences, the worker's read-only line and no
-section, nothing without `wiki`; `TestAge`; `TestCloneAndTheCommitMsgHook`
-with `/.notes/` excluded, the name since decision [79](swarm/decisions/0079-the-research-wiki.md)'s rename, as below) and `internal/swarm/cmd`
-(`TestSwarmApplyResearchWiki`, the step's claim: an architect's note
-pushed after its run by `architect (Daisy swarm) <commit_email>` with the
-marker and the co-author in the message, on the commit the run was
-given; the run's copy without `.git`, a hook and a link the member
-planted reaching neither the host nor the wiki; the copy mounted
-read-write with `--add-dir /work/.notes`; a second architect on another
-issue given the note with `1 commit on app's main since the pin` and
-told to read it, its run `notes unchanged`; a worker's copy read-only,
-its prompt with the line and no section, and its mount point not on its
-branch; `TestSwarmApplyResearchWikiMerges`: the maintainer's edit of
-another page during the run kept under the run's commit, an edit of the
-same page a conflict pushed to the `swarm/notes-<n>-<role>-<k>` branch with the
-warning, a secret in a note not pushed and the copy kept, and a wiki
-that cannot be cloned ending the pass with what to do). Not
-established: a Gitea wiki under the swarm's token (its clone and push
-over the product's SSH remote) and the cost of the next architect run on
-a source with a note, which the step's smoke reads.
-
-**As built (Step 20 of the swarm build).** The job classes (sections 5,
-6, 7.4, 7.5 and 11) are Go tests on the Fakes: `internal/swarm/reconcile`
-(`TestProposalClass`: the line right after the opening `Brief:` line and
-no other; `TestClassOf`: the flag over every statement, the newest
-statement of the owner's line and the trusted maintainers' comments, a
-maintainer's body, an architect's entry, the swarm's and an untrusted
-login's comments and a comment that only mentions a class none, and no
-statement architecture; `TestGated`: a routine job never gated at the
-triage and plan gates and gated at the merge gate; `TestNewestCounted`:
-an auto note and a class statement not counted; `TestBlockedBy`: a
-class statement after `Blocked by #<m>` keeping the hold;
-`TestAutoPasses`) and `internal/swarm/cmd` (`TestSwarmApplyRoutineJob`,
-the step's claim: a batch of a routine, an architecture and an
-unclassed proposal, the latter two flagged and gated with their gate
-notes, the routine one passed at triage and, after its plan, at the plan
-gate with the two auto notes and no maintainer action, then held at the
-merge gate with its class in the gate note; the architecture one,
-triaged, gated again at the plan gate; `status`'s classes and `auto`
-line; the batch's Task text; `TestSwarmApplyRoutineWaitsForItsRole`: at
-T11 the plan gate passed only after the architect's revision, a
-maintainer's comment answered first, and neither a paused job nor a
-paused swarm passed; `TestSwarmApplyMaintainerFiledClass`: a
-maintainer's issue gated until `Class: routine`, which wakes no role;
-`TestSwarmBatchCountsRoutineProposals`: the pacing; `TestSwarmMaintainerClass`:
-the verb both ways, `already`, a maintainer's issue made routine by the
-statement alone, a bad class and an untrusted login refused; and the
-lifecycle tests' unclassed proposals, now flagged, held at all three
-gates). Not established: the forge's sixteenth label on the real swarm,
-which the swarm's account cannot create, and the gap between a routine
-proposal and its first review there, which the step's smoke reads.
-
-**As built (Step 21 of the swarm build).** Conflicts handled by the
-swarm (sections 5, 7.4, 10, 11 and 12) are Go tests on the Fakes:
-`internal/swarm/forge` (`TestGiteaPulls` and `TestGiteaPullsMergeable`:
-the recorded `repoListPullRequests` pair's `mergeable`, `true`, `false`,
-`null` and absent; `TestFakePullsReviewsAndMerge`: `Merge` refused for a
-pull request not `MergeableYes` and one marked by `RefuseMerge`, which
-`Pulls` still reports mergeable), `internal/swarm/reconcile`
-(`TestRenderWorkerMergesBase`: the merge sentence in every worker Task
-text, a slice, the fast lane and an answer to the reviews, the merge
-gate on and off) and `internal/swarm/cmd`
-(`TestSwarmApplyNotMergeableBackToTheWorker`, the step's claim: an
-approved pull request made unmergeable by a commit landing on `main`
-that conflicts with it goes back to the worker with the direction and
-no block, the worker merges `main` and resolves in its clone, the merge
-is pushed, the pair reviews the new head in round 2, and the merge step
-merges it, the maintainer writing nothing;
-`TestSwarmApplyNotMergeableRetried`: the direction posted once across a
-refused relabel; `TestSwarmApplyConflictBlocked`: `BLOCKED: main
-conflicts in main.go` on the pull request and the issue blocked;
-`TestSwarmMergeStepUnsettled`: an unknown mergeability, and a reading
-taken after the step merged into the same repository in the pass, tried
-again at the next pass; `TestSwarmMaintainerMergeNotMergeable`: the
-verb's T25 by the maintainer; `TestSwarmMaintainerRefusals`: an unknown
-mergeability and a refusal of a mergeable pull request refused). Not
-established: Gitea's `mergeable` while its checker recomputes, which
-its source reads as `false`, and the next worker run's merge of `base`
-on the real swarm, which the step's smoke reads.
-
-**As built (Step 23 of the swarm build).** The swarm's own issues
-repository and `notes` (sections 2, 3, 4, 7.1–7.4, 7.6 and 11; decision
-[83](swarm/decisions/0083-the-swarms-own-repository-issues-briefs-and-notes-in-owner.md)) are Go tests on the Fakes, the repository an upstream bare
-repository on `main` reached through the mapped `<notes-url>`, real git
-on the host: `internal/swarm/declare` (`TestOwnIssuesRepository`: the
-issues repository none of `repos`, its clone's `briefs/` a resource that
-validates, `Declares` not finding it, `notes` written after `wiki`'s
-place and read back; `TestValidateNamesTheField`'s two rows, `wiki`
-beside `notes` and `notes` for a declared repository;
-`TestWizardOwnIssuesRepository`: question 4's follow-up asked only for
-an issues repository none of question 1's, its default by the clone or
-the file, its clone's `briefs/` added to question 32's default, and
-question 35 asking for the notes or the wiki by its answer;
-`TestWizardWiki`: the wiki's question clearing `notes`),
-`internal/swarm/reconcile` (`TestRepoURL`; `TestExportNotes`: the run's
-copy the clone's `notes/` alone, empty when it is absent or a link, the
-link not followed; `TestRenderResearchNotes`: `/work/.notes` and the
-`# Repository` line naming `notes/ in <owner>/<repo>`) and
-`internal/swarm/cmd` (`TestSwarmApplyOwnIssuesRepository`, the step's
-claim: the owner's batch reads the brief from the clone's `briefs/`,
-proposes on the swarm's own repository and its milestone is mirrored
-there; the batch's note and then the architect's land in that
-repository's `notes/` on `main` by each role's identity with the
-marker, its `README.md`, `briefs/` and the `README.md` in `notes/`
-untouched; the architect's plan a comment on the issue there and its
-index naming the batch's note but not that `README.md`; the worker's pull request in
-`app` ending `Refs <owner>/swarm-x#1`; no mirror of the issues
-repository, the host's clone `<state>/notes`, and the maintainer's clone
-in the workspace unwritten; `TestSwarmApplyResearchWiki` and
-`TestSwarmApplyResearchWikiMerges` as Step 19 built them, at
-`/work/.notes`; `TestSwarmApplyOwnNotesNotADirectory`: a `notes` link
-on `main` neither followed nor replaced, the run's note kept with the
-warning, and the run collected). Not established: the swarm's key cloning and pushing
-the real repository over the product's SSH remote, and the first pass
-after the move, which the step's smoke reads.
-
-**As built (Step 25 of the swarm build).** The collection's kept lines
-(sections 2, 7.2, 7.5, 7.6 and 7.7; decision [86](swarm/decisions/0086-the-collections-kept-lines.md)) are Go tests on
-the Fakes and real git in temp directories, `internal/swarm/cmd`:
-`TestSwarmAbandonedWorkerKeepsItsCommits` (an abandoned worker run's
-commits fetched into the mirror as its ref, `kept` in its result, and
-its clone removed though it holds a mode-000 directory);
-`TestSwarmAbandonedWorkerWithoutItsBranch` (a clone with no branch:
-nothing kept, the warning, the run collected);
-`TestSwarmCollectionRemovesAnUnreadableDirectory` (the same at a
-collected run, the pass exiting 0); `TestSwarmOrphanEndedByTheExitMark`
-(a run another `apply` started: abandoned with `out.md` whole or partial
-and no `<run>/io/exit`, or an `exit` not a number; ended with it, an empty
-`out.md` then *no output*, `exit 3` *failed* and `exit 127` a fault; a
-run launched before the mark ended by its `out.md`);
-`TestSwarmWorkerPostHoldsToTheLimitWithItsCheckBlock` and
-`TestSwarmApplyLifecycle`'s pull request body (one blank line before the
-block, and text and block within 60 000 bytes);
-`TestSwarmSecondReviewerSkipsAMoveToReviewReady` (the pair's second
-reviewer's T9 skipped with the warning when the issue was moved to
-review-0-ready during its run); `TestSwarmCheckRestartedAfterItsApplyDied`
-(a check with no end line and no container started again and the run
-collected from it); and `TestSwarmApplyWorkFailures`'s rows *secret on
-a merged branch* (in a commit only a merge brings in, not in the head's
-tree) and *secret in a commit header* (the author). The member argv's
-first four words are the `sh -c` line in `TestSwarmApplyReadyToPlanning`.
-Not established: the `sh -c` line in the real image, a member run
-writing `<run>/io/exit` and a `docker stop` of one taking the 30 seconds, which
-the maintainer's smoke reads.
-
-**As built (Step 26 of the swarm build).** The launch's and the notes'
-kept lines (sections 7.1, 7.2, 7.3, 7.6 and 7.7; decision [88](swarm/decisions/0088-the-launch-and-the-notes.md))
-are Go tests on the Fakes and real git in temp directories:
-`TestSwarmApplyResourceCheckedAtTheLaunch` (a resource made a link
-outside the workspace after the pass's validation: no mount of it, the
-pair's second reviewer's launch *resource refused*, the issue home);
-`TestSwarmSecondReviewerGoesHome` (the pair's second reviewer, the first
-having approved, takes the issue from review-1-in-progress to
-review-0-ready on its fault, its launch refused, its clone failing, and
-its stale, discarded and abandoned ends);
-`TestSwarmApplyContinuedPullRepositoryRemoved` (a worker continuing a
-pull request whose repository left `repos`: the launch's guard, *bad
-slices*); `TestSwarmApplyResearchWikiMerges` (the host's clone clean
-after `notes kept`, and made again when deleted during the run);
-`TestSwarmApplyOwnNotesNotADirectoryNothingWritten` (`notes unchanged`
-for a run that wrote nothing under a `notes` that is a file);
-`TestSwarmApplyOwnNotesBecomeALink` (a `notes/` made a link during the
-run is never written through: the run's commit on its own branch); and
-in `internal/swarm/reconcile`, `TestReadNotes` (a page whose name holds a
-control character is no note).
-
-**As built (Step 27 of the swarm build).** The pass's and the gates'
-kept lines (sections 2, 5, 6, 7.7, 10, 11 and 12; decision [89](swarm/decisions/0089-the-pass-and-the-gates.md))
-are Go tests on the Fakes: `TestSwarmApplyHolds` (`blocked by no
-issue`: a `Blocked by #<m>` the forge does not hold launches, warned, in
-the pass and in `status`); `TestSwarmApplyMergeRefusedNoHead` (T16's
-note naming no head); `TestSwarmFaultPauseOrder` (the end line's
-nanoseconds; a whole second ordered before its fractions; two faults
-ended after this process's own pause nothing);
-`TestSwarmApplyLoopTwoSignalsInAPass`,
-`TestSwarmApplyLoopSecondSignalAfterAPass`,
-`TestSwarmApplyLoopLeavesNoWatcher` and
-`TestSwarmApplyLoopSignalSkipsTheMergeStep` (the loop's signals);
-`TestSwarmApplyLifecycle` (the pull request's label the issue's at the
-pass's end); `TestSwarmApplyGateNoteOnEachGating` (a revised plan and a
-stage moved with the flag on each noted, a blocked issue not) and
-`TestSwarmApplyBlockedGateNote` (the quoted line cut; a block lifted
-since its note; an issue moved with its flag cleared while still
-blocked, flagged again with the note that blocked it).
-
-**As built (Step 28 of the swarm build).** The rounds', the briefs'
-and the forge's kept lines (sections 5, 6, 7.3, 7.4, 7.5, 10 and 11;
-decision [90](swarm/decisions/0090-rounds-briefs-and-the-forge.md)) are Go tests: `TestRoundDiffLeavesOutABaseMerge`
-(the round r > 1 diff run as the Task text writes it, with real git,
-after a merge of `base`), `TestRenderAdversaryRoundTwo`,
-`TestRenderAdversaryNoChange` (the worker's text naming the direction),
-`TestRenderReviewCompact`, `TestRenderWorkerRevisionCompact` and
-`TestRenderRoundLinesAnswer` (round lines named by their head);
-`TestSwarmApplyDescriptionIsNoAnswer` (the reviewers' turn reading the
-answers from the comments); `fence.TestLine`, `TestShift`,
-`TestSlicesInsideAFenceWithAnInfoLine` and `TestMilestonesAndTitles`
-(one fence reading, CommonMark's close); `TestFakeRelabel` and
-`TestFakePullsReviewsAndMerge` (the Fake's `remove == add` and its
-refusal order); `TestGiteaLabelIDsOncePerPass`, `TestGiteaMerge` and
-`TestGiteaReview` (the Swagger's empty bodies);
-`TestSwarmApplyLoopMilestonesReadClosedOnce` (the milestone step's
-closed lists, and `NewPass` at each pass).
-
-**As built (Step 29 of the swarm build).** The maintainer's verbs' and
-`status`'s kept lines (sections 2, 5, 7.6 and 11; decision [91](swarm/decisions/0091-the-maintainers-verbs-and-status.md))
-are Go tests on the Fakes: `TestSwarmStatusWritesNothingOnAFailure`,
-`TestSwarmStatusPullClosedUnmerged`, `TestSwarmStatusBriefsShareAName`
-and `TestSwarmStatusAutoKeepsOldJobs` (`status`);
-`TestSwarmApplyNoteOnAMovedIssueBlocksNothing` and
-`TestSwarmApplyRoundLimit` (`moved during the run`: the notes that
-blocked nothing); `TestReadSecretsKeepsTheNamesAsked`;
-`TestSwarmMaintainerBlankComment`, `TestSwarmMaintainerRunAgainPostsOnce`,
-`TestSwarmMaintainerMergeBackRunAgain`,
-`TestSwarmMaintainerKeepsTheFlagWhereGated`,
-`TestSwarmApplyGateNoteAfterABlockLifted`,
-`TestSwarmMaintainerFlagRemovalRefused`,
-`TestSwarmMaintainerStep29Refusals`, `TestSwarmMaintainerClass` and
-`TestSwarmFlagClearedOnEveryTransition` (the verbs).
-
-**As built (Step 30 of the swarm build).** The configuration's kept
-lines (sections 3 and 11; decision [92](swarm/decisions/0092-the-configuration.md)) are Go tests in
-`internal/swarm/declare`: `TestWizardOwnIssuesRepository` (question 1's
-default leaving out a `swarm-<name>` clone; the follow-up's default on
-the file's `notes` only for the file's own `forge.repo`; question 35's
-wiki `yes` refused for an undeclared issues repository, asked again,
-and under `--defaults` the error) and `TestValidateNamesTheField` (the
-`wiki` row).
-
-**As built (Step 32 of the swarm build).** The collection's and the
-merge step's kept lines (sections 2, 5, 7.6, 7.7, 10, 11 and 12;
-decision [93](swarm/decisions/0093-the-collection-and-the-merge-step.md)) are Go tests on the Fakes with real git for the
-mirror: `TestSwarmApplyFetchFailsTwice` (a clone whose branch cannot be
-fetched: the first failure the pass's error and the issue held, the
-second the failure *fetch failed*, after a clean exit, a fault or a
-timeout, the note naming git's error with `<state>` for the state
-directory or withholding a message that quotes a secret, and the run
-collected); `TestConflicts` (`Git.Conflicts`: clean, the conflicting
-paths, and a head the mirror does not hold an error);
-`TestSwarmMergeStepRecomputing` (a `false` whose head merges on the
-mirror waits, then merges); `TestSwarmApplyNotMergeableBackToTheWorker`
-and `TestSwarmApplyNotMergeableRetried` (the direction naming the
-file); `TestSwarmMergeStepMirrorCannotTell` (the forge's report
-standing); `TestSentBack`, `TestSwarmMergeStepSentBackTwice` and
-`TestSwarmMaintainerMergeSentBackTwice` (T25's second time: the issue
-blocked by the merge step, the verb refusing).
-
-**As built (Step 33 of the swarm build).** Whose pull requests count and
-when the owner proposes (sections 1, 5, 6, 7.3, 7.4, 10 and 11;
-decision [94](swarm/decisions/0094-whose-pull-requests-count-and-when-the-owner-proposes.md)) are Go tests on the Fakes: `TestGiteaPulls` and
-`TestFakePullAuthor` (`Pulls` keeping a pull request opened by one of
-`openers` in any case, a maintainer's among them, and dropping another
-login's); `TestSwarmMaintainerCurrentPullOpeners` (an untrusted login's
-later-slice pull request never the current one, so `approve` and
-`merge` act on the swarm's; a trusted maintainer's own current);
-`TestSwarmApplyBatchTrigger`'s `no active brief` (a `draft` brief only:
-no batch run, no `owner-held`, `status`'s `State:` line naming the
-hold, and the batch running once the brief is `active`) and
-`TestSwarmStatusAfterInit` (the hold named after `init`).
-
-**As built (Step 34 of the swarm build).** The prompts' kept lines
-(sections 4, 7.3 and 7.4; decision [95](swarm/decisions/0095-the-prompts.md)) are Go tests in
-`internal/swarm/reconcile` and `internal/swarm/declare`:
-`TestRenderIssueThreadCompact` (three plans and the maintainer's
-answers: the newest plan and the owner's newest entry whole, each
-earlier plan its heading alone, every comment not the swarm's whole;
-the owner's prompt alike), `TestRenderIssueThreadStopsGrowing` (the
-fifth to the seventh plan within two superseded headings and two
-answers of each other), `TestRenderIssueThreadKeepsPlan` (the accepted
-plan whole under a newer `BLOCKED:`), `TestRenderArchitectQuotes` and
-`TestRenderArchitectReady` (the quoting sentence in the writing and the
-revising text with two repositories, absent with one), and
-`TestDefaultPromptsAreSectionFours` (the default architect persona's
-new line, until decision [113](swarm/decisions/0113-documentation-is-a-duty-of-the-roles-and-the-default-persona.md) removed it). Not established: an architect on
-the real swarm quoting what the worker copies, which the next
-multi-repository plan shows.
-
-**As built (Step 35 of the swarm build).** The configuration's and the
-unit's kept lines (sections 3 and 11; decision [96](swarm/decisions/0096-the-configuration-and-the-unit.md)) are Go tests:
-`TestWizardDefaults` (a new entry's `protected` naming `.claude/` and
-`.grok/`), `TestWizardOwnIssuesRepository` (under `--defaults`, question
-4 answering the `swarm-<name>` clone's repository, its `briefs/` in the
-resources and question 35 asking for `notes`; a `swarm-` clone on
-another host passed over), `TestFormatIsSectionThreesExample` (section
-3's example against the defaults) and `TestSwarmInitDefaults` (the
-printed unit's `TimeoutStopSec=45min`). Not established: a restart of
-the installed unit waiting out a running member, which only systemd
-shows.
-
-`runner.Fake` implements the runner interface Step 28 defines (start a
-run, list the running set, stop one): it records each launch's spec,
-writes the canned `out.md` (and, for the worker, commits in the clone;
-for the owner and the architect, notes in the copy at `/work/.notes`) that the
-test scripted for (issue, role, run), reports the canned exit and
-standard output, and runs a check as a scripted exit and output.
-
-**Seams for revision 6** (Steps 2–7 of the plan that makes the swarm
-repository the swarm's root). Each step tests here first, on the Fakes,
-every test with real git in temp directories for the clone and the
-mirrors; Steps 2–6 tested both layouts wherever they touched the
-lookup, and Step 7 removed the old one's fixture, each kept test
-running once, on the clone.
-
-| Step | Seam | Tested against | What it pins |
-|---|---|---|---|
-| 2 | finding the swarm | real temp folders: a bare clone of a swarm repository with no `.daisy/` anywhere, a workspace in the old layout, both | every verb run from the clone and from a folder inside it; the old layout found from its workspace; a clone found before the old layout; the old layout's configuration folder, which holds `swarm.json` and no `.git`, never taken for a root; the not-found message of section 3 |
-| 2 | the secrets | a temp `<state>`, `ops.Fake` | `<state>/env` read and never run, the environment's fallback, a file of mode `0640` or `0604` refused with section 3's message, the old layout's `.env.sh`, a `.env.sh` in the clone warned; `check-secrets` learning the swarm's variables, with its row in docs/cli.md |
-| 2 | the unit | `ops.Fake` | `%f` and `<instance>` the swarm's root; docker and `id` run there |
-| 3 | the mirrors' remotes | upstream bare repositories, keyed by URL | `<url>` made from the clone's `origin`; `remote.origin.url` and `core.sshCommand` recorded in each mirror, changed and unset with the configuration, and read by the fetch and the push; with no clone of any product repository on the machine, a pass fetches, a worker pushes and the notes publish (the step's claim) |
-| 3 | `declare`: `repos[].repo`, `ssh_command`, the clone's `origin` | real temp clones | each new row of section 3's error table byte for byte; the example of section 3 written by `Format` again, its test pointed back at section 3 |
-| 3 | the wizard | a scripted `Ops.Prompt` | question 1 as forge names, its defaults and each `ssh_command` from the clones under the working folder; question 4 refusing a declared repository |
-| 4 | the resources and the briefs | `forge.Fake`, `runner.Fake`, the mirrors | an edit to a brief in the clone, not pushed, reaching no prompt and no mount, and pushed, reaching the next pass's (the step's claim); `<name>:<path>`; a reference at a tag and at a commit, fetched once; the `resource` lines; *resource refused* for a path not at the commit and for a pin not fetched; one mount, `/work/.resources`; a `Brief:` line in the old layout's path matching its brief |
-| 5 | `repos/<name>.md` and Drift | `forge.Fake`, `runner.Fake`, the mirrors | a worker in the second declared repository given its `repos/<name>.md` and not the first's, the owner and the architect every one, a file absent adding nothing; `init`'s seed; the drift lines on `status` each time and on `apply` once per change, cleared after a commit and a push (the step's claim) |
-| 6 | `init` | `forge.Fake` with the three calls (`Repository`, `CreateRepository`, `AddCollaborator`), `gitea` over recorded pairs, an upstream bare repository | `init --defaults` from a folder holding no swarm repository's clone: the repository created with the maintainer's token, the access given, the clone made, the tree seeded, committed and pushed, `<state>/env` written `0600` once, the mirrors made, the labels made with the swarm's token, each write's line naming its token, then `apply --once` running a pass (the step's claim); an existing repository adopted; a second run writing nothing; each refusal |
-| 6 | smoke | the Gitea instance, a scratch `swarm-<name>` repository created and then deleted | the three calls and the labels, run by the orchestrator with the maintainer's say-so on the maintainer's token, or by the maintainer |
-| 7 | the old layout retired | real temp folders, `forge.Fake`, `runner.Fake`, the mirrors, the cli over an in-memory Gitea | the old layout's `<ws>/swarm/swarm.json` found by no verb (`init` taking the workspace as its folder) and reported by no `check-secrets`; `repos[].path` and `wiki` refused by the parse as unknown fields; an issue's `Brief:` and a batch's `Met:` line naming a brief by the old workspace path matching no brief; every kept test of the old fixture, the research notes' among them, run on the clone (the step's claim: `git grep swarm/swarm.json internal/` empty, and the suite passing) |
+the board; and a job whose slices span two repositories. What each
+later change left to its smoke is recorded in
+[docs/swarm-changelog.md](swarm-changelog.md).

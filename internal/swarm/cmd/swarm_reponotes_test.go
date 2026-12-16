@@ -23,7 +23,8 @@ func notesOf(sys string) []string {
 	return out
 }
 
-// The claim, its first half (section 13, Step 5's row; section 4, The
+// The claim, its first half (docs/swarm-changelog.md, The build's seams,
+// revision 6's repos/<name>.md row; section 4, The
 // swarm's notes about a repository): a worker in lib gets repos/lib.md
 // and not repos/app.md, as pushed (an edit in the clone not pushed
 // reaches no member), under `# Repository notes: lib` after `# Task`,
@@ -135,7 +136,8 @@ func TestInitSeedsTrustBoundaries(t *testing.T) {
 }
 
 // init seeds repos/<name>.md per declared repository when absent
-// (section 4; section 13, Step 5's row): the heading, what the file is
+// (section 4; docs/swarm-changelog.md, The build's seams, revision 6's
+// repos/<name>.md row): the heading, what the file is
 // for, and the readiness facts, the product's instruction files read in
 // its mirror at base, its check and protected paths as swarm.json
 // declares them; a second run keeps every one, a maintainer's edit
@@ -184,8 +186,8 @@ func TestSwarmInitSeedsRepositoryNotes(t *testing.T) {
 	}
 }
 
-// The claim, its second half (section 11, Drift; section 13, Step 5's
-// row): status prints a line per drifting path of swarm.json and
+// The claim, its second half (section 11, Drift; docs/swarm-changelog.md,
+// The build's seams, revision 6's repos/<name>.md row): status prints a line per drifting path of swarm.json and
 // prompts/ each time, a file git ignores never; apply's loop prints
 // them at its first pass and again only when the set changes, then,
 // once a commit and a push clear it, `✓ Drift cleared` once; nothing

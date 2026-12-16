@@ -151,8 +151,8 @@ const (
 	requestChanges = "VERDICT: request-changes\n\n[blocking] claim main.go:1 says v1; the plan wants v2.\n"
 )
 
-// The lifecycle with every gate on (docs/swarm.md section 13, Step 29's
-// first row): the batch over two active briefs proposes #1 with its
+// The lifecycle with every gate on (docs/swarm-changelog.md, The build's
+// seams, the lifecycle row): the batch over two active briefs proposes #1 with its
 // Brief: line (T1), the maintainer triages it (T3), the architect plans
 // (T5), the maintainer accepts (T7), the worker pushes swarm/1-1 and opens
 // app#1 with Refs #1 after its check (T8), the issue at

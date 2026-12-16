@@ -45,7 +45,8 @@ func (a *applyWS) resume() {
 	}
 }
 
-// A job across two repositories (section 13, Step 29's third row): slice
+// A job across two repositories (docs/swarm-changelog.md, The build's
+// seams, the two repositories row): slice
 // 1 in the second declared repository, slice 2 in the first; each built
 // in its repository's mirror, clone, image, check and protected, its pull
 // request opened there with the Refs form for its repository; Pulls(n)

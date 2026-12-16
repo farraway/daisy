@@ -271,7 +271,7 @@ func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, f
 // (section 12): Failed, those that failed or errored; Pending, those
 // still running; Unreported, none has reported while the base requires
 // checks; Missing, the contexts the base requires that have not reported
-// (section 12, The checks, folding in L346). With none failed, none pending, not unreported
+// (section 12, The checks). With none failed, none pending, not unreported
 // and none missing, the merge is the forge's to make or refuse.
 type Checks struct {
 	Failed, Pending []forge.Check
@@ -304,7 +304,7 @@ func (c Checks) Why(head, base string) string {
 
 // HeadChecks reads the checks on head in the declared repository repo
 // and, when none has failed or is pending, whether base requires checks
-// and which contexts (section 12, The checks, folding in L346): none reported
+// and which contexts (section 12, The checks): none reported
 // while base requires them, or a required context with no check
 // reported that it matches (a glob, as Gitea matches it), waits; a forge
 // that reports no requirement, or a base without one, merges as before.

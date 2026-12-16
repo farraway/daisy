@@ -87,7 +87,7 @@ func Compare(kind string, r declare.Repo, svcs *declare.TestServices, files []Wo
 }
 
 // CompareRefused is Compare for a repository whose test services file
-// was refused for reason (section 7.9, As built): the refusal's line,
+// was refused for reason (section 7.9, The comparison with CI): the refusal's line,
 // `<file>: not compared: <reason>`, first, then the lines of the
 // comparison made without the file; none when no workflow file the kind
 // runs is read on a pull request or refused, as Compare tells none.

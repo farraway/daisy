@@ -12,8 +12,8 @@ import (
 	"daisy/internal/swarm/runner"
 )
 
-// Every swarm verb from a swarm repository's clone (section 13, Step 2's
-// rows): no .daisy/ in it or above it, swarm.json and prompts/ at its
+// Every swarm verb from a swarm repository's clone (docs/swarm-changelog.md,
+// The build's seams, revision 6's finding-the-swarm and secrets rows): no .daisy/ in it or above it, swarm.json and prompts/ at its
 // top, the verbs finding it from a folder inside it and from its top;
 // init names its files relative to the clone and prints the unit for
 // the clone, %f the clone; apply's docker and id run in the clone;
@@ -82,8 +82,8 @@ func TestSwarmVerbsFromAClone(t *testing.T) {
 	}
 }
 
-// The secrets (section 3, Secret values; section 13, Step 2's second
-// row): in a clone, <state>/env, read and never run, the environment the
+// The secrets (section 3, Secret values; docs/swarm-changelog.md, The
+// build's seams, revision 6's secrets row): in a clone, <state>/env, read and never run, the environment the
 // fallback, refused at mode 0640 or 0604 before it is read, a .env.sh in
 // the clone read by nothing and warned of by status and apply.
 func TestSwarmSecretsFile(t *testing.T) {
@@ -149,7 +149,8 @@ func TestSwarmSecretsFile(t *testing.T) {
 	}
 }
 
-// The claim (section 13, revision 6's Step 3, the first row): with no
+// The claim (docs/swarm-changelog.md, The build's seams, revision 6's
+// mirrors' remotes row): with no
 // clone of any product repository on the machine (the fixture removes
 // them once init has run), the products named by forge name, a pass
 // fetches each mirror at the URL beside the swarm repository's clone's

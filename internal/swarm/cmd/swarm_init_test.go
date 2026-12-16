@@ -16,7 +16,8 @@ import (
 	"daisy/internal/swarm/runner"
 )
 
-// The claim (section 11, init; section 13, revision 6's Step 6): `init
+// The claim (section 11, init; docs/swarm-changelog.md, The build's
+// seams, revision 6's `init` row): `init
 // --defaults` in a folder holding the products' clones and no swarm
 // repository's clone creates acme/swarm-app with the maintainer's
 // token, private, gives the swarm's account write access, clones it

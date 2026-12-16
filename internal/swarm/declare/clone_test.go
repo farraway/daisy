@@ -34,9 +34,9 @@ func cloneFolder(t *testing.T) (dir, clone string) {
 	return dir, clone
 }
 
-// The rows section 3's error table adds for revision 6 (section 13,
-// revision 6's Step 3, the second row): repos[].repo, ssh_command and the
-// clone's origin, byte for byte.
+// The rows section 3's error table adds for revision 6
+// (docs/swarm-changelog.md, The build's seams, revision 6's `declare`
+// row): repos[].repo, ssh_command and the clone's origin, byte for byte.
 func TestValidateAClone(t *testing.T) {
 	_, clone := cloneFolder(t)
 	p := Clone(clone)
@@ -88,8 +88,8 @@ func TestValidateAClone(t *testing.T) {
 	}
 }
 
-// Question 1 as forge names (section 13, revision 6's Step 3, the third
-// row): its default and each ssh_command from the clones beside the swarm
+// Question 1 as forge names (docs/swarm-changelog.md, The build's seams,
+// revision 6's wizard row): its default and each ssh_command from the clones beside the swarm
 // repository's, the swarm repository's own left out; question 4 the
 // clone's origin, refusing a declared repository and asking again; the
 // file's repositories the default once there is one.
@@ -175,7 +175,8 @@ func TestWizardInAClone(t *testing.T) {
 }
 
 // init in a folder holding no swarm repository's clone (section 11, the
-// wizard; section 13, revision 6's Step 6): detection reads the clones
+// wizard; docs/swarm-changelog.md, The build's seams, revision 6's
+// `init` row): detection reads the clones
 // directly under the folder itself, never the folder's own origin;
 // question 4's default the swarm- clone there, else <owner>/swarm-<name>
 // after the first product; validation leaves out the clone's origin until
@@ -218,7 +219,8 @@ func TestWizardInAFolder(t *testing.T) {
 }
 
 // resources and references in a swarm repository's clone (section 3's
-// rows; section 13, revision 6's Step 4): names, checked here, their
+// rows; docs/swarm-changelog.md, The build's seams, revision 6's
+// resources row): names, checked here, their
 // content at the launch, so a path the clone does not hold is valid;
 // references written one line each after resources, and read back.
 func TestValidateResourcesAndReferences(t *testing.T) {

@@ -8,8 +8,9 @@ import (
 	"daisy/internal/ops"
 )
 
-// Finding the swarm (docs/swarm.md section 11; section 13, Step 2's first
-// row), on real temp folders: a swarm repository's clone with no .daisy/
+// Finding the swarm (docs/swarm.md section 11; docs/swarm-changelog.md,
+// The build's seams, revision 6's finding-the-swarm row), on real temp
+// folders: a swarm repository's clone with no .daisy/
 // anywhere, found from its top and from a folder inside it, its .git a
 // directory or a worktree's file; a clone inside a Daisy workspace; the
 // old layout's swarm.json in <ws>/swarm/ no swarm (revision 6); init's

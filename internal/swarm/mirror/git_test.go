@@ -625,8 +625,8 @@ func TestRoundDiffNotInMirror(t *testing.T) {
 	}
 }
 
-// The mirrors' remotes (section 7.1, step 1; section 13, revision 6's
-// Step 3, the first row), with real git and upstream bare repositories
+// The mirrors' remotes (section 7.1, step 1; docs/swarm-changelog.md,
+// The build's seams, revision 6's mirrors' remotes row), with real git and upstream bare repositories
 // reached by URL: an entry named by its repo is reached at the swarm
 // repository's clone's origin with its last element replaced, its
 // ssh_command recorded in the mirror's config, changed and unset with the

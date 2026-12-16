@@ -230,7 +230,8 @@ func TestSwarmInitLabelsThroughGitea(t *testing.T) {
 }
 
 // `swarm init --defaults` in revision 6 through the cli and the gitea
-// adapter (section 13, revision 6's Step 6): in a folder holding a
+// adapter (docs/swarm-changelog.md, The build's seams, revision 6's
+// `init` row): in a folder holding a
 // product's clone and no workspace, the maintainer's token creates
 // acme/swarm-app private and gives swarm-bot write access, the swarm's
 // token reads and makes the labels, each request under the token its line

@@ -327,7 +327,7 @@ func TestSwarmCIDiffersLaterDirectory(t *testing.T) {
 }
 
 // The test services file at base is compared with the workflow's
-// services; one refused (section 7.9, As built) is one line of its own,
+// services; one refused (section 7.9, The comparison with CI) is one line of its own,
 // first, and the comparison is made without the file; with no workflow
 // on a pull request, neither is told.
 func TestSwarmCIDiffersServicesFile(t *testing.T) {

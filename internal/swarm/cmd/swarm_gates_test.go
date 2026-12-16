@@ -390,7 +390,8 @@ func TestSwarmApplyDescriptionIsNoAnswer(t *testing.T) {
 	}
 }
 
-// Every gate off (section 13, Step 29's second row): the batch proposes
+// Every gate off (docs/swarm-changelog.md, The build's seams, the gates
+// off row): the batch proposes
 // #1 straight to ready (T2), the architect's plan is accepted as written
 // (T6), the worker merges base first, both approvals, the merge step
 // merges slice 1 and relabels planned (T14), then slice 2 and its merge

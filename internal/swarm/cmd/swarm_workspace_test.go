@@ -961,7 +961,7 @@ func TestMergeStepUnreadablePlanBlocks(t *testing.T) {
 
 // swarm merge refuses a job with no built workspace whose plan, as the
 // replay builds it, is taken cut from its post, its out.md gone (section
-// 11, From R1; section 7.8, Rollout): exit 1 with the spec's text before
+// 11, The job's workspace in the maintainer's verbs; section 7.8, Rollout): exit 1 with the spec's text before
 // any write, nothing changed on the forge or on disk; so does a built
 // job whose plan.md is not there, its plan built in memory the same way
 // (section 7.8, Daisy's own reads). With the workspace built, the verb

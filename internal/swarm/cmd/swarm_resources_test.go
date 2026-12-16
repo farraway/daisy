@@ -73,7 +73,8 @@ func tree(t *testing.T, dir string) map[string]string {
 	return out
 }
 
-// The claim (section 13, revision 6's Step 4): an edit to a brief in
+// The claim (docs/swarm-changelog.md, The build's seams, revision 6's
+// resources row): an edit to a brief in
 // the swarm repository's clone, not pushed, reaches no prompt and no
 // mount, and pushed it reaches the next pass's; the brief mounted at
 // /job/resources/<repo>/<path>, a checkout without .git, the run's

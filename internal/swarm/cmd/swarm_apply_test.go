@@ -198,8 +198,8 @@ const claudeResult = `{"type":"result","is_error":false,"num_turns":4,"result":"
 
 var issue1 = forge.Ref{Repo: "swarm-app", N: 1}
 
-// ready → planning on both Fakes (docs/swarm.md section 13, Step 28's
-// row): the architect runs once, its output lands as a marked comment, T5;
+// ready → planning on both Fakes (docs/swarm-changelog.md, The build's
+// seams, the `proposal-accepted → plan-0-posted` row): the architect runs once, its output lands as a marked comment, T5;
 // a second pass launches nothing; an untrusted login's comment wakes
 // nobody, a trusted login's runs the architect again, which leaves the
 // label.
