@@ -77,3 +77,24 @@ func TestMove(t *testing.T) {
 		})
 	}
 }
+
+// The merge step's and the queue's relabel re-reads the issue after the
+// merge (AfterMerge): an issue the maintainer moved meanwhile is warned
+// of and left, not written on the stage the step read before the merge.
+func TestMergeRelabelReadsAgain(t *testing.T) {
+	f := forge.NewFake(clock(), "acme/app", []string{"app"}, forge.Account{Login: "swarm-bot"})
+	f.AddLabels(lifecycle.Labels...)
+	n, _ := f.CreateIssue("Job", "", []string{lifecycle.ReviewReady})
+	var out, warn bytes.Buffer
+	s := &Swarm{Forge: f, Out: &out, Err: &warn}
+	if err := s.mergeRelabel(forge.Ref{Repo: "app", N: n}, "T32", lifecycle.ChangesRequested); err != nil {
+		t.Fatal(err)
+	}
+	is, _ := f.Issue(n)
+	if !slices.Equal(is.Labels, []string{lifecycle.ReviewReady}) || out.Len() != 0 {
+		t.Errorf("labels %q, out %q: the moved issue was written on", is.Labels, out.String())
+	}
+	if want := "⚠ #1: relabelled to swarm:review-0-ready during the merge step; not relabelled\n"; warn.String() != want {
+		t.Errorf("warning %q, want %q", warn.String(), want)
+	}
+}
