@@ -2044,6 +2044,15 @@ they write.
   and [docs/swarm/decisions.md](swarm/decisions.md) lists them with
   their status. Where the text disagreed with the code, the text now
   follows the code. No choice changed, so no decision file was added.
+- 2026-12-15: section 5's table given a row for every move the code
+  makes, so that the one Move every stage write goes through is held to
+  it: T32, the merge queue's failed merge check, from the note under
+  the table to a row of its own; T17's row naming
+  `swarm:review-2-approved`, a merge check failed in the check
+  environment; and `lifecycle.Transitions` taking T31's review stages
+  to `swarm:proposal-accepted` with no plan, as its row already said.
+  The rows describe what the code did; no choice changed, so no
+  decision file was added.
 
 ## Moved from the contract, 2026-12-15
 

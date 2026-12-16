@@ -67,6 +67,7 @@ var Transitions = func() []Transition {
 		{"T15", []string{r2}, Done, "G3 off", true},
 		{"T16", []string{r2}, blocked, "G3 off", true},
 		{"T17", any, blocked, "", true},
+		{"T17", []string{r2}, blocked, "", true}, // a merge check failed in the check environment, the stage kept
 		{"T17", any, Clear(Question), "", true},
 		{"T18", any, Clear(Blocked), "", true},
 		{"T19", any, Closed, "", false},
@@ -87,8 +88,9 @@ var Transitions = func() []Transition {
 		{"T29", any, Clear(Question), "", true},
 		{"T30", any, Clear(Question), "", true},
 		{"T30", any, blocked, "", true},
-		{"T31", []string{p1}, pa, "", false},
+		{"T31", []string{p1, r0, r1, r2, r3}, pa, "", false},
 		{"T31", []string{r0, r1, r2, r3}, p1, "", false},
+		{"T32", []string{r2}, r3, "", true},
 		{"T33", []string{p0}, r1, "G2 on", true},
 		{"T33", []string{pa}, r1, "G2 off", true},
 		{"T34", []string{p1, r0, r1, r2, r3}, Clear(Blocked), "", false},
@@ -116,4 +118,19 @@ func Rows(from, move string, g Gates) []string {
 		}
 	}
 	return rows
+}
+
+// Known: id is a row of the table.
+func Known(id string) bool {
+	return slices.ContainsFunc(Transitions, func(t Transition) bool { return t.ID == id })
+}
+
+// Moves: row id of the table moves stage from to move (a stage, a
+// terminal, Closed, or a flag's Set or Clear), whoever makes it and under
+// whichever gate: what reconcile's Move holds each of its writes to
+// before it makes it.
+func Moves(id, from, move string) bool {
+	return slices.ContainsFunc(Transitions, func(t Transition) bool {
+		return t.ID == id && t.To == move && (slices.Contains(t.From, Any) || slices.Contains(t.From, from))
+	})
 }
