@@ -1,9 +1,10 @@
-package forge
+package lifecycle
 
 // The readers of old records: the stages' names before the rename of
-// decision 74, which EnsureLabels also renames on the forge. A run
-// recorded before the rename is read under the new names; retiring them
-// needs every <state> on a live machine and every forge's labels past it.
+// decision 74, which the forge adapter's EnsureLabels also renames on the
+// forge. A run recorded before the rename is read under the new names;
+// retiring them needs every <state> on a live machine and every forge's
+// labels past it.
 
 // Renamed is each stage label's name before the rename of decision 74
 // (docs/swarm/decisions/0074-the-label-vocabulary.md) by the name that

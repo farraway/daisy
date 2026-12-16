@@ -10,6 +10,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 	"daisy/internal/verb"
 )
@@ -62,7 +63,7 @@ func (a *applyWS) changesRequested() {
 	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass()
-	if got := labels(a.issue(1)); len(got) == 0 || got[0] != forge.ChangesRequested {
+	if got := labels(a.issue(1)); len(got) == 0 || got[0] != lifecycle.ChangesRequested {
 		a.t.Fatalf("not at changes requested: %v\n%s", got, a.stdout.String())
 	}
 }
@@ -202,7 +203,7 @@ func TestWorkerStartsFromKept(t *testing.T) {
 		if _, err := os.Stat(a.state("runs/1-worker-2")); err == nil {
 			t.Errorf("worker run 2 launched:\n%s", a.result("1-worker-2"))
 		}
-		if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !strings.Contains(a.lastComment(1), "Daisy cannot use jobs/1/slices/1/kept: not one line `<n>-worker-<k> <sha>`") {
+		if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || !strings.Contains(a.lastComment(1), "Daisy cannot use jobs/1/slices/1/kept: not one line `<n>-worker-<k> <sha>`") {
 			t.Errorf("not blocked: %v, last comment:\n%s", got, a.lastComment(1))
 		}
 	})
@@ -368,11 +369,11 @@ func TestStartBaseLine(t *testing.T) {
 
 	t.Run("a revised plan", func(t *testing.T) {
 		a, base, _ := blocked(t)
-		a.forge.Relabel(issue1, forge.Blocked, "")
-		a.forge.SetLabel(issue1, forge.ProposalAccepted)
+		a.forge.Relabel(issue1, lifecycle.Blocked, "")
+		a.forge.SetLabel(issue1, lifecycle.ProposalAccepted)
 		a.runner.Script(1, "architect", runner.Canned{Out: oneSlice + "\nStart: base\n"})
 		a.pass()
-		a.forge.SetLabel(issue1, forge.PlanAccepted)
+		a.forge.SetLabel(issue1, lifecycle.PlanAccepted)
 		next(t, a, 2, base)
 	})
 }
@@ -506,7 +507,7 @@ func TestSwarmUnblockStartBase(t *testing.T) {
 			if u := UsageError(""); !errors.As(err, &u) {
 				t.Fatalf("%v, want a usage error", err)
 			}
-			if len(a.issue(1).Comments) != before || !slices.Contains(labels(a.issue(1)), forge.Blocked) {
+			if len(a.issue(1).Comments) != before || !slices.Contains(labels(a.issue(1)), lifecycle.Blocked) {
 				t.Errorf("a usage error wrote to the forge: %q", a.bodies(1))
 			}
 		})

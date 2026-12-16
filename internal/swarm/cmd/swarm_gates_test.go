@@ -14,6 +14,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
 )
@@ -175,7 +176,7 @@ func TestSwarmApplyRoundLimit(t *testing.T) {
 				t.Errorf("the architect's revision:\n%s\n%s", sys, prompt)
 			}
 			if planGate {
-				if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", forge.Gated}) {
+				if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", lifecycle.Gated}) {
 					t.Fatalf("the revision moved the label: %v", got)
 				}
 				a.forge.SetLabel(issue1, "swarm:plan-1-accepted") // T7
@@ -202,7 +203,7 @@ func TestSwarmApplyRoundLimit(t *testing.T) {
 					t.Fatal(err)
 				}
 				second := mark("reconciler", 2) + "Review round 1 of 1 on [acme/app#1](https://forge.example.net/acme/app/pulls/1) requested changes again (at swarm:review-1-in-progress). The issue was moved to swarm:review-0-ready during the run, so it is not blocked."
-				if got := labels(a.issue(1)); slices.Contains(got, forge.Blocked) || a.bodies(1)[len(a.bodies(1))-1] != second {
+				if got := labels(a.issue(1)); slices.Contains(got, lifecycle.Blocked) || a.bodies(1)[len(a.bodies(1))-1] != second {
 					t.Fatalf("T11, second time, moved: %v %q", got, a.bodies(1))
 				}
 				// The note blocked nothing: status counts no block for it,
@@ -214,7 +215,7 @@ func TestSwarmApplyRoundLimit(t *testing.T) {
 				if !strings.Contains(a.stdout.String(), "\n  #1           plan revisions 1, blocks 0; app#1 rounds ") {
 					t.Errorf("status:\n%s", a.stdout.String())
 				}
-				if err := a.forge.Relabel(issue1, "", forge.Blocked); err != nil {
+				if err := a.forge.Relabel(issue1, "", lifecycle.Blocked); err != nil {
 					t.Fatal(err)
 				}
 				m := &maintainerWS{statusWS: a.statusWS, as: map[string]*forge.Fake{"jane-456": a.forge.As(forge.Account{Login: "jane"})}}
@@ -226,14 +227,14 @@ func TestSwarmApplyRoundLimit(t *testing.T) {
 			a.pass() // the adversary's request-changes, completing the pair alone
 			again := " requested changes again (at swarm:review-1-in-progress). Relabel the issue swarm:review-3-changes-requested for one more fix round or swarm:plan-0-posted to re-plan, then remove swarm:blocked."
 			second := mark("reconciler", 2) + "Review round 1 of 1 on " + appPull("1") + again + "\n\ncc @jane"
-			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-1-in-progress", "swarm:blocked", forge.Gated}) || a.bodies(1)[len(a.bodies(1))-1] != second ||
+			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-1-in-progress", "swarm:blocked", lifecycle.Gated}) || a.bodies(1)[len(a.bodies(1))-1] != second ||
 				!strings.Contains(a.result("1-adversary-2"), "\nflagged swarm:blocked\nrecorded\noutcome posted\n") {
 				t.Fatalf("T11, second time: %v %q", got, a.bodies(1))
 			}
 			// The maintainer's one more fix round, and the limit a third
 			// time: the same note as the second's, which counts no time.
 			a.forge.SetLabel(issue1, "swarm:review-3-changes-requested")
-			if err := a.forge.Relabel(issue1, forge.Blocked, ""); err != nil {
+			if err := a.forge.Relabel(issue1, lifecycle.Blocked, ""); err != nil {
 				t.Fatal(err)
 			}
 			a.runner.Script(1, "worker", work("v3"))
@@ -241,7 +242,7 @@ func TestSwarmApplyRoundLimit(t *testing.T) {
 			a.pass() // the worker
 			a.pass() // the adversary's request-changes, completing the pair alone
 			third := mark("reconciler", 3) + "Review round 2 of 1 on " + appPull("1") + again + "\n\ncc @jane"
-			if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || a.bodies(1)[len(a.bodies(1))-1] != third {
+			if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || a.bodies(1)[len(a.bodies(1))-1] != third {
 				t.Fatalf("T11, third time: %v %q", got, a.bodies(1))
 			}
 		})
@@ -266,7 +267,7 @@ func TestSwarmApplyPullOpeners(t *testing.T) {
 	if sys := a.file("1-adversary-1", "io/system.md"); !strings.Contains(sys, "Review pull request app#1, slice 1 of issue #1.") || len(ours) != 2 || len(theirs) != 0 {
 		t.Errorf("reviews: app#1 %d, app#%d %d\n%s", len(ours), evil, len(theirs), sys)
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) {
 		t.Errorf("labels %v", got)
 	}
 }
@@ -339,7 +340,7 @@ func TestSwarmApplyNoChange(t *testing.T) {
 			t.Fatalf("the pair completed on the adversary's review of the answer alone:\n%s", r)
 		}
 		a.pass() // the sympathetic reviewer, once the adversary approved: T9
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) {
 			t.Errorf("T9 on the answer: %v\n%s", got, a.stdout.String())
 		}
 	})
@@ -347,7 +348,7 @@ func TestSwarmApplyNoChange(t *testing.T) {
 		a := toChanges(t)
 		a.runner.Script(1, "worker", runner.Canned{Out: "Nothing to change.\n" + answer})
 		a.pass()
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-3-changes-requested", forge.Blocked, forge.Gated}) || !strings.Contains(a.result("1-worker-2"), "\nfailed: no commits\n") {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-3-changes-requested", lifecycle.Blocked, lifecycle.Gated}) || !strings.Contains(a.result("1-worker-2"), "\nfailed: no commits\n") {
 			t.Errorf("no commit and no NO CHANGE: line: %v\n%s", got, a.result("1-worker-2"))
 		}
 	})
@@ -356,7 +357,7 @@ func TestSwarmApplyNoChange(t *testing.T) {
 		a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:plan-1-accepted"})
 		a.runner.Script(1, "worker", runner.Canned{Out: answer})
 		a.pass()
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-1-accepted", forge.Blocked, forge.Gated}) || !strings.Contains(a.result("1-worker-1"), "\nfailed: no commits\n") {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-1-accepted", lifecycle.Blocked, lifecycle.Gated}) || !strings.Contains(a.result("1-worker-1"), "\nfailed: no commits\n") {
 			t.Errorf("NO CHANGE: on a first build: %v\n%s", got, a.result("1-worker-1"))
 		}
 	})
@@ -405,12 +406,12 @@ func TestSwarmApplyGatesOff(t *testing.T) {
 	a.release()
 	a.runner.Script(0, "owner", runner.Canned{Out: "## Drift check\nCheck the drift.\n", Stdout: claudeResult})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-accepted", forge.ClassArchitecture}) { // unclassed
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-accepted", lifecycle.ClassArchitecture}) { // unclassed
 		t.Fatalf("T2: %v", got)
 	}
 	a.runner.Script(1, "architect", runner.Canned{Out: twoSlices, Stdout: claudeResult})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-1-accepted", forge.ClassArchitecture}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-1-accepted", lifecycle.ClassArchitecture}) {
 		t.Fatalf("T6: %v", got)
 	}
 	if sys := a.file("1-architect-1", "io/system.md"); !strings.Contains(sys, "The plan is accepted as you write it: there is no revision round.") {
@@ -434,7 +435,7 @@ func TestSwarmApplyGatesOff(t *testing.T) {
 	}
 	is := a.issue(1)
 	ps := a.pulls(1)
-	if is.Open || len(ps) != 2 || !ps[0].Merged || !ps[1].Merged || !reflect.DeepEqual(is.Labels, []string{forge.Done}) {
+	if is.Open || len(ps) != 2 || !ps[0].Merged || !ps[1].Merged || !reflect.DeepEqual(is.Labels, []string{lifecycle.Done}) {
 		t.Errorf("T15: issue %+v, pulls %+v", is, ps)
 	}
 	if _, err := os.Stat(a.state("paused")); err == nil {
@@ -482,7 +483,7 @@ func TestSwarmApplyMergeRefused(t *testing.T) {
 	a.pass()
 	head := a.pulls(1)[0].HeadSHA
 	note := mark("reconciler", 1) + "merge of pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) at " + head[:7] + " refused: 405 not allowed to merge (at swarm:review-2-approved). Resolve it, then remove swarm:blocked.\n\ncc @jane"
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", "swarm:blocked", forge.Gated}) || a.bodies(1)[len(a.bodies(1))-1] != note ||
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", "swarm:blocked", lifecycle.Gated}) || a.bodies(1)[len(a.bodies(1))-1] != note ||
 		!strings.Contains(a.stdout.String(), "#1 merge of pull app#1 refused (405 not allowed to merge)\n#1 blocked\n") {
 		t.Errorf("T16: %v %q\n%s", got, a.bodies(1), a.stdout.String())
 	}
@@ -535,10 +536,10 @@ func TestSwarmApplyMergeRefusedNoteIsTheSwarms(t *testing.T) {
 		t.Errorf("after another login's copy, the last word before the gate note is %s's", last.Author)
 	}
 	a.forge.Say(issue1, "jane", "Try once more.")
-	a.forge.Relabel(issue1, forge.Blocked, "")
+	a.forge.Relabel(issue1, lifecycle.Blocked, "")
 	a.pass()
 	is = a.issue(1)
-	if last := is.Comments[len(is.Comments)-1]; last.Author != "swarm-bot" || last.Body != note || !reflect.DeepEqual(labels(is), []string{"swarm:review-2-approved", "swarm:blocked", forge.Gated}) {
+	if last := is.Comments[len(is.Comments)-1]; last.Author != "swarm-bot" || last.Body != note || !reflect.DeepEqual(labels(is), []string{"swarm:review-2-approved", "swarm:blocked", lifecycle.Gated}) {
 		t.Errorf("refused again: the last word is %s's, labels %v", last.Author, labels(is))
 	}
 }
@@ -554,7 +555,7 @@ func TestSwarmApplyCopiesTheLabel(t *testing.T) {
 	pr := forge.Ref{Repo: "app", N: 1}
 	a.forge.Relabel(pr, "", "needs-docs")
 	a.forge.SetLabel(issue1, "swarm:plan-0-posted")
-	a.forge.Relabel(issue1, "", forge.Blocked)
+	a.forge.Relabel(issue1, "", lifecycle.Blocked)
 	a.pass()
 	if got := a.pulls(1)[0].Labels; !reflect.DeepEqual(got, []string{"needs-docs", "swarm:plan-0-posted"}) || !strings.Contains(a.stdout.String(), "#1 pull app#1: swarm:plan-0-posted\n") {
 		t.Errorf("labels %v\n%s", got, a.stdout.String())
@@ -661,7 +662,7 @@ func TestRoundLimitReadsTheUnlinkedNote(t *testing.T) {
 	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
 	a.pass()
 	second := mark("reconciler", 1) + "Review round 1 of 1 on [acme/app#1](https://forge.example.net/acme/app/pulls/1) requested changes again (at swarm:review-1-in-progress)."
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !slices.ContainsFunc(a.bodies(1), func(b string) bool { return strings.HasPrefix(b, second) }) {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || !slices.ContainsFunc(a.bodies(1), func(b string) bool { return strings.HasPrefix(b, second) }) {
 		t.Errorf("labels %v, comments %q\n%s", got, a.bodies(1), a.stdout.String())
 	}
 }
@@ -676,7 +677,7 @@ func TestSwarmBlockedWhileGatedGetsTheBlockedNote(t *testing.T) {
 	os.WriteFile(a.state("paused"), []byte("paused 2026-11-06T14:00:00Z\n"), 0o644) // no role runs; the flag step still does
 	a.forge.CreateIssue("Planned", "Plan it.", []string{"swarm:plan-0-posted"})     // #1
 	a.forge.Comment(issue1, mark("architect", 1)+gatePlan)
-	a.forge.CreateIssue("Flagged by hand", "Plan it.", []string{"swarm:plan-0-posted", forge.Gated}) // #2
+	a.forge.CreateIssue("Flagged by hand", "Plan it.", []string{"swarm:plan-0-posted", lifecycle.Gated}) // #2
 	a.forge.Comment(a.ref(2), mark("architect", 1)+gatePlan)
 	a.pass()
 	if got := a.gateNotes(1); len(got) != 1 || !strings.Contains(got[0], "gated at plan-0-posted: the plan gate holds") {
@@ -684,7 +685,7 @@ func TestSwarmBlockedWhileGatedGetsTheBlockedNote(t *testing.T) {
 	}
 	for _, n := range []int{1, 2} {
 		a.tick()
-		a.forge.Relabel(a.ref(n), "", forge.Blocked)
+		a.forge.Relabel(a.ref(n), "", lifecycle.Blocked)
 		a.forge.Comment(a.ref(n), mark("reconciler", 1)+"architect run 1 failed: x (at swarm:plan-0-posted). Remove swarm:blocked to resume.")
 	}
 	a.pass()
@@ -768,7 +769,7 @@ func TestSwarmOverruledAtTheRoundLimit(t *testing.T) {
 				}
 				switch then {
 				case "approves":
-					if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) {
+					if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) {
 						t.Errorf("T9 after the overruling: %v", got)
 					}
 					// The merge gate's note names the head as approved by both.
@@ -776,7 +777,7 @@ func TestSwarmOverruledAtTheRoundLimit(t *testing.T) {
 						t.Errorf("the merge gate's note names no approved head %s: %q", head[:7], cs[len(cs)-1].Body)
 					}
 				default:
-					if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !slices.Contains(got, "swarm:review-1-in-progress") {
+					if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || !slices.Contains(got, "swarm:review-1-in-progress") {
 						t.Errorf("the round limit's second time: %v", got)
 					}
 				}

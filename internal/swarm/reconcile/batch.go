@@ -17,6 +17,7 @@ import (
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 )
@@ -60,14 +61,14 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Launch) error) erro
 	waiting := 0
 	for _, is := range open {
 		switch {
-		case slices.Contains(is.Labels, forge.ProposalPosted):
+		case slices.Contains(is.Labels, lifecycle.ProposalPosted):
 			if s.Cfg.Gates.Triage {
 				return nil
 			}
 			waiting++
-		case slices.Contains(is.Labels, forge.ProposalAccepted):
+		case slices.Contains(is.Labels, lifecycle.ProposalAccepted):
 			if s.Cfg.Gates.Triage {
-				if slices.Contains(is.Labels, forge.ClassArchitecture) {
+				if slices.Contains(is.Labels, lifecycle.ClassArchitecture) {
 					continue // triaged by the maintainer
 				}
 				full, err := s.Forge.Issue(is.Number)
@@ -85,7 +86,7 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Launch) error) erro
 	if p <= 0 {
 		return nil
 	}
-	followUps, err := s.Forge.Issues(forge.Open, forge.FollowUp)
+	followUps, err := s.Forge.Issues(forge.Open, lifecycle.FollowUp)
 	if err != nil {
 		return err
 	}
@@ -686,9 +687,9 @@ func (c *collection) batch() error {
 		}
 		return failed("proposed nothing")
 	}
-	label := forge.ProposalPosted
+	label := lifecycle.ProposalPosted
 	if !s.Cfg.Gates.Triage {
-		label = forge.ProposalAccepted
+		label = lifecycle.ProposalAccepted
 	}
 	for i, pr := range ps {
 		if err := c.propose(i+1, pr, label); err != nil {
@@ -768,7 +769,7 @@ func (c *collection) triage(out string, ps []Proposal) error {
 		if err != nil && !errors.Is(err, forge.ErrNotFound) {
 			return err
 		}
-		if err != nil || !is.Open || !slices.Contains(is.Labels, forge.FollowUp) {
+		if err != nil || !is.Open || !slices.Contains(is.Labels, lifecycle.FollowUp) {
 			fmt.Fprintf(s.Err, "⚠ #%d: Triaged names no open follow-up issue; ignored\n", tr.N)
 			continue
 		}
@@ -825,7 +826,7 @@ func (c *collection) propose(i int, pr Proposal, label string) error {
 		}
 		labels := []string{label}
 		if ProposalClass(c.r.Role, pr.Body) != Routine {
-			labels = append(labels, forge.ClassArchitecture) // unclassed is architecture
+			labels = append(labels, lifecycle.ClassArchitecture) // unclassed is architecture
 		}
 		n, err := s.Forge.CreateIssue(pr.Title, marker(c.r.Role, c.r.K)+body, labels)
 		if err != nil {

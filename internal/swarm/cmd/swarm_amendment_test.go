@@ -10,6 +10,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
 )
@@ -30,7 +31,7 @@ func TestSwarmApplyAnswerAmends(t *testing.T) {
 	a.runner.Script(1, "architect", runner.Canned{Out: amendment, Stdout: claudeResult})
 	a.setNow("2026-11-10T08:59:00Z") // the pass ticks a minute on
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted}) || a.lastComment(1) != mark("architect", 2)+amendment {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted}) || a.lastComment(1) != mark("architect", 2)+amendment {
 		t.Fatalf("labels %v, last %q\n%s", got, a.lastComment(1), a.stdout.String())
 	}
 	if got, ok := a.jobFile(1, "amendments/1.md"); !ok || got != amendment {
@@ -67,7 +68,7 @@ func TestOffItsStageAmendment(t *testing.T) {
 		a.runner.Script(1, "owner", runner.Canned{Out: "AMENDMENT: the brief asks for v2.\n", Stdout: claudeResult})
 		a.pass()
 		bodies := a.bodies(1)
-		if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !slices.Contains(bodies, note("owner", 1, forge.PlanAccepted)) ||
+		if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || !slices.Contains(bodies, note("owner", 1, lifecycle.PlanAccepted)) ||
 			slices.ContainsFunc(bodies, func(b string) bool { return strings.Contains(b, "the brief asks for v2") }) {
 			t.Errorf("labels %v, comments %q", got, bodies)
 		}
@@ -80,10 +81,10 @@ func TestOffItsStageAmendment(t *testing.T) {
 	})
 	t.Run("the architect's off a question run", func(t *testing.T) {
 		a := newApplyWS(t)
-		a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+		a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 		a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1 is 90%.\n"})
 		a.pass()
-		if is, bodies := a.issue(1), a.bodies(1); !reflect.DeepEqual(labels(is), []string{forge.ProposalAccepted, forge.Blocked, forge.Gated}) || !reflect.DeepEqual(bodies, []string{note("architect", 1, forge.ProposalAccepted)}) {
+		if is, bodies := a.issue(1), a.bodies(1); !reflect.DeepEqual(labels(is), []string{lifecycle.ProposalAccepted, lifecycle.Blocked, lifecycle.Gated}) || !reflect.DeepEqual(bodies, []string{note("architect", 1, lifecycle.ProposalAccepted)}) {
 			t.Errorf("labels %q, comments %q", is.Labels, bodies)
 		}
 		if _, ok := a.jobFile(1, "amendments/1.md"); ok {
@@ -126,8 +127,8 @@ func TestLaunchAmendmentRequest(t *testing.T) {
 		if sys := a.file("1-architect-3", "io/system.md"); !strings.Contains(sys, task(at)) || !strings.Contains(sys, `Begin your output with the line "AMENDMENT: <the correction>", or with "BLOCKED: <why>" when you cannot check it sound.`) {
 			t.Errorf("architect's system.md:\n%s", sys)
 		}
-		a.forge.Relabel(issue1, forge.Blocked, "")
-		a.forge.Relabel(issue1, forge.Gated, "")
+		a.forge.Relabel(issue1, lifecycle.Blocked, "")
+		a.forge.Relabel(issue1, lifecycle.Gated, "")
 		a.say(issue1, "jane", "Keep 80% then.")
 		a.runner.Script(1, "worker", work("v1"))
 		a.pass()
@@ -176,7 +177,7 @@ func TestSwarmApplyAmendmentCollected(t *testing.T) {
 		a.setNow("2026-11-10T08:59:00Z") // the pass ticks a minute on
 		a.pass()
 		const amendment = "AMENDMENT: Claim 1 checks main.go says v1 at 90%.\n"
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady}) || a.lastComment(1) != mark("architect", 2)+amendment {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady}) || a.lastComment(1) != mark("architect", 2)+amendment {
 			t.Fatalf("labels %v, last %q\n%s", got, a.lastComment(1), a.stdout.String())
 		}
 		p := a.pulls(1)[0]
@@ -204,7 +205,7 @@ func TestSwarmApplyAmendmentCollected(t *testing.T) {
 			a.runner.Script(1, "architect", runner.Canned{Out: tc.out, Stdout: claudeResult})
 			a.pass()
 			got := labels(a.issue(1))
-			if !slices.Contains(got, forge.Blocked) || !slices.Contains(got, forge.PlanAccepted) {
+			if !slices.Contains(got, lifecycle.Blocked) || !slices.Contains(got, lifecycle.PlanAccepted) {
 				t.Errorf("labels %v\n%s", got, a.stdout.String())
 			}
 			r := a.result("1-architect-2")
@@ -257,20 +258,20 @@ func TestSwarmAmendmentReopeningIsNoRound(t *testing.T) {
 	a.pass()
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // round 1 completes, approved
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewApproved, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewApproved, lifecycle.Gated}) {
 		t.Fatalf("not approved: %v\n%s", got, a.stdout.String())
 	}
 	a.say(issue1, "jane", "Amendment: claim 1 also checks main.go's newline.")
 	a.runner.Script(1, "architect", runner.Canned{Out: "AMENDMENT: claim 1 checks main.go ends in a newline.\n", Stdout: claudeResult})
-	a.pass()                                    // the amendment, posted on the pull request
-	a.forge.SetLabel(issue1, forge.ReviewReady) // the maintainer's relabel: review the head again
+	a.pass()                                        // the amendment, posted on the pull request
+	a.forge.SetLabel(issue1, lifecycle.ReviewReady) // the maintainer's relabel: review the head again
 	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
 	a.pass()
 	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "check", "adversary", "sympathetic", "architect", "adversary"}) {
 		t.Fatalf("launched %q\n%s", got, a.stdout.String())
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) {
-		t.Errorf("after the amendment's review: %v, want %s (T10)\n%q", got, forge.ChangesRequested, a.bodies(1))
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ChangesRequested}) {
+		t.Errorf("after the amendment's review: %v, want %s (T10)\n%q", got, lifecycle.ChangesRequested, a.bodies(1))
 	}
 	for _, b := range a.bodies(1) {
 		if strings.Contains(b, "Review round ") {
@@ -301,8 +302,8 @@ func TestSwarmApplyAmendedHeadWaitsForReview(t *testing.T) {
 	}) || a.pulls(1)[0].Merged {
 		t.Fatalf("no amendment on the open pull request\n%s", a.stdout.String())
 	}
-	if got := labels(a.issue(1)); !a.issue(1).Open || !slices.Contains(got, forge.ReviewReady) || slices.Contains(got, forge.ReviewApproved) || slices.Contains(got, forge.Blocked) ||
-		!strings.Contains(a.stdout.String(), forge.ReviewApproved+" → "+forge.ReviewReady+"\n") {
+	if got := labels(a.issue(1)); !a.issue(1).Open || !slices.Contains(got, lifecycle.ReviewReady) || slices.Contains(got, lifecycle.ReviewApproved) || slices.Contains(got, lifecycle.Blocked) ||
+		!strings.Contains(a.stdout.String(), lifecycle.ReviewApproved+" → "+lifecycle.ReviewReady+"\n") {
 		t.Fatalf("the amended head is not back in review, unblocked: %v\n%s", got, a.stdout.String())
 	}
 	a.forge.SetStatus("app", head, "ci / test", "success")
@@ -342,10 +343,10 @@ func TestSwarmApplyAmendmentReissuesBuilderPlan(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	plan := "## Steps\n\n1. app: change main.go to v1.\n2. app: add notes.md.\n\n## Test Plan\n\n1. main.go says v1.\n"
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 	a.runner.Script(1, "architect", runner.Canned{Out: plan, IO: builderPlan("## Slice 1\n\nPrint v1 at 80%.\n\n## Slice 2\n\nList v1.\n")})
 	a.pass()
-	a.forge.SetLabel(issue1, forge.PlanAccepted)
+	a.forge.SetLabel(issue1, lifecycle.PlanAccepted)
 	a.say(issue1, "jane", "Amendment: the threshold is 90%, not 80%.")
 	reissued := "## Slice 1\n\nPrint v1 at 90%.\n\n## Slice 2\n\nList v1 and 90%.\n"
 	// The amendment's own steps are no slices: the accepted plan's are cut.

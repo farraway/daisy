@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // The recorded pairs below are written from Gitea's API v1 Swagger
@@ -248,7 +249,7 @@ func TestGiteaLogin(t *testing.T) {
 
 func TestGiteaEnsureLabels(t *testing.T) {
 	refused := `{"message":"Must be an organization owner","url":"` + testAPI + `/swagger"}`
-	all := Labels
+	all := lifecycle.Labels
 	fifty := make([]string, 50)
 	for i := range fifty {
 		fifty[i] = "other-" + itoa(i)
@@ -306,7 +307,7 @@ func TestGiteaEnsureLabels(t *testing.T) {
 			rename(2, "swarm:proposal-accepted", 403, refused),
 		}, 0, 1, "forge: EnsureLabels: acme's labels to rename (keeping their issues): swarm:ready as swarm:proposal-accepted, swarm:planning as swarm:plan-0-posted, swarm:planned as swarm:plan-1-accepted, swarm:in-review as swarm:review-0-ready, swarm:approved as swarm:review-2-approved, swarm:reviewed as swarm:review-3-changes-requested; missing: swarm:plan-2-in-progress, swarm:review-1-in-progress, swarm:paused, swarm:blocking, swarm:class-architecture, swarm:question, swarm:follow-up; an owner of acme makes them once"},
 		{"a refused create (403) creates nothing more and names every missing label", []pair{
-			{"GET", listLabels, "", 200, labelList(Stages...)},
+			{"GET", listLabels, "", 200, labelList(lifecycle.Stages...)},
 			lastPage(listLabels),
 			createLabel("swarm:gated", 403, refused),
 		}, 0, 0, "forge: EnsureLabels: acme's labels missing: swarm:gated, swarm:blocked, swarm:paused, swarm:blocking, swarm:class-architecture, swarm:question, swarm:follow-up, swarm:done, swarm:rejected; an owner of acme makes them once"},
@@ -389,7 +390,7 @@ func TestIssuesWithoutLabel(t *testing.T) {
 
 	f := fakeForge(t)
 	a, _ := f.CreateIssue("A", "", nil)
-	b, _ := f.CreateIssue("B", "", []string{FollowUp})
+	b, _ := f.CreateIssue("B", "", []string{lifecycle.FollowUp})
 	f.CreatePull("app", "swarm/1-1", "main", "P", "Refs #1")
 	c, _ := f.CreateIssue("C", "", []string{"bug"})
 	f.CloseIssue(c)
@@ -399,7 +400,7 @@ func TestIssuesWithoutLabel(t *testing.T) {
 	if got, _ := f.Issues(Closed, ""); !reflect.DeepEqual(numbers(got), []int{c}) {
 		t.Errorf("Fake Issues(Closed, \"\") = %v, want [%d]", numbers(got), c)
 	}
-	if got, _ := f.Issues(Open, FollowUp); !reflect.DeepEqual(numbers(got), []int{b}) {
+	if got, _ := f.Issues(Open, lifecycle.FollowUp); !reflect.DeepEqual(numbers(got), []int{b}) {
 		t.Errorf("Fake Issues(Open, follow-up) = %v: a label still filters", numbers(got))
 	}
 }
@@ -585,7 +586,7 @@ func TestGiteaIssue(t *testing.T) {
 // which shadows the organization's (id 2).
 func idPairs(name string) []pair {
 	return []pair{
-		{"GET", listLabels, "", 200, labelList(Labels...)},
+		{"GET", listLabels, "", 200, labelList(lifecycle.Labels...)},
 		lastPage(listLabels),
 		{"GET", "/repos/acme/" + name + "/labels?page=1&limit=50", "", 200, `[` + label(40, "swarm:proposal-accepted") + `,` + label(41, "bug") + `]`},
 		lastPage("/repos/acme/" + name + "/labels?page=1&limit=50"),
@@ -691,24 +692,24 @@ func TestGiteaLabelIDsOncePerPass(t *testing.T) {
 		pair{"POST", "/repos/acme/app/issues", `{"title":"Y","body":"","labels":[40]}`, 201, `{"number":24}`})
 	pairs = append(append(pairs, idPairs("lib")...), add("lib", 5))
 	pairs = append(append(pairs, idPairs("app")...), add("app", 7))
-	pairs = append(pairs, pair{"GET", listLabels, "", 200, labelList(Labels...)}, lastPage(listLabels))
+	pairs = append(pairs, pair{"GET", listLabels, "", 200, labelList(lifecycle.Labels...)}, lastPage(listLabels))
 	pairs = append(append(pairs, idPairs("app")...), add("app", 7))
 	g, s := gitea(t, []string{"app", "lib"}, pairs...)
 	for _, n := range []int{7, 8} {
-		if err := g.Relabel(Ref{"app", n}, "", Gated); err != nil {
+		if err := g.Relabel(Ref{"app", n}, "", lifecycle.Gated); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if _, err := g.CreateIssue("Y", "", []string{"swarm:proposal-accepted"}); err != nil {
 		t.Fatal(err)
 	}
-	g.Relabel(Ref{"lib", 5}, "", Gated)
+	g.Relabel(Ref{"lib", 5}, "", lifecycle.Gated)
 	g.NewPass()
-	g.Relabel(Ref{"app", 7}, "", Gated)
-	if _, _, err := g.EnsureLabels(Labels); err != nil {
+	g.Relabel(Ref{"app", 7}, "", lifecycle.Gated)
+	if _, _, err := g.EnsureLabels(lifecycle.Labels); err != nil {
 		t.Fatal(err)
 	}
-	g.Relabel(Ref{"app", 7}, "", Gated)
+	g.Relabel(Ref{"app", 7}, "", lifecycle.Gated)
 	s.done()
 }
 

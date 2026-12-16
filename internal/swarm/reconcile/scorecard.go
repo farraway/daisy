@@ -13,6 +13,7 @@ import (
 	"daisy/internal/metrics"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 )
 
@@ -451,7 +452,7 @@ func followUps(rows []SliceScore, issues []forge.Issue, owner string) {
 			continue
 		}
 		for _, is := range issues {
-			if !slices.Contains(is.Labels, forge.FollowUp) || !followUpOf(is.Body, owner, forge.Pull{Repo: r.Repo, Number: r.Pull}) {
+			if !slices.Contains(is.Labels, lifecycle.FollowUp) || !followUpOf(is.Body, owner, forge.Pull{Repo: r.Repo, Number: r.Pull}) {
 				continue
 			}
 			r.FollowUp = is.Number

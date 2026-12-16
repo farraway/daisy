@@ -13,6 +13,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // scorecard is `swarm metrics --scorecard` with the values given over the
@@ -76,10 +77,10 @@ func TestScorecardRowPerMergedSlice(t *testing.T) {
 	a := newApplyWS(t)
 	home := a.metricsHome()
 	a.setNow("2026-11-06T15:00:00Z")
-	a.forge.CreateIssue("One", "one", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("One", "one", []string{lifecycle.ProposalAccepted})
 	a.setNow("2026-11-06T16:00:00Z")
-	a.forge.CreateIssue("Two", "two", []string{forge.ProposalAccepted})
-	a.forge.CreateIssue("Three", "three", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Two", "two", []string{lifecycle.ProposalAccepted})
+	a.forge.CreateIssue("Three", "three", []string{lifecycle.ProposalAccepted})
 
 	work := t.TempDir()
 	gitIn(t, work, "init", "-q", "-b", "main")

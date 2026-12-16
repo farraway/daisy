@@ -13,6 +13,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -31,7 +32,7 @@ func (a *applyWS) approvedHead(gateOff bool) string {
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary approves
 	a.pass() // the sympathetic reviewer, once the adversary approved: T9
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.ReviewApproved) {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.ReviewApproved) {
 		a.t.Fatalf("not approved: %v\n%s", got, a.stdout.String())
 	}
 	return a.pulls(1)[0].HeadSHA
@@ -143,7 +144,7 @@ func TestSwarmMergeCheckFailedBackToTheWorker(t *testing.T) {
 	note := mark("reconciler", 2) + "The merge check on pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) failed: its approved head " + head[:7] + " merged into main at " + base[:7] +
 		" fails `make check` (exit 2). The output is /job/memory/checks/" + sha + ".log. Merge main into swarm/1-1, fix what fails and commit; the reviewers then review the new head."
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) || len(comments) == 0 || comments[len(comments)-1].Body != note ||
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ChangesRequested}) || len(comments) == 0 || comments[len(comments)-1].Body != note ||
 		!strings.Contains(res, "\nfailed: merge check: exit 2\ncollected\n") || a.pulls(1)[0].Merged {
 		t.Fatalf("T32: %v %+v\n%s\n%s", got, comments, res, a.stdout.String())
 	}
@@ -229,7 +230,7 @@ func TestSwarmMergeWaitsForAnUnreportedRequiredContext(t *testing.T) {
 	a.forge.SetStatus("app", head, "lint", "success")
 	a.pass()
 	line := "#1 merge of pull app#1 waits: `ci / *` has not reported on " + head[:7] + ", and main requires it; the next pass tries again\n"
-	if got := labels(a.issue(1)); a.pulls(1)[0].Merged || slices.Contains(got, forge.Blocked) || !strings.Contains(a.stdout.String(), line) {
+	if got := labels(a.issue(1)); a.pulls(1)[0].Merged || slices.Contains(got, lifecycle.Blocked) || !strings.Contains(a.stdout.String(), line) {
 		t.Fatalf("waiting: %v\n%s", got, a.stdout.String())
 	}
 	a.forge.SetStatus("app", head, "ci / test", "success")
@@ -256,7 +257,7 @@ func TestSwarmMergeCheckBlocksAnUnreadableHead(t *testing.T) {
 	zero := strings.Repeat("0", 40)
 	note := mark("reconciler", 1) + "The merge check of pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) cannot run: the mirror of app cannot merge its approved head 0000000 into main at " + base[:7] +
 		" (at swarm:review-2-approved), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then remove swarm:blocked to resume.\n\ncc @jane"
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !slices.Contains(got, forge.ReviewApproved) || !slices.Contains(a.bodies(1), note) ||
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || !slices.Contains(got, lifecycle.ReviewApproved) || !slices.Contains(a.bodies(1), note) ||
 		a.pulls(1)[0].Merged || len(a.merges()) != 0 || !strings.Contains(a.stderr.String(), "⚠ #1: pull app#1's head "+zero[:7]+" not merged on the mirror (git merge-tree ") {
 		t.Errorf("%v %q\n%s\n%s", got, a.bodies(1), a.stdout.String(), a.stderr.String())
 	}
@@ -274,7 +275,7 @@ func TestSwarmMergeCheckConflictBackToTheWorker(t *testing.T) {
 		a.land("app", map[string]string{"main.go": "other\n"}, "another slice merged")
 		a.pass()
 		comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) || len(comments) == 0 || comments[len(comments)-1].Body != mark("reconciler", 1)+conflictIn(head, "`main.go`") ||
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ChangesRequested}) || len(comments) == 0 || comments[len(comments)-1].Body != mark("reconciler", 1)+conflictIn(head, "`main.go`") ||
 			len(a.merges()) != 0 || a.pulls(1)[0].Merged {
 			t.Errorf("gate off %v: T25: %v %+v %d checks\n%s", gateOff, got, comments, len(a.merges()), a.stdout.String())
 		}
@@ -307,7 +308,7 @@ func TestSwarmMergeCheckEnvironmentBlocks(t *testing.T) {
 	res := a.result("1-merge-2")
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
 	got := labels(a.issue(1))
-	if len(a.merges()) != 2 || !slices.Contains(got, forge.Blocked) || !slices.Contains(got, forge.ReviewApproved) || a.pulls(1)[0].Merged ||
+	if len(a.merges()) != 2 || !slices.Contains(got, lifecycle.Blocked) || !slices.Contains(got, lifecycle.ReviewApproved) || a.pulls(1)[0].Merged ||
 		!strings.Contains(res, "\ncheck rerun: untouched packages example.com/app/web\n") || !strings.Contains(res, "\nfailed: check environment: untouched packages example.com/app/web\ncollected\n") {
 		t.Fatalf("blocked: %v, %d checks\n%s\n%s", got, len(a.merges()), res, a.stdout.String())
 	}
@@ -389,7 +390,7 @@ func TestSwarmMergeCheckFailedOnAMovedBaseCheckedAgain(t *testing.T) {
 	a.pass()
 	moved := a.mainAt()
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.ReviewApproved) || len(comments) != 0 ||
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.ReviewApproved) || len(comments) != 0 ||
 		!strings.Contains(a.result("1-merge-2"), "\nstale "+moved+"\ncollected\n") ||
 		!strings.Contains(a.stdout.String(), "#1 merge run 2: merge check failed (exit 2) on main at ") {
 		t.Fatalf("sent back on a moved main: %v %+v\n%s\n%s", got, comments, a.result("1-merge-2"), a.stdout.String())
@@ -428,7 +429,7 @@ func TestSwarmMergeCheckFailedFetchTriedAgainNotSentBack(t *testing.T) {
 	}
 	a.pass()
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.ReviewApproved) || len(comments) != 0 ||
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.ReviewApproved) || len(comments) != 0 ||
 		!strings.Contains(a.result("1-merge-2"), "\nstale "+a.mainAt()+"\ncollected\n") {
 		t.Fatalf("sent back on a base unread: %v %+v\n%s\n%s", got, comments, a.result("1-merge-2"), a.stdout.String())
 	}
@@ -542,7 +543,7 @@ func TestSwarmMergeCheckStartsWithTheReview(t *testing.T) {
 	head := a.reviewWithEarlyCheck()
 	base := a.mainAt()
 	a.pass() // the adversary, and the merge check beside it
-	if got := labels(a.issue(1)); len(a.merges()) != 1 || !slices.Contains(got, forge.ReviewInProgress) ||
+	if got := labels(a.issue(1)); len(a.merges()) != 1 || !slices.Contains(got, lifecycle.ReviewInProgress) ||
 		!strings.HasPrefix(a.result("1-merge-1"), "merge app "+head+" into "+base+" at ") {
 		t.Fatalf("no merge check beside the review: %v, %d checks\n%s\n%s", got, len(a.merges()), a.result("1-merge-1"), a.stdout.String())
 	}
@@ -601,10 +602,10 @@ func TestSwarmEarlyMergeCheckFailureAtApproval(t *testing.T) {
 		comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
 		return slices.ContainsFunc(comments, func(c forge.Comment) bool { return strings.Contains(c.Body, "The merge check on pull request") })
 	}
-	if got := labels(a.issue(1)); posted() || slices.Contains(got, forge.ChangesRequested) {
+	if got := labels(a.issue(1)); posted() || slices.Contains(got, lifecycle.ChangesRequested) {
 		t.Fatalf("posted or relabelled while the pair reviews: %v\n%s", got, a.stdout.String())
 	}
-	for i := 0; i < 3 && !slices.Contains(labels(a.issue(1)), forge.ChangesRequested); i++ {
+	for i := 0; i < 3 && !slices.Contains(labels(a.issue(1)), lifecycle.ChangesRequested); i++ {
 		a.pass() // T9, then the queue
 	}
 	f := strings.Fields(strings.SplitN(res, "\n", 2)[0])
@@ -612,7 +613,7 @@ func TestSwarmEarlyMergeCheckFailureAtApproval(t *testing.T) {
 	note := mark("reconciler", 1) + "The merge check on pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) failed: its approved head " + head[:7] + " merged into main at " + base[:7] +
 		" fails `make check` (exit 2). The output is /job/memory/checks/" + sha + ".log. Merge main into swarm/1-1, fix what fails and commit; the reviewers then review the new head."
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) || len(comments) == 0 || comments[len(comments)-1].Body != note || a.pulls(1)[0].Merged {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ChangesRequested}) || len(comments) == 0 || comments[len(comments)-1].Body != note || a.pulls(1)[0].Merged {
 		t.Fatalf("not T32 at the approval: %v %+v\n%s", got, comments, a.stdout.String())
 	}
 	if ms := a.merges(); len(ms) != 1 {

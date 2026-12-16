@@ -61,6 +61,7 @@ dependency it avoids.
 | `internal/swarm/state` | `<state>`, a swarm's runtime state on this machine: `state.Dir`, each file of `docs/swarm.md` section 2 a method, and the pause |
 | `internal/swarm/declare` | `swarm.json`, its validation and `init`'s wizard; the secrets file, `<state>/env` |
 | `internal/swarm/ci` | the declared check compared with the forge's CI workflows: a warning per difference |
+| `internal/swarm/lifecycle` | the state machine of `docs/swarm.md` section 5: the stage labels, the flags and the terminals, importing nothing of the swarm |
 | `internal/swarm/forge` | the forge seam: `Adapter`, `gitea`, `Fake` |
 | `internal/swarm/provider` | each agent CLI's argv and what its output reports |
 | `internal/swarm/runner` | the containers: `Docker`, the login slots, `Fake` |

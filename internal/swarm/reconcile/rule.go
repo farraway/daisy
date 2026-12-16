@@ -12,28 +12,29 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // stageRoles is each stage's roles in the order they are taken (section
 // 5); plan-2-in-progress (a worker runs) and review-2-approved run nobody.
 var stageRoles = map[string][]declare.Role{
-	forge.ProposalPosted:   {declare.OwnerRole},
-	forge.ProposalAccepted: {declare.ArchitectRole},
-	forge.PlanPosted:       {declare.ArchitectRole},
-	forge.PlanAccepted:     {declare.WorkerRole},
-	forge.ReviewReady:      {declare.AdversaryRole, declare.SympatheticRole},
-	forge.ReviewInProgress: {declare.AdversaryRole, declare.SympatheticRole},
-	forge.ChangesRequested: {declare.WorkerRole},
+	lifecycle.ProposalPosted:   {declare.OwnerRole},
+	lifecycle.ProposalAccepted: {declare.ArchitectRole},
+	lifecycle.PlanPosted:       {declare.ArchitectRole},
+	lifecycle.PlanAccepted:     {declare.WorkerRole},
+	lifecycle.ReviewReady:      {declare.AdversaryRole, declare.SympatheticRole},
+	lifecycle.ReviewInProgress: {declare.AdversaryRole, declare.SympatheticRole},
+	lifecycle.ChangesRequested: {declare.WorkerRole},
 }
 
 // reviewing: the stage's roles are the reviewers, who read the current
 // pull request's reviews of its head.
 func reviewing(stage string) bool {
-	return stage == forge.ReviewReady || stage == forge.ReviewInProgress
+	return stage == lifecycle.ReviewReady || stage == lifecycle.ReviewInProgress
 }
 
 // onPull: the stage's role reads the current pull request's thread.
-func onPull(stage string) bool { return reviewing(stage) || stage == forge.ChangesRequested }
+func onPull(stage string) bool { return reviewing(stage) || stage == lifecycle.ChangesRequested }
 
 // InProgress is the stage a run of role launched on stage writes once its
 // container has started (section 5): plan-2-in-progress for every worker
@@ -41,10 +42,10 @@ func onPull(stage string) bool { return reviewing(stage) || stage == forge.Chang
 // "" when the launch writes none.
 func InProgress(role declare.Role, stage string) string {
 	switch {
-	case role == declare.WorkerRole && (stage == forge.PlanAccepted || stage == forge.ChangesRequested):
-		return forge.PlanInProgress
-	case role.Reviews() && stage == forge.ReviewReady:
-		return forge.ReviewInProgress
+	case role == declare.WorkerRole && (stage == lifecycle.PlanAccepted || stage == lifecycle.ChangesRequested):
+		return lifecycle.PlanInProgress
+	case role.Reviews() && stage == lifecycle.ReviewReady:
+		return lifecycle.ReviewInProgress
 	}
 	return ""
 }
@@ -96,7 +97,7 @@ func Triggered(t Turn, swarmLogin string, trusted []string) []declare.Role {
 		switch {
 		case t.Answerer != "":
 			roles = []declare.Role{t.Answerer}
-		case t.Replan && t.Label == forge.PlanAccepted:
+		case t.Replan && t.Label == lifecycle.PlanAccepted:
 			roles = []declare.Role{declare.ArchitectRole}
 		}
 		e, ok := NewestCounted(t.Thread, swarmLogin, trusted)
@@ -173,7 +174,7 @@ func answered(role, by declare.Role) bool {
 // Held is the flag that holds an issue whatever its stage (section 6,
 // rule 1): swarm:blocked, else swarm:paused; "" when it carries neither.
 func Held(labels []string) string {
-	for _, f := range []string{forge.Blocked, forge.Paused} {
+	for _, f := range []string{lifecycle.Blocked, lifecycle.Paused} {
 		if slices.Contains(labels, f) {
 			return f
 		}

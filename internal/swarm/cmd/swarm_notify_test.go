@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -72,7 +72,7 @@ func TestSwarmApplyNotifies(t *testing.T) {
 	a.say(issue1, "jane", "The app repository.")
 	a.runner.Script(1, "architect", runner.Canned{Out: "BLOCKED: which branch?\n"})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-accepted", forge.Blocked, forge.Gated}) || len(a.runner.Launches()) != 2 {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-accepted", lifecycle.Blocked, lifecycle.Gated}) || len(a.runner.Launches()) != 2 {
 		t.Fatalf("not lifted and blocked again: %v\n%s", got, a.stdout.String())
 	}
 	if got := notified(); !reflect.DeepEqual(got, append(want, want[0])) {
@@ -80,7 +80,7 @@ func TestSwarmApplyNotifies(t *testing.T) {
 	}
 
 	// Unblocked by hand: the item leaves, and the plan gate is another.
-	a.forge.Relabel(issue1, forge.Blocked, "")
+	a.forge.Relabel(issue1, lifecycle.Blocked, "")
 	a.runner.Script(1, "architect", runner.Canned{Out: archPlan})
 	a.pass()
 	gates := a.gateNotes(1)

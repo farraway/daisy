@@ -9,6 +9,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // Briefing is what `daisy swarm connect` reads on the forge (docs/swarm.md
@@ -54,7 +55,7 @@ func ReadBriefing(o ops.Ops, at declare.Place, cfg declare.Config, local string,
 	}
 	for _, n := range slices.Sorted(maps.Keys(read.issues)) {
 		is := read.issues[n].Issue
-		if !is.Open || !slices.Contains(is.Labels, forge.Question) {
+		if !is.Open || !slices.Contains(is.Labels, lifecycle.Question) {
 			continue
 		}
 		q := Question{Issue: n, Answerer: Answerer(is, read.login)}

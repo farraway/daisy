@@ -6,6 +6,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // The flag's predicate (section 5): for an architecture job, each gated
@@ -15,12 +16,12 @@ import (
 // never hold it, and the merge gate, which does.
 func TestGated(t *testing.T) {
 	gate := map[string]func(*declare.Gates){
-		forge.ProposalPosted: func(g *declare.Gates) { g.Triage = false },
-		forge.PlanPosted:     func(g *declare.Gates) { g.Plan = false },
-		forge.ReviewApproved: func(g *declare.Gates) { g.Merge = false },
+		lifecycle.ProposalPosted: func(g *declare.Gates) { g.Triage = false },
+		lifecycle.PlanPosted:     func(g *declare.Gates) { g.Plan = false },
+		lifecycle.ReviewApproved: func(g *declare.Gates) { g.Merge = false },
 	}
 	on := declare.Gates{Triage: true, Plan: true, Merge: true}
-	for _, stage := range forge.Stages {
+	for _, stage := range lifecycle.Stages {
 		if got := Gated([]string{stage}, on, Architecture); got != (gate[stage] != nil) {
 			t.Errorf("%s, every gate on: %v", stage, got)
 		}
@@ -28,11 +29,11 @@ func TestGated(t *testing.T) {
 			t.Errorf("%s, every gate off: gated", stage)
 		}
 		for _, g := range []declare.Gates{on, {}} {
-			if !Gated([]string{forge.Paused, stage, forge.Blocked}, g, Architecture) || !Gated([]string{forge.Paused, stage, forge.Blocked}, g, Routine) {
+			if !Gated([]string{lifecycle.Paused, stage, lifecycle.Blocked}, g, Architecture) || !Gated([]string{lifecycle.Paused, stage, lifecycle.Blocked}, g, Routine) {
 				t.Errorf("%s blocked, gates %+v: not gated", stage, g)
 			}
 		}
-		if got := Gated([]string{stage}, on, Routine); got != (stage == forge.ReviewApproved) {
+		if got := Gated([]string{stage}, on, Routine); got != (stage == lifecycle.ReviewApproved) {
 			t.Errorf("%s, a routine job, every gate on: %v", stage, got)
 		}
 		if off := gate[stage]; off != nil {
@@ -43,7 +44,7 @@ func TestGated(t *testing.T) {
 			}
 		}
 	}
-	for _, ls := range [][]string{{forge.Gated}, {forge.Blocked}, {forge.Done}, {forge.Rejected}, nil, {forge.ProposalPosted, forge.PlanPosted, forge.Blocked}} {
+	for _, ls := range [][]string{{lifecycle.Gated}, {lifecycle.Blocked}, {lifecycle.Done}, {lifecycle.Rejected}, nil, {lifecycle.ProposalPosted, lifecycle.PlanPosted, lifecycle.Blocked}} {
 		if Gated(ls, on, Architecture) {
 			t.Errorf("%q: not one stage, and gated", ls)
 		}
@@ -54,10 +55,10 @@ func TestGated(t *testing.T) {
 // closed issue's terminal.
 func TestBatchLinesNameTheStage(t *testing.T) {
 	f := forge.NewFake(clock(), "acme/app", []string{"app", "lib"}, forge.Account{Login: "swarm-bot"})
-	f.AddLabels(forge.Labels...)
-	f.CreateIssue("Open", "", []string{"swarm:proposal-posted", forge.Gated})
-	f.CreateIssue("Done", "", []string{forge.Done})
-	f.CreateIssue("Dropped", "", []string{forge.Rejected})
+	f.AddLabels(lifecycle.Labels...)
+	f.CreateIssue("Open", "", []string{"swarm:proposal-posted", lifecycle.Gated})
+	f.CreateIssue("Done", "", []string{lifecycle.Done})
+	f.CreateIssue("Dropped", "", []string{lifecycle.Rejected})
 	read := func(n int) forge.Issue { is, _ := f.Issue(n); return is }
 	b := job(f, 0, "owner", "")
 	b.Batch = &Batch{Open: []forge.Issue{read(1)}, Closed: []Closed{{Issue: read(2)}, {Issue: read(3)}}, Propose: 1}
@@ -85,15 +86,15 @@ func TestCurrentGateNote(t *testing.T) {
 		comments []forge.Comment
 		want     string // "" for none
 	}{
-		{"the newest, of this gating", []string{forge.PlanPosted, forge.Gated}, []forge.Comment{note(1, atTriage), note(3, atPlan)}, atPlan},
-		{"not flagged", []string{forge.PlanPosted}, []forge.Comment{note(3, atPlan)}, ""},
-		{"no note", []string{forge.PlanPosted, forge.Gated}, nil, ""},
-		{"a note of another stage", []string{forge.PlanPosted, forge.Gated}, []forge.Comment{note(1, atTriage)}, ""},
-		{"a plan after the note", []string{forge.PlanPosted, forge.Gated}, []forge.Comment{note(3, atPlan), plan}, ""},
-		{"blocked, the blocked gate's", []string{forge.PlanPosted, forge.Gated, forge.Blocked}, []forge.Comment{note(3, atPlan), note(4, blocked)}, blocked},
-		{"blocked, another gate's", []string{forge.PlanPosted, forge.Gated, forge.Blocked}, []forge.Comment{note(3, atPlan)}, ""},
-		{"not blocked, the blocked gate's", []string{forge.PlanPosted, forge.Gated}, []forge.Comment{note(4, blocked)}, ""},
-		{"another's note", []string{forge.PlanPosted, forge.Gated}, []forge.Comment{{Author: "jane", Body: gateMarker + "\n" + atPlan, Created: at(3)}}, ""},
+		{"the newest, of this gating", []string{lifecycle.PlanPosted, lifecycle.Gated}, []forge.Comment{note(1, atTriage), note(3, atPlan)}, atPlan},
+		{"not flagged", []string{lifecycle.PlanPosted}, []forge.Comment{note(3, atPlan)}, ""},
+		{"no note", []string{lifecycle.PlanPosted, lifecycle.Gated}, nil, ""},
+		{"a note of another stage", []string{lifecycle.PlanPosted, lifecycle.Gated}, []forge.Comment{note(1, atTriage)}, ""},
+		{"a plan after the note", []string{lifecycle.PlanPosted, lifecycle.Gated}, []forge.Comment{note(3, atPlan), plan}, ""},
+		{"blocked, the blocked gate's", []string{lifecycle.PlanPosted, lifecycle.Gated, lifecycle.Blocked}, []forge.Comment{note(3, atPlan), note(4, blocked)}, blocked},
+		{"blocked, another gate's", []string{lifecycle.PlanPosted, lifecycle.Gated, lifecycle.Blocked}, []forge.Comment{note(3, atPlan)}, ""},
+		{"not blocked, the blocked gate's", []string{lifecycle.PlanPosted, lifecycle.Gated}, []forge.Comment{note(4, blocked)}, ""},
+		{"another's note", []string{lifecycle.PlanPosted, lifecycle.Gated}, []forge.Comment{{Author: "jane", Body: gateMarker + "\n" + atPlan, Created: at(3)}}, ""},
 	} {
 		text, ok := CurrentGateNote(forge.Issue{Number: 4, Open: true, Labels: c.labels, Comments: c.comments}, "swarm-bot")
 		if ok != (c.want != "") || ok && text != c.want {

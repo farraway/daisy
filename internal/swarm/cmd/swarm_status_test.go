@@ -14,6 +14,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/verb"
 )
 
@@ -209,14 +210,14 @@ func stagedStatus(t *testing.T) *statusWS {
 	f.Say(p5, "jane", archMark)
 	issue("swarm:review-2-approved")           // 6
 	b := s.ref(issue("swarm:plan-1-accepted")) // 7: blocked at its stage
-	f.Relabel(b, "", forge.Blocked)
+	f.Relabel(b, "", lifecycle.Blocked)
 	f.Comment(b, reconciler)
 	issue("swarm:review-0-ready")    // 8
 	f.PullInIssues("swarm/8-1", "s") // 9: a pull request is no issue
 	f.Relabel(s.ref(9), "", "swarm:review-0-ready")
 	closed := issue("swarm:proposal-accepted") // 10
 	f.CloseIssue(closed)
-	f.Relabel(s.ref(issue("swarm:plan-1-accepted")), "", forge.Paused)       // 11
+	f.Relabel(s.ref(issue("swarm:plan-1-accepted")), "", lifecycle.Paused)   // 11
 	f.Say(s.ref(issue("swarm:proposal-accepted")), "jane", "Blocked by #3")  // 12: #3 open
 	f.Say(s.ref(issue("swarm:proposal-accepted")), "jane", "Blocked by #10") // 13: #10 closed
 	inMilestone(t, f, "roadmap: M0")                                         // next.md's M1 has none on the forge yet
@@ -654,7 +655,7 @@ func TestSwarmStatusStep7(t *testing.T) {
 
 	// The first real run's runs, recorded before decision 74's rename
 	// under the old stage names, which status reads under the new
-	// (forge.Renamed).
+	// (lifecycle.Renamed).
 	s.runResult("0-owner-1", ran("", "08:26:22", "2m32s", "propose 5\nposted\noutcome posted\ncollected\n"), "## a guess\n")
 	s.runResult("0-owner-2", ran("", "09:16:00", "2m57s", "propose 5\noutcome posted\ncollected\n"), "## lib: pin to v2.0.0\n"+m0)
 	s.runResult("6-architect-1", ran("ready", "10:06:00", "6m9s", "posted comment\nrelabelled swarm:proposal-accepted swarm:plan-0-posted\noutcome posted\ncollected\n"), "")
@@ -736,7 +737,7 @@ func TestSwarmStatusCorrections(t *testing.T) {
 	f.ReviewAs(pr, "SWARM-BOT", forge.Commented, "the swarm's own login, unmarked")
 	f.As(forge.Account{Login: "mallory"}).CreatePull("lib", "swarm/1-2", "main", "s", mark("worker", 2)+"Refs acme/swarm-app#1\n")
 	b := issue("swarm:proposal-posted", "") // 2: a block, no plan
-	f.Relabel(b, "", forge.Blocked)
+	f.Relabel(b, "", lifecycle.Blocked)
 	f.Comment(b, mark("reconciler", 1)+"owner run 1 failed: no output (at swarm:proposal-posted). Remove swarm:blocked to resume.")
 	issue("swarm:proposal-posted", mark("owner", 2)+m0) // 3: nothing to count
 	old := issue("swarm:proposal-accepted", mark("owner", 2)+"Brief: docs/briefs/m0.md — Later\n")

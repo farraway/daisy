@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -46,7 +46,7 @@ func TestSwarmKeptStartPushedWithoutNewCommits(t *testing.T) {
 		if p := a.pulls(1); len(p) != 1 || p[0].HeadSHA != kept || !p[0].Open {
 			t.Errorf("the pull request %+v, want one open on the kept %s", p, kept)
 		}
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady}) {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady}) {
 			t.Errorf("labels %v, want review-0-ready\n%s", got, a.stdout.String())
 		}
 	}
@@ -366,7 +366,7 @@ func TestSwarmKeptStartPushedWithoutNewCommits(t *testing.T) {
 		lines := []string{"start " + kept, "branch swarm/1-1 in app", "unpushed " + kept, "label swarm:plan-1-accepted", "started 2026-11-06T15:09:00Z",
 			"credential anthropic env CLAUDE_CODE_OAUTH_TOKEN", "relabelled swarm:plan-1-accepted swarm:plan-2-in-progress"}
 		os.WriteFile(filepath.Join(run, "result"), []byte(strings.Join(lines, "\n")+"\n"), 0o644)
-		a.forge.Relabel(issue1, forge.Blocked, "")
+		a.forge.Relabel(issue1, lifecycle.Blocked, "")
 		a.forge.SetLabel(issue1, "swarm:plan-2-in-progress")
 		a.pass()
 		held(t, a, kept, "abandoned")

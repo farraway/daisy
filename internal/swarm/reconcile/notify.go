@@ -11,6 +11,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // Maintainer is the login the reconciler's notes mention (section 5, The
@@ -48,14 +49,14 @@ func Waiting(is forge.Issue, pulls []forge.Pull, swarmLogin string, o Outputs) (
 	switch {
 	case !ok:
 		return "", nil
-	case slices.Contains(is.Labels, forge.Blocked) && AtAQuestion(is, swarmLogin):
+	case slices.Contains(is.Labels, lifecycle.Blocked) && AtAQuestion(is, swarmLogin):
 		return "question", nil
-	case slices.Contains(is.Labels, forge.Blocked):
+	case slices.Contains(is.Labels, lifecycle.Blocked):
 		return "blocked", nil
-	case stage == forge.ReviewApproved:
+	case stage == lifecycle.ReviewApproved:
 		return AfterApproval(is, pulls, swarmLogin, o)
 	}
-	return map[string]string{forge.ProposalPosted: "triage", forge.PlanPosted: "plan"}[stage], nil
+	return map[string]string{lifecycle.ProposalPosted: "triage", lifecycle.PlanPosted: "plan"}[stage], nil
 }
 
 // NoCheck is the declared repositories, by name in repos' order, whose
@@ -144,7 +145,7 @@ func (s *Swarm) waiting() ([]waitItem, error) {
 	for _, u := range capacity { // known by the line (section 7.10, The note)
 		out = append(out, waitItem{u.String(), fmt.Sprintf("%s capacity: %s %s unavailable until %s: %s", repo, u.Credential, u.Model, u.Until, u.Reason)})
 	}
-	gated, err := s.Forge.Issues(forge.Open, forge.Gated)
+	gated, err := s.Forge.Issues(forge.Open, lifecycle.Gated)
 	if err != nil {
 		return nil, err
 	}
@@ -155,11 +156,11 @@ func (s *Swarm) waiting() ([]waitItem, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !is.Open || !slices.Contains(is.Labels, forge.Gated) {
+		if !is.Open || !slices.Contains(is.Labels, lifecycle.Gated) {
 			continue
 		}
 		var pulls []forge.Pull
-		if stage, _ := StageOf(is); stage == forge.ReviewApproved && !slices.Contains(is.Labels, forge.Blocked) {
+		if stage, _ := StageOf(is); stage == lifecycle.ReviewApproved && !slices.Contains(is.Labels, lifecycle.Blocked) {
 			if pulls, err = s.pulls(n); err != nil {
 				return nil, err
 			}

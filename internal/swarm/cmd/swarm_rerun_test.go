@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -81,7 +81,7 @@ func TestSwarmCheckRerunOnceThenPosted(t *testing.T) {
 			t.Fatalf("pulls %+v", ps)
 		}
 		a.noChecks()
-		if got := labels(a.issue(1)); !slices.Equal(got, []string{forge.ReviewReady}) {
+		if got := labels(a.issue(1)); !slices.Equal(got, []string{lifecycle.ReviewReady}) {
 			t.Errorf("labels %v", got)
 		}
 	})
@@ -208,7 +208,7 @@ func TestSwarmCheckEnvironmentHeld(t *testing.T) {
 		if a.file("1-worker-1", "check-1.out") != webFailed || a.file("1-worker-1", "check.out") != webFailed {
 			t.Errorf("the two outputs: %q, %q", a.file("1-worker-1", "check-1.out"), a.file("1-worker-1", "check.out"))
 		}
-		if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) {
+		if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) {
 			t.Errorf("labels %v", got)
 		}
 		b := a.bodies(1)
@@ -273,7 +273,7 @@ func TestSwarmCheckEnvironmentHeld(t *testing.T) {
 			t.Errorf("swarm/1-1 at %s, want %s", got, h1)
 		}
 		a.noChecks()
-		if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) {
+		if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) {
 			t.Errorf("labels %v", got)
 		}
 	})

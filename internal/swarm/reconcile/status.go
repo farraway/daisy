@@ -15,6 +15,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 	"daisy/internal/swarm/state"
@@ -312,7 +313,7 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 		return nil, statusRead{}, err
 	}
 	r := &Status{Repository: cfg.Forge.Repo, Forge: StatusForge{cfg.Forge.ForgeHost(), cfg.Forge.Kind}, Repositories: names, Stages: map[string][]int{}}
-	for _, l := range forge.Stages {
+	for _, l := range lifecycle.Stages {
 		r.Stages[l] = []int{}
 	}
 	var opened, closed []forge.Issue
@@ -352,13 +353,13 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 	waits, classes := map[string][]int{}, map[int]string{}
 	r.Held = StatusHeld{Paused: []int{}, BlockedBy: []StatusBlock{}, Overlaps: []StatusBlock{}}
 	outputs := Outputs{FS: o.FS(), State: cfg.Forge.State(local)}
-	for _, l := range forge.Stages {
+	for _, l := range lifecycle.Stages {
 		for _, n := range r.Stages[l] {
 			is := issues[n].Issue
 			if stage, ok := StageOf(is); !ok || stage != l {
 				continue
 			}
-			if slices.Contains(is.Labels, forge.Paused) {
+			if slices.Contains(is.Labels, lifecycle.Paused) {
 				r.Held.Paused = append(r.Held.Paused, n)
 			}
 			j := &Job{SwarmLogin: acct.Login, N: n, Issue: is, Outputs: outputs}
@@ -773,7 +774,7 @@ func launches(fs ops.FS, cfg declare.Config, login string, si statusIssue, held 
 	}
 	turn := Turn{Label: label, Running: busyOn(fs, cfg.Forge.Repo, running, runs, n), Thread: IssueThread(is)}
 	switch {
-	case slices.Contains(is.Labels, forge.Question):
+	case slices.Contains(is.Labels, lifecycle.Question):
 		turn.Answerer = Answerer(is, login)
 	case reviewing(label) || onPull(label):
 		turn.Thread, turn.Reviews, turn.Head = j.roleThread(cur), j.Pull.Reviews, cur.HeadSHA
@@ -884,20 +885,20 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 		// review-1-in-progress; the round limit's second time is its flag,
 		// or, recorded before blocked was a flag, a move to it.
 		for _, m := range res.Relabels() {
-			if m[0] != forge.ReviewReady && m[0] != forge.ReviewInProgress {
+			if m[0] != lifecycle.ReviewReady && m[0] != lifecycle.ReviewInProgress {
 				continue
 			}
 			switch {
-			case m[1] == forge.ReviewApproved:
+			case m[1] == lifecycle.ReviewApproved:
 				t.Approved.PullRequests++
-			case outcome == "posted" && (m[1] == forge.PlanPosted || m[1] == forge.ProposalAccepted):
+			case outcome == "posted" && (m[1] == lifecycle.PlanPosted || m[1] == lifecycle.ProposalAccepted):
 				t.Approved.AtRoundLimit++
-			case outcome == "posted" && m[1] == forge.Blocked:
+			case outcome == "posted" && m[1] == lifecycle.Blocked:
 				t.Approved.AtRoundLimit++
 				t.Approved.BlockedThere++
 			}
 		}
-		if outcome == "posted" && res.Flagged(forge.Blocked) {
+		if outcome == "posted" && res.Flagged(lifecycle.Blocked) {
 			t.Approved.AtRoundLimit++
 			t.Approved.BlockedThere++
 		}
@@ -916,7 +917,7 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 // TimedStages is what a run's time is counted under: the owner's batch,
 // the nine stages by their labels in lifecycle order, and the check.
 func TimedStages() []string {
-	return append(append([]string{"batch"}, forge.Stages...), "check")
+	return append(append([]string{"batch"}, lifecycle.Stages...), "check")
 }
 
 // median is the middle of ds, or the mean of the two middle ones, to the
@@ -943,13 +944,13 @@ func heldByOverlaps(o ops.Ops, cfg declare.Config, login string, f forge.Adapter
 	t := touchRead{f: f, git: g, out: outputs, cfg: cfg, login: login, branches: map[string][]OpenBranch{}}
 	for _, n := range slices.Sorted(maps.Keys(issues)) {
 		si := issues[n]
-		if label, ok := StageOf(si.Issue); !ok || label != forge.PlanAccepted {
+		if label, ok := StageOf(si.Issue); !ok || label != lifecycle.PlanAccepted {
 			continue
 		}
 		if !slices.Contains(launches(o.FS(), cfg, login, si, *held, running, runs, n), declare.WorkerRole) {
 			continue
 		}
-		j := &Job{Cfg: cfg, SwarmLogin: login, N: n, Label: forge.PlanAccepted, Issue: si.Issue, Pulls: si.Pulls, Outputs: outputs}
+		j := &Job{Cfg: cfg, SwarmLogin: login, N: n, Label: lifecycle.PlanAccepted, Issue: si.Issue, Pulls: si.Pulls, Outputs: outputs}
 		if _, open := j.current(); open {
 			continue
 		}

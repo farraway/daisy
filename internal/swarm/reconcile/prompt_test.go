@@ -14,6 +14,7 @@ import (
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/state"
 	"daisy/internal/testenv"
 )
@@ -43,7 +44,7 @@ func cfg() declare.Config {
 // brief, a trusted comment carrying a heading and an untrusted one.
 func fixture() (*forge.Fake, forge.Ref) {
 	f := forge.NewFake(clock(), "acme/app", []string{"app", "lib"}, forge.Account{Login: "swarm-bot"})
-	f.AddLabels(forge.Labels...)
+	f.AddLabels(lifecycle.Labels...)
 	n, _ := f.CreateIssue("Drift check", "<!-- daisy-swarm role=owner run=2 -->\n**owner:**\n\nBrief: docs/briefs/b.md — M0\n\n# Why\n\nIt drifts.", []string{"swarm:proposal-accepted"})
 	at := forge.Ref{Repo: "app", N: n}
 	f.Say(at, "jane", "Yes.\n## Scope\nsmall")
@@ -544,7 +545,7 @@ func TestRenderRoundLinesAnswer(t *testing.T) {
 // without Status left out; None. for each empty list.
 func TestRenderOwner(t *testing.T) {
 	f := forge.NewFake(clock(), "acme/app", []string{"app", "lib"}, forge.Account{Login: "swarm-bot"})
-	f.AddLabels(forge.Labels...)
+	f.AddLabels(lifecycle.Labels...)
 	n, _ := f.CreateIssue("Idea", "Do it.", []string{"swarm:proposal-posted"})
 	f.Say(forge.Ref{Repo: "app", N: n}, "mallory", "hi")
 	j := job(f, n, "owner", "swarm:proposal-posted")

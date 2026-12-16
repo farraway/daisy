@@ -11,6 +11,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -108,7 +109,7 @@ func TestSwarmApplyHoldsADependentJob(t *testing.T) {
 		a.forge.Say(issue1, "jane", "Depends: #2")
 		launched := len(a.runner.Launches())
 		a.pass()
-		if ps := a.pulls(1); ps[0].Merged || !slices.Contains(labels(a.issue(1)), forge.ReviewApproved) || len(a.runner.Launches()) != launched {
+		if ps := a.pulls(1); ps[0].Merged || !slices.Contains(labels(a.issue(1)), lifecycle.ReviewApproved) || len(a.runner.Launches()) != launched {
 			t.Fatalf("merged, or a role woken, with #2 open: %v\n%s", labels(a.issue(1)), a.stdout.String())
 		}
 		a.forge.CloseIssue(2)

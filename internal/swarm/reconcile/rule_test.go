@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // The trigger rule as a table over (label, the newest counted entry's
@@ -200,7 +201,7 @@ func TestLifting(t *testing.T) {
 		{"a class statement", []forge.Comment{note, jane("Class: routine", 3)}, ""},
 		{"a Blocked by", []forge.Comment{note, jane("Blocked by #2", 3)}, ""},
 	} {
-		is := forge.Issue{Number: 1, Author: "jane", Body: "Check the drift.", Created: t0, Labels: []string{forge.PlanAccepted, forge.Blocked}, Comments: tc.comments}
+		is := forge.Issue{Number: 1, Author: "jane", Body: "Check the drift.", Created: t0, Labels: []string{lifecycle.PlanAccepted, lifecycle.Blocked}, Comments: tc.comments}
 		e, ok := Lifting(is, IssueThread(is), "swarm-bot", trusted)
 		if got := map[bool]string{true: e.Body}[ok]; got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
@@ -209,7 +210,7 @@ func TestLifting(t *testing.T) {
 	// The words are the caller's: a comment on a thread it does not give
 	// (the issue's, at a stage whose role reads the pull request's) lifts
 	// nothing; one it gives does.
-	is := forge.Issue{Number: 1, Labels: []string{forge.ReviewReady, forge.Blocked}, Comments: []forge.Comment{note, gate(2), jane("Use v1.", 3)}}
+	is := forge.Issue{Number: 1, Labels: []string{lifecycle.ReviewReady, lifecycle.Blocked}, Comments: []forge.Comment{note, gate(2), jane("Use v1.", 3)}}
 	if _, ok := Lifting(is, nil, "swarm-bot", trusted); ok {
 		t.Error("lifted from no thread")
 	}

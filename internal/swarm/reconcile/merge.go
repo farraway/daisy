@@ -9,6 +9,7 @@ import (
 
 	"daisy/internal/gitx"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // warnUnchecked is apply's warning of each repository the merge step
@@ -45,7 +46,7 @@ func (s *Swarm) warnUnchecked() {
 // whose mergeability is unknown, or read after this step merged into its
 // repository, waits too; of any other, T16, which blocks it.
 func (s *Swarm) mergeStep(merged map[string]bool) error {
-	issues, err := s.Forge.Issues(forge.Open, forge.ReviewApproved)
+	issues, err := s.Forge.Issues(forge.Open, lifecycle.ReviewApproved)
 	if err != nil {
 		return err
 	}
@@ -56,7 +57,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 		if err != nil {
 			return err
 		}
-		if stage, ok := StageOf(is); !is.Open || !ok || stage != forge.ReviewApproved || Held(is.Labels) != "" {
+		if stage, ok := StageOf(is); !is.Open || !ok || stage != lifecycle.ReviewApproved || Held(is.Labels) != "" {
 			continue // two labels (warned in step 5), moved or closed since the list was read, or held
 		}
 		pulls, err := s.pulls(n)
@@ -195,8 +196,8 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 					onHead = " at " + gitx.Short(head)
 				}
 				mk := marker(reconciler, max(k, 1))
-				l := s.mergeNote(n, fmt.Sprintf("merge of pull request %s%s refused: %s (at %s).", pullLink(s.owner(), cur), onHead, msg, forge.ReviewApproved),
-					fmt.Sprintf(" Resolve it, then remove %s.", forge.Blocked)+s.mention())
+				l := s.mergeNote(n, fmt.Sprintf("merge of pull request %s%s refused: %s (at %s).", pullLink(s.owner(), cur), onHead, msg, lifecycle.ReviewApproved),
+					fmt.Sprintf(" Resolve it, then remove %s.", lifecycle.Blocked)+s.mention())
 				// Posted already only when it is the issue's last word and
 				// the swarm's: a retry after a failed relabel, not another
 				// login's copy or an earlier block's same note.
@@ -212,7 +213,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 			fmt.Fprintf(s.Out, "#%d merged pull %s#%d (slice %d of %d)\n", n, cur.Repo, cur.Number, sl, S)
 		}
 		if sl < S {
-			if err := s.mergeRelabel(n, at, forge.PlanAccepted); err != nil {
+			if err := s.mergeRelabel(n, at, lifecycle.PlanAccepted); err != nil {
 				return err
 			}
 			continue
@@ -221,7 +222,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 			return err
 		}
 		fmt.Fprintf(s.Out, "#%d closed (last slice merged)\n", n)
-		if err := Retire(s.Forge, at, forge.ReviewApproved, is.Labels, forge.Done, s.Out); err != nil {
+		if err := Retire(s.Forge, at, lifecycle.ReviewApproved, is.Labels, lifecycle.Done, s.Out); err != nil {
 			return err
 		}
 		s.listPulls(is) // step (8) lists the open issues alone
@@ -263,7 +264,7 @@ func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, f
 	if err := s.postNote(is.Number, ref, comments, marker(reconciler, max(k, 1)), s.mergeNote(is.Number, text, tail), posted, ""); err != nil {
 		return err
 	}
-	return s.mergeRelabel(is.Number, at, forge.ChangesRequested)
+	return s.mergeRelabel(is.Number, at, lifecycle.ChangesRequested)
 }
 
 // Checks is what the checks on an approved head say of its merge
@@ -386,7 +387,7 @@ func (s *Swarm) checksFailed(is forge.Issue, p forge.Pull, head string, k int, f
 	if err := s.postNote(is.Number, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
 		return err
 	}
-	return s.mergeRelabel(is.Number, s.issueRef(is.Number), forge.ChangesRequested)
+	return s.mergeRelabel(is.Number, s.issueRef(is.Number), lifecycle.ChangesRequested)
 }
 
 // Direction is the comment that sends an approved pull request p of issue
@@ -473,8 +474,8 @@ func sentBackAgainNote(owner, base string, n int, p forge.Pull, head string, fil
 		conflict = " (they conflict in " + quoted(files) + ")"
 	}
 	return fmt.Sprintf("Pull request %s was sent back to merge %s at %s once already, was approved again at that head, and still does not merge into %s%s (at %s).",
-			pullLink(owner, p), base, gitx.Short(head), base, conflict, forge.ReviewApproved),
-		fmt.Sprintf(" Merge %s into %s, or relabel the issue, then remove %s.", base, branch, forge.Blocked)
+			pullLink(owner, p), base, gitx.Short(head), base, conflict, lifecycle.ReviewApproved),
+		fmt.Sprintf(" Merge %s into %s, or relabel the issue, then remove %s.", base, branch, lifecycle.Blocked)
 }
 
 // mergeRelabel is T14: approved to `to`, the labels read again right
@@ -484,11 +485,11 @@ func (s *Swarm) mergeRelabel(n int, at forge.Ref, to string) error {
 	if _, ok, err := s.stillApproved(n); err != nil || !ok {
 		return err
 	}
-	if err := s.Forge.Relabel(at, forge.ReviewApproved, to); err != nil {
+	if err := s.Forge.Relabel(at, lifecycle.ReviewApproved, to); err != nil {
 		return err
 	}
 	s.moved(n, to)
-	fmt.Fprintf(s.Out, "#%d %s → %s\n", n, forge.ReviewApproved, to)
+	fmt.Fprintf(s.Out, "#%d %s → %s\n", n, lifecycle.ReviewApproved, to)
 	return nil
 }
 
@@ -499,7 +500,7 @@ func (s *Swarm) mergeBlock(n int, at forge.Ref) error {
 	if err != nil || !ok {
 		return err
 	}
-	return Flag(s.Forge, at, labels, forge.Blocked, s.Out)
+	return Flag(s.Forge, at, labels, lifecycle.Blocked, s.Out)
 }
 
 // stillApproved is issue n's labels and whether it is still at
@@ -509,7 +510,7 @@ func (s *Swarm) stillApproved(n int) ([]string, bool, error) {
 	if err != nil {
 		return nil, false, err
 	}
-	if stage, ok := StageOf(is); !ok || stage != forge.ReviewApproved {
+	if stage, ok := StageOf(is); !ok || stage != lifecycle.ReviewApproved {
 		fmt.Fprintf(s.Err, "⚠ #%d: relabelled to %s during the merge step; not relabelled\n", n, stage)
 		return nil, false, nil
 	}

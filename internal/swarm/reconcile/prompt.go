@@ -12,6 +12,7 @@ import (
 	"daisy/internal/swarm/brief"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/provider"
 )
 
@@ -135,15 +136,15 @@ func (l *Launch) prompt(head string) string {
 		switch {
 		case l.Role == declare.ArchitectRole && open:
 			blocks = append(blocks, l.earlier(), l.pullRequest(cur), "# Check", l.Check)
-		case l.Role == declare.ArchitectRole && l.Label == forge.PlanAccepted:
+		case l.Role == declare.ArchitectRole && l.Label == lifecycle.PlanAccepted:
 			blocks = append(blocks, l.earlier())
 		}
 	default:
-		if l.Role == declare.WorkerRole && l.Label == forge.PlanAccepted {
+		if l.Role == declare.WorkerRole && l.Label == lifecycle.PlanAccepted {
 			blocks = append(blocks, "# Direction", l.direction())
 		}
 		blocks = append(blocks, l.questions(), l.earlier())
-		if open || l.Label == forge.ChangesRequested || reviewer {
+		if open || l.Label == lifecycle.ChangesRequested || reviewer {
 			blocks = append(blocks, l.pullRequest(cur), "# Check", l.Check)
 		}
 		if reviewer && len(l.Artifacts) > 0 {
@@ -790,7 +791,7 @@ func (b *Batch) sections(l *Launch) []string {
 	line := func(is forge.Issue) string {
 		stage := ""
 		for _, label := range is.Labels {
-			if forge.IsStage(label) || label == forge.Done || label == forge.Rejected {
+			if lifecycle.IsStage(label) || label == lifecycle.Done || label == lifecycle.Rejected {
 				stage = strings.TrimPrefix(label, "swarm:")
 			}
 		}

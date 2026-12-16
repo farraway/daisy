@@ -12,6 +12,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 )
@@ -109,7 +110,7 @@ func (s *Swarm) collect(r Run) error {
 	var pull *forge.Pull
 	if r.Role.OnPull() {
 		pull = c.runPull(pulls)
-		onPull := r.Role != declare.WorkerRole || c.label == forge.ChangesRequested
+		onPull := r.Role != declare.WorkerRole || c.label == lifecycle.ChangesRequested
 		if pull != nil && !pull.Open || pull == nil && onPull && !res.LaunchFailed() {
 			if err := c.restore(); err != nil {
 				return err
@@ -193,8 +194,8 @@ func (s *Swarm) collect(r Run) error {
 		if err := c.comment(r.Role, text); err != nil {
 			return err
 		}
-		if c.label == forge.ProposalPosted && !s.Cfg.Gates.Triage {
-			if err := c.relabel(forge.ProposalAccepted); err != nil {
+		if c.label == lifecycle.ProposalPosted && !s.Cfg.Gates.Triage {
+			if err := c.relabel(lifecycle.ProposalAccepted); err != nil {
 				return err
 			}
 		}
@@ -205,7 +206,7 @@ func (s *Swarm) collect(r Run) error {
 		// On plan-1-accepted (the rulings changed, section 6), STANDS:
 		// confirms the plan, which stays accepted; a revised plan goes
 		// to the plan gate (T27), or with it off is accepted as written.
-		confirms := c.label == forge.PlanAccepted && strings.HasPrefix(strings.TrimRight(first, "\r "), stands)
+		confirms := c.label == lifecycle.PlanAccepted && strings.HasPrefix(strings.TrimRight(first, "\r "), stands)
 		if _, bad := SliceRepos(string(out), s.Cfg.RepoNames(), s.mirrors()); len(bad) > 0 && !confirms {
 			return c.fail("bad slices: " + numbers(bad))
 		}
@@ -219,12 +220,12 @@ func (s *Swarm) collect(r Run) error {
 		}
 		to := ""
 		switch {
-		case c.label == forge.ProposalAccepted && s.Cfg.Gates.Plan:
-			to = forge.PlanPosted
-		case c.label == forge.ProposalAccepted:
-			to = forge.PlanAccepted
-		case c.label == forge.PlanAccepted && !confirms && s.Cfg.Gates.Plan:
-			to = forge.PlanPosted
+		case c.label == lifecycle.ProposalAccepted && s.Cfg.Gates.Plan:
+			to = lifecycle.PlanPosted
+		case c.label == lifecycle.ProposalAccepted:
+			to = lifecycle.PlanAccepted
+		case c.label == lifecycle.PlanAccepted && !confirms && s.Cfg.Gates.Plan:
+			to = lifecycle.PlanPosted
 		}
 		if to != "" {
 			if err := c.relabel(to); err != nil {
@@ -253,7 +254,7 @@ func (c *collection) overrule(text string, p forge.Pull) error {
 	if err := c.sayLong(ref, existing, c.r.Role, c.runText(c.r.Role, text, "")); err != nil {
 		return err
 	}
-	if err := c.relabel(forge.ReviewInProgress); err != nil {
+	if err := c.relabel(lifecycle.ReviewInProgress); err != nil {
 		return err
 	}
 	return c.end("posted")
@@ -310,7 +311,7 @@ func offStage(role declare.Role, first, label string, questionRun, amendmentRun 
 	case questionRun:
 	case role.Answers() && strings.HasPrefix(first, question):
 		return question
-	case role == declare.ArchitectRole && strings.HasPrefix(first, stands) && label != forge.PlanAccepted:
+	case role == declare.ArchitectRole && strings.HasPrefix(first, stands) && label != lifecycle.PlanAccepted:
 		return stands
 	}
 	return ""
@@ -472,7 +473,7 @@ func (c *collection) relabel(to string) error {
 	}
 	now := ""
 	for _, l := range c.is.Labels {
-		if forge.IsStage(l) {
+		if lifecycle.IsStage(l) {
 			now = l
 		}
 	}
@@ -514,7 +515,7 @@ const notBlockedTail = ", so it is not blocked."
 // and the stage it was launched on for every other role.
 func (c *collection) home() string {
 	if (c.r.Role.Reviews()) && reviewing(c.label) {
-		return forge.ReviewReady
+		return lifecycle.ReviewReady
 	}
 	return c.label
 }
@@ -583,7 +584,7 @@ func (c *collection) block() error {
 	if err := c.relabel(c.home()); err != nil {
 		return err
 	}
-	if err := c.flag(forge.Blocked, true); err != nil {
+	if err := c.flag(lifecycle.Blocked, true); err != nil {
 		return err
 	}
 	return c.unquestion()
@@ -660,7 +661,7 @@ func (c *collection) fail(reason string) error {
 		}
 		head += stopped
 	}
-	return c.note(head, "Remove "+forge.Blocked+" to resume.", kept, "failed")
+	return c.note(head, "Remove "+lifecycle.Blocked+" to resume.", kept, "failed")
 }
 
 // stoppedOutput is what a run stopped at its deadline had written to
@@ -687,7 +688,7 @@ func (c *collection) stoppedOutput() (string, error) {
 // worker in reviewed and the reviewers, else on the issue; then the note
 // and T17.
 func (c *collection) blocked(text string, pull *forge.Pull) error {
-	onPull := c.r.Role.Reviews() || c.r.Role == declare.WorkerRole && c.label == forge.ChangesRequested
+	onPull := c.r.Role.Reviews() || c.r.Role == declare.WorkerRole && c.label == lifecycle.ChangesRequested
 	if onPull && pull != nil {
 		ref := forge.Ref{Repo: pull.Repo, N: pull.Number}
 		existing, err := c.s.Forge.PullComments(ref)
@@ -704,7 +705,7 @@ func (c *collection) blocked(text string, pull *forge.Pull) error {
 	if err != nil {
 		return err
 	}
-	return c.note(fmt.Sprintf("%s run %d is blocked (at %s).", c.r.Role, c.r.K, c.home()), "Answer, then remove "+forge.Blocked+" to resume.", kept, "blocked")
+	return c.note(fmt.Sprintf("%s run %d is blocked (at %s).", c.r.Role, c.r.K, c.home()), "Answer, then remove "+lifecycle.Blocked+" to resume.", kept, "blocked")
 }
 
 // keptNote keeps a worker run's commits (section 7.6, step 2) and is the

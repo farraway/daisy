@@ -12,6 +12,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -33,8 +34,8 @@ func interventions(t *testing.T, home string) []map[string]string {
 func interventionWS(t *testing.T) (*applyWS, *maintainerWS, string) {
 	a := newApplyWS(t)
 	home := a.metricsHome()
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalPosted})
-	a.forge.CreateIssue("Lint check", "Check the lint.", []string{forge.ProposalPosted})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalPosted})
+	a.forge.CreateIssue("Lint check", "Check the lint.", []string{lifecycle.ProposalPosted})
 	m := &maintainerWS{statusWS: a.statusWS}
 	m.secrets(bothTokens)
 	m.as = map[string]*forge.Fake{"tok-123": a.forge, "jane-456": a.forge.As(forge.Account{Login: "jane"})}
@@ -309,7 +310,7 @@ func TestSwarmApplyCommandRecordsItsIntervention(t *testing.T) {
 	a := newApplyWS(t)
 	home := a.metricsHome()
 	a.maintainer()
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalPosted, forge.Blocked})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalPosted, lifecycle.Blocked})
 	id := a.say(issue1, "jane", "/swarm unblock --type I2 Main is green again.")
 	a.pass()
 	want := answer(id, "/swarm unblock --type I2 Main is green again.", "Done:\n\n    Maintainer jane on acme/swarm-app\n    #1 commented on the issue\n    #1 blocked cleared\n    Intervention 1-intervention-1 recorded: I2\n")
@@ -351,7 +352,7 @@ func TestSwarmJournalKeepsALineQueuedDuringItsPush(t *testing.T) {
 	once := filepath.Join(t.TempDir(), "once")
 	late := "2026-11-06 - 1501 0-intervention-1: I13; intervene; Published a patch."
 	os.WriteFile(filepath.Join(up, "hooks", "pre-receive"), []byte("#!/bin/sh\n[ -e "+once+" ] || { printf '%s\\n' '"+late+"' >> "+queue+"; touch "+once+"; }\nexit 0\n"), 0o755)
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 	a.runner.Script(1, "architect", runner.Canned{Out: archPlan})
 	a.pass()
 	if !strings.Contains(gitIn(t, up, "show", "main:journal/2026-11-06.md"), " 1-architect-1: posted;") {

@@ -16,6 +16,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 	"daisy/internal/verb"
 )
@@ -186,7 +187,7 @@ func TestReadSecretsKeepsTheNamesAsked(t *testing.T) {
 func TestSwarmMaintainerBlankComment(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", forge.Blocked})
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", lifecycle.Blocked})
 	var u UsageError
 	if err := m.verb(swarmUnblock, "1", " ", "\t"); !errors.As(err, &u) || len(m.writes(1)) != 0 {
 		t.Errorf("unblock: %v; writes %q", err, m.writes(1))
@@ -203,8 +204,8 @@ func TestSwarmMaintainerBlankComment(t *testing.T) {
 func TestSwarmMaintainerRunAgainPostsOnce(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", forge.Blocked}) // #1
-	m.wrap = func(f *forge.Fake) forge.Adapter { return &refuseOnce{Fake: f, remove: forge.Blocked} }
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", lifecycle.Blocked}) // #1
+	m.wrap = func(f *forge.Fake) forge.Adapter { return &refuseOnce{Fake: f, remove: lifecycle.Blocked} }
 	if err := m.verb(swarmUnblock, "1", "Carry", "on."); err == nil {
 		t.Fatal("the refused flag removal: no error")
 	}
@@ -235,7 +236,7 @@ func TestSwarmMaintainerMergeBackRunAgain(t *testing.T) {
 	m.forge.Comment(issue1, mark("architect", 1)+twoSlices)
 	pr := m.approvedPull(1, "c1abcdef99")
 	m.forge.SetMergeable(pr, forge.MergeableNo)
-	m.wrap = func(f *forge.Fake) forge.Adapter { return &refuseOnce{Fake: f, remove: forge.ReviewApproved} }
+	m.wrap = func(f *forge.Fake) forge.Adapter { return &refuseOnce{Fake: f, remove: lifecycle.ReviewApproved} }
 	if err := m.verb(swarmMerge, "1"); err == nil {
 		t.Fatal("the refused relabel: no error")
 	}
@@ -275,7 +276,7 @@ func TestSwarmUnblockSaysWhereItCommented(t *testing.T) {
 		{"swarm:review-3-changes-requested", "#%d commented on the issue\n", false, false, false}, // no pull request
 		{"swarm:review-3-changes-requested", "#%d commented on the issue\n", true, false, true},   // its pull request closed
 	} {
-		n, _ := m.forge.CreateIssue(tc.stage, mark("owner", 1)+"a", []string{tc.stage, forge.Blocked})
+		n, _ := m.forge.CreateIssue(tc.stage, mark("owner", 1)+"a", []string{tc.stage, lifecycle.Blocked})
 		at := m.ref(n)
 		var pr forge.Ref
 		if tc.pull {
@@ -306,17 +307,17 @@ func TestSwarmUnblockSaysWhereItCommented(t *testing.T) {
 func TestSwarmMaintainerKeepsTheFlagWhereGated(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:proposal-posted", forge.Blocked, forge.Gated}) // #1
-	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{"swarm:plan-1-accepted", forge.Blocked, forge.Gated}) // #2
-	m.forge.CreateIssue("C", mark("owner", 1)+"c", []string{"swarm:proposal-posted", forge.Blocked, forge.Gated}) // #3
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:proposal-posted", lifecycle.Blocked, lifecycle.Gated}) // #1
+	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{"swarm:plan-1-accepted", lifecycle.Blocked, lifecycle.Gated}) // #2
+	m.forge.CreateIssue("C", mark("owner", 1)+"c", []string{"swarm:proposal-posted", lifecycle.Blocked, lifecycle.Gated}) // #3
 	const head = "Maintainer jane on acme/swarm-app\n"
 	m.ok(swarmUnblock, head+"#1 commented on the issue\n#1 blocked cleared\n", "1", "go")
 	m.ok(swarmUnblock, head+"#2 commented on the issue\n#2 blocked cleared\n#2 gated cleared\n", "2", "go")
 	m.ok(swarmTriage, head+"#3 swarm:proposal-posted → swarm:proposal-accepted\n", "3")
 	for n, want := range map[int][]string{
-		1: {"swarm:proposal-posted", forge.Gated},
+		1: {"swarm:proposal-posted", lifecycle.Gated},
 		2: {"swarm:plan-1-accepted"},
-		3: {forge.Blocked, forge.Gated, "swarm:proposal-accepted"},
+		3: {lifecycle.Blocked, lifecycle.Gated, "swarm:proposal-accepted"},
 	} {
 		if is, _ := m.forge.Issue(n); !reflect.DeepEqual(is.Labels, want) {
 			t.Errorf("#%d: %v, want %v", n, is.Labels, want)
@@ -331,14 +332,14 @@ func TestSwarmApplyGateNoteAfterABlockLifted(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	os.WriteFile(a.state("paused"), []byte("paused 2026-11-06T14:00:00Z\n"), 0o644) // no role runs; the flag step still does
-	a.forge.CreateIssue("Plan", mark("owner", 1)+"a", []string{"swarm:plan-0-posted", forge.Blocked})
+	a.forge.CreateIssue("Plan", mark("owner", 1)+"a", []string{"swarm:plan-0-posted", lifecycle.Blocked})
 	a.forge.Comment(issue1, mark("architect", 1)+gatePlan)
 	a.forge.Comment(issue1, mark("reconciler", 1)+"worker run 1 failed: x (at swarm:plan-0-posted). Remove swarm:blocked to resume.")
 	a.pass()
 	if got := a.gateNotes(1); len(got) != 1 || !strings.Contains(got[0], "gated at plan-0-posted: "+"it is blocked") {
 		t.Fatalf("the blocked gate: %q", got)
 	}
-	a.forge.Relabel(issue1, forge.Blocked, "")
+	a.forge.Relabel(issue1, lifecycle.Blocked, "")
 	a.pass()
 	if got := a.gateNotes(1); len(got) != 2 || !strings.Contains(got[1], "gated at plan-0-posted: the plan gate holds the plan") {
 		t.Errorf("after the block lifted: %q\n%s", got, a.stdout.String())
@@ -351,13 +352,13 @@ func TestSwarmApplyGateNoteAfterABlockLifted(t *testing.T) {
 func TestSwarmMaintainerFlagRemovalRefused(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:proposal-posted", forge.Gated}) // #1
-	m.wrap = func(f *forge.Fake) forge.Adapter { return &refuseFlag{Fake: f, flag: forge.Gated} }
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:proposal-posted", lifecycle.Gated}) // #1
+	m.wrap = func(f *forge.Fake) forge.Adapter { return &refuseFlag{Fake: f, flag: lifecycle.Gated} }
 	m.ok(swarmTriage, "Maintainer jane on acme/swarm-app\n#1 swarm:proposal-posted → swarm:proposal-accepted\n", "1")
 	if want := "⚠ #1: swarm:gated not cleared (forge: DELETE /repos/acme/swarm-app/issues/1/labels/7: 502 Bad Gateway); the next pass of apply clears it\n"; m.stderr.String() != want {
 		t.Errorf("stderr %q", m.stderr.String())
 	}
-	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{"swarm:plan-1-accepted", forge.Gated}) // #2
+	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{"swarm:plan-1-accepted", lifecycle.Gated}) // #2
 	if err := m.verb(swarmClose, "2"); errText(err) != "Error: swarm: #2 is closed and relabelled swarm:rejected, but swarm:gated is not cleared: forge: DELETE /repos/acme/swarm-app/issues/1/labels/7: 502 Bad Gateway; remove it on the forge" {
 		t.Errorf("close: %v", err)
 	}
@@ -371,12 +372,12 @@ func TestSwarmMaintainerFlagRemovalRefused(t *testing.T) {
 func TestSwarmMaintainerStep29Refusals(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", "", []string{forge.Gated}) // #1
+	m.forge.CreateIssue("A", "", []string{lifecycle.Gated}) // #1
 	if err := m.verb(swarmTriage, "1"); errText(err) != "Error: swarm: #1 carries no stage label; nothing changed" {
 		t.Errorf("only gated: %v", err)
 	}
 
-	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{"swarm:review-0-ready", forge.Blocked}) // #2
+	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{"swarm:review-0-ready", lifecycle.Blocked}) // #2
 	m.forge.Comment(m.ref(2), mark("reconciler", 3)+"Review round 3 of 3 on app#9 requested changes a second time (at swarm:review-1-in-progress). Relabel the issue swarm:review-3-changes-requested for one more fix round or swarm:plan-0-posted to re-plan, then remove swarm:blocked.")
 	if err := m.verb(swarmUnblock, "2", "go"); !strings.HasPrefix(errText(err), "Error: swarm: #2: blocked at the review round limit, where the pair has completed on the head and swarm:review-0-ready runs no one;") || len(m.writes(2)) != 0 {
 		t.Errorf("unblock at the round limit, at review-0-ready: %v; writes %q", err, m.writes(2))
@@ -397,12 +398,12 @@ func TestSwarmMaintainerStep29Refusals(t *testing.T) {
 func TestSwarmFlagClearedOnEveryTransition(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-0-posted", forge.Gated})
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-0-posted", lifecycle.Gated})
 	const head = "Maintainer jane on acme/swarm-app\n"
 	m.ok(swarmAccept, head+"#1 swarm:plan-0-posted → swarm:plan-1-accepted\n#1 gated cleared\n", "1")
 	m.forge.Comment(issue1, mark("architect", 1)+twoSlices)
 	m.approvedPull(1, "c1")
-	m.forge.Relabel(issue1, "", forge.Gated)
+	m.forge.Relabel(issue1, "", lifecycle.Gated)
 	m.ok(swarmMerge, head+"#1 merged pull app#1 (slice 1 of 2)\n#1 swarm:review-2-approved → swarm:plan-1-accepted\n#1 gated cleared\n#1 pull requests listed\n", "1")
 	if is, _ := m.forge.Issue(1); !reflect.DeepEqual(is.Labels, []string{"swarm:plan-1-accepted"}) {
 		t.Errorf("T13: %v", is.Labels)
@@ -416,7 +417,7 @@ func TestSwarmFlagClearedOnEveryTransition(t *testing.T) {
 		c.Budget = &declare.Budget{PerDay: 10, Total: 100}
 		c.Repos[0].Check = nil
 	})
-	a.forge.CreateIssue("B", mark("owner", 1)+"b", []string{"swarm:review-2-approved", forge.Gated})
+	a.forge.CreateIssue("B", mark("owner", 1)+"b", []string{"swarm:review-2-approved", lifecycle.Gated})
 	a.forge.Comment(issue1, mark("architect", 1)+oneSlice)
 	n, _ := a.forge.CreatePull("app", "swarm/1-1", "main", "slice", "Refs acme/swarm-app#1")
 	pr := forge.Ref{Repo: "app", N: n}
@@ -427,7 +428,7 @@ func TestSwarmFlagClearedOnEveryTransition(t *testing.T) {
 	if err := a.apply(a.forge, "--once"); err != nil {
 		t.Fatal(err)
 	}
-	if is := a.issue(1); is.Open || !reflect.DeepEqual(is.Labels, []string{forge.Done}) || !strings.Contains(a.stdout.String(), "#1 swarm:review-2-approved → swarm:done\n#1 gated cleared\n") {
+	if is := a.issue(1); is.Open || !reflect.DeepEqual(is.Labels, []string{lifecycle.Done}) || !strings.Contains(a.stdout.String(), "#1 swarm:review-2-approved → swarm:done\n#1 gated cleared\n") {
 		t.Errorf("T15: open %v, %v\n%s", is.Open, is.Labels, a.stdout.String())
 	}
 }

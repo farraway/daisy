@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // block is the pulls block listing items, as the request's example has it.
@@ -56,12 +57,12 @@ func TestPullsBlockKeepsTheReaders(t *testing.T) {
 	t0 := time.Date(2026, 11, 14, 9, 0, 0, 0, time.UTC)
 	text := "Brief: docs/briefs/a.md — M1 The drift\nClass: routine\nCheck the drift."
 	listed := withPulls(marker("owner", 1)+text, block("slice 1 [acme/app#1](https://forge.example.net/acme/app/pulls/1) merged"))
-	is := forge.Issue{Number: 1, Title: "Drift check", Author: "swarm-bot", Body: listed, Created: t0, Labels: []string{forge.ProposalPosted}}
+	is := forge.Issue{Number: 1, Title: "Drift check", Author: "swarm-bot", Body: listed, Created: t0, Labels: []string{lifecycle.ProposalPosted}}
 	trusted := []string{"jane", "swarm-bot"}
 	if m, ok := Swarms(IssueThread(is)[0], "swarm-bot"); !ok || m.Role != "owner" || m.Run != 1 {
 		t.Errorf("the marker: %+v %v", m, ok)
 	}
-	if roles := Triggered(Turn{Label: forge.ProposalPosted, Thread: IssueThread(is)}, "swarm-bot", trusted); len(roles) != 0 {
+	if roles := Triggered(Turn{Label: lifecycle.ProposalPosted, Thread: IssueThread(is)}, "swarm-bot", trusted); len(roles) != 0 {
 		t.Errorf("the owner launched on its own proposal: %v", roles)
 	}
 	if path, milestone := BriefOf(is, "swarm-bot"); path != "docs/briefs/a.md" || milestone != "M1 The drift" {

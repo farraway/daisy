@@ -14,6 +14,7 @@ import (
 	"daisy/internal/swarm/classify"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 )
 
@@ -202,7 +203,7 @@ const SwarmCheck = "swarm/check"
 func (c *collection) worker(out string, pull *forge.Pull) error {
 	s := c.s
 	if !c.toPush() {
-		if c.label != forge.ChangesRequested || !strings.HasPrefix(out, noChange) {
+		if c.label != lifecycle.ChangesRequested || !strings.HasPrefix(out, noChange) {
 			return c.fail("no commits")
 		}
 		if err := c.keep(); err != nil { // the run's ref dropped
@@ -211,7 +212,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 		if err := c.onPull(*pull, c.runText(declare.WorkerRole, out, "")); err != nil {
 			return err
 		}
-		if err := c.relabel(forge.ReviewReady); err != nil {
+		if err := c.relabel(lifecycle.ReviewReady); err != nil {
 			return err
 		}
 		return c.end("posted")
@@ -287,7 +288,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 	text, tail := report(out, block)
 	l := c.runText(declare.WorkerRole, text, tail)
 	var pr forge.Ref
-	if c.label == forge.ChangesRequested || pull != nil && pull.Open {
+	if c.label == lifecycle.ChangesRequested || pull != nil && pull.Open {
 		if err := c.onPull(*pull, l); err != nil {
 			return err
 		}
@@ -337,7 +338,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 	if err := c.attach(pr, arts); err != nil {
 		return err
 	}
-	if err := c.relabel(forge.ReviewReady); err != nil {
+	if err := c.relabel(lifecycle.ReviewReady); err != nil {
 		return err
 	}
 	return c.end("posted")
@@ -585,7 +586,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 		return c.end("posted")
 	}
 	if pair[declare.AdversaryRole] == "approve" && pair[declare.SympatheticRole] == "approve" {
-		if err := c.relabel(forge.ReviewApproved); err != nil {
+		if err := c.relabel(lifecycle.ReviewApproved); err != nil {
 			return err
 		}
 		return c.end("posted")
@@ -597,16 +598,16 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	}
 	rounds := Rounds(reviews, roundReopenings(pullComments(comments), s.SwarmLogin, s.Cfg.Trusted), s.SwarmLogin, since, "")
 	if rounds < s.Cfg.MaxRounds {
-		if err := c.relabel(forge.ChangesRequested); err != nil {
+		if err := c.relabel(lifecycle.ChangesRequested); err != nil {
 			return err
 		}
 		return c.end("posted")
 	}
 	on := pullLink(s.owner(), pull)
 	unlinked := unlinkedPull(pull)
-	first := fmt.Sprintf("Review round %d of %d on %s requested changes (was %s). "+architectRevises, rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress)
+	first := fmt.Sprintf("Review round %d of %d on %s requested changes (was %s). "+architectRevises, rounds, s.Cfg.MaxRounds, on, lifecycle.ReviewInProgress)
 	second := fmt.Sprintf("Review round %d of %d on %s "+roundLimitAgain+" (at %s). Relabel the issue %s for one more fix round or %s to re-plan, then remove %s.",
-		rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress, forge.ChangesRequested, forge.PlanPosted, forge.Blocked) + s.mention()
+		rounds, s.Cfg.MaxRounds, on, lifecycle.ReviewInProgress, lifecycle.ChangesRequested, lifecycle.PlanPosted, lifecycle.Blocked) + s.mention()
 	own := []string{marker(reconciler, c.r.K) + first, marker(reconciler, c.r.K) + second}
 	again := false
 	for _, cm := range c.is.Comments {
@@ -622,19 +623,19 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 		if now, moved, err := c.movedAway(false); err != nil {
 			return err
 		} else if moved {
-			second = fmt.Sprintf("Review round %d of %d on %s "+roundLimitAgain+" (at %s). %s", rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress, notBlocked(now))
+			second = fmt.Sprintf("Review round %d of %d on %s "+roundLimitAgain+" (at %s). %s", rounds, s.Cfg.MaxRounds, on, lifecycle.ReviewInProgress, notBlocked(now))
 		}
 		if err := c.comment(reconciler, second); err != nil {
 			return err
 		}
-		if err := c.flag(forge.Blocked, false); err != nil {
+		if err := c.flag(lifecycle.Blocked, false); err != nil {
 			return err
 		}
 		return c.end("posted")
 	}
-	to := forge.PlanPosted
+	to := lifecycle.PlanPosted
 	if !s.Cfg.Gates.Plan {
-		to = forge.ProposalAccepted
+		to = lifecycle.ProposalAccepted
 	}
 	if err := c.comment(reconciler, first); err != nil {
 		return err

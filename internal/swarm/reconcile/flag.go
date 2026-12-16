@@ -9,6 +9,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // Gated is the maintainer's flag's predicate (section 5): an issue with
@@ -25,14 +26,14 @@ func Gated(labels []string, g declare.Gates, class string) bool {
 		return false
 	}
 	arch := class != Routine
-	gate := map[string]bool{forge.ProposalPosted: g.Triage && arch, forge.PlanPosted: g.Plan && arch, forge.ReviewApproved: g.Merge}[stage]
-	return gate || slices.Contains(labels, forge.Blocked)
+	gate := map[string]bool{lifecycle.ProposalPosted: g.Triage && arch, lifecycle.PlanPosted: g.Plan && arch, lifecycle.ReviewApproved: g.Merge}[stage]
+	return gate || slices.Contains(labels, lifecycle.Blocked)
 }
 
 // flags is pass step (8), the maintainer's flag (section 5): first, an
 // open issue at the triage or plan gate (classGate) is read with its
 // comments for its class, and a routine job's gate passed (autoPass);
-// then every open issue is given forge.Gated when Gated holds for its
+// then every open issue is given lifecycle.Gated when Gated holds for its
 // labels and class, with the gate note posted on it once the flag is on,
 // and every other open issue carrying the flag cleared of it, one with no
 // stage or two included, so an open issue carries the flag exactly when
@@ -48,7 +49,7 @@ func (s *Swarm) flags() []forge.Issue {
 	swarm := slices.Clone(open)
 	if err == nil {
 		var flagged []forge.Issue
-		if flagged, err = s.Forge.Issues(forge.Open, forge.Gated); err == nil {
+		if flagged, err = s.Forge.Issues(forge.Open, lifecycle.Gated); err == nil {
 			for _, is := range flagged {
 				if !slices.ContainsFunc(open, func(o forge.Issue) bool { return o.Number == is.Number }) {
 					open = append(open, is)
@@ -79,9 +80,9 @@ func (s *Swarm) flags() []forge.Issue {
 		}
 		want := Gated(labels, s.Cfg.Gates, class)
 		at := s.issueRef(is.Number)
-		switch has := slices.Contains(labels, forge.Gated); {
+		switch has := slices.Contains(labels, lifecycle.Gated); {
 		case want && !has:
-			if err := s.Forge.Relabel(at, "", forge.Gated); err != nil {
+			if err := s.Forge.Relabel(at, "", lifecycle.Gated); err != nil {
 				warn("#%d: gated: %v", is.Number, err)
 				continue
 			}
@@ -105,7 +106,7 @@ func (s *Swarm) flags() []forge.Issue {
 				warn("#%d: gate note: %v", is.Number, err)
 			}
 		case !want && has:
-			if err := Unflag(s.Forge, at, labels, forge.Gated, s.Out); err != nil {
+			if err := Unflag(s.Forge, at, labels, lifecycle.Gated, s.Out); err != nil {
 				warn("#%d: gated: %v", is.Number, err)
 			}
 		}
@@ -132,7 +133,7 @@ func (s *Swarm) regated(is forge.Issue, labels []string) bool {
 	if note == nil {
 		return false
 	}
-	if slices.Contains(labels, forge.Blocked) {
+	if slices.Contains(labels, lifecycle.Blocked) {
 		return !blockedGate(note.Body)
 	}
 	return regatedSince(is, labels, *note, s.SwarmLogin)
@@ -158,7 +159,7 @@ func regatedSince(is forge.Issue, labels []string, note forge.Comment, swarmLogi
 		return true
 	}
 	plan, _, ok := (&Job{SwarmLogin: swarmLogin, Issue: is}).Plan()
-	return stage == forge.PlanPosted && ok && plan.Created.After(note.Created)
+	return stage == lifecycle.PlanPosted && ok && plan.Created.After(note.Created)
 }
 
 // CurrentGateNote is the text after the marker line of the gate note
@@ -169,10 +170,10 @@ func regatedSince(is forge.Issue, labels []string, note forge.Comment, swarmLogi
 // is false when no such note is on it yet (the next pass posts it).
 func CurrentGateNote(is forge.Issue, swarmLogin string) (text string, ok bool) {
 	note := newestGateNote(is, swarmLogin)
-	if note == nil || !slices.Contains(is.Labels, forge.Gated) {
+	if note == nil || !slices.Contains(is.Labels, lifecycle.Gated) {
 		return "", false
 	}
-	if slices.Contains(is.Labels, forge.Blocked) {
+	if slices.Contains(is.Labels, lifecycle.Blocked) {
 		ok = blockedGate(note.Body)
 	} else {
 		ok = !regatedSince(is, is.Labels, *note, swarmLogin)
@@ -210,15 +211,15 @@ func Flag(f forge.Adapter, at forge.Ref, labels []string, flag string, out io.Wr
 }
 
 // Retire is a close's labels (section 5), made after the close: the
-// closed issue's stage label replaced by terminal (forge.Done or
-// forge.Rejected) and every flag cleared, labels being the issue's as
+// closed issue's stage label replaced by terminal (lifecycle.Done or
+// lifecycle.Rejected) and every flag cleared, labels being the issue's as
 // read before the close, so a closed issue keeps no stage and no flag.
 func Retire(f forge.Adapter, at forge.Ref, stage string, labels []string, terminal string, out io.Writer) error {
 	if err := f.Relabel(at, stage, terminal); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "#%d %s → %s\n", at.N, stage, terminal)
-	for _, flag := range forge.Flags {
+	for _, flag := range lifecycle.Flags {
 		if err := Unflag(f, at, labels, flag, out); err != nil {
 			return err
 		}

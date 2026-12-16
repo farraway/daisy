@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -206,7 +206,7 @@ func TestSwarmProductsByForgeName(t *testing.T) {
 	}
 	a.runner.Script(1, "architect", runner.Canned{Out: oneSlice, Notes: writes(map[string]string{"Board-model.md": boardNote("main")})})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", lifecycle.Gated}) {
 		t.Fatalf("the architect's pass: %v\n%s\n%s", got, a.stdout.String(), a.stderr.String())
 	}
 	for name, want := range map[string][2]string{"app": {"git@forge.example.net:acme/app.git", "<unset>"}, "lib": {"git@forge.example.net:acme/lib.git", ssh}} {

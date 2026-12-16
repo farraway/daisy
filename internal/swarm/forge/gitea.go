@@ -194,7 +194,7 @@ type giteaUser struct {
 }
 
 // EnsureLabels works on the organization's labels, which every repository
-// of the owner can carry: it lists them, renames each old name (Renamed)
+// of the owner can carry: it lists them, renames each old name (lifecycle.Renamed)
 // it finds whose new name is absent (`PATCH`, so the label keeps its id
 // and every issue that carries it), then creates each name still missing.
 // A refused rename or create (401, 403) makes nothing more and names

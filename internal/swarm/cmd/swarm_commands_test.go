@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -24,10 +25,10 @@ func (a *applyWS) maintainer() {
 // at plan-0-posted.
 func (a *applyWS) posted() {
 	a.t.Helper()
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 	a.runner.Script(1, "architect", runner.Canned{Out: oneSlice})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanPosted, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanPosted, lifecycle.Gated}) {
 		a.t.Fatalf("not posted: %v\n%s", got, a.stdout.String())
 	}
 }
@@ -96,7 +97,7 @@ func TestSwarmApplyCommand(t *testing.T) {
 
 	a.say(issue1, "mallory", "/swarm accept")
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanPosted, forge.Gated}) || a.answers(issue1) != nil || len(a.runner.Launches()) != 1 {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanPosted, lifecycle.Gated}) || a.answers(issue1) != nil || len(a.runner.Launches()) != 1 {
 		t.Fatalf("an untrusted login's command: %v %q, launched %q", got, a.answers(issue1), a.launchedRoles())
 	}
 
@@ -144,7 +145,7 @@ func TestSwarmApplyCommandRefused(t *testing.T) {
 	if got := a.answers(issue1); !reflect.DeepEqual(got, []string{want}) {
 		t.Fatalf("answers %q\nwant %q\n%s", got, want, a.stdout.String())
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanPosted, forge.Gated}) || len(a.runner.Launches()) != 1 {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanPosted, lifecycle.Gated}) || len(a.runner.Launches()) != 1 {
 		t.Errorf("labels %v, launched %q", got, a.launchedRoles())
 	}
 	a.pass()
@@ -189,7 +190,7 @@ func TestSwarmApplyCommandNotRun(t *testing.T) {
 			if got := a.answers(issue1); !reflect.DeepEqual(got, []string{want}) {
 				t.Fatalf("answers %q\nwant %q\n%s\n%s", got, want, a.stdout.String(), a.stderr.String())
 			}
-			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanPosted, forge.Gated}) || a.janes(issue1) != nil || len(a.runner.Launches()) != 1 {
+			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanPosted, lifecycle.Gated}) || a.janes(issue1) != nil || len(a.runner.Launches()) != 1 {
 				t.Errorf("labels %v, jane's writes %q, launched %q", got, a.janes(issue1), a.launchedRoles())
 			}
 			a.pass()
@@ -214,7 +215,7 @@ func TestSwarmApplyCommandOfTheSwarm(t *testing.T) {
 	a.tick()
 	a.forge.Comment(issue1, "/swarm unblock go on")
 	a.pass()
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || a.answers(issue1) != nil || a.janes(issue1) != nil {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || a.answers(issue1) != nil || a.janes(issue1) != nil {
 		t.Errorf("labels %v, answers %q, jane's writes %q\n%s", got, a.answers(issue1), a.janes(issue1), a.stdout.String())
 	}
 }
@@ -233,7 +234,7 @@ func TestSwarmApplyCommandOnThePullAndPause(t *testing.T) {
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass()
 	a.pass() // the sympathetic reviewer, once the adversary approved: T9
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewApproved, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewApproved, lifecycle.Gated}) {
 		t.Fatalf("not approved: %v", got)
 	}
 	a.pass() // the merge queue's check, passed (section 12.1, rule 3)
@@ -268,7 +269,7 @@ func TestSwarmApplyCommandOnThePullAndPause(t *testing.T) {
 	b.planned(oneSlice)
 	id = b.say(issue1, "jane", "/swarm pause")
 	b.pass()
-	if got := labels(b.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted, forge.Paused}) || len(b.runner.Launches()) != 1 {
+	if got := labels(b.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted, lifecycle.Paused}) || len(b.runner.Launches()) != 1 {
 		t.Errorf("labels %v, launched %q\n%s", got, b.launchedRoles(), b.stdout.String())
 	}
 	if got := b.answers(issue1); !reflect.DeepEqual(got, []string{answer(id, "/swarm pause", "Done:\n\n    Maintainer jane on acme/swarm-app\n    #1 paused\n")}) {
@@ -297,12 +298,12 @@ func TestSwarmApplyCommandAnswerEdited(t *testing.T) {
 	cs := a.comments(issue1)
 	a.tick()
 	a.forge.EditComment(issue1, cs[len(cs)-1].ID, "tidied")
-	if err := a.forge.Relabel(issue1, forge.Paused, ""); err != nil {
+	if err := a.forge.Relabel(issue1, lifecycle.Paused, ""); err != nil {
 		t.Fatal(err)
 	}
 	a.runner.Script(1, "worker", work("v1"))
 	a.pass()
-	if got := labels(a.issue(1)); slices.Contains(got, forge.Paused) || !reflect.DeepEqual(a.janes(issue1), []string{"labeled swarm:paused"}) {
+	if got := labels(a.issue(1)); slices.Contains(got, lifecycle.Paused) || !reflect.DeepEqual(a.janes(issue1), []string{"labeled swarm:paused"}) {
 		t.Errorf("run again: labels %v, jane's writes %q\n%s", got, a.janes(issue1), a.stdout.String())
 	}
 	if got := a.answers(issue1); !reflect.DeepEqual(got, []string{want}) || !strings.Contains(a.stdout.String(), fmt.Sprintf("#1 comment %d: answer posted again\n", id)) {
@@ -364,7 +365,7 @@ func TestSwarmApplyCommandGuards(t *testing.T) {
 			if err := a.apply(f, "--once"); err != nil {
 				t.Fatal(err)
 			}
-			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanPosted, forge.Gated}) || a.janes(issue1) != nil || len(a.runner.Launches()) != 1 {
+			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanPosted, lifecycle.Gated}) || a.janes(issue1) != nil || len(a.runner.Launches()) != 1 {
 				t.Errorf("run: labels %v, jane's writes %q, launched %q\n%s", got, a.janes(issue1), a.launchedRoles(), a.stdout.String())
 			}
 			if got := a.answers(issue1); !reflect.DeepEqual(got, want) {
@@ -420,7 +421,7 @@ func TestSwarmApplyCommandsInTheOrderPosted(t *testing.T) {
 	a.pass()
 	out := a.stdout.String()
 	p, r := strings.Index(out, fmt.Sprintf("(comment %d): done\n", pause)), strings.Index(out, fmt.Sprintf("(comment %d): done\n", resume))
-	if p < 0 || r < p || slices.Contains(labels(a.issue(1)), forge.Paused) {
+	if p < 0 || r < p || slices.Contains(labels(a.issue(1)), lifecycle.Paused) {
 		t.Errorf("pause at %d, resume at %d, labels %v\n%s", p, r, labels(a.issue(1)), out)
 	}
 }
@@ -437,7 +438,7 @@ func TestSwarmApplyCommandOnAClosedPull(t *testing.T) {
 	a.say(merged, "jane", "/swarm pause")
 	a.runner.Script(1, "worker", work("v2"))
 	a.pass()
-	if got := labels(a.issue(1)); slices.Contains(got, forge.Paused) || a.answers(merged) != nil || a.janes(issue1) != nil {
+	if got := labels(a.issue(1)); slices.Contains(got, lifecycle.Paused) || a.answers(merged) != nil || a.janes(issue1) != nil {
 		t.Errorf("labels %v, answers on the merged pull %q, jane's writes %q\n%s", got, a.answers(merged), a.janes(issue1), a.stdout.String())
 	}
 }
@@ -450,7 +451,7 @@ func TestSwarmApplyCommandLiftsNoBlock(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	a.maintainer()
-	a.forge.CreateIssue("Blocked", "Build it.", []string{"swarm:review-0-ready", forge.Blocked})
+	a.forge.CreateIssue("Blocked", "Build it.", []string{"swarm:review-0-ready", lifecycle.Blocked})
 	a.forge.Comment(issue1, mark("reconciler", 1)+"worker run 1 failed: no commits (at swarm:review-0-ready). Remove swarm:blocked to resume.")
 	id := a.say(issue1, "jane", "/swarm accept")
 	a.pass()
@@ -476,14 +477,14 @@ func TestSwarmApplyCommandVerbs(t *testing.T) {
 			a := newApplyWS(t)
 			a.maintainer()
 			if tc.name == "triage" {
-				a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalPosted})
+				a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalPosted})
 				a.runner.Script(1, "architect", runner.Canned{Out: oneSlice})
 			} else {
 				a.posted()
 				a.runner.Script(1, "worker", work("v1"))
 			}
 			if tc.name == "block" {
-				a.forge.CreateIssue("First", "Do it first.", []string{forge.ProposalPosted})
+				a.forge.CreateIssue("First", "Do it first.", []string{lifecycle.ProposalPosted})
 			}
 			id := a.say(issue1, "jane", tc.body)
 			a.pass()
@@ -493,20 +494,20 @@ func TestSwarmApplyCommandVerbs(t *testing.T) {
 			is := a.issue(1)
 			switch tc.name {
 			case "triage":
-				if got := a.janes(issue1); !slices.Contains(got, "labeled "+forge.ProposalAccepted) {
+				if got := a.janes(issue1); !slices.Contains(got, "labeled "+lifecycle.ProposalAccepted) {
 					t.Errorf("jane's writes %q", got)
 				}
 			case "class":
-				if !slices.Contains(is.Labels, forge.PlanAccepted) {
+				if !slices.Contains(is.Labels, lifecycle.PlanAccepted) {
 					t.Errorf("the routine job's plan gate not passed: labels %v", is.Labels)
 				}
 			case "block":
 				two := a.issue(2)
-				if !slices.Contains(two.Labels, forge.Blocking) || !slices.ContainsFunc(is.Comments, func(c forge.Comment) bool { return c.Author == "jane" && c.Body == "Blocked by #2" }) {
+				if !slices.Contains(two.Labels, lifecycle.Blocking) || !slices.ContainsFunc(is.Comments, func(c forge.Comment) bool { return c.Author == "jane" && c.Body == "Blocked by #2" }) {
 					t.Errorf("#2's labels %v, #1's comments %+v", two.Labels, is.Comments)
 				}
 			case "close":
-				if is.Open || !slices.Contains(is.Labels, forge.Rejected) {
+				if is.Open || !slices.Contains(is.Labels, lifecycle.Rejected) {
 					t.Errorf("open %v, labels %v", is.Open, is.Labels)
 				}
 			}

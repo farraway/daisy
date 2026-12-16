@@ -4,7 +4,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"testing"
 
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // The trigger rule on plan-1-accepted when rulings changed since the plan
@@ -24,11 +24,11 @@ func TestLaunchReplan(t *testing.T) {
 		running []string
 		want    string
 	}{
-		{"the note", forge.PlanAccepted, []Entry{opened, plan, note}, nil, "architect"},
-		{"the note, a run in flight", forge.PlanAccepted, []Entry{opened, plan, note}, []string{"worker"}, ""},
-		{"the architect's word", forge.PlanAccepted, []Entry{opened, plan, note, stood}, nil, ""},
-		{"jane after it", forge.PlanAccepted, []Entry{opened, plan, note, stood, {"jane", "and?", t0.Add(4), true}}, nil, "architect"},
-		{"another stage", forge.ChangesRequested, []Entry{opened, plan, note}, nil, "worker"},
+		{"the note", lifecycle.PlanAccepted, []Entry{opened, plan, note}, nil, "architect"},
+		{"the note, a run in flight", lifecycle.PlanAccepted, []Entry{opened, plan, note}, []string{"worker"}, ""},
+		{"the architect's word", lifecycle.PlanAccepted, []Entry{opened, plan, note, stood}, nil, ""},
+		{"jane after it", lifecycle.PlanAccepted, []Entry{opened, plan, note, stood, {"jane", "and?", t0.Add(4), true}}, nil, "architect"},
+		{"another stage", lifecycle.ChangesRequested, []Entry{opened, plan, note}, nil, "worker"},
 	} {
 		got := declare.RoleNames(Triggered(Turn{Label: tc.label, Thread: tc.thread, Running: tc.running, Replan: true}, "swarm-bot", trusted), ",")
 		if got != tc.want {
@@ -46,7 +46,7 @@ func TestPlanAndBasis(t *testing.T) {
 	f.Comment(at, marker("reconciler", 1)+"Rulings changed since the plan (architect run 1): `app:docs/adr/1.md`. "+rulingsTail)
 	f.Comment(at, marker("architect", 2)+"STANDS: no slice touches the roles.")
 	f.Comment(at, marker("architect", 3)+"BLOCKED: which ADR?")
-	j := job(f, at.N, "architect", forge.PlanAccepted)
+	j := job(f, at.N, "architect", lifecycle.PlanAccepted)
 	if _, m, ok := j.Plan(); !ok || m.Run != 1 {
 		t.Errorf("plan: run %d, %v", m.Run, ok)
 	}
@@ -71,7 +71,7 @@ func TestRenderArchitectRulings(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.Comment(at, marker("reconciler", 1)+"Rulings changed since the plan (architect run 1): `app:docs/adr/1.md`. "+rulingsTail)
-	j := job(f, at.N, "architect", forge.PlanAccepted)
+	j := job(f, at.N, "architect", lifecycle.PlanAccepted)
 	j.Rulings = []string{"app:docs/adr/1.md", "app:docs/adr/2.md"}
 	sys, prompt := Render(j)
 	has(t, "system.md", sys, []string{

@@ -12,6 +12,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -201,7 +202,7 @@ func TestSwarmApplyConflictBlocked(t *testing.T) {
 	a.runner.Script(1, "worker", runner.Canned{Out: "BLOCKED: main conflicts in main.go\n\nBoth sides rewrite main.go; which wins is the maintainer's call.\n"})
 	a.pass()
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-3-changes-requested", "swarm:blocked", forge.Gated}) ||
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-3-changes-requested", "swarm:blocked", lifecycle.Gated}) ||
 		!strings.HasPrefix(comments[len(comments)-1].Body, mark("worker", 2)+"BLOCKED: main conflicts in main.go") ||
 		a.bodies(1)[len(a.bodies(1))-1] != mark("reconciler", 2)+"worker run 2 is blocked (at swarm:review-3-changes-requested). Answer, then remove swarm:blocked to resume.\n\ncc @jane" {
 		t.Errorf("blocked: %v %q %+v\n%s", got, a.bodies(1), comments, a.stdout.String())

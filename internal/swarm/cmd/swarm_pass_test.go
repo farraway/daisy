@@ -13,6 +13,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -213,7 +214,7 @@ func TestSwarmUnblockReviewedRunsTheWorker(t *testing.T) {
 	a.pass() // the adversary's request for changes alone: T10, reviewed
 	a.runner.Script(1, "worker", runner.Canned{Out: "BLOCKED: should main.go say v2 or v3?\n"})
 	a.pass() // T17: blocked
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-3-changes-requested", forge.Blocked, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-3-changes-requested", lifecycle.Blocked, lifecycle.Gated}) {
 		t.Fatalf("not blocked: %v\n%s", got, a.stdout.String())
 	}
 	m := &maintainerWS{statusWS: a.statusWS}

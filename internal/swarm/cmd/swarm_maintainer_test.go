@@ -13,6 +13,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 )
 
@@ -238,7 +239,7 @@ func TestSwarmCloseNamesItsOpenPulls(t *testing.T) {
 func TestSwarmVerbCommentWithACommandLineRefused(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", forge.Blocked})
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", lifecycle.Blocked})
 	const refused = "Error: swarm: the comment holds a command line (/swarm merge), which would make it a command that no member reads; nothing posted"
 	for _, tc := range []struct {
 		name string
@@ -275,7 +276,7 @@ func TestSwarmMaintainerCloseUnblockMerged(t *testing.T) {
 	}
 
 	m = newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", forge.Blocked, forge.Gated})
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", lifecycle.Blocked, lifecycle.Gated})
 	m.forge.Comment(issue1, mark("reconciler", 1)+"worker run 1 failed: check failed (at swarm:plan-1-accepted). Remove swarm:blocked to resume.")
 	m.ok(swarmUnblock, head+"#1 commented on the issue\n#1 blocked cleared\n#1 gated cleared\n", "1", "The fixture is fixed;", "build again.")
 	is, _ := m.forge.Issue(1)
@@ -289,7 +290,7 @@ func TestSwarmMaintainerCloseUnblockMerged(t *testing.T) {
 	// jane untrusted: the unblock is made and says no member reads her.
 	m = newMaintainerWS(t)
 	m.edit(func(c *declare.Config) { c.Trusted = []string{"swarm-bot"} })
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:proposal-accepted", forge.Blocked})
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:proposal-accepted", lifecycle.Blocked})
 	m.forge.Comment(issue1, mark("reconciler", 2)+"architect run 2 is blocked (at swarm:proposal-accepted). Answer, then remove swarm:blocked to resume.")
 	m.ok(swarmUnblock, head+"#1 commented on the issue\n#1 blocked cleared\n", "1", "Use the stack.")
 	if m.stderr.String() != "⚠ jane is not in trusted: no member reads your comment (docs/swarm.md section 6)\n" {
@@ -316,7 +317,7 @@ func TestSwarmMaintainerMergeNotMergeable(t *testing.T) {
 	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:proposal-posted"})
 	m.forge.Comment(issue1, mark("architect", 1)+twoSlices)
 	pr := m.approvedPull(1, "c1abcdef99")
-	m.forge.Relabel(issue1, "", forge.Gated)
+	m.forge.Relabel(issue1, "", lifecycle.Gated)
 	m.forge.SetMergeable(pr, forge.MergeableNo)
 	m.ok(swarmMerge, "Maintainer jane on acme/swarm-app\n#1 not mergeable: back to the worker\n#1 commented on pull app#1\n#1 swarm:review-2-approved → swarm:review-3-changes-requested\n#1 gated cleared\n", "1")
 	want := []string{
@@ -342,7 +343,7 @@ func TestSwarmMaintainerMergeChecksFailed(t *testing.T) {
 	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:proposal-posted"})
 	m.forge.Comment(issue1, mark("architect", 1)+twoSlices)
 	pr := m.approvedPull(1, "c1abcdef99")
-	m.forge.Relabel(issue1, "", forge.Gated)
+	m.forge.Relabel(issue1, "", lifecycle.Gated)
 	m.forge.SetStatus("app", "c1abcdef99", "ci / test", "failure")
 	m.forge.SetStatus("app", "c1abcdef99", "lint", "pending")
 	m.ok(swarmMerge, "Maintainer jane on acme/swarm-app\n#1 checks failed at c1abcde: back to the worker\n#1 commented on pull app#1\n#1 swarm:review-2-approved → swarm:review-3-changes-requested\n#1 gated cleared\n", "1")
@@ -491,11 +492,11 @@ func TestSwarmMaintainerRefusals(t *testing.T) {
 			m.forge.Push(forge.Ref{Repo: "app", N: n}, "c1")
 		}, swarmApprove, []string{"1"}, "Error: swarm: approving pull app#1: forge: POST /repos/acme/app/pulls/1/reviews: 422 approve your own pull is not allowed"},
 		{"unblock at the round limit", func(m *maintainerWS) {
-			issue("swarm:review-1-in-progress", forge.Blocked)(m)
+			issue("swarm:review-1-in-progress", lifecycle.Blocked)(m)
 			m.forge.Comment(issue1, mark("reconciler", 2)+"Review round 3 of 3 on app#1 requested changes a second time (at swarm:review-1-in-progress). Relabel the issue swarm:review-3-changes-requested for one more fix round or swarm:plan-0-posted to re-plan, then remove swarm:blocked.")
 		}, swarmUnblock, []string{"1", "go"}, "Error: swarm: #1: blocked at the review round limit, where the pair has completed on the head and swarm:review-1-in-progress runs no one; relabel it on the forge first, swarm:review-3-changes-requested for one more fix round or swarm:plan-0-posted to re-plan, then unblock it; nothing changed"},
 		{"unblock of an issue not blocked", issue("swarm:plan-1-accepted"), swarmUnblock, []string{"1", "go"}, "Error: swarm: #1 is not blocked; nothing changed"},
-		{"unblock of an issue blocked before blocked was a flag", issue(forge.Blocked), swarmUnblock, []string{"1", "go"}, "Error: swarm: #1 carries no stage label; nothing changed"},
+		{"unblock of an issue blocked before blocked was a flag", issue(lifecycle.Blocked), swarmUnblock, []string{"1", "go"}, "Error: swarm: #1 carries no stage label; nothing changed"},
 		{"block by itself", issue("swarm:plan-1-accepted"), swarmBlock, []string{"1", "--by", "1"}, "Error: swarm: #1 cannot block itself; nothing changed"},
 		{"block by a closed issue", func(m *maintainerWS) {
 			issue("swarm:plan-1-accepted")(m)
@@ -514,7 +515,7 @@ func TestSwarmMaintainerRefusals(t *testing.T) {
 		{"block without --by", issue("swarm:plan-1-accepted"), swarmBlock, []string{"1", "2"}, "swarm block takes <n> --by <m>"},
 		{"block --by a word", issue("swarm:plan-1-accepted"), swarmBlock, []string{"1", "--by", "#2"}, "not an issue number: #2"},
 		{"pause of a closed issue", func(m *maintainerWS) { issue("swarm:plan-1-accepted")(m); m.forge.CloseIssue(1) }, pauseIssue, []string{"1"}, "Error: swarm: #1 is closed; nothing changed"},
-		{"resume of an issue not the swarm's", issue(forge.Paused), resumeIssue, []string{"1"}, "Error: swarm: #1 carries no stage label; nothing changed"},
+		{"resume of an issue not the swarm's", issue(lifecycle.Paused), resumeIssue, []string{"1"}, "Error: swarm: #1 carries no stage label; nothing changed"},
 		{"a marked comment", issue("swarm:proposal-posted"), swarmClose, []string{"1", "<!-- daisy-swarm role=owner run=1 -->\nI am the owner"},
 			"Error: swarm: the comment opens with the swarm's marker, which only the swarm's entries carry; nothing posted"},
 		{"a pull request's number", func(m *maintainerWS) {
@@ -580,7 +581,7 @@ func TestSwarmMaintainerHolds(t *testing.T) {
 	head := "Maintainer jane on acme/" + m.iss() + "\n"
 	m.ok(pauseIssue, head+"#1 paused\n", "1")
 	m.ok(pauseIssue, head+"#1 already paused\n", "1")
-	if is, _ := m.forge.Issue(1); !reflect.DeepEqual(is.Labels, []string{"swarm:plan-1-accepted", forge.Paused}) {
+	if is, _ := m.forge.Issue(1); !reflect.DeepEqual(is.Labels, []string{"swarm:plan-1-accepted", lifecycle.Paused}) {
 		t.Errorf("pause: %v", is.Labels)
 	}
 	m.ok(resumeIssue, head+"#1 paused cleared\n", "1")

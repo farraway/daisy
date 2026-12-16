@@ -9,6 +9,7 @@ import (
 
 	"daisy/internal/gitx"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // The follow-up (section 7.11, Follow-ups; rule 6): the non-blocking
@@ -34,7 +35,7 @@ type FollowUps struct {
 func (fu *FollowUps) file(f forge.Adapter, owner string, is forge.Issue, p forge.Pull, openers []string, swarmLogin string, out io.Writer) error {
 	if !fu.read {
 		for _, state := range []forge.State{forge.Open, forge.Closed} {
-			issues, err := f.Issues(state, forge.FollowUp)
+			issues, err := f.Issues(state, lifecycle.FollowUp)
 			if err != nil {
 				return err
 			}
@@ -66,11 +67,11 @@ func (fu *FollowUps) file(f forge.Adapter, owner string, is forge.Issue, p forge
 	for i, l := range findings {
 		body += fmt.Sprintf("\n%d. %s", i+1, l)
 	}
-	k, err := f.CreateIssue(followUpTitle(len(findings), is), body, []string{forge.FollowUp})
+	k, err := f.CreateIssue(followUpTitle(len(findings), is), body, []string{lifecycle.FollowUp})
 	if err != nil {
 		return err
 	}
-	fu.filed = append(fu.filed, forge.Issue{Number: k, Body: body, Open: true, Labels: []string{forge.FollowUp}})
+	fu.filed = append(fu.filed, forge.Issue{Number: k, Body: body, Open: true, Labels: []string{lifecycle.FollowUp}})
 	fmt.Fprintf(out, "#%d follow-up of %s/%s#%d filed as #%d\n", is.Number, owner, p.Repo, p.Number, k)
 	return nil
 }

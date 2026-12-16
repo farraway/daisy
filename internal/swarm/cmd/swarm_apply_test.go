@@ -17,6 +17,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
 )
@@ -58,7 +59,7 @@ func newApplyWS(t *testing.T) *applyWS {
 	a := &applyWS{statusWS: newStatusWS(t), runner: &runner.Fake{}, now: fixedClock().Now(), binary: filepath.Join(t.TempDir(), "daisy")}
 	os.WriteFile(a.binary, []byte("build 1\n"), 0o755)
 	a.forge = forge.NewFake(&ops.Fake{NowFn: a.Now}, "acme/swarm-app", []string{"app", "lib"}, forge.Account{Login: "swarm-bot", Email: "swarm@example.net"})
-	a.forge.AddLabels(forge.Labels...)
+	a.forge.AddLabels(lifecycle.Labels...)
 	a.forge.AddRepository()
 	a.forge.SetSSHURL(swarmURL)
 	a.write("docs/README.md", "# Docs\n")
@@ -218,7 +219,7 @@ func TestSwarmApplyReadyToPlanning(t *testing.T) {
 		t.Errorf("stdout:\n%s\nstderr:\n%s", a.stdout.String(), a.stderr.String())
 	}
 	is, _ := a.forge.Issue(1)
-	if !reflect.DeepEqual(labels(is), []string{"swarm:plan-0-posted", forge.Gated}) || len(is.Comments) != 2 ||
+	if !reflect.DeepEqual(labels(is), []string{"swarm:plan-0-posted", lifecycle.Gated}) || len(is.Comments) != 2 ||
 		is.Comments[0].Body != "<!-- daisy-swarm role=architect run=1 -->\n**architect:**\n\n"+archPlan || is.Comments[0].Author != "swarm-bot" || !strings.HasPrefix(is.Comments[1].Body, gateNote) {
 		t.Fatalf("issue after pass 1: %+v", is)
 	}
@@ -279,7 +280,7 @@ func TestSwarmApplyReadyToPlanning(t *testing.T) {
 		t.Fatal(err)
 	}
 	is, _ = a.forge.Issue(1)
-	if len(a.runner.Launched) != 2 || !reflect.DeepEqual(labels(is), []string{"swarm:plan-0-posted", forge.Gated}) || len(is.Comments) != 5 ||
+	if len(a.runner.Launched) != 2 || !reflect.DeepEqual(labels(is), []string{"swarm:plan-0-posted", lifecycle.Gated}) || len(is.Comments) != 5 ||
 		!strings.HasPrefix(is.Comments[4].Body, "<!-- daisy-swarm role=architect run=2 -->\n") {
 		t.Errorf("pass 4: launched %d, issue %+v", len(a.runner.Launched), is)
 	}
@@ -339,7 +340,7 @@ func TestSwarmApplyRetriesAnInterruptedCollection(t *testing.T) {
 		t.Fatal(err)
 	}
 	is, _ := a.forge.Issue(1)
-	if len(a.bodies(1)) != 1 || !reflect.DeepEqual(labels(is), []string{"swarm:plan-0-posted", forge.Gated}) || len(a.runner.Launched) != 1 {
+	if len(a.bodies(1)) != 1 || !reflect.DeepEqual(labels(is), []string{"swarm:plan-0-posted", lifecycle.Gated}) || len(a.runner.Launched) != 1 {
 		t.Errorf("issue %+v, launched %d", is, len(a.runner.Launched))
 	}
 	if want := "#1 architect run 1: swarm:proposal-accepted → swarm:plan-0-posted\n#1 gated\n#1 gate note posted\nPass 15:00:00: launched 0, collected 1, running 0\n"; a.stdout.String() != want {
@@ -426,7 +427,7 @@ func TestSwarmApplyArchitectFailures(t *testing.T) {
 			is, bodies := a.issue(1), a.bodies(1)
 			want := []string{tc.label}
 			if tc.label == "swarm:blocked" {
-				want = []string{"swarm:proposal-accepted", forge.Blocked, forge.Gated} // blocked at its stage, waiting for the maintainer
+				want = []string{"swarm:proposal-accepted", lifecycle.Blocked, lifecycle.Gated} // blocked at its stage, waiting for the maintainer
 			}
 			if !reflect.DeepEqual(labels(is), want) || !reflect.DeepEqual(bodies, tc.comments) {
 				t.Errorf("labels %q, comments %q", is.Labels, bodies)
@@ -448,9 +449,9 @@ func TestSwarmApplyWordOffItsStageFails(t *testing.T) {
 	for _, tc := range []struct {
 		name, label, role, out, word string
 	}{
-		{"the architect's STANDS: before a plan", forge.ProposalAccepted, "architect", "STANDS: the issue is clear.\n", "STANDS:"},
-		{"the architect's QUESTION: off a question run", forge.ProposalAccepted, "architect", "QUESTION: which repository?\n", "QUESTION:"},
-		{"the owner's QUESTION: off a question run", forge.ProposalPosted, "owner", "QUESTION: is this worth doing?\n", "QUESTION:"},
+		{"the architect's STANDS: before a plan", lifecycle.ProposalAccepted, "architect", "STANDS: the issue is clear.\n", "STANDS:"},
+		{"the architect's QUESTION: off a question run", lifecycle.ProposalAccepted, "architect", "QUESTION: which repository?\n", "QUESTION:"},
+		{"the owner's QUESTION: off a question run", lifecycle.ProposalPosted, "owner", "QUESTION: is this worth doing?\n", "QUESTION:"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := newApplyWS(t)
@@ -460,7 +461,7 @@ func TestSwarmApplyWordOffItsStageFails(t *testing.T) {
 				t.Fatal(err)
 			}
 			note := fmt.Sprintf("<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\n%s run 1 failed: %s off its stage (at %s). Remove swarm:blocked to resume.\n\ncc @jane", tc.role, tc.word, tc.label)
-			if is, bodies := a.issue(1), a.bodies(1); !reflect.DeepEqual(labels(is), []string{tc.label, forge.Blocked, forge.Gated}) || !reflect.DeepEqual(bodies, []string{note}) {
+			if is, bodies := a.issue(1), a.bodies(1); !reflect.DeepEqual(labels(is), []string{tc.label, lifecycle.Blocked, lifecycle.Gated}) || !reflect.DeepEqual(bodies, []string{note}) {
 				t.Errorf("labels %q, comments %q", is.Labels, bodies)
 			}
 			if r := a.result("1-" + tc.role + "-1"); !strings.Contains(r, "\nfailed: "+tc.word+" off its stage\n") || !strings.HasSuffix(r, "outcome failed\ncollected\n") {

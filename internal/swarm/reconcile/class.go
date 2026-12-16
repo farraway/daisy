@@ -13,6 +13,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/state"
 )
 
@@ -60,7 +61,7 @@ func ProposalClass(role declare.Role, text string) string {
 // (ProposalClass), and each comment by a login in trusted other than the
 // swarm's that is `Class: <class>` alone.
 func ClassOf(is forge.Issue, swarmLogin string, trusted []string) string {
-	if slices.Contains(is.Labels, forge.ClassArchitecture) {
+	if slices.Contains(is.Labels, lifecycle.ClassArchitecture) {
 		return Architecture
 	}
 	class := ""
@@ -96,16 +97,16 @@ func maintainerClass(c forge.Comment, swarmLogin string, trusted []string) strin
 func (s *Swarm) classGate(labels []string) (stage, gate string) {
 	stage, ok := StageOf(forge.Issue{Labels: labels})
 	switch {
-	case ok && stage == forge.ProposalPosted && s.Cfg.Gates.Triage:
+	case ok && stage == lifecycle.ProposalPosted && s.Cfg.Gates.Triage:
 		return stage, "triage"
-	case ok && stage == forge.PlanPosted && s.Cfg.Gates.Plan:
+	case ok && stage == lifecycle.PlanPosted && s.Cfg.Gates.Plan:
 		return stage, "plan"
 	}
 	return "", ""
 }
 
 // passedTo is the stage a gate passed moves its issue to (T3, T7).
-var passedTo = map[string]string{forge.ProposalPosted: forge.ProposalAccepted, forge.PlanPosted: forge.PlanAccepted}
+var passedTo = map[string]string{lifecycle.ProposalPosted: lifecycle.ProposalAccepted, lifecycle.PlanPosted: lifecycle.PlanAccepted}
 
 // autoPass is a routine job's gate passed by Daisy (section 5, T23 and
 // T24): is, read with its comments, at stage under gate, moved to the
@@ -178,9 +179,9 @@ func AutoRecorded(fs ops.FS, state state.Dir) (map[int][2]int, error) {
 		}
 		c := out[n]
 		switch "swarm:" + f[2] {
-		case forge.ProposalPosted:
+		case lifecycle.ProposalPosted:
 			c[0]++
-		case forge.PlanPosted:
+		case lifecycle.PlanPosted:
 			c[1]++
 		}
 		out[n] = c

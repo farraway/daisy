@@ -10,7 +10,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 	"daisy/internal/testenv"
 )
@@ -362,7 +362,7 @@ func TestJobSectionBlocksOnAFileItCannotUse(t *testing.T) {
 	if _, err := os.Stat(a.state("runs/1-worker-2")); err == nil {
 		t.Errorf("worker run 2 launched:\n%s", a.result("1-worker-2"))
 	}
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !strings.Contains(a.lastComment(1), "Daisy cannot use jobs/1/slices/1/rounds/1.md: not a round's file: its first line is not `# Round <r> on <sha>`") {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || !strings.Contains(a.lastComment(1), "Daisy cannot use jobs/1/slices/1/rounds/1.md: not a round's file: its first line is not `# Round <r> on <sha>`") {
 		t.Errorf("not blocked: %v, last comment:\n%s", got, a.lastComment(1))
 	}
 }
@@ -390,7 +390,7 @@ func TestJobSectionBlocksAPairOnce(t *testing.T) {
 			notes++
 		}
 	}
-	if notes != 1 || !slices.Contains(labels(a.issue(1)), forge.Blocked) || a.result("1-adversary-2") != "" || a.result("1-sympathetic-2") != "" {
+	if notes != 1 || !slices.Contains(labels(a.issue(1)), lifecycle.Blocked) || a.result("1-adversary-2") != "" || a.result("1-sympathetic-2") != "" {
 		t.Errorf("%d notes, labels %v\n%s", notes, labels(a.issue(1)), a.stdout.String())
 	}
 }
@@ -416,7 +416,7 @@ func TestUnreadableTextBlocksTheLaunch(t *testing.T) {
 	if _, err := os.Stat(a.state("runs/1-worker-2")); err == nil {
 		t.Errorf("worker run 2 launched:\n%s", a.result("1-worker-2"))
 	}
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || !strings.Contains(a.lastComment(1), "Daisy cannot use jobs/1/texts/1-adversary-1.md: permission denied") {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || !strings.Contains(a.lastComment(1), "Daisy cannot use jobs/1/texts/1-adversary-1.md: permission denied") {
 		t.Errorf("not blocked: %v, last comment:\n%s", got, a.lastComment(1))
 	}
 }
@@ -447,7 +447,7 @@ func TestUnreadableTextBlocksAPairOnce(t *testing.T) {
 			notes++
 		}
 	}
-	if notes != 1 || !slices.Contains(labels(a.issue(1)), forge.Blocked) || a.result("1-adversary-2") != "" || a.result("1-sympathetic-2") != "" {
+	if notes != 1 || !slices.Contains(labels(a.issue(1)), lifecycle.Blocked) || a.result("1-adversary-2") != "" || a.result("1-sympathetic-2") != "" {
 		t.Errorf("%d notes, labels %v\n%s", notes, labels(a.issue(1)), a.stdout.String())
 	}
 }

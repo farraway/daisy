@@ -19,6 +19,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -53,18 +54,18 @@ func TestExploreLifecycle(t *testing.T) {
 	// launching, collecting or merging fails here instead of passing on
 	// an empty search.
 	for _, m := range []string{
-		forge.ReviewReady + " → " + forge.ReviewInProgress,      // T21
-		forge.ReviewInProgress + " → " + forge.ReviewApproved,   // T9
-		forge.ReviewInProgress + " → " + forge.ChangesRequested, // T10
-		forge.ReviewInProgress + " → " + forge.ReviewReady,      // T22
-		forge.ReviewReady + " → +" + forge.Blocked,              // T17
-		forge.ReviewApproved + " → " + forge.PlanAccepted,       // T14
-		forge.ReviewApproved + " → closed",                      // T15
-		forge.ReviewApproved + " → " + forge.Done,               // T15
-		forge.ReviewApproved + " → " + forge.ChangesRequested,   // T26
-		forge.ReviewApproved + " → +" + forge.Blocked,           // T16
-		forge.ChangesRequested + " → " + forge.PlanInProgress,   // T20
-		forge.PlanInProgress + " → " + forge.ReviewReady,        // T12
+		lifecycle.ReviewReady + " → " + lifecycle.ReviewInProgress,      // T21
+		lifecycle.ReviewInProgress + " → " + lifecycle.ReviewApproved,   // T9
+		lifecycle.ReviewInProgress + " → " + lifecycle.ChangesRequested, // T10
+		lifecycle.ReviewInProgress + " → " + lifecycle.ReviewReady,      // T22
+		lifecycle.ReviewReady + " → +" + lifecycle.Blocked,              // T17
+		lifecycle.ReviewApproved + " → " + lifecycle.PlanAccepted,       // T14
+		lifecycle.ReviewApproved + " → closed",                          // T15
+		lifecycle.ReviewApproved + " → " + lifecycle.Done,               // T15
+		lifecycle.ReviewApproved + " → " + lifecycle.ChangesRequested,   // T26
+		lifecycle.ReviewApproved + " → +" + lifecycle.Blocked,           // T16
+		lifecycle.ChangesRequested + " → " + lifecycle.PlanInProgress,   // T20
+		lifecycle.PlanInProgress + " → " + lifecycle.ReviewReady,        // T12
 	} {
 		if _, ok := taken[m]; !ok && *exploreDepth >= 5 {
 			t.Errorf("the explorer took no %s", m)
@@ -205,11 +206,11 @@ func newWorld(t *testing.T) *world {
 		w.must(w.fs.WriteFile(p, []byte("# "+role+"\n"), 0o644))
 	}
 	w.f = forge.NewFake(w.ops(), "acme/swarm-app", []string{"app"}, forge.Account{Login: "swarm-bot"})
-	w.f.AddLabels(forge.Labels...)
+	w.f.AddLabels(lifecycle.Labels...)
 	w.run = &runner.Fake{}
 	for n, is := range []struct{ title, stage, plan string }{
-		{"One", forge.ReviewApproved, "## Steps\n\n1. app: change main.go.\n"},
-		{"Two", forge.ReviewReady, "## Steps\n\n1. app: change main.go.\n2. app: add notes.md.\n"},
+		{"One", lifecycle.ReviewApproved, "## Steps\n\n1. app: change main.go.\n"},
+		{"Two", lifecycle.ReviewReady, "## Steps\n\n1. app: change main.go.\n2. app: add notes.md.\n"},
 	} {
 		n++
 		if _, err := w.f.CreateIssue(is.title, "Do "+is.title+".", []string{is.stage}); err != nil {
@@ -221,7 +222,7 @@ func newWorld(t *testing.T) *world {
 			t.Fatal(err)
 		}
 		w.f.Push(forge.Ref{Repo: "app", N: m}, sha(n, 1))
-		if is.stage == forge.ReviewApproved {
+		if is.stage == lifecycle.ReviewApproved {
 			for _, role := range []declare.Role{"adversary", "sympathetic"} {
 				w.f.Review(forge.Ref{Repo: "app", N: m}, forge.Approve, marker(role, 1)+outputs["approve"])
 			}
@@ -301,17 +302,17 @@ func (w *world) apply(e event) {
 		w.end(e.n, f[0], f[1])
 	case "pause":
 		is := w.issue(e.n)
-		w.must(Flag(w.jane, at, is.Labels, forge.Paused, &w.out))
+		w.must(Flag(w.jane, at, is.Labels, lifecycle.Paused, &w.out))
 	case "resume":
 		is := w.issue(e.n)
-		w.must(Unflag(w.jane, at, is.Labels, forge.Paused, &w.out))
+		w.must(Unflag(w.jane, at, is.Labels, lifecycle.Paused, &w.out))
 	case "unblock":
 		// swarm unblock (section 11): the comment where the stage's role
 		// reads, then the flag cleared, then swarm:gated unless the
 		// stage is gated.
 		is := w.issue(e.n)
 		on := at
-		if stage, _ := StageOf(is); stage == forge.ChangesRequested {
+		if stage, _ := StageOf(is); stage == lifecycle.ChangesRequested {
 			if cur, ok := w.current(e.n); ok && cur.Open {
 				on = forge.Ref{Repo: cur.Repo, N: cur.Number}
 			}
@@ -320,15 +321,15 @@ func (w *world) apply(e event) {
 		if on == at {
 			delete(w.heldBy, e.n) // a later comment of the maintainer's on the issue lifts its `Blocked by`
 		}
-		w.must(Unflag(w.jane, at, is.Labels, forge.Blocked, &w.out))
+		w.must(Unflag(w.jane, at, is.Labels, lifecycle.Blocked, &w.out))
 		w.regate(e.n)
 	case "block":
 		m, _ := strconv.Atoi(e.arg)
-		w.must(Flag(w.jane, forge.Ref{Repo: "swarm-app", N: m}, w.issue(m).Labels, forge.Blocking, &w.out))
+		w.must(Flag(w.jane, forge.Ref{Repo: "swarm-app", N: m}, w.issue(m).Labels, lifecycle.Blocking, &w.out))
 		w.must(w.jane.Comment(at, "Blocked by #"+e.arg))
 		w.heldBy[e.n] = m
 	case "accept":
-		w.must(w.jane.Relabel(at, forge.PlanPosted, forge.PlanAccepted))
+		w.must(w.jane.Relabel(at, lifecycle.PlanPosted, lifecycle.PlanAccepted))
 		w.regate(e.n)
 	case "ci":
 		cur, _ := w.current(e.n)
@@ -386,7 +387,7 @@ func (w *world) current(n int) (forge.Pull, bool) {
 func (w *world) regate(n int) {
 	is := w.issue(n)
 	if !Gated(is.Labels, w.s.Cfg.Gates, ClassOf(is, "swarm-bot", w.s.Cfg.Trusted)) {
-		w.must(Unflag(w.jane, forge.Ref{Repo: "swarm-app", N: n}, is.Labels, forge.Gated, &w.out))
+		w.must(Unflag(w.jane, forge.Ref{Repo: "swarm-app", N: n}, is.Labels, lifecycle.Gated, &w.out))
 	}
 }
 
@@ -438,7 +439,7 @@ func (w *world) pass() {
 func (w *world) launch(l *Launch) error {
 	s := w.s
 	is := w.issue(l.N)
-	for _, held := range []string{forge.Blocked, forge.Paused} {
+	for _, held := range []string{lifecycle.Blocked, lifecycle.Paused} {
 		if slices.Contains(is.Labels, held) {
 			w.violate("the %s launched on #%d, which carries %s", l.Role, l.N, held)
 		}
@@ -542,7 +543,7 @@ func (w *world) end(n int, role, outcome string) {
 	}
 	armed := w.armed
 	w.armed = false
-	w.must(c.relabel(forge.ReviewReady))
+	w.must(c.relabel(lifecycle.ReviewReady))
 	w.armed = armed
 	w.must(c.end("posted"))
 }
@@ -578,18 +579,18 @@ func (w *world) enabled() []event {
 		}
 		stage, _ := StageOf(is)
 		switch {
-		case slices.Contains(is.Labels, forge.Paused):
+		case slices.Contains(is.Labels, lifecycle.Paused):
 			es = append(es, event{kind: "resume", n: n})
 		default:
 			es = append(es, event{kind: "pause", n: n})
 		}
-		if slices.Contains(is.Labels, forge.Blocked) && !((stage == forge.ReviewInProgress || stage == forge.ReviewReady) && AtTheRoundLimit(is, "swarm-bot")) {
+		if slices.Contains(is.Labels, lifecycle.Blocked) && !((stage == lifecycle.ReviewInProgress || stage == lifecycle.ReviewReady) && AtTheRoundLimit(is, "swarm-bot")) {
 			es = append(es, event{kind: "unblock", n: n})
 		}
 		if _, other := open[3-n]; other && w.heldBy[n] == 0 {
 			es = append(es, event{"block", n, strconv.Itoa(3 - n)})
 		}
-		if stage == forge.PlanPosted {
+		if stage == lifecycle.PlanPosted {
 			es = append(es, event{kind: "accept", n: n})
 		}
 		cur, ok := w.current(n)
@@ -634,7 +635,7 @@ func (w *world) check() {
 		}
 		var stages []string
 		for _, l := range is.Labels {
-			if forge.IsStage(l) {
+			if lifecycle.IsStage(l) {
 				stages = append(stages, l)
 			}
 		}

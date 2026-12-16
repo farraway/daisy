@@ -14,6 +14,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 	"daisy/internal/testenv"
 )
@@ -52,7 +53,7 @@ func TestWorkspaceTexts(t *testing.T) {
 		t.Fatalf("the owner's batch run wrote a workspace: %v", err)
 	}
 
-	a.forge.SetLabel(issue1, forge.ProposalAccepted)
+	a.forge.SetLabel(issue1, lifecycle.ProposalAccepted)
 	a.runner.Script(1, "architect", runner.Canned{Out: bigPlan})
 	a.pass()
 	if got, ok := a.text(1, "1-architect-1"); !ok || got != bigPlan {
@@ -62,7 +63,7 @@ func TestWorkspaceTexts(t *testing.T) {
 		t.Errorf("the thread: %d comments; the last ends:\n%s", len(bs), bs[len(bs)-1][max(0, len(bs[len(bs)-1])-300):])
 	}
 
-	a.forge.SetLabel(issue1, forge.PlanAccepted)
+	a.forge.SetLabel(issue1, lifecycle.PlanAccepted)
 	a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: Should main.go say v1 or v1.0?\n"})
 	a.pass()
 	if got, ok := a.text(1, "1-worker-1"); !ok || got != "QUESTION: Should main.go say v1 or v1.0?\n" || a.lastComment(1) != mark("worker", 1)+got {
@@ -211,7 +212,7 @@ func TestWorkspacePlanBuilderAndSlices(t *testing.T) {
 	a := newApplyWS(t)
 	plan := "## Research\n\n- /work/app/main.go: the entry point.\n\n## Steps\n\n1. app: change main.go to v1; the test proves it.\n2. app: add notes.md.\n   Its claim: notes.md lists v1.\n\n   ```text\n   notes.md\n   ```\n\n## Test Plan\n\n1. main.go says v1.\n"
 	builder := "# Builder plan\n\nRead before any slice.\n\n## Slice 1\n\nEdit main.go: print v1.\n\n## Slice 20\n\nNot slice 2.\n\n## Slice 2: notes\n\nWrite notes.md:\n\n```markdown\n## Slice 1\nv1\n```\n"
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 	a.runner.Script(1, "architect", runner.Canned{Out: plan, IO: builderPlan(builder)})
 	a.pass()
 	if got, ok := a.jobFile(1, "plan.md"); !ok || got != plan {
@@ -263,7 +264,7 @@ func TestSecretInBuilderPlan(t *testing.T) {
 	token := "oauth-token-0123456789abcdef0123456789" // the architect's env value
 	t.Run("a plan", func(t *testing.T) {
 		a := newApplyWS(t)
-		a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+		a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 		a.runner.Script(1, "architect", runner.Canned{Out: archPlan, IO: builderPlan("## Slice 1\n\nleak " + token + "\n")})
 		a.pass()
 		if r := a.result("1-architect-1"); !strings.Contains(r, "failed: secret in output: builder.md\n") {
@@ -279,7 +280,7 @@ func TestSecretInBuilderPlan(t *testing.T) {
 	})
 	t.Run("no plan", func(t *testing.T) {
 		a := newApplyWS(t)
-		a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+		a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 		a.runner.Script(1, "architect", runner.Canned{Out: "BLOCKED: which repository?\n", IO: builderPlan("leak " + token + "\n")})
 		a.pass()
 		if r := a.result("1-architect-1"); !strings.HasSuffix(r, "outcome blocked\ncollected\n") {
@@ -304,7 +305,7 @@ func TestWorkspaceKept(t *testing.T) {
 	a := newApplyWS(t)
 	a.planned(oneSlice)
 	mirror := a.state("git/app")
-	unblock := func() { a.forge.Relabel(issue1, forge.Blocked, "") }
+	unblock := func() { a.forge.Relabel(issue1, lifecycle.Blocked, "") }
 
 	a.runner.Script(1, "worker", runner.Canned{Out: "BLOCKED: which version?\n", Work: in("app", commit(map[string]string{"main.go": "half\n"}, "Half"))})
 	a.pass()
@@ -588,10 +589,10 @@ func TestWorkspaceReplay(t *testing.T) {
 	plan := "## Steps\n\n1. app: change main.go to v1; the test proves it.\n2. app: add notes.md.\n\n## Test Plan\n\n1. main.go says v1.\n"
 	builder := "## Slice 1\n\nEdit main.go.\n\n## Slice 2\n\nWrite notes.md.\n"
 	a := newApplyWS(t)
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 	a.runner.Script(1, "architect", runner.Canned{Out: plan, IO: builderPlan(builder)})
 	a.pass()
-	a.forge.SetLabel(issue1, forge.PlanAccepted)
+	a.forge.SetLabel(issue1, lifecycle.PlanAccepted)
 	a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: v1 or v1.0?\n"})
 	a.pass()
 	a.runner.Script(1, "architect", runner.Canned{Out: "v1.\n"})
@@ -667,11 +668,11 @@ func TestWorkspaceReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.pass()
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || a.built(1) {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || a.built(1) {
 		t.Fatalf("a replay that cannot read an out.md: %v, built %v\n%s", got, a.built(1), a.stdout.String())
 	}
 	os.Chmod(out, 0o644)
-	a.forge.Relabel(issue1, forge.Blocked, "")
+	a.forge.Relabel(issue1, lifecycle.Blocked, "")
 	a.pass()
 	same("completed over texts/")
 }
@@ -714,7 +715,7 @@ func TestWorkspaceReplayCutPlan(t *testing.T) {
 	t.Parallel()
 	t.Run("texts/ holds it whole", func(t *testing.T) {
 		a := newApplyWS(t)
-		a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+		a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 		a.runner.Script(1, "architect", runner.Canned{Out: bigPlan})
 		a.pass()
 		if err := os.Remove(a.state("runs/1-architect-1/io/out.md")); err != nil {
@@ -737,7 +738,7 @@ func TestWorkspaceReplayCutPlan(t *testing.T) {
 	})
 
 	a := newApplyWS(t)
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 	a.runner.Script(1, "architect", runner.Canned{Out: bigPlan})
 	a.pass()
 	posted := a.issue(1).Comments[0].Body
@@ -810,13 +811,13 @@ func TestUnreadableOutputBlocksItsIssueAlone(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			a := newApplyWS(t)
 			issue2 := forge.Ref{Repo: issue1.Repo, N: 2}
-			a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
-			a.forge.CreateIssue("Notes", "Add notes.", []string{forge.ProposalAccepted})
+			a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
+			a.forge.CreateIssue("Notes", "Add notes.", []string{lifecycle.ProposalAccepted})
 			a.runner.Script(1, "architect", runner.Canned{Out: bigPlan})
 			a.runner.Script(2, "architect", runner.Canned{Out: oneSlice})
 			a.pass()
-			a.forge.SetLabel(issue1, forge.PlanAccepted)
-			a.forge.SetLabel(issue2, forge.PlanAccepted)
+			a.forge.SetLabel(issue1, lifecycle.PlanAccepted)
+			a.forge.SetLabel(issue2, lifecycle.PlanAccepted)
 			a.runner.Script(1, "worker", work("v1"))
 			a.runner.Script(2, "worker", work("v1"))
 			if replay {
@@ -834,7 +835,7 @@ func TestUnreadableOutputBlocksItsIssueAlone(t *testing.T) {
 			before := len(a.bodies(1))
 			a.pass()
 			if c.file == "" {
-				if got := labels(a.issue(1)); slices.Contains(got, forge.Blocked) || !strings.Contains(a.result("1-worker-1"), "\ncollected\n") || len(a.bodies(1)) != before {
+				if got := labels(a.issue(1)); slices.Contains(got, lifecycle.Blocked) || !strings.Contains(a.result("1-worker-1"), "\ncollected\n") || len(a.bodies(1)) != before {
 					t.Errorf("#1: %v, its worker:\n%s", got, a.result("1-worker-1"))
 				}
 				return
@@ -843,7 +844,7 @@ func TestUnreadableOutputBlocksItsIssueAlone(t *testing.T) {
 			if bs := a.bodies(1); len(bs) != before+1 || bs[len(bs)-1] != note {
 				t.Errorf("the thread's last:\n%q\nwant:\n%q", bs[len(bs)-1], note)
 			}
-			if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || (c.closed != "jobs/1" && a.built(1) != !replay) {
+			if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || (c.closed != "jobs/1" && a.built(1) != !replay) {
 				t.Errorf("#1: %v, built %v\n%s", got, a.built(1), a.stdout.String())
 			}
 			if a.result("1-worker-1") != "" {
@@ -888,7 +889,7 @@ func TestReplayOfAReportWithNoCheck(t *testing.T) {
 	if got := a.tree(1); !reflect.DeepEqual(got, collected) || !a.built(1) {
 		t.Errorf("replayed (built %v):\n%v\nthe collection's:\n%v\n%s", a.built(1), got, collected, a.stdout.String())
 	}
-	if got := labels(a.issue(1)); slices.Contains(got, forge.Blocked) || len(a.bodies(1)) != before {
+	if got := labels(a.issue(1)); slices.Contains(got, lifecycle.Blocked) || len(a.bodies(1)) != before {
 		t.Errorf("after the replay: %v, notes %q", got, a.bodies(1)[before:])
 	}
 }
@@ -916,7 +917,7 @@ func TestReplayForgeErrorIsThePasss(t *testing.T) {
 	if err := a.apply(refusesReviews{a.git()}, "--once"); err == nil || !strings.Contains(err.Error(), "503 Service Unavailable") {
 		t.Errorf("apply: %v", err)
 	}
-	if got := labels(a.issue(1)); slices.Contains(got, forge.Blocked) || len(a.bodies(1)) != before || a.built(1) {
+	if got := labels(a.issue(1)); slices.Contains(got, lifecycle.Blocked) || len(a.bodies(1)) != before || a.built(1) {
 		t.Errorf("after a forge error: %v, %d notes, built %v", got, len(a.bodies(1))-before, a.built(1))
 	}
 	a.pass()
@@ -940,7 +941,7 @@ func TestMergeStepUnreadablePlanBlocks(t *testing.T) {
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary approves
 	a.pass() // the sympathetic reviewer, once the adversary approved: T9
-	if got := labels(a.issue(1)); got[0] != forge.ReviewApproved {
+	if got := labels(a.issue(1)); got[0] != lifecycle.ReviewApproved {
 		t.Fatalf("not approved: %v\n%s", got, a.stdout.String())
 	}
 	plan := a.state("jobs/1/plan.md")
@@ -953,7 +954,7 @@ func TestMergeStepUnreadablePlanBlocks(t *testing.T) {
 	if bs := a.bodies(1); bs[len(bs)-1] != note {
 		t.Errorf("the thread's last:\n%q\nwant:\n%q", bs[len(bs)-1], note)
 	}
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) || a.pulls(1)[0].Merged {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || a.pulls(1)[0].Merged {
 		t.Errorf("after the merge step: %v, merged %v\n%s", got, a.pulls(1)[0].Merged, a.stdout.String())
 	}
 }

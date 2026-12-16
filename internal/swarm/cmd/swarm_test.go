@@ -15,6 +15,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/verb"
 )
@@ -484,7 +485,7 @@ func TestSwarmInitRefusedLabels(t *testing.T) {
 		t.Errorf("went on past the failure:\n%s", s.stdout.String())
 	}
 	s.cwd = s.ws
-	s.forge.AddLabels(forge.Labels...)
+	s.forge.AddLabels(lifecycle.Labels...)
 	if err := s.run("--defaults"); err != nil || !strings.Contains(s.stdout.String(), "✓ Token $GITEA_TOKEN: labels 18 present (0 created, 0 renamed)\n") {
 		t.Errorf("re-run: %v\n%s", err, s.stdout.String())
 	}

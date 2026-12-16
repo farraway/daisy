@@ -12,6 +12,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -111,7 +112,7 @@ func testSwarmReplan(t *testing.T, sameSecond bool) {
 	if strings.Contains(sys, "Rulings changed") {
 		t.Errorf("system.md names rulings:\n%s", sys)
 	}
-	if is := a.issue(1); !reflect.DeepEqual(labels(is), []string{forge.PlanAccepted}) || len(a.rulingsNotes()) != 0 {
+	if is := a.issue(1); !reflect.DeepEqual(labels(is), []string{lifecycle.PlanAccepted}) || len(a.rulingsNotes()) != 0 {
 		t.Errorf("labels %v, notes %q", labels(is), a.rulingsNotes())
 	}
 	a.pass()
@@ -187,7 +188,7 @@ func TestSwarmApplyCommandReplan(t *testing.T) {
 	if p := a.file("1-architect-2", "io/prompt.md"); !strings.Contains(p, "Re-plan: re-plan against ADR 0031") {
 		t.Errorf("prompt.md:\n%s", p)
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanPosted, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanPosted, lifecycle.Gated}) {
 		t.Errorf("labels %v", got)
 	}
 	a.pass()
@@ -209,14 +210,14 @@ func TestSwarmReplanStages(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
 	const head = "Maintainer jane on acme/swarm-app\n"
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{forge.ProposalAccepted}) // #1
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{lifecycle.ProposalAccepted}) // #1
 	m.ok(swarmReplan, head+"#1 commented on the issue\n", "1", "Use", "the", "cache.")
-	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{forge.PlanPosted, forge.Gated}) // #2
+	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{lifecycle.PlanPosted, lifecycle.Gated}) // #2
 	m.forge.Comment(m.ref(2), mark("architect", 1)+twoSlices)
 	m.ok(swarmReplan, head+"#2 commented on the issue\n", "2")
-	m.forge.CreateIssue("C", mark("owner", 1)+"c", []string{forge.PlanAccepted}) // #3
+	m.forge.CreateIssue("C", mark("owner", 1)+"c", []string{lifecycle.PlanAccepted}) // #3
 	m.ok(swarmReplan, head+"#3 commented on the issue\n#3 swarm:plan-1-accepted → swarm:proposal-accepted\n", "3")
-	m.forge.CreateIssue("D", mark("owner", 1)+"d", []string{forge.ReviewReady}) // #4
+	m.forge.CreateIssue("D", mark("owner", 1)+"d", []string{lifecycle.ReviewReady}) // #4
 	m.forge.Comment(m.ref(4), mark("architect", 1)+twoSlices)
 	n, _ := m.forge.CreatePull("app", "swarm/4-1", "main", "slice", "Refs acme/swarm-app#4")
 	m.forge.Push(forge.Ref{Repo: "app", N: n}, "c1")
@@ -231,7 +232,7 @@ func TestSwarmReplanStages(t *testing.T) {
 	if got := m.writes(1, 2, 3, 4); !reflect.DeepEqual(got, want) {
 		t.Errorf("writes:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
-	if is, _ := m.forge.Issue(2); !reflect.DeepEqual(is.Labels, []string{forge.PlanPosted, forge.Gated}) {
+	if is, _ := m.forge.Issue(2); !reflect.DeepEqual(is.Labels, []string{lifecycle.PlanPosted, lifecycle.Gated}) {
 		t.Errorf("#2 %v", is.Labels)
 	}
 }
@@ -244,12 +245,12 @@ func TestSwarmReplanStages(t *testing.T) {
 func TestSwarmReplanRefused(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{forge.ProposalPosted})               // #1
-	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{forge.PlanInProgress})               // #2
-	m.forge.CreateIssue("C", mark("owner", 1)+"c", []string{forge.ReviewInProgress})             // #3
-	m.forge.CreateIssue("D", mark("owner", 1)+"d", []string{forge.PlanAccepted})                 // #4
-	m.forge.CreateIssue("E", mark("owner", 1)+"e", []string{forge.PlanAccepted, forge.Question}) // #5
-	m.forge.CreateIssue("F", mark("owner", 1)+"f", []string{forge.PlanPosted})                   // #6
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{lifecycle.ProposalPosted})                   // #1
+	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{lifecycle.PlanInProgress})                   // #2
+	m.forge.CreateIssue("C", mark("owner", 1)+"c", []string{lifecycle.ReviewInProgress})                 // #3
+	m.forge.CreateIssue("D", mark("owner", 1)+"d", []string{lifecycle.PlanAccepted})                     // #4
+	m.forge.CreateIssue("E", mark("owner", 1)+"e", []string{lifecycle.PlanAccepted, lifecycle.Question}) // #5
+	m.forge.CreateIssue("F", mark("owner", 1)+"f", []string{lifecycle.PlanPosted})                       // #6
 	for _, s := range []int{3, 4} {
 		m.forge.Comment(m.ref(s), mark("architect", 1)+twoSlices)
 		n, _ := m.forge.CreatePull("app", fmt.Sprintf("swarm/%d-1", s), "main", "slice", fmt.Sprintf("Refs acme/swarm-app#%d", s))

@@ -11,6 +11,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -84,7 +85,7 @@ func TestSwarmApplyRulingStands(t *testing.T) {
 		t.Errorf("notes %q", notes)
 	}
 	is := a.issue(1)
-	if !reflect.DeepEqual(labels(is), []string{forge.PlanAccepted}) || is.Comments[len(is.Comments)-1].Body != mark("architect", 2)+"STANDS: no slice names a role.\n" {
+	if !reflect.DeepEqual(labels(is), []string{lifecycle.PlanAccepted}) || is.Comments[len(is.Comments)-1].Body != mark("architect", 2)+"STANDS: no slice names a role.\n" {
 		t.Errorf("issue: %v %q", labels(is), is.Comments[len(is.Comments)-1].Body)
 	}
 	head := gitIn(t, a.upstream("app"), "rev-parse", "main")
@@ -129,9 +130,9 @@ func TestSwarmApplyRulingRevised(t *testing.T) {
 			a.runner.Script(1, "worker", runner.Canned{Out: "Done.\n"})
 			a.pass()
 			is := a.issue(1)
-			want := []string{forge.PlanPosted, forge.Gated}
+			want := []string{lifecycle.PlanPosted, lifecycle.Gated}
 			if !gate {
-				want = []string{forge.PlanAccepted}
+				want = []string{lifecycle.PlanAccepted}
 			}
 			if !reflect.DeepEqual(labels(is), want) || !reflect.DeepEqual(a.launchedRoles(), []string{"architect", "architect"}) {
 				t.Fatalf("labels %v, launched %q\n%s", labels(is), a.launchedRoles(), a.stdout.String())

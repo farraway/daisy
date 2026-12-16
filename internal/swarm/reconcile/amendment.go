@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // amendment begins an amendment (section 6, The amendment): the
@@ -131,8 +132,8 @@ func (c *collection) amended(text string, builder []byte, pulls []forge.Pull) er
 		if err := c.say(ref, existing, c.r.Role, text); err != nil {
 			return err
 		}
-		if c.label == forge.ReviewApproved {
-			if err := c.relabel(forge.ReviewReady); err != nil {
+		if c.label == lifecycle.ReviewApproved {
+			if err := c.relabel(lifecycle.ReviewReady); err != nil {
 				return err
 			}
 		}
@@ -183,10 +184,10 @@ func Amendable(is forge.Issue, swarmLogin string) bool {
 // stage: plan-1-accepted with an accepted plan, or a review stage.
 func (j *Job) amendable() bool {
 	switch j.Label {
-	case forge.PlanAccepted:
+	case lifecycle.PlanAccepted:
 		_, _, planned := j.Plan()
 		return planned
-	case forge.ReviewReady, forge.ReviewInProgress, forge.ReviewApproved, forge.ChangesRequested:
+	case lifecycle.ReviewReady, lifecycle.ReviewInProgress, lifecycle.ReviewApproved, lifecycle.ChangesRequested:
 		return true
 	}
 	return false

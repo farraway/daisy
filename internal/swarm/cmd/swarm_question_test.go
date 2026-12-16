@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -35,7 +36,7 @@ func TestSwarmApplyQuestionAnswered(t *testing.T) {
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: Should main.go say v1 or v1.0?\n"})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted, forge.Question}) || a.lastComment(1) != mark("worker", 1)+"QUESTION: Should main.go say v1 or v1.0?\n" {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted, lifecycle.Question}) || a.lastComment(1) != mark("worker", 1)+"QUESTION: Should main.go say v1 or v1.0?\n" {
 		t.Fatalf("labels %v, last %q\n%s", got, a.lastComment(1), a.stdout.String())
 	}
 	if sys := a.file("1-worker-1", "io/system.md"); !strings.Contains(sys, askSentence) {
@@ -53,7 +54,7 @@ func TestSwarmApplyQuestionAnswered(t *testing.T) {
 	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "architect"}) {
 		t.Fatalf("pass 2 launched %q\n%s", got, a.stdout.String())
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted}) || a.lastComment(1) != mark("architect", 2)+"ANSWER: v1, as the Test Plan's first claim says.\n" {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted}) || a.lastComment(1) != mark("architect", 2)+"ANSWER: v1, as the Test Plan's first claim says.\n" {
 		t.Fatalf("labels %v, last %q\n%s", got, a.lastComment(1), a.stdout.String())
 	}
 	if r := a.result("1-architect-2"); !strings.Contains(r, "label swarm:plan-1-accepted\nquestion\n") || strings.Contains(r, "relabelled") || !strings.HasSuffix(r, "outcome posted\ncollected\n") {
@@ -81,7 +82,7 @@ func TestSwarmApplyQuestionAnswered(t *testing.T) {
 	if sys := a.file("1-worker-2", "io/system.md"); !strings.Contains(sys, "Implement slice 1 of the accepted plan for issue #1 (it declares 1)") {
 		t.Errorf("worker run 2's system.md:\n%s", sys)
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady}) {
 		t.Errorf("labels %v", got)
 	}
 }
@@ -101,7 +102,7 @@ func TestSwarmApplyQuestionToTheMaintainer(t *testing.T) {
 	a.pass()
 	a.runner.Script(1, "architect", runner.Canned{Out: "QUESTION: Does the brief want the old flag kept?\n", Stdout: claudeResult})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted, forge.Question}) || a.lastComment(1) != mark("architect", 2)+"QUESTION: Does the brief want the old flag kept?\n" {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted, lifecycle.Question}) || a.lastComment(1) != mark("architect", 2)+"QUESTION: Does the brief want the old flag kept?\n" {
 		t.Fatalf("labels %v, last %q\n%s", got, a.lastComment(1), a.stdout.String())
 	}
 	if r := a.result("1-architect-2"); !strings.HasSuffix(r, "outcome question\ncollected\n") {
@@ -118,7 +119,7 @@ func TestSwarmApplyQuestionToTheMaintainer(t *testing.T) {
 	}
 	is := a.issue(1)
 	note := mark("reconciler", 1) + "owner run 1 passed a question to the maintainer (at swarm:plan-1-accepted): Keep the old flag, or drop it? Answer, then remove swarm:blocked to resume.\n\ncc @jane"
-	if got := labels(is); !reflect.DeepEqual(got, []string{forge.PlanAccepted, forge.Blocked, forge.Gated}) {
+	if got := labels(is); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted, lifecycle.Blocked, lifecycle.Gated}) {
 		t.Fatalf("labels %v\n%s", got, a.stdout.String())
 	}
 	if bs := a.bodies(1); len(bs) < 2 || bs[len(bs)-2] != mark("owner", 1)+"QUESTION: Keep the old flag, or drop it?\n" || bs[len(bs)-1] != note {
@@ -168,7 +169,7 @@ func TestSwarmApplyReviewerQuestion(t *testing.T) {
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: "QUESTION: Is v1 the release's name or the file's?\n"})
 	a.pass() // the adversary approves
 	a.pass() // the sympathetic reviewer, once the adversary approved, asks
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady, forge.Question}) || a.lastComment(1) != mark("sympathetic", 1)+"QUESTION: Is v1 the release's name or the file's?\n" {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady, lifecycle.Question}) || a.lastComment(1) != mark("sympathetic", 1)+"QUESTION: Is v1 the release's name or the file's?\n" {
 		t.Fatalf("labels %v, last %q\n%s", got, a.lastComment(1), a.stdout.String())
 	}
 	a.runner.Script(1, "architect", runner.Canned{Out: "ANSWER: the file's.\n", Stdout: claudeResult})
@@ -179,7 +180,7 @@ func TestSwarmApplyReviewerQuestion(t *testing.T) {
 	if prompt := a.file("1-architect-2", "io/prompt.md"); !strings.Contains(prompt, "# Pull request app#1: ") {
 		t.Errorf("architect's prompt.md:\n%s", prompt)
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady}) || a.lastComment(1) != mark("architect", 2)+"ANSWER: the file's.\n" {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady}) || a.lastComment(1) != mark("architect", 2)+"ANSWER: the file's.\n" {
 		t.Fatalf("labels %v, last %q", got, a.lastComment(1))
 	}
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
@@ -190,7 +191,7 @@ func TestSwarmApplyReviewerQuestion(t *testing.T) {
 	if _, questions, _ := strings.Cut(a.file("1-sympathetic-2", "io/prompt.md"), "\n# Questions\n\n"); !strings.Contains(questions, "ANSWER: the file's.") {
 		t.Errorf("sympathetic run 2's # Questions:\n%s", questions)
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewApproved, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewApproved, lifecycle.Gated}) {
 		t.Errorf("labels %v", got)
 	}
 }
@@ -256,7 +257,7 @@ func TestSwarmApplyAdversaryQuestion(t *testing.T) {
 	a.inReview(oneSlice)
 	a.runner.Script(1, "adversary", runner.Canned{Out: "QUESTION: Is v1 the release's name or the file's?\n"})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady, forge.Question}) || a.lastComment(1) != mark("adversary", 1)+"QUESTION: Is v1 the release's name or the file's?\n" {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady, lifecycle.Question}) || a.lastComment(1) != mark("adversary", 1)+"QUESTION: Is v1 the release's name or the file's?\n" {
 		t.Fatalf("labels %v, last %q\n%s", got, a.lastComment(1), a.stdout.String())
 	}
 	a.runner.Script(1, "architect", runner.Canned{Out: "ANSWER: the file's.\n", Stdout: claudeResult})
@@ -280,7 +281,7 @@ func TestSwarmStatusQuestionBelowTheMaintainer(t *testing.T) {
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: Should main.go say v1 or v1.0?\n"})
 	a.pass()
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Question) {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Question) {
 		t.Fatalf("labels %v", got)
 	}
 	if ns, line := a.waitingSet(); ns != nil || line != "Waiting for you: nothing" {
@@ -302,7 +303,7 @@ func TestSwarmApplyQuestionAtChangesRequested(t *testing.T) {
 	a.runner.Script(1, "worker", runner.Canned{Out: "QUESTION: Which of the two findings comes first?\n"})
 	a.pass()
 	after, _ := a.forge.PullComments(pull)
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested, forge.Question}) || a.lastComment(1) != mark("worker", 2)+"QUESTION: Which of the two findings comes first?\n" || len(after) != len(before) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ChangesRequested, lifecycle.Question}) || a.lastComment(1) != mark("worker", 2)+"QUESTION: Which of the two findings comes first?\n" || len(after) != len(before) {
 		t.Fatalf("labels %v, last %q, pull comments %d → %d\n%s", got, a.lastComment(1), len(before), len(after), a.stdout.String())
 	}
 	a.runner.Script(1, "architect", runner.Canned{Out: "ANSWER: the blocking one.\n", Stdout: claudeResult})
@@ -312,7 +313,7 @@ func TestSwarmApplyQuestionAtChangesRequested(t *testing.T) {
 	}
 	a.runner.Script(1, "worker", work("v2"))
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady}) {
 		t.Errorf("labels %v\n%s", got, a.stdout.String())
 	}
 	if _, questions, _ := strings.Cut(a.file("1-worker-3", "io/prompt.md"), "\n# Questions\n\n"); !strings.Contains(questions, "ANSWER: the blocking one.") {
@@ -332,7 +333,7 @@ func TestSwarmApplyQuestionBlocked(t *testing.T) {
 	a.runner.Script(1, "architect", runner.Canned{Out: "BLOCKED: neither the plan nor the brief says.\n", Stdout: claudeResult})
 	a.pass()
 	got := labels(a.issue(1))
-	if !slices.Contains(got, forge.Blocked) || slices.Contains(got, forge.Question) || !slices.Contains(got, forge.PlanAccepted) {
+	if !slices.Contains(got, lifecycle.Blocked) || slices.Contains(got, lifecycle.Question) || !slices.Contains(got, lifecycle.PlanAccepted) {
 		t.Errorf("labels %v\n%s", got, a.stdout.String())
 	}
 }

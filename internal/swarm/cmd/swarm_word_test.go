@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -21,13 +22,13 @@ func TestSwarmApplyBlockAnswered(t *testing.T) {
 	a.planned(oneSlice)
 	a.runner.Script(1, "worker", runner.Canned{Out: "BLOCKED: v1 or v2?\n"})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted, forge.Blocked, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted, lifecycle.Blocked, lifecycle.Gated}) {
 		t.Fatalf("not blocked: %v\n%s", got, a.stdout.String())
 	}
 	a.pass()
 	a.say(issue1, "mallory", "Use v1.")
 	a.pass()
-	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker"}) || !reflect.DeepEqual(labels(a.issue(1)), []string{forge.PlanAccepted, forge.Blocked, forge.Gated}) {
+	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker"}) || !reflect.DeepEqual(labels(a.issue(1)), []string{lifecycle.PlanAccepted, lifecycle.Blocked, lifecycle.Gated}) {
 		t.Fatalf("the swarm's notes or mallory woke %q: %v\n%s", got, labels(a.issue(1)), a.stdout.String())
 	}
 
@@ -37,7 +38,7 @@ func TestSwarmApplyBlockAnswered(t *testing.T) {
 	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "worker", "check"}) {
 		t.Fatalf("after jane's answer launched %q\n%s", got, a.stdout.String())
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady}) {
 		t.Errorf("labels %v", got)
 	}
 	if out := a.stdout.String(); !strings.Contains(out, "#1 block answered by jane at 2026-11-06T") || !strings.Contains(out, "\n#1 blocked cleared\n") {
@@ -69,12 +70,12 @@ func TestSwarmApplyReviewComment(t *testing.T) {
 
 	a.pass() // the adversary approves
 	a.pass() // the sympathetic reviewer, once the adversary approved, fails
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady, forge.Blocked, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady, lifecycle.Blocked, lifecycle.Gated}) {
 		t.Fatalf("not blocked: %v\n%s", got, a.stdout.String())
 	}
 	a.say(issue1, "jane", "Retry it.")
 	a.pass()
-	if got := a.launchedRoles(); len(got) != 5 || !slices.Contains(labels(a.issue(1)), forge.Blocked) {
+	if got := a.launchedRoles(); len(got) != 5 || !slices.Contains(labels(a.issue(1)), lifecycle.Blocked) {
 		t.Fatalf("the issue's comment lifted the block: launched %q, %v\n%s", got, labels(a.issue(1)), a.stdout.String())
 	}
 
@@ -89,7 +90,7 @@ func TestSwarmApplyReviewComment(t *testing.T) {
 	if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "check", "adversary", "sympathetic", "adversary", "sympathetic"}) {
 		t.Fatalf("after jane's pull request comment launched %q\n%s", got, a.stdout.String())
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ChangesRequested}) {
 		t.Errorf("labels %v: the pair completed on a review from before jane's comment\n%s", got, a.stdout.String())
 	}
 	for _, run := range []string{"1-adversary-2", "1-sympathetic-2"} {
@@ -124,7 +125,7 @@ func TestSwarmApplyQuestionAnsweredInReview(t *testing.T) {
 	a.pass()
 	a.runner.Script(1, "owner", runner.Canned{Out: "QUESTION: Release or file?\n", Stdout: claudeResult})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewReady, forge.Blocked, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewReady, lifecycle.Blocked, lifecycle.Gated}) {
 		t.Fatalf("not at the maintainer: %v\n%s", got, a.stdout.String())
 	}
 	a.say(issue1, "jane", "The file's.")
@@ -136,7 +137,7 @@ func TestSwarmApplyQuestionAnsweredInReview(t *testing.T) {
 	if _, questions, _ := strings.Cut(a.file("1-sympathetic-2", "io/prompt.md"), "\n# Questions\n\n"); !strings.Contains(questions, "The file's.") {
 		t.Errorf("sympathetic run 2's # Questions:\n%s", questions)
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewApproved, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewApproved, lifecycle.Gated}) {
 		t.Errorf("labels %v", got)
 	}
 }

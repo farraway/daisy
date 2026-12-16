@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // Fake is an in-memory forge (section 10, "forge.Fake"): the issues
@@ -420,7 +421,7 @@ func (f *Fake) Relabel(at Ref, remove, add string) error {
 }
 
 // SetLabel is the maintainer moving a stage by hand: every stage label
-// at carries (IsStage) replaced by label, which the label set must hold;
+// at carries (lifecycle.IsStage) replaced by label, which the label set must hold;
 // the others, the flag and the terminals among them, kept.
 func (f *Fake) SetLabel(at Ref, label string) {
 	f.mu.Lock()
@@ -429,7 +430,7 @@ func (f *Fake) SetLabel(at Ref, label string) {
 	if err := f.known("SetLabel", at.Repo, label); err != nil {
 		panic("forge.Fake: " + err.Error())
 	}
-	it.labels = slices.DeleteFunc(it.labels, IsStage)
+	it.labels = slices.DeleteFunc(it.labels, lifecycle.IsStage)
 	it.labels = append(it.labels, label)
 }
 

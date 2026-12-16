@@ -9,6 +9,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
 )
@@ -50,7 +51,7 @@ func TestSwarmApplyRoutineJob(t *testing.T) {
 	if want := "#1 swarm:proposal-posted → swarm:proposal-accepted (auto)\n#1 auto note posted\n#2 gated\n#2 gate note posted\n#3 gated\n#3 gate note posted\n"; !strings.Contains(a.stdout.String(), want) || a.stderr.Len() != 0 {
 		t.Fatalf("the batch's pass:\n%s\nstderr:\n%s", a.stdout.String(), a.stderr.String())
 	}
-	for n, want := range map[int][]string{1: {"swarm:proposal-accepted"}, 2: {"swarm:proposal-posted", forge.ClassArchitecture, forge.Gated}, 3: {"swarm:proposal-posted", forge.ClassArchitecture, forge.Gated}} {
+	for n, want := range map[int][]string{1: {"swarm:proposal-accepted"}, 2: {"swarm:proposal-posted", lifecycle.ClassArchitecture, lifecycle.Gated}, 3: {"swarm:proposal-posted", lifecycle.ClassArchitecture, lifecycle.Gated}} {
 		if got := labels(a.issue(n)); !reflect.DeepEqual(got, want) {
 			t.Errorf("#%d: %v, want %v", n, got, want)
 		}
@@ -82,14 +83,14 @@ func TestSwarmApplyRoutineJob(t *testing.T) {
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass() // the adversary approves
 	a.pass() // the sympathetic reviewer, once the adversary approved: T9, and the merge gate holds a routine job
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) {
 		t.Fatalf("T9: %v\n%s", got, a.stdout.String())
 	}
 	if g := a.gateNotes(1); len(g) != 1 || !strings.Contains(g[0], "gated at review-2-approved: both reviews approve "+appPull("1")+" at "+a.pulls(1)[0].HeadSHA[:7]+", and the merge gate leaves the merge to the maintainer.\n\n- Class: routine.\n") {
 		t.Errorf("#1's merge gate note: %q", g)
 	}
 	a.pass()
-	if a.pulls(1)[0].Merged || !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-2-approved", forge.Gated}) {
+	if a.pulls(1)[0].Merged || !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-2-approved", lifecycle.Gated}) {
 		t.Errorf("the merge gate let a routine job through: %v", labels(a.issue(1)))
 	}
 	for _, l := range a.runner.Launches() {
@@ -99,10 +100,10 @@ func TestSwarmApplyRoutineJob(t *testing.T) {
 	}
 
 	a.forge.SetLabel(a.ref(2), "swarm:proposal-accepted") // T3, as `swarm triage` makes it
-	a.forge.Relabel(a.ref(2), forge.Gated, "")
+	a.forge.Relabel(a.ref(2), lifecycle.Gated, "")
 	a.runner.Script(2, "architect", runner.Canned{Out: oneSlice})
 	a.pass()
-	if got := labels(a.issue(2)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", forge.ClassArchitecture, forge.Gated}) || len(a.gateNotes(2)) != 2 || len(a.autoNotes(2)) != 0 ||
+	if got := labels(a.issue(2)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", lifecycle.ClassArchitecture, lifecycle.Gated}) || len(a.gateNotes(2)) != 2 || len(a.autoNotes(2)) != 0 ||
 		!strings.Contains(a.gateNotes(2)[1], "gated at plan-0-posted: the plan gate holds the plan until the maintainer accepts it.\n\n- Class: architecture.\n") {
 		t.Errorf("an architecture job at the plan gate: %v, %d gate notes, %d auto", got, len(a.gateNotes(2)), len(a.autoNotes(2)))
 	}
@@ -154,12 +155,12 @@ func TestSwarmApplyRoutineWaitsForItsRole(t *testing.T) {
 		t.Fatalf("the architect answers, then the gate passes: %v\n%s", got, a.stdout.String())
 	}
 
-	a.forge.CreateIssue("Held", mark("owner", 1)+"Brief: docs/briefs/a.md — M1\nClass: routine\nHold it.", []string{"swarm:proposal-posted", forge.Paused}) // #2
+	a.forge.CreateIssue("Held", mark("owner", 1)+"Brief: docs/briefs/a.md — M1\nClass: routine\nHold it.", []string{"swarm:proposal-posted", lifecycle.Paused}) // #2
 	a.pass()
-	if got := labels(a.issue(2)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted", forge.Paused}) {
+	if got := labels(a.issue(2)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted", lifecycle.Paused}) {
 		t.Errorf("a paused routine job: %v", got)
 	}
-	a.forge.Relabel(a.ref(2), forge.Paused, "")
+	a.forge.Relabel(a.ref(2), lifecycle.Paused, "")
 	os.WriteFile(a.state("paused"), []byte("paused 2026-11-06T14:00:00Z\n"), 0o644)
 	a.pass()
 	if got := labels(a.issue(2)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted"}) {
@@ -177,7 +178,7 @@ func TestSwarmApplyMaintainerFiledClass(t *testing.T) {
 	a.forge.As(forge.Account{Login: "jane"}).CreateIssue("Fix the typo", "The README says teh.", []string{"swarm:proposal-posted"})
 	a.runner.Script(1, "owner", runner.Canned{Out: "Worth doing: one line.\n"})
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted", forge.Gated}) || len(a.autoNotes(1)) != 0 {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted", lifecycle.Gated}) || len(a.autoNotes(1)) != 0 {
 		t.Fatalf("unclassed, the maintainer's: %v", got)
 	}
 	a.forge.Say(issue1, "jane", "Class: routine")
@@ -205,10 +206,10 @@ func TestSwarmBatchCountsRoutineProposals(t *testing.T) {
 		return mark("owner", 1) + "Brief: docs/briefs/a.md — M1\nClass: routine\n" + title + "."
 	}
 	for _, title := range []string{"One", "Two"} {
-		a.forge.CreateIssue(title, routine(title), []string{"swarm:proposal-accepted", forge.Paused}) // held, so no architect runs
+		a.forge.CreateIssue(title, routine(title), []string{"swarm:proposal-accepted", lifecycle.Paused}) // held, so no architect runs
 	}
-	a.forge.CreateIssue("Big", mark("owner", 1)+"Split it.", []string{"swarm:proposal-accepted", forge.ClassArchitecture, forge.Paused}) // #3
-	a.forge.As(forge.Account{Login: "jane"}).CreateIssue("Jane's", "Do it.", []string{"swarm:proposal-accepted", forge.Paused})          // #4: unclassed
+	a.forge.CreateIssue("Big", mark("owner", 1)+"Split it.", []string{"swarm:proposal-accepted", lifecycle.ClassArchitecture, lifecycle.Paused}) // #3
+	a.forge.As(forge.Account{Login: "jane"}).CreateIssue("Jane's", "Do it.", []string{"swarm:proposal-accepted", lifecycle.Paused})              // #4: unclassed
 	a.release()
 	a.pass()
 	if n := len(a.runner.Launches()); n != 0 {
@@ -235,7 +236,7 @@ func TestSwarmMaintainerClass(t *testing.T) {
 	m.forge.CreateIssue("Pin the corpus", mark("owner", 1)+"Brief: docs/briefs/m0.md — First\nClass: routine\nPin it.", []string{"swarm:proposal-posted"})
 	head := "Maintainer jane on acme/" + m.iss() + "\n"
 	m.ok(swarmClass, head+"#1 class-architecture\n#1 commented on the issue\n", "1", "architecture")
-	if is, _ := m.forge.Issue(1); !reflect.DeepEqual(is.Labels, []string{"swarm:proposal-posted", forge.ClassArchitecture}) {
+	if is, _ := m.forge.Issue(1); !reflect.DeepEqual(is.Labels, []string{"swarm:proposal-posted", lifecycle.ClassArchitecture}) {
 		t.Errorf("architecture: %v", is.Labels)
 	}
 	m.ok(swarmClass, head+"#1 class-architecture cleared\n#1 commented on the issue\n", "1", "routine")
@@ -260,11 +261,11 @@ func TestSwarmMaintainerClass(t *testing.T) {
 		t.Errorf("a bad class: %v", err)
 	}
 	m.edit(func(c *declare.Config) { c.Trusted = []string{"swarm-bot"} })
-	m.forge.Relabel(m.ref(1), "", forge.ClassArchitecture)
+	m.forge.Relabel(m.ref(1), "", lifecycle.ClassArchitecture)
 	if err := m.verb(swarmClass, "1", "routine"); errText(err) != "Error: swarm: jane is not in trusted, so Daisy would not read your class statement; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed" {
 		t.Errorf("untrusted: %v", err)
 	}
-	if is, _ := m.forge.Issue(1); !slices.Contains(is.Labels, forge.ClassArchitecture) || len(is.Comments) != 2 {
+	if is, _ := m.forge.Issue(1); !slices.Contains(is.Labels, lifecycle.ClassArchitecture) || len(is.Comments) != 2 {
 		t.Errorf("the refusal wrote: %+v", is)
 	}
 }

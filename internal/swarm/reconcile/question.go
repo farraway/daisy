@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // question begins a member's question (section 7.5): a worker's or a
@@ -114,7 +115,7 @@ func (c *collection) ask(text string) error {
 	if err := c.restore(); err != nil {
 		return err
 	}
-	if err := c.flag(forge.Question, true); err != nil {
+	if err := c.flag(lifecycle.Question, true); err != nil {
 		return err
 	}
 	return c.end("question")
@@ -142,7 +143,7 @@ func (c *collection) answer(out string) error {
 		return err
 	}
 	if is.Open {
-		if err := Unflag(c.s.Forge, c.at, is.Labels, forge.Question, c.s.Out); err != nil {
+		if err := Unflag(c.s.Forge, c.at, is.Labels, lifecycle.Question, c.s.Out); err != nil {
 			return err
 		}
 	}
@@ -166,15 +167,15 @@ func (c *collection) toMaintainer(text, first string) error {
 		return err
 	}
 	q := strings.TrimSpace(strings.TrimPrefix(strings.TrimRight(first, "\r "), question))
-	return c.note(fmt.Sprintf("%s run %d passed a question to the maintainer (at %s): %s", c.r.Role, c.r.K, c.home(), q), "Answer, then remove "+forge.Blocked+" to resume.", "", "blocked")
+	return c.note(fmt.Sprintf("%s run %d passed a question to the maintainer (at %s): %s", c.r.Role, c.r.K, c.home(), q), "Answer, then remove "+lifecycle.Blocked+" to resume.", "", "blocked")
 }
 
 // unquestion clears swarm:question from an issue just blocked (T17, T30):
 // a blocked question is the maintainer's, whose unblock resumes the
 // asker's stage.
 func (c *collection) unquestion() error {
-	if !slices.Contains(c.is.Labels, forge.Blocked) {
+	if !slices.Contains(c.is.Labels, lifecycle.Blocked) {
 		return nil
 	}
-	return Unflag(c.s.Forge, c.at, c.is.Labels, forge.Question, c.s.Out)
+	return Unflag(c.s.Forge, c.at, c.is.Labels, lifecycle.Question, c.s.Out)
 }

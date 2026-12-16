@@ -11,7 +11,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -170,7 +170,7 @@ func TestSwarmRedMainHoldsWorkers(t *testing.T) {
 		t.Errorf("launched on a red main: architect %d, worker %d, merge checks %d\n%s", a.launches("acme/swarm-app#2/architect"),
 			a.launches("acme/swarm-app#2/worker"), len(a.merges()), a.stdout.String())
 	}
-	if got := labels(a.issue(2)); !slices.Contains(got, forge.PlanAccepted) {
+	if got := labels(a.issue(2)); !slices.Contains(got, lifecycle.PlanAccepted) {
 		t.Errorf("#2 moved: %v", got)
 	}
 }
@@ -221,7 +221,7 @@ func TestSwarmRedMainRoutedToTheBreakingJob(t *testing.T) {
 	if !a.pulls(1)[0].Merged {
 		t.Fatalf("not merged:\n%s", a.stdout.String())
 	}
-	a.forge.Relabel(issue1, "", forge.Paused) // slice 2 waits while the test moves main
+	a.forge.Relabel(issue1, "", lifecycle.Paused) // slice 2 waits while the test moves main
 	a.landUnchecked("app", map[string]string{"other.go": "other\n"}, "a push by hand")
 	red := a.forgeMerges("app", head)
 	a.runner.Script(0, "main", broken)
@@ -234,7 +234,7 @@ func TestSwarmRedMainRoutedToTheBreakingJob(t *testing.T) {
 	if log, err := os.ReadFile(a.state(filepath.Join("jobs", "1", "checks", red+".log"))); err != nil || !strings.HasPrefix(string(log), "make check on "+red+": exit 2\n\nother.go:1: syntax error") {
 		t.Errorf("the log: %q %v", log, err)
 	}
-	a.forge.Relabel(issue1, forge.Paused, "")
+	a.forge.Relabel(issue1, lifecycle.Paused, "")
 	a.runner.Script(1, "worker", work("v2"))
 	a.pass()
 	if sys := a.file("1-worker-2", "io/system.md"); !strings.Contains(sys, "main of app is red at "+red[:7]+" since this job's merge: its check fails there, its output in /job/memory/checks/"+red+".log. Make your branch's first commit the fix") {

@@ -11,6 +11,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -26,8 +27,8 @@ var amend = maintainerVerb("amend")
 func TestSwarmAmend(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{forge.PlanAccepted}) // #1
-	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{forge.ReviewReady})  // #2
+	m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{lifecycle.PlanAccepted}) // #1
+	m.forge.CreateIssue("B", mark("owner", 1)+"b", []string{lifecycle.ReviewReady})  // #2
 	for _, n := range []int{1, 2} {
 		m.forge.Comment(m.ref(n), mark("architect", 1)+twoSlices)
 	}
@@ -53,7 +54,7 @@ func TestSwarmAmend(t *testing.T) {
 
 	t.Run("--type", func(t *testing.T) {
 		a, m, home := interventionWS(t)
-		a.forge.SetLabel(issue1, forge.PlanAccepted)
+		a.forge.SetLabel(issue1, lifecycle.PlanAccepted)
 		a.forge.Comment(issue1, mark("architect", 1)+oneSlice)
 		if err := m.verb(amend, "1", "--type", "I13", "claim", "1", "is", "90%."); err != nil {
 			t.Fatal(err)
@@ -74,8 +75,8 @@ func TestSwarmAmendRefused(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
 	for _, l := range [][]string{
-		{forge.ProposalPosted}, {forge.ProposalAccepted}, {forge.PlanPosted}, {forge.PlanAccepted}, // #1–#4
-		{forge.PlanInProgress}, {forge.PlanAccepted, forge.Question}, {forge.ReviewInProgress}, // #5–#7
+		{lifecycle.ProposalPosted}, {lifecycle.ProposalAccepted}, {lifecycle.PlanPosted}, {lifecycle.PlanAccepted}, // #1–#4
+		{lifecycle.PlanInProgress}, {lifecycle.PlanAccepted, lifecycle.Question}, {lifecycle.ReviewInProgress}, // #5–#7
 	} {
 		m.forge.CreateIssue("A", mark("owner", 1)+"a", l)
 	}
@@ -92,10 +93,10 @@ func TestSwarmAmendRefused(t *testing.T) {
 		args []string
 		err  string
 	}{
-		{[]string{"1", "go"}, noPlan(1, forge.ProposalPosted)},
-		{[]string{"2", "go"}, noPlan(2, forge.ProposalAccepted)},
-		{[]string{"3", "go"}, noPlan(3, forge.PlanPosted)},
-		{[]string{"4", "go"}, noPlan(4, forge.PlanAccepted)},
+		{[]string{"1", "go"}, noPlan(1, lifecycle.ProposalPosted)},
+		{[]string{"2", "go"}, noPlan(2, lifecycle.ProposalAccepted)},
+		{[]string{"3", "go"}, noPlan(3, lifecycle.PlanPosted)},
+		{[]string{"4", "go"}, noPlan(4, lifecycle.PlanAccepted)},
 		{[]string{"5", "go"}, "Error: swarm: #5: a worker runs on it (swarm:plan-2-in-progress); amend once its run is collected; nothing changed"},
 		{[]string{"6", "go"}, "Error: swarm: #6 waits for the answer to a member's question (swarm:question); amend once it is answered; nothing changed"},
 		{[]string{"7", "go"}, "Error: swarm: #7: adversary run 1 is not yet collected; amend once it is; nothing changed"},
@@ -133,7 +134,7 @@ func TestSwarmAmendLiftsBlock(t *testing.T) {
 	m.secrets(bothTokens)
 	m.as = map[string]*forge.Fake{"tok-123": a.forge, "jane-456": a.forge.As(forge.Account{Login: "jane"})}
 	m.ok(maintainerVerb("block"), "Maintainer jane on acme/swarm-app\n#2 blocking\n#1 commented on the issue\n", "1", "--by", "2")
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.Blocked) {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) {
 		t.Fatalf("not blocked: %v\n%s", got, a.stdout.String())
 	}
 	m.ok(amend, "Maintainer jane on acme/swarm-app\n#1 1-worker-1 cause plan → scope\n#1 commented on the issue\n#1 held by #2: Blocked by #2 posted again\n#1 blocked cleared\n#1 gated cleared\n",
@@ -141,7 +142,7 @@ func TestSwarmAmendLiftsBlock(t *testing.T) {
 	if b := a.bodies(1); !reflect.DeepEqual(b[len(b)-2:], []string{"Amendment: Claim 1 holds at 90%.", "Blocked by #2"}) {
 		t.Errorf("comments %q", b)
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted}) {
 		t.Errorf("labels %v", got)
 	}
 	var causes []string
@@ -203,13 +204,13 @@ func TestSwarmAmendLiftsRoundLimit(t *testing.T) {
 	a.runner.Script(1, "architect", runner.Canned{Out: oneSlice + "\nRevised.\n"})
 	a.pass() // the architect's revision
 	if a.Cfg().Gates.Plan {
-		a.forge.SetLabel(issue1, forge.PlanAccepted) // T7
+		a.forge.SetLabel(issue1, lifecycle.PlanAccepted) // T7
 	}
 	a.runner.Script(1, "worker", work("v2"))
 	a.pass()
 	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
 	a.pass() // T11, the second time
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ReviewInProgress, forge.Blocked, forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ReviewInProgress, lifecycle.Blocked, lifecycle.Gated}) {
 		t.Fatalf("not at the round limit's second note: %v\n%q", got, a.bodies(1))
 	}
 	m := &maintainerWS{statusWS: a.statusWS}

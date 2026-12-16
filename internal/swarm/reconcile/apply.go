@@ -16,6 +16,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/runner"
 	"daisy/internal/swarm/state"
@@ -534,13 +535,13 @@ func (s *Swarm) containerName(n int, word string, k int) string {
 	return fmt.Sprintf("daisy-swarm.%s.%s.%d.%s.%d", o, repo, n, word, k)
 }
 
-// StageOf is the issue's one stage label (forge.IsStage: the flag and
+// StageOf is the issue's one stage label (lifecycle.IsStage: the flag and
 // the terminals are none); ok is false with none or more than one
 // (section 5: an issue with two is skipped).
 func StageOf(is forge.Issue) (stage string, ok bool) {
 	n := 0
 	for _, l := range is.Labels {
-		if forge.IsStage(l) {
+		if lifecycle.IsStage(l) {
 			stage, n = l, n+1
 		}
 	}
@@ -550,7 +551,7 @@ func StageOf(is forge.Issue) (stage string, ok bool) {
 // stageOrder is section 5's labels in order: every stage is read, its
 // current pull request given its label, and the stages with a role
 // launched.
-var stageOrder = forge.Stages
+var stageOrder = lifecycle.Stages
 
 // stages is pass step (5): for each label in order, each open issue's
 // thread and pull requests read, its current pull request given the
@@ -612,7 +613,7 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Launch) error) err
 				}
 			}
 			delete(s.moves, n) // copied as it is now; a launch below records its move again
-			if slices.Contains(is.Labels, forge.Blocked) {
+			if slices.Contains(is.Labels, lifecycle.Blocked) {
 				// The maintainer's word lifts the block, paused or not,
 				// at a stage with a role or none (section 6).
 				if err := s.lift(j, cur, open); err != nil {
@@ -621,16 +622,16 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Launch) error) err
 				is = j.Issue
 			}
 			switch label { // the merge queue's, read once (section 12.1, rule 3)
-			case forge.ReviewApproved:
+			case lifecycle.ReviewApproved:
 				s.approved = append(s.approved, approved{is, pulls})
-			case forge.ReviewReady, forge.ReviewInProgress:
+			case lifecycle.ReviewReady, lifecycle.ReviewInProgress:
 				s.reviewing = append(s.reviewing, approved{is, pulls})
 			}
 			roles := stageRoles[label]
 			// A pending amendment request runs the architect in the
 			// stage's role's place, at review-2-approved too (section 6,
 			// The amendment).
-			amending := !slices.Contains(is.Labels, forge.Question) && len(j.requests()) > 0 && j.amendable()
+			amending := !slices.Contains(is.Labels, lifecycle.Question) && len(j.requests()) > 0 && j.amendable()
 			if len(roles) == 0 && !amending || launch == nil || decided[n] {
 				continue
 			}
@@ -667,8 +668,8 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Launch) error) err
 				marks = append(marks, marksOf(j.pullEntries(cur), s.SwarmLogin)...)
 			}
 			turn := Turn{Label: label, Running: s.busy(running, runs, n)}
-			questioned := slices.Contains(is.Labels, forge.Question)
-			if label == forge.PlanAccepted && !open && len(turn.Running) == 0 && !questioned && !amending {
+			questioned := slices.Contains(is.Labels, lifecycle.Question)
+			if label == lifecycle.PlanAccepted && !open && len(turn.Running) == 0 && !questioned && !amending {
 				// Between slices: rulings changed since the plan, or the
 				// maintainer's re-plan request, run the architect in the
 				// worker's place (section 6).
@@ -693,7 +694,7 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Launch) error) err
 			}
 			decided[n] = true
 			roles = Triggered(turn, s.SwarmLogin, s.Cfg.Trusted)
-			if label == forge.PlanAccepted && !open && slices.Contains(roles, declare.WorkerRole) && !s.launchesNothing() {
+			if label == lifecycle.PlanAccepted && !open && slices.Contains(roles, declare.WorkerRole) && !s.launchesNothing() {
 				// Rule 2 of section 12.1: a slice's first build waits
 				// while it overlaps another issue's open slice (read
 				// from the mirror as the launch would fetch it, and not
@@ -771,10 +772,10 @@ func (s *Swarm) lift(j *Job, cur forge.Pull, open bool) error {
 	}
 	fmt.Fprintf(s.Out, "#%d block answered by %s at %s\n", j.N, e.Author, stamp(e.Created))
 	at := s.issueRef(j.N)
-	if err := Unflag(s.Forge, at, j.Issue.Labels, forge.Blocked, s.Out); err != nil {
+	if err := Unflag(s.Forge, at, j.Issue.Labels, lifecycle.Blocked, s.Out); err != nil {
 		return err
 	}
-	j.Issue.Labels = slices.DeleteFunc(slices.Clone(j.Issue.Labels), func(l string) bool { return l == forge.Blocked })
+	j.Issue.Labels = slices.DeleteFunc(slices.Clone(j.Issue.Labels), func(l string) bool { return l == lifecycle.Blocked })
 	return nil
 }
 
@@ -788,7 +789,7 @@ func (s *Swarm) atStage(n int, label string) (is forge.Issue, pulls []forge.Pull
 	}
 	var stages []string
 	for _, l := range is.Labels {
-		if forge.IsStage(l) {
+		if lifecycle.IsStage(l) {
 			stages = append(stages, l)
 		}
 	}
@@ -883,7 +884,7 @@ func (s *Swarm) copyMoved() {
 func (s *Swarm) copyLabel(n int, p forge.Pull, label string) error {
 	var own []string
 	for _, l := range p.Labels {
-		if forge.IsStage(l) {
+		if lifecycle.IsStage(l) {
 			own = append(own, l)
 		}
 	}

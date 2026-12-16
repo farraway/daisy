@@ -12,6 +12,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
 )
@@ -106,15 +107,15 @@ func TestSwarmInProgressTakenBack(t *testing.T) {
 		a.pass() // the sympathetic reviewer, once the adversary approved, fails
 		r := a.result("1-sympathetic-1")
 		b := a.bodies(1)
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-0-ready", forge.Blocked, forge.Gated}) ||
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-0-ready", lifecycle.Blocked, lifecycle.Gated}) ||
 			!strings.Contains(r, "\nlabel swarm:review-1-in-progress\n") || !strings.Contains(r, "\nrelabelled swarm:review-1-in-progress swarm:review-0-ready\n") ||
 			b[len(b)-1] != mark("reconciler", 1)+"sympathetic run 1 failed: bad verdict (at swarm:review-0-ready). Remove swarm:blocked to resume.\n\ncc @jane" {
 			t.Errorf("%v %q\n%s", got, b, r)
 		}
-		a.forge.Relabel(issue1, forge.Blocked, "") // T18: the sympathetic reviewer runs again alone, from review-0-ready, the adversary's approval standing
+		a.forge.Relabel(issue1, lifecycle.Blocked, "") // T18: the sympathetic reviewer runs again alone, from review-0-ready, the adversary's approval standing
 		a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 		a.pass()
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) || !strings.Contains(a.result("1-sympathetic-2"), "\nrelabelled swarm:review-0-ready swarm:review-1-in-progress\n") {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) || !strings.Contains(a.result("1-sympathetic-2"), "\nrelabelled swarm:review-0-ready swarm:review-1-in-progress\n") {
 			t.Errorf("after T18: %v\n%s", got, a.result("1-sympathetic-2"))
 		}
 	})
@@ -135,7 +136,7 @@ func TestSwarmInProgressTakenBack(t *testing.T) {
 }
 
 // A run launched before the stages' rename (its result names the old
-// stage) is collected under the new name (forge.Renamed): the architect's
+// stage) is collected under the new name (lifecycle.Renamed): the architect's
 // plan on a ready issue moves it from proposal-accepted on.
 func TestSwarmCollectsARunRecordedUnderTheOldNames(t *testing.T) {
 	t.Parallel()
@@ -145,7 +146,7 @@ func TestSwarmCollectsARunRecordedUnderTheOldNames(t *testing.T) {
 	os.WriteFile(a.state("runs/1-architect-1/io/out.md"), []byte(archPlan), 0o644)
 	os.WriteFile(a.state("runs/1-architect-1/result"), []byte("label swarm:ready\nstarted 2026-11-06T14:00:00Z\ncredential anthropic env CLAUDE_CODE_OAUTH_TOKEN\nexited 0 2026-11-06T14:10:00Z\n"), 0o644)
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", forge.Gated}) ||
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", lifecycle.Gated}) ||
 		!strings.Contains(a.result("1-architect-1"), "\nrelabelled swarm:proposal-accepted swarm:plan-0-posted\n") {
 		t.Errorf("%v\n%s\nstderr:\n%s", got, a.result("1-architect-1"), a.stderr.String())
 	}
@@ -164,12 +165,12 @@ func TestSwarmApplyHolds(t *testing.T) {
 			c.Gates.Plan, c.Gates.Merge = false, false
 			c.Budget = &declare.Budget{PerDay: 10, Total: 100}
 		})
-		a.forge.CreateIssue("Held", "Check the drift.", []string{"swarm:proposal-accepted", forge.Paused}) // #1
+		a.forge.CreateIssue("Held", "Check the drift.", []string{"swarm:proposal-accepted", lifecycle.Paused}) // #1
 		a.pass()
 		if len(a.runner.Launches()) != 0 {
 			t.Fatalf("a paused issue launched:\n%s", a.stdout.String())
 		}
-		a.forge.Relabel(issue1, forge.Paused, "")
+		a.forge.Relabel(issue1, lifecycle.Paused, "")
 		a.runner.Script(1, "architect", runner.Canned{Out: oneSlice})
 		a.pass()
 		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-1-accepted"}) {
@@ -192,21 +193,21 @@ func TestSwarmApplyHolds(t *testing.T) {
 		}
 		a.pass() // the adversary alone writes review-1-in-progress and approves
 		// Paused between the pair's two reviews: the sympathetic reviewer waits.
-		a.forge.Relabel(issue1, "", forge.Paused)
+		a.forge.Relabel(issue1, "", lifecycle.Paused)
 		a.pass()
 		a.pass()
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-1-in-progress", forge.Paused}) || len(a.runner.Launches()) != 4 ||
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-1-in-progress", lifecycle.Paused}) || len(a.runner.Launches()) != 4 ||
 			!strings.Contains(a.result("1-adversary-1"), "\nrelabelled swarm:review-0-ready swarm:review-1-in-progress\n") {
 			t.Fatalf("paused mid-pair: %v\n%s", got, a.stdout.String())
 		}
-		a.forge.Relabel(issue1, forge.Paused, "")
+		a.forge.Relabel(issue1, lifecycle.Paused, "")
 		a.pass() // the sympathetic reviewer, once resumed: T9
-		a.forge.Relabel(issue1, "", forge.Paused)
+		a.forge.Relabel(issue1, "", lifecycle.Paused)
 		a.pass()
-		if ps := a.pulls(1); ps[0].Merged || !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-2-approved", forge.Paused}) {
+		if ps := a.pulls(1); ps[0].Merged || !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-2-approved", lifecycle.Paused}) {
 			t.Fatalf("a paused issue merged: %v", labels(a.issue(1)))
 		}
-		a.forge.Relabel(issue1, forge.Paused, "")
+		a.forge.Relabel(issue1, lifecycle.Paused, "")
 		a.pass() // the merge queue's check, not run on a paused issue (section 12.1, rule 3)
 		a.pass()
 		if ps := a.pulls(1); !ps[0].Merged || a.issue(1).Open {
@@ -275,7 +276,7 @@ func TestSwarmBlockHoldsBeforeOrAfterUnblock(t *testing.T) {
 	a.forge.AddLabels("bug")
 	a.forge.CreateIssue("The blocker", "", []string{"bug"}) // #1
 	for _, title := range []string{"Blocked, then unblocked", "Unblocked, then blocked"} {
-		a.forge.CreateIssue(title, "Check the drift.", []string{forge.ProposalAccepted, forge.Blocked}) // #2, #3
+		a.forge.CreateIssue(title, "Check the drift.", []string{lifecycle.ProposalAccepted, lifecycle.Blocked}) // #2, #3
 	}
 	for _, n := range []int{2, 3} {
 		a.forge.Comment(a.ref(n), mark("reconciler", 1)+"architect run 1 failed: x (at swarm:proposal-accepted). Remove swarm:blocked to resume.")
@@ -348,7 +349,7 @@ func TestSwarmSecondReviewerGoesHome(t *testing.T) {
 			a.pass() // the adversary approves
 			a.pass() // the sympathetic reviewer, once the adversary approved, on review-1-in-progress
 			r := a.result("1-sympathetic-1")
-			if got := labels(a.issue(1)); !slices.Contains(got, "swarm:review-0-ready") || slices.Contains(got, "swarm:review-1-in-progress") || slices.Contains(got, forge.Blocked) ||
+			if got := labels(a.issue(1)); !slices.Contains(got, "swarm:review-0-ready") || slices.Contains(got, "swarm:review-1-in-progress") || slices.Contains(got, lifecycle.Blocked) ||
 				!strings.Contains(r, "\nlabel swarm:review-1-in-progress\n") || !strings.Contains(r, "\n"+tc.line+"\n") || !strings.Contains(r, home+tc.outcome+"\ncollected\n") {
 				t.Errorf("%v\n%s\nstdout:\n%s", got, r, a.stdout.String())
 			}
@@ -441,14 +442,14 @@ func TestSwarmUnblockRunAgainKeepsTheHold(t *testing.T) {
 		name string
 		wrap func(*forge.Fake) forge.Adapter
 	}{
-		{"flag removal refused", func(f *forge.Fake) forge.Adapter { return &refuseOnce{Fake: f, remove: forge.Blocked} }},
+		{"flag removal refused", func(f *forge.Fake) forge.Adapter { return &refuseOnce{Fake: f, remove: lifecycle.Blocked} }},
 		{"Blocked by refused again", func(f *forge.Fake) forge.Adapter { return &refuseOnce{Fake: f, comment: "Blocked by #1"} }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			m := newMaintainerWS(t)
-			m.forge.CreateIssue("The blocker", "", nil)                                                      // #1
-			m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", forge.Blocked}) // #2
+			m.forge.CreateIssue("The blocker", "", nil)                                                          // #1
+			m.forge.CreateIssue("A", mark("owner", 1)+"a", []string{"swarm:plan-1-accepted", lifecycle.Blocked}) // #2
 			m.forge.Comment(m.ref(2), mark("reconciler", 1)+"architect run 1 failed: x (at swarm:plan-1-accepted). Remove swarm:blocked to resume.")
 			m.ok(swarmBlock, "Maintainer jane on acme/swarm-app\n#1 blocking\n#2 commented on the issue\n", "2", "--by", "1")
 			m.wrap = tc.wrap
@@ -465,7 +466,7 @@ func TestSwarmUnblockRunAgainKeepsTheHold(t *testing.T) {
 			if want := []string{"Blocked by #1", "Carry on.", "Blocked by #1"}; !reflect.DeepEqual(got, want) {
 				t.Errorf("comments %q, want %q\n%s", got, want, m.stdout.String())
 			}
-			if !slices.Equal(reconcile.BlockedBy(is, "swarm-bot", []string{"jane"}), []int{1}) || slices.Contains(is.Labels, forge.Blocked) {
+			if !slices.Equal(reconcile.BlockedBy(is, "swarm-bot", []string{"jane"}), []int{1}) || slices.Contains(is.Labels, lifecycle.Blocked) {
 				t.Errorf("hold lost or flag kept: %v", is.Labels)
 			}
 		})

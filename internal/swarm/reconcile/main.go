@@ -14,6 +14,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/state"
 )
@@ -865,7 +866,7 @@ func mainStatus(o ops.Ops, cfg declare.Config, state state.Dir, issues map[int]s
 	if err != nil {
 		return err
 	}
-	approved := slices.Sorted(slices.Values(r.Stages[forge.ReviewApproved]))
+	approved := slices.Sorted(slices.Values(r.Stages[lifecycle.ReviewApproved]))
 	for _, repo := range cfg.Repos {
 		if len(repo.Check) == 0 {
 			continue

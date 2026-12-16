@@ -18,6 +18,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -1052,7 +1053,7 @@ func TestSwarmUnblockRetagsTheCause(t *testing.T) {
 	// The worker runs again, and the block set by hand since is no run's.
 	a.runner.Script(1, "worker", work("v1"))
 	a.pass()
-	a.forge.Relabel(issue1, "", forge.Blocked)
+	a.forge.Relabel(issue1, "", lifecycle.Blocked)
 	held, _ = os.ReadFile(csvFile)
 	before = m.writes(1)
 	err := m.verb(swarmUnblock, "1", "--cause", "ruling", "Go on.")
@@ -1066,7 +1067,7 @@ func TestSwarmUnblockRetagsTheCause(t *testing.T) {
 	t.Run("a block set by hand", func(t *testing.T) {
 		a := newApplyWS(t)
 		home := a.metricsHome()
-		a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:plan-1-accepted", forge.Blocked})
+		a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:plan-1-accepted", lifecycle.Blocked})
 		m := &maintainerWS{statusWS: a.statusWS}
 		m.secrets(bothTokens)
 		m.as = map[string]*forge.Fake{"tok-123": a.forge, "jane-456": a.forge.As(forge.Account{Login: "jane"})}

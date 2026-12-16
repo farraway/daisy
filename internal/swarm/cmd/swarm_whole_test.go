@@ -13,6 +13,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -423,7 +424,7 @@ func TestLongMergeNoteAttached(t *testing.T) {
 				post[cut:] != "\n[truncated by Daisy; the whole note is attached as ["+files[0].Name+"]("+files[0].URL+")]" || len(conts) != 0 || !strings.HasPrefix(text, post[:cut]) {
 				t.Errorf("attached %v, %d continuations; the note's end %q", names(files), len(conts), post[cut:])
 			}
-			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.ChangesRequested}) {
+			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.ChangesRequested}) {
 				t.Errorf("labels: %v\n%s", got, a.stderr.String())
 			}
 		})

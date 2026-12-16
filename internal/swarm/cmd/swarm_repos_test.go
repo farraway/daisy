@@ -15,6 +15,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -85,7 +86,7 @@ func TestSwarmApplyTwoRepositories(t *testing.T) {
 	}
 	a.pass()
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) {
 		t.Fatalf("slice 1 not approved: %v", got)
 	}
 	a.forge.Merge(forge.Ref{Repo: "lib", N: 1}, a.pulls(1)[0].HeadSHA)
@@ -172,7 +173,7 @@ func TestSwarmApplyContinuedPullRepositoryRemoved(t *testing.T) {
 	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
 	a.runner.Script(1, "sympathetic", runner.Canned{Out: approve})
 	a.pass()
-	if got := labels(a.issue(1)); !slices.Contains(got, forge.ChangesRequested) {
+	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.ChangesRequested) {
 		t.Fatalf("not sent back: %v\n%s", got, a.stdout.String())
 	}
 	a.edit(func(c *declare.Config) { c.Repos = c.Repos[:1] })
@@ -182,7 +183,7 @@ func TestSwarmApplyContinuedPullRepositoryRemoved(t *testing.T) {
 	r := a.result("1-worker-2")
 	b := a.bodies(1)
 	if !strings.Contains(r, "\nlaunch-failed ") || !strings.Contains(r, "\nfailed: bad slices: 1\n") || len(a.runner.Launches()) != launched ||
-		!strings.HasSuffix(b[len(b)-1], "worker run 2 failed: bad slices: 1 (at "+forge.ChangesRequested+"). Remove swarm:blocked to resume.\n\ncc @jane") {
+		!strings.HasSuffix(b[len(b)-1], "worker run 2 failed: bad slices: 1 (at "+lifecycle.ChangesRequested+"). Remove swarm:blocked to resume.\n\ncc @jane") {
 		t.Errorf("%s\n%q\nstdout:\n%s", r, b, a.stdout.String())
 	}
 }
@@ -261,8 +262,8 @@ func TestSwarmApplyEnsuresTheLabels(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	f := forge.NewFake(fixedClock(), "acme/swarm-app", []string{"app", "lib"}, forge.Account{Login: "swarm-bot"})
-	f.AddLabels(forge.Labels[1:]...)
-	if err := a.apply(f, "--once"); err != nil || !reflect.DeepEqual(f.Labels()[len(forge.Labels)-1], "swarm:proposal-posted") ||
+	f.AddLabels(lifecycle.Labels[1:]...)
+	if err := a.apply(f, "--once"); err != nil || !reflect.DeepEqual(f.Labels()[len(lifecycle.Labels)-1], "swarm:proposal-posted") ||
 		!strings.HasPrefix(a.stdout.String(), "✓ Labels: 18 present (1 created, 0 renamed)\n") {
 		t.Errorf("%v %v\n%s", err, f.Labels(), a.stdout.String())
 	}
@@ -270,7 +271,7 @@ func TestSwarmApplyEnsuresTheLabels(t *testing.T) {
 		t.Errorf("nothing to make, nothing said: %v\n%s", err, a.stdout.String())
 	}
 	g := forge.NewFake(fixedClock(), "acme/swarm-app", []string{"app", "lib"}, forge.Account{Login: "swarm-bot"})
-	g.AddLabels(forge.Labels[1:]...)
+	g.AddLabels(lifecycle.Labels[1:]...)
 	g.RefuseLabels()
 	a.release()
 	err := a.apply(g, "--once")
@@ -295,7 +296,7 @@ func TestSwarmApplyEnsuresTheLabels(t *testing.T) {
 		want string
 	}{{proposed, "swarm:proposal-posted"}, {approved, "swarm:review-2-approved"}, {done, "swarm:done"}, {reviewed, "swarm:review-3-changes-requested"}} {
 		is, _ := old.Issue(tc.n)
-		if !slices.Contains(is.Labels, tc.want) || slices.ContainsFunc(is.Labels, func(l string) bool { _, was := forge.Renamed[l]; return was }) {
+		if !slices.Contains(is.Labels, tc.want) || slices.ContainsFunc(is.Labels, func(l string) bool { _, was := lifecycle.Renamed[l]; return was }) {
 			t.Errorf("#%d after the migration: %v, want %s", tc.n, is.Labels, tc.want)
 		}
 	}

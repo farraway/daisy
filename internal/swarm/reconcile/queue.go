@@ -14,6 +14,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/state"
 )
@@ -399,7 +400,7 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	case errors.As(err, &u):
 		fmt.Fprintf(s.Err, "⚠ #%d: pull %s#%d's head %s not merged on the mirror (%s); blocked\n", n, name, q.cur.Number, gitx.Short(q.head), oneLine.Replace(err.Error()))
 		return mergeEnded, s.block(q.is, max(q.k, 1), fmt.Sprintf("The merge check of pull request %s cannot run: the mirror of %s cannot merge its approved head %s into %s at %s (at %s), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then remove %s to resume.",
-			pullLink(s.owner(), q.cur), name, gitx.Short(q.head), s.Cfg.Base, gitx.Short(base), forge.ReviewApproved, forge.Blocked))
+			pullLink(s.owner(), q.cur), name, gitx.Short(q.head), s.Cfg.Base, gitx.Short(base), lifecycle.ReviewApproved, lifecycle.Blocked))
 	case err != nil:
 		return mergeWaits, err
 	case sha == "":
@@ -606,10 +607,10 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 		stage = ""
 	}
 	switch {
-	case hold && (stage == forge.ReviewReady || stage == forge.ReviewInProgress) && cur.HeadSHA == m.head:
+	case hold && (stage == lifecycle.ReviewReady || stage == lifecycle.ReviewInProgress) && cur.HeadSHA == m.head:
 		fmt.Fprintf(s.Out, "%smerge check failed (%s) while the pair reviews %s: held to the approval\n", c.head, result, gitx.Short(m.head))
 		return c.step(keyHeld.line())
-	case stage != forge.ReviewApproved:
+	case stage != lifecycle.ReviewApproved:
 		fmt.Fprintf(s.Out, "%smerge check failed (%s); the issue has moved since: nothing posted\n", c.head, result)
 		return nil
 	}
@@ -626,7 +627,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	if err := s.postNote(n, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
 		return err
 	}
-	return s.mergeRelabel(n, c.at, forge.ChangesRequested)
+	return s.mergeRelabel(n, c.at, lifecycle.ChangesRequested)
 }
 
 // heldFailure sends q back when the newest merge check of its head on
@@ -680,9 +681,9 @@ func (c *collection) mergeEnvironment(reason string) error {
 		return err
 	}
 	m, _ := c.res.Merge()
-	if stage, ok := StageOf(is); is.Open && ok && stage == forge.ReviewApproved {
+	if stage, ok := StageOf(is); is.Open && ok && stage == lifecycle.ReviewApproved {
 		if err := s.block(is, c.r.K, fmt.Sprintf("The merge check of %s merged into %s at %s failed in the check environment: %s (at %s). Fix the environment, then remove %s to check it again.",
-			gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base), reason, forge.ReviewApproved, forge.Blocked)); err != nil {
+			gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base), reason, lifecycle.ReviewApproved, lifecycle.Blocked)); err != nil {
 			return err
 		}
 	}

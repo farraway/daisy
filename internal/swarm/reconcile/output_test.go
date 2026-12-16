@@ -10,6 +10,7 @@ import (
 
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // block is one `# ` block of a rendered system.md: its heading line and
@@ -203,7 +204,7 @@ func TestRenderOutputContractsEveryRole(t *testing.T) {
 	add("architect", "swarm:plan-1-accepted", nil)
 	add("architect", "swarm:plan-1-accepted", func(j *Launch) { j.Question = true })
 	add("worker", "swarm:plan-1-accepted", nil)
-	add("worker", forge.ChangesRequested, nil)
+	add("worker", lifecycle.ChangesRequested, nil)
 	add("qa", "", func(j *Launch) { j.N, j.Batch = 0, &Batch{Propose: 2} })
 	for name, sys := range reviewerRuns(t) {
 		role, label, _ := strings.Cut(name, ", ")
@@ -337,7 +338,7 @@ func TestRenderNamesTheOutputFile(t *testing.T) {
 	on("architect, the rulings", run("architect", "swarm:plan-1-accepted", func(j *Launch) { j.Rulings = []string{"app:docs/r.md"} }), "")
 	on("architect, a re-plan", run("architect", "swarm:plan-1-accepted", func(j *Launch) { j.Replan = &Entry{"jane", "Re-plan", t0, true} }), "")
 	on("worker, a slice", run("worker", "swarm:plan-1-accepted", nil), "")
-	on("worker, changes requested", run("worker", forge.ChangesRequested, nil), "")
+	on("worker, changes requested", run("worker", lifecycle.ChangesRequested, nil), "")
 	// The reviewers: round 1 and a delta round, then a head reviewed
 	// again after the maintainer's comment and after the worker's answer.
 	for name, sys := range reviewerRuns(t) {

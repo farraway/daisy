@@ -15,6 +15,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/state"
 )
 
@@ -479,7 +480,7 @@ func (c *collection) replayedWork() error {
 func (s *Swarm) blockCut(is forge.Issue, run string) error {
 	r, _ := runOf(run)
 	return s.block(is, r.K, fmt.Sprintf("The plan of %s is cut on the forge and runs/%s/io/out.md is gone, so its slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore the file and remove <state>/jobs/%d, or relabel the issue %s for a new plan; then remove %s to resume.",
-		run, run, is.Number, forge.ProposalAccepted, forge.Blocked))
+		run, run, is.Number, lifecycle.ProposalAccepted, lifecycle.Blocked))
 }
 
 // blockUnusable is T17 for a job one of whose files Daisy cannot use
@@ -498,7 +499,7 @@ func (s *Swarm) blockUnusable(is forge.Issue, err error) (blocked bool, _ error)
 		cause = pe.Err // the path is the state's, which the note names from <state>
 	}
 	return true, s.block(is, max(u.k, 1), fmt.Sprintf("Daisy cannot use %s: %v (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/%d/, which the replay writes again; then remove %s to resume.",
-		u.file, cause, is.Number, forge.Blocked))
+		u.file, cause, is.Number, lifecycle.Blocked))
 }
 
 // block is T17 by a pass, no run's (section 7.8, Rollout): the
@@ -514,8 +515,8 @@ func (s *Swarm) block(is forge.Issue, k int, text string) error {
 		}
 		fmt.Fprintf(s.Out, "#%d posted comment\n", is.Number)
 	}
-	if err := Flag(s.Forge, at, is.Labels, forge.Blocked, s.Out); err != nil {
+	if err := Flag(s.Forge, at, is.Labels, lifecycle.Blocked, s.Out); err != nil {
 		return err
 	}
-	return Unflag(s.Forge, at, is.Labels, forge.Question, s.Out)
+	return Unflag(s.Forge, at, is.Labels, lifecycle.Question, s.Out)
 }

@@ -14,6 +14,7 @@ import (
 
 	"daisy/internal/gitx"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // gateNote posts the gate note on issue n, the flag step having just
@@ -55,7 +56,7 @@ func (s *Swarm) gateText(is forge.Issue, open []forge.Issue) (text, decision str
 	var items []string
 	mention := s.mention()
 	switch {
-	case slices.Contains(is.Labels, forge.Blocked):
+	case slices.Contains(is.Labels, lifecycle.Blocked):
 		why, mention = blockedWhy, "" // the note that blocked it mentioned the maintainer
 		pulls, err := s.pulls(n)
 		if err != nil {
@@ -66,14 +67,14 @@ func (s *Swarm) gateText(is forge.Issue, open []forge.Issue) (text, decision str
 		}
 		items = s.blockedItems(is)
 		decide = fmt.Sprintf("make the relabel the note names, if it names one, then `daisy swarm unblock %d <comment>`; or %s", n, verb("close"))
-	case stage == forge.ProposalPosted:
+	case stage == lifecycle.ProposalPosted:
 		why = "the triage gate holds a proposal until the maintainer triages it"
 		var err error
 		if items, err = s.triageItems(is, open); err != nil {
 			return "", "", err
 		}
 		decide = verb("triage") + ", " + verb("close") + ", " + routine + ", after which Daisy passes this gate and the plan's, or a comment here, which the owner answers"
-	case stage == forge.PlanPosted:
+	case stage == lifecycle.PlanPosted:
 		why = "the plan gate holds the plan until the maintainer accepts it"
 		var err error
 		if items, err = s.planItems(is); err != nil {

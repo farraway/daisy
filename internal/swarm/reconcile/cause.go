@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"daisy/internal/metrics"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // causes are the words a member's stop names its cause by (section 7.5,
@@ -234,7 +234,7 @@ func (s *Swarm) blockingRun(n int) (Run, error) {
 				t time.Time
 			}{r, t})
 		}
-		if !res.Collected() || !res.Flagged(forge.Blocked) {
+		if !res.Collected() || !res.Flagged(lifecycle.Blocked) {
 			continue
 		}
 		if t, ok := res.EndTime(); ok && (last.Dir == "" || t.After(ended)) {
@@ -243,7 +243,7 @@ func (s *Swarm) blockingRun(n int) (Run, error) {
 	}
 	none := "no run's stop set this block (%s); unblock it without --cause"
 	if last.Dir == "" {
-		return Run{}, fmt.Errorf(none, "no run of the issue flagged it "+forge.Blocked)
+		return Run{}, fmt.Errorf(none, "no run of the issue flagged it "+lifecycle.Blocked)
 	}
 	for _, st := range starts {
 		if st.t.After(ended) {

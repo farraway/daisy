@@ -9,6 +9,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -44,7 +45,7 @@ func TestSwarmSympatheticAfterTheAdversaryApproves(t *testing.T) {
 			!strings.Contains(r, "\nrelabelled swarm:review-1-in-progress swarm:review-2-approved\n") {
 			t.Errorf("the sympathetic reviewer's run:\n%s", r)
 		}
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) {
 			t.Errorf("T9: %v", got)
 		}
 	})
@@ -70,7 +71,7 @@ func TestSwarmSympatheticAfterTheAdversaryApproves(t *testing.T) {
 		if got := a.launchedRoles(); !reflect.DeepEqual(got, []string{"architect", "worker", "check", "sympathetic"}) {
 			t.Errorf("launched %q", got)
 		}
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) {
 			t.Errorf("T9: %v", got)
 		}
 	})
@@ -93,7 +94,7 @@ func TestSwarmSympatheticAfterTheAdversaryApproves(t *testing.T) {
 		if sys := a.file("1-adversary-2", "io/system.md"); !strings.Contains(sys, "This is round 2 of pull request app#1") {
 			t.Errorf("round 2's Task:\n%s", sys)
 		}
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", forge.Gated}) {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", lifecycle.Gated}) {
 			t.Errorf("T11: %v", got)
 		}
 		if b := a.bodies(1); len(b) == 0 || !strings.HasPrefix(b[len(b)-1], mark("reconciler", 2)+"Review round 2 of 2 on "+appPull("1")+" requested changes") {
@@ -115,7 +116,7 @@ func TestSwarmSympatheticAfterTheAdversaryApproves(t *testing.T) {
 		a.inReview(oneSlice)
 		a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
 		a.pass() // the adversary alone: T11, the first time
-		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", forge.Gated}) {
+		if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", lifecycle.Gated}) {
 			t.Fatalf("T11, first time: %v", got)
 		}
 		a.runner.Script(1, "architect", runner.Canned{Out: oneSlice + "\nRevised.\n"})
@@ -129,7 +130,7 @@ func TestSwarmSympatheticAfterTheAdversaryApproves(t *testing.T) {
 		a.pass() // the sympathetic reviewer's request for changes: T11, the second time
 		again := " requested changes again (at swarm:review-1-in-progress). Relabel the issue swarm:review-3-changes-requested for one more fix round or swarm:plan-0-posted to re-plan, then remove swarm:blocked."
 		second := mark("reconciler", 1) + "Review round 1 of 1 on " + appPull("1") + again + "\n\ncc @jane"
-		if got, b := labels(a.issue(1)), a.bodies(1); !reflect.DeepEqual(got, []string{"swarm:review-1-in-progress", "swarm:blocked", forge.Gated}) || b[len(b)-1] != second {
+		if got, b := labels(a.issue(1)), a.bodies(1); !reflect.DeepEqual(got, []string{"swarm:review-1-in-progress", "swarm:blocked", lifecycle.Gated}) || b[len(b)-1] != second {
 			t.Errorf("T11, second time: %v %q\n%s", got, b, a.result("1-sympathetic-1"))
 		}
 	})

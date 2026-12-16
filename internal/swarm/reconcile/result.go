@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"daisy/internal/ops"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // Result is a run's result, `<run>/result` (section 2): the lines `swarm
@@ -383,12 +383,12 @@ func (res Result) CheckSpan() (from, to time.Time) {
 
 // Relabels is each move the run's launch and collection made, `from` and
 // `to` by the stages' current names (a run recorded before the rename
-// names the old, forge.Renamed).
+// names the old, lifecycle.Renamed).
 func (res Result) Relabels() [][2]string {
 	var moves [][2]string
 	for _, l := range res {
 		if f := strings.Fields(l); len(f) == 3 && f[0] == keyRelabelled.word {
-			moves = append(moves, [2]string{forge.Current(f[1]), forge.Current(f[2])})
+			moves = append(moves, [2]string{lifecycle.Current(f[1]), lifecycle.Current(f[2])})
 		}
 	}
 	return moves
@@ -414,8 +414,8 @@ func (res Result) InFlight() bool { return !res.Collected() && (res.has(keyStart
 
 // Label is the stage the run was launched on, by its current name: a run
 // recorded before the stages' rename names it by the old name
-// (forge.Renamed).
-func (res Result) Label() string { return forge.Current(res.get(keyLabel)) }
+// (lifecycle.Renamed).
+func (res Result) Label() string { return lifecycle.Current(res.get(keyLabel)) }
 
 // Start is the commit the run started from, `<sha>` (`<name> <sha>` for
 // a run of every repository); "" when it holds none.
@@ -519,7 +519,7 @@ func (res Result) LastOutcome() string {
 // its current name, "" when it holds none.
 func (res Result) LastLabel() string {
 	if f := res.lastFields(keyLabel, func(n int) bool { return n == 2 }); f != nil {
-		return forge.Current(f[1])
+		return lifecycle.Current(f[1])
 	}
 	return ""
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -121,7 +122,7 @@ func TestSwarmApplyMilestonesRefused(t *testing.T) {
 	a.publish("briefs")
 	a.fetchMirror() // the milestones read the mirror as it stands (section 7.1)
 	f := a.forge
-	f.CreateIssue("t", "Brief: docs/briefs/a.md — M1\n", []string{"swarm:plan-1-accepted", forge.Blocked})
+	f.CreateIssue("t", "Brief: docs/briefs/a.md — M1\n", []string{"swarm:plan-1-accepted", lifecycle.Blocked})
 	f.EnsureMilestone("a: M1")
 	f.RefuseMilestones()
 	a.pass()

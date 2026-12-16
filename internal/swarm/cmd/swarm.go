@@ -18,6 +18,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
@@ -123,7 +124,7 @@ func swarmInit(c *Context, open opener) error {
 // readCheck is init's check that the swarm's token reads the swarm
 // repository's issues and every declared repository's pull requests.
 func readCheck(f forge.Adapter, cfg declare.Config) error {
-	if _, err := f.Issues(forge.Open, forge.ProposalPosted); err != nil {
+	if _, err := f.Issues(forge.Open, lifecycle.ProposalPosted); err != nil {
 		return fmt.Errorf("Error: swarm: $%s cannot read %s: %v", cfg.Forge.TokenEnv, cfg.Forge.Repo, err)
 	}
 	if _, err := f.Pulls(0, nil); err != nil {
@@ -134,7 +135,7 @@ func readCheck(f forge.Adapter, cfg declare.Config) error {
 
 // labelsLine is apply's report of EnsureLabels when it made a label.
 func labelsLine(created, renamed int) string {
-	return fmt.Sprintf("✓ Labels: %d present (%d created, %d renamed)", len(forge.Labels), created, renamed)
+	return fmt.Sprintf("✓ Labels: %d present (%d created, %d renamed)", len(lifecycle.Labels), created, renamed)
 }
 
 // cancelledOr: EOF at a question cancels (exit 0, nothing written);
@@ -520,7 +521,7 @@ func writeStatus(out io.Writer, r *statusReport) {
 	fmt.Fprintf(out, "Swarm: %s on %s (%s), repositories %s\n", r.Repository, r.Forge.Host, r.Forge.Kind, strings.Join(r.Repositories, ", "))
 	fmt.Fprintf(out, "State: %s%s\n", r.State.Path, stateNotes(r.State))
 	fmt.Fprintf(out, "Gates: triage %s, plan %s, merge %s\n", onOff(r.Gates.Triage), onOff(r.Gates.Plan), onOff(r.Gates.Merge))
-	for _, l := range forge.Stages {
+	for _, l := range lifecycle.Stages {
 		ns := r.Stages[l]
 		fmt.Fprintf(out, "  %-26s %d", strings.TrimPrefix(l, "swarm:"), len(ns))
 		if len(ns) > 0 {
@@ -911,7 +912,7 @@ func swarmApply(c *Context, open opener, openRun runnerOpener) error {
 	if _, err := run.Running(); err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
-	created, renamed, err := f.EnsureLabels(forge.Labels)
+	created, renamed, err := f.EnsureLabels(lifecycle.Labels)
 	if err != nil {
 		return fmt.Errorf("Error: %v", err)
 	}

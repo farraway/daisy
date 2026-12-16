@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // Counts is one issue's correction counts in `swarm status`'s Throughput
@@ -73,7 +74,7 @@ func Count(is forge.Issue, pulls []forge.Pull, threads []PullThread, swarmLogin 
 // roundLimitNote is the round limit's note after the first, from its
 // start: the words alone could be a member's path quoted in a failure's
 // note, or its words before 2026-11-13 (roundLimitAgainBefore).
-var roundLimitNote = regexp.MustCompile(`^Review round [0-9]+ of [0-9]+ on \S+ (?:` + roundLimitAgain + `|` + roundLimitAgainBefore + `) \(at ` + forge.ReviewInProgress + `\)\.`)
+var roundLimitNote = regexp.MustCompile(`^Review round [0-9]+ of [0-9]+ on \S+ (?:` + roundLimitAgain + `|` + roundLimitAgainBefore + `) \(at ` + lifecycle.ReviewInProgress + `\)\.`)
 
 // blocks: the swarm's entry marked m, with body, is a reconciler note that
 // blocked its issue: every note but those that hand the issue on

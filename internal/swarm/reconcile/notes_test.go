@@ -8,6 +8,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/state"
 )
@@ -52,7 +53,7 @@ func TestReadNotes(t *testing.T) {
 // notes/ in the swarm repository.
 func TestRenderResearchNotes(t *testing.T) {
 	f, at := fixture()
-	j := job(f, at.N, "architect", forge.ProposalAccepted)
+	j := job(f, at.N, "architect", lifecycle.ProposalAccepted)
 	j.Cfg.Notes, j.Cfg.Forge.Repo = true, "acme/swarm-x"
 	j.Notes = []Note{
 		{File: "ruleslib.md", Subject: "ruleslib's rules", Source: "https://example.net/ruleslib v2.0.0", Written: "2026-11-01 by architect run 3 on #14", Checked: "2026-11-04", Behind: -1},
@@ -79,7 +80,7 @@ func TestRenderResearchNotes(t *testing.T) {
 	has(t, "batch", prompt, []string{"# Research notes\n\nNone.\n\n# Briefs"})
 	has(t, "batch task", system, []string{`"Written: 2026-11-06 by owner run 4"`}, "on #0", "names the note")
 
-	w := job(f, at.N, "worker", forge.PlanAccepted)
+	w := job(f, at.N, "worker", lifecycle.PlanAccepted)
 	w.Cfg.Notes = true
 	system, prompt = Render(w)
 	has(t, "worker", prompt, []string{"- Research notes (read-only): /job/notes\n"}, "# Research notes")

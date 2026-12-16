@@ -10,6 +10,7 @@ import (
 	"daisy/internal/env"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/verb"
@@ -162,11 +163,11 @@ func initRepository(c *Context, w *declare.Wizard, cfg declare.Config, open open
 		return fmt.Errorf("Error: swarm: mirror %s: %v", repo, err)
 	}
 	fmt.Fprintf(c.Stdout, "✓ Mirrors: %s fetched\n", strings.Join(append([]string{repo}, names...), ", "))
-	created, renamed, err := f.EnsureLabels(forge.Labels)
+	created, renamed, err := f.EnsureLabels(lifecycle.Labels)
 	if err != nil {
 		return fmt.Errorf("Error: %v", err)
 	}
-	fmt.Fprintf(c.Stdout, "✓ Token $%s: labels %d present (%d created, %d renamed)\n", tokenVar, len(forge.Labels), created, renamed)
+	fmt.Fprintf(c.Stdout, "✓ Token $%s: labels %d present (%d created, %d renamed)\n", tokenVar, len(lifecycle.Labels), created, renamed)
 	readiness(c, g, cfg, acct.Login)
 	return printUnit(c, p, cfg.Interval, cfg.Timeout)
 }

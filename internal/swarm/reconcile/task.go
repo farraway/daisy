@@ -11,6 +11,7 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/fence"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // closing is the paragraph before every Task text's last line (section
@@ -268,7 +269,7 @@ func (l *Launch) task() string {
 		if p := l.protected(); p != "" {
 			add(`The protected paths are %s.`, p)
 		}
-	case l.Role == declare.ArchitectRole && l.Label == forge.PlanAccepted:
+	case l.Role == declare.ArchitectRole && l.Label == lifecycle.PlanAccepted:
 		why := `for each changed ruling, why they agree with it`
 		if len(l.Rulings) > 0 {
 			add(`Rulings changed since your plan for issue #%d was written or last confirmed: %s; revise the remaining slices or confirm they stand.`, l.N, strings.Join(l.Rulings, ", "))
@@ -302,7 +303,7 @@ func (l *Launch) task() string {
 			add(`A worker sees only its slice's repository: quote in the plan any text the worker must copy from another repository, since a plan that says to copy it from there cannot be followed.`)
 		}
 	case l.Role == declare.ArchitectRole:
-		if _, _, planned := l.Plan(); l.Label == forge.PlanPosted && planned {
+		if _, _, planned := l.Plan(); l.Label == lifecycle.PlanPosted && planned {
 			add(`Revise your plan for issue #%d in answer to the latest comment. Write the whole revised plan under the same "## " headings in the same order, not the changes to it, each slice beginning with the name of the repository it changes and a colon ("1. <name>: "), one of %s, a slice that moves a pin to another slice's change after that slice, a diagram where a slice touches more than one component.`, l.N, names)
 			builderPlan()
 		} else {
@@ -333,7 +334,7 @@ func (l *Launch) task() string {
 		s, repo, _ := l.WorkerSlice()
 		_, _, planned := l.Plan()
 		switch {
-		case l.Label == forge.ChangesRequested:
+		case l.Label == lifecycle.ChangesRequested:
 			add(`The newest entries of pull request %s#%d's thread need an answer: the blocking findings of its latest reviews, the maintainer's comments and, when the forge found the approved head not mergeable, Daisy's direction to merge %s, or, when checks failed on it, Daisy's note naming them. Address each on the branch checked out in /job/work/%s (swarm/%d-%d), or say why you did not, and write what you changed, point by point. If none needs a change to the code, make no commit and write "NO CHANGE: <why>" as the first line of your output, then your answer point by point: the reviewers judge it against the unchanged head.`, cur.Repo, cur.Number, l.Cfg.Base, repo, l.N, s)
 			para(`A blocking finding that is none of the kinds that block (a claim of the slice the head does not show, on a slice that changes only documentation only a false statement the slice added or changed; a test the plan names missing or failing; a defect in the changed code; a fault the revision introduced), or that no realistic user, input or repository state meets, is answered, not fixed: say why it does not block. A non-blocking finding needs no change; Daisy files it for the owner.`)
 		case planned:

@@ -9,6 +9,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // transition is a row of section 5's table as the explorer checks
@@ -31,9 +32,9 @@ type transition struct {
 // holds it to docs/swarm.md.
 var sectionFive = func() []transition {
 	const (
-		pp, pa, p0, p1, p2 = forge.ProposalPosted, forge.ProposalAccepted, forge.PlanPosted, forge.PlanAccepted, forge.PlanInProgress
-		r0, r1, r2, r3     = forge.ReviewReady, forge.ReviewInProgress, forge.ReviewApproved, forge.ChangesRequested
-		blocked, question  = "+" + forge.Blocked, "+" + forge.Question
+		pp, pa, p0, p1, p2 = lifecycle.ProposalPosted, lifecycle.ProposalAccepted, lifecycle.PlanPosted, lifecycle.PlanAccepted, lifecycle.PlanInProgress
+		r0, r1, r2, r3     = lifecycle.ReviewReady, lifecycle.ReviewInProgress, lifecycle.ReviewApproved, lifecycle.ChangesRequested
+		blocked, question  = "+" + lifecycle.Blocked, "+" + lifecycle.Question
 	)
 	any := []string{"*"}
 	return []transition{
@@ -54,14 +55,14 @@ var sectionFive = func() []transition {
 		{"T13", []string{r2}, p1, "G3 on", false},
 		{"T14", []string{r2}, p1, "G3 off", true},
 		{"T15", []string{r2}, "closed", "G3 off", true},
-		{"T15", []string{r2}, forge.Done, "G3 off", true},
+		{"T15", []string{r2}, lifecycle.Done, "G3 off", true},
 		{"T16", []string{r2}, blocked, "G3 off", true},
 		{"T17", any, blocked, "", true},
-		{"T17", any, "-" + forge.Question, "", true},
-		{"T18", any, "-" + forge.Blocked, "", true},
+		{"T17", any, "-" + lifecycle.Question, "", true},
+		{"T18", any, "-" + lifecycle.Blocked, "", true},
 		{"T19", any, "closed", "", false},
-		{"T19", any, forge.Done, "", false},
-		{"T19", any, forge.Rejected, "", false},
+		{"T19", any, lifecycle.Done, "", false},
+		{"T19", any, lifecycle.Rejected, "", false},
 		{"T20", []string{p1, r3}, p2, "", true},
 		{"T21", []string{r0}, r1, "", true},
 		{"T22", []string{p2}, p1, "", true},
@@ -74,14 +75,14 @@ var sectionFive = func() []transition {
 		{"T26", []string{r2}, r3, "", true},
 		{"T27", []string{p1}, p0, "G2 on", true},
 		{"T28", any, question, "", true},
-		{"T29", any, "-" + forge.Question, "", true},
-		{"T30", any, "-" + forge.Question, "", true},
+		{"T29", any, "-" + lifecycle.Question, "", true},
+		{"T30", any, "-" + lifecycle.Question, "", true},
 		{"T30", any, blocked, "", true},
 		{"T31", []string{p1}, pa, "", false},
 		{"T31", []string{r0, r1, r2, r3}, p1, "", false},
 		{"T33", []string{p0}, r1, "G2 on", true},
 		{"T33", []string{pa}, r1, "G2 off", true},
-		{"T34", []string{p1, r0, r1, r2, r3}, "-" + forge.Blocked, "", false},
+		{"T34", []string{p1, r0, r1, r2, r3}, "-" + lifecycle.Blocked, "", false},
 		{"T35", []string{r2}, r0, "", true},
 	}
 }()
@@ -118,7 +119,7 @@ func (w *world) allowed(before, after forge.Issue) (taken map[string]string, why
 		moves = append(moves, "closed")
 	}
 	for _, l := range after.Labels {
-		if !slices.Contains(before.Labels, l) && (l == forge.Done || l == forge.Rejected) {
+		if !slices.Contains(before.Labels, l) && (l == lifecycle.Done || l == lifecycle.Rejected) {
 			to = l
 		}
 	}
@@ -126,12 +127,12 @@ func (w *world) allowed(before, after forge.Issue) (taken map[string]string, why
 		moves = append(moves, to)
 	}
 	for _, l := range after.Labels {
-		if !slices.Contains(before.Labels, l) && slices.Contains(forge.Flags, l) && l != forge.Gated {
+		if !slices.Contains(before.Labels, l) && slices.Contains(lifecycle.Flags, l) && l != lifecycle.Gated {
 			moves = append(moves, "+"+l)
 		}
 	}
 	for _, l := range before.Labels {
-		if !slices.Contains(after.Labels, l) && slices.Contains(forge.Flags, l) && l != forge.Gated && after.Open {
+		if !slices.Contains(after.Labels, l) && slices.Contains(lifecycle.Flags, l) && l != lifecycle.Gated && after.Open {
 			moves = append(moves, "-"+l)
 		}
 	}
@@ -155,15 +156,15 @@ func (w *world) allowed(before, after forge.Issue) (taken map[string]string, why
 // write out, by the row and the stage: T10 and T11 leave review-0-ready
 // "as T9" does, when T21's write was refused.
 var described = map[string]string{
-	"T10 " + forge.ReviewReady:      "as T9",
-	"T11 " + forge.ReviewReady:      "as T9",
-	"T22 " + forge.PlanInProgress:   "the in-progress stage a run's launch wrote",
-	"T22 " + forge.PlanAccepted:     "the stage the run was launched on",
-	"T22 " + forge.ChangesRequested: "the stage the run was launched on",
-	"T31 " + forge.ReviewReady:      "a review stage",
-	"T31 " + forge.ReviewInProgress: "a review stage",
-	"T31 " + forge.ReviewApproved:   "a review stage",
-	"T31 " + forge.ChangesRequested: "a review stage",
+	"T10 " + lifecycle.ReviewReady:      "as T9",
+	"T11 " + lifecycle.ReviewReady:      "as T9",
+	"T22 " + lifecycle.PlanInProgress:   "the in-progress stage a run's launch wrote",
+	"T22 " + lifecycle.PlanAccepted:     "the stage the run was launched on",
+	"T22 " + lifecycle.ChangesRequested: "the stage the run was launched on",
+	"T31 " + lifecycle.ReviewReady:      "a review stage",
+	"T31 " + lifecycle.ReviewInProgress: "a review stage",
+	"T31 " + lifecycle.ReviewApproved:   "a review stage",
+	"T31 " + lifecycle.ChangesRequested: "a review stage",
 }
 
 // named: the row holds the description, one being given.

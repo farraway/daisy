@@ -7619,7 +7619,7 @@ own repository.
 
 **Semantics common to both adapters.** `EnsureLabels` lists the labels;
 renames, in place, each label found under an old stage name (section 5,
-The rename: `forge.Renamed`) whose new name the set lacks, so the label
+The rename: `lifecycle.Renamed`) whose new name the set lacks, so the label
 keeps its id and every issue and pull request carrying it reads the new
 name; creates each name still missing with colour `#ededed` and no
 description; and reports how many it created and renamed. It never
@@ -8580,7 +8580,7 @@ relabel a collection makes, T22's included, first reads the issue again
 and moves it from the stage of the run it carries, the in-progress stage
 or the stage the run was launched on; a run recorded before the rename
 names its stage by the old name, which is read as the new one
-(`forge.Current`). A closed issue is relabelled by no collection.
+(`lifecycle.Current`). A closed issue is relabelled by no collection.
 
 **As built (Step 18 of the swarm build).** The table as written (decision
 [78](swarm/decisions/0078-the-pass-does-not-wait-the-pair-in-one-pass.md)). The unit runs the loop; `--once` keeps its meaning for the

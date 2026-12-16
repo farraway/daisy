@@ -13,6 +13,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 )
 
@@ -103,7 +104,7 @@ func TestEscapes(t *testing.T) {
 	a.metricsHome()
 	a.setNow("2026-11-06T15:00:00Z")
 	for _, title := range []string{"One", "Two", "Three", "Four"} {
-		a.forge.CreateIssue(title, strings.ToLower(title), []string{forge.ProposalAccepted})
+		a.forge.CreateIssue(title, strings.ToLower(title), []string{lifecycle.ProposalAccepted})
 	}
 	r := newBalanceRepo(a, "swarm/1-1", "swarm/2-1", "swarm/3-1", "swarm/4-1")
 	r.merge("swarm/1-1", "2026-11-06T18:00:00Z")
@@ -201,7 +202,7 @@ func TestFollowUpsProvedReal(t *testing.T) {
 	a := newApplyWS(t)
 	a.metricsHome()
 	a.setNow("2026-11-06T15:00:00Z")
-	a.forge.CreateIssue("One", "one", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("One", "one", []string{lifecycle.ProposalAccepted})
 	r := newBalanceRepo(a, "swarm/1-1", "swarm/1-2", "swarm/4-1", "swarm/5-1")
 	r.merge("swarm/1-1", "2026-11-06T18:00:00Z")
 	a.setNow("2026-11-06T18:05:00Z")
@@ -210,15 +211,15 @@ func TestFollowUpsProvedReal(t *testing.T) {
 		"adversary run 5, round 2: [non-blocking] b.go:4: a test for the empty input",
 		"sympathetic run 6, round 2: [non-blocking] c.go:1: the doc comment is stale")
 	a.forge.CreateIssue("Not a follow-up: no flag", body, nil)
-	f, _ := a.forge.CreateIssue("3 findings left by #1: One", body, []string{forge.FollowUp})
+	f, _ := a.forge.CreateIssue("3 findings left by #1: One", body, []string{lifecycle.FollowUp})
 	a.forge.CloseIssue(f)
 	a.setNow("2026-11-07T09:00:00Z")
-	a.forge.CreateIssue("Name the constant", fmt.Sprintf("**owner:** proposal\n\nClass: routine\nFollow-up: #%d 1, 3, 9\nFollow-up: #1 1\n", f), []string{forge.ProposalAccepted})
-	a.forge.CreateIssue("A test for the empty input", fmt.Sprintf("Follow-up: #%d 2\n", f), []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Name the constant", fmt.Sprintf("**owner:** proposal\n\nClass: routine\nFollow-up: #%d 1, 3, 9\nFollow-up: #1 1\n", f), []string{lifecycle.ProposalAccepted})
+	a.forge.CreateIssue("A test for the empty input", fmt.Sprintf("Follow-up: #%d 2\n", f), []string{lifecycle.ProposalAccepted})
 	r.merge("swarm/1-2", "2026-11-07T10:00:00Z")
 	r.merge("swarm/4-1", "2026-11-07T12:00:00Z")
 	a.setNow("2026-11-07T12:05:00Z")
-	a.forge.CreateIssue("1 finding left by #4: Four", followUpBody("13", r.heads["swarm/4-1"], 1, 4, "adversary run 2, round 1: [non-blocking] d.go:2: a stale name"), []string{forge.FollowUp})
+	a.forge.CreateIssue("1 finding left by #4: Four", followUpBody("13", r.heads["swarm/4-1"], 1, 4, "adversary run 2, round 1: [non-blocking] d.go:2: a stale name"), []string{lifecycle.FollowUp})
 	r.mirror()
 	for run, rs := range map[string]string{
 		"1-worker-1": "branch swarm/1-1 in app\npushed " + r.heads["swarm/1-1"] + "\ncreated pull 11\n",
@@ -274,7 +275,7 @@ func TestScorecardEscapesAndFollowUps(t *testing.T) {
 	home := a.metricsHome()
 	a.setNow("2026-11-06T15:00:00Z")
 	for _, title := range []string{"One", "Two", "Three"} {
-		a.forge.CreateIssue(title, strings.ToLower(title), []string{forge.ProposalAccepted})
+		a.forge.CreateIssue(title, strings.ToLower(title), []string{lifecycle.ProposalAccepted})
 	}
 	r := newBalanceRepo(a, "swarm/1-1", "swarm/2-1", "swarm/3-1")
 	r.merge("swarm/1-1", "2026-11-06T18:00:00Z")
@@ -293,7 +294,7 @@ func TestScorecardEscapesAndFollowUps(t *testing.T) {
 	a.setNow("2026-11-06T18:05:00Z")
 	f, _ := a.forge.CreateIssue("2 findings left by #1: One", followUpBody("11", r.heads["swarm/1-1"], 1, 1,
 		"adversary run 2, round 1: [non-blocking] a.go:10: name the constant",
-		"sympathetic run 3, round 1: [non-blocking] c.go:1: the doc comment is stale"), []string{forge.FollowUp})
+		"sympathetic run 3, round 1: [non-blocking] c.go:1: the doc comment is stale"), []string{lifecycle.FollowUp})
 	a.forge.EditIssue(3, fmt.Sprintf("three\n\nFollow-up: #%d 2\n", f))
 	a.setNow("2026-11-07T09:00:00Z")
 	a.forge.CreateIssue("Reverted", "Defect in: app#12\n", nil)
@@ -345,7 +346,7 @@ func TestScorecardEscapesByConfiguration(t *testing.T) {
 	home := a.metricsHome()
 	a.setNow("2026-11-06T15:00:00Z")
 	for _, title := range []string{"One", "Two", "Three"} {
-		a.forge.CreateIssue(title, strings.ToLower(title), []string{forge.ProposalAccepted})
+		a.forge.CreateIssue(title, strings.ToLower(title), []string{lifecycle.ProposalAccepted})
 	}
 	r := newBalanceRepo(a, "swarm/1-1", "swarm/2-1", "swarm/3-1")
 	m1 := r.merge("swarm/1-1", "2026-11-06T18:00:00Z")
@@ -375,7 +376,7 @@ func TestScorecardEscapesByConfiguration(t *testing.T) {
 	f, _ := a.forge.CreateIssue("3 findings left by #2: Two", followUpBody("12", h2, 1, 2,
 		"adversary run 1, round 1: [non-blocking] a.go:10: name the constant",
 		"adversary run 1, round 1: [non-blocking] b.go:4: a test for the empty input",
-		"sympathetic run 2, round 1: [non-blocking] c.go:1: the doc comment is stale"), []string{forge.FollowUp})
+		"sympathetic run 2, round 1: [non-blocking] c.go:1: the doc comment is stale"), []string{lifecycle.FollowUp})
 	a.forge.EditIssue(3, fmt.Sprintf("three\n\nFollow-up: #%d 1\n", f))
 	a.forge.CreateIssue("Filed", "Defect in: app#11\n", nil)
 	ha, hb, hs := strings.Repeat("a", 64), strings.Repeat("b", 64), strings.Repeat("5", 64)

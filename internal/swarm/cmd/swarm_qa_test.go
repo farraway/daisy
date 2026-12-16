@@ -9,6 +9,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -105,11 +106,11 @@ func TestSwarmQAAfterMerges(t *testing.T) {
 		title, body, stage string
 		architecture       bool
 	}{
-		{"Sign in loses the board", "<!-- daisy-swarm role=qa run=1 -->\n**qa:**\n\nClass: routine\nOn /login,", forge.ProposalAccepted, false},
-		{"New board fails", "<!-- daisy-swarm role=qa run=1 -->\n**qa:**\n\nOn /boards, New board answers 500.", forge.ProposalPosted, true},
+		{"Sign in loses the board", "<!-- daisy-swarm role=qa run=1 -->\n**qa:**\n\nClass: routine\nOn /login,", lifecycle.ProposalAccepted, false},
+		{"New board fails", "<!-- daisy-swarm role=qa run=1 -->\n**qa:**\n\nOn /boards, New board answers 500.", lifecycle.ProposalPosted, true},
 	} {
 		full := a.issue(i + 1)
-		if full.Title != want.title || !strings.HasPrefix(full.Body, want.body) || hasLabel(full, forge.ClassArchitecture) != want.architecture || !hasLabel(full, want.stage) {
+		if full.Title != want.title || !strings.HasPrefix(full.Body, want.body) || hasLabel(full, lifecycle.ClassArchitecture) != want.architecture || !hasLabel(full, want.stage) {
 			t.Errorf("proposal %d: %q %v\n%s", i+1, full.Title, full.Labels, full.Body)
 		}
 	}
@@ -206,7 +207,7 @@ func TestSwarmQAAfterATag(t *testing.T) {
 	if n := len(a.qaRuns()); n != 1 {
 		t.Fatalf("QA launches after v1.0: %d\n%s%s", n, a.stdout.String(), a.stderr.String())
 	}
-	if is, _ := a.forge.Issues(forge.Open, forge.ProposalAccepted); len(is) != 1 || hasLabel(a.issue(is[0].Number), forge.ClassArchitecture) {
+	if is, _ := a.forge.Issues(forge.Open, lifecycle.ProposalAccepted); len(is) != 1 || hasLabel(a.issue(is[0].Number), lifecycle.ClassArchitecture) {
 		t.Errorf("triage off: %+v", is)
 	}
 	a.land("app", map[string]string{"boards.go": "package app\n"}, "the boards page")
@@ -261,7 +262,7 @@ func TestSwarmQAHeld(t *testing.T) {
 			if want := "qa run 1: " + tc.held + "; qa held (" + path + ")\n"; !strings.Contains(a.stdout.String(), want) {
 				t.Errorf("stdout lacks %q:\n%s", want, a.stdout.String())
 			}
-			if is, _ := a.forge.Issues(forge.Open, forge.ProposalPosted); len(is) != 0 {
+			if is, _ := a.forge.Issues(forge.Open, lifecycle.ProposalPosted); len(is) != 0 {
 				t.Errorf("created %+v", is)
 			}
 			if _, err := os.Stat(a.state("owner-held")); err != nil || !strings.HasPrefix(string(must(os.ReadFile(a.state("owner-held")))), "held 2026-11-06T14:00:00Z: test") {

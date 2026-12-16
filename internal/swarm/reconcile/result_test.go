@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"daisy/internal/ops"
-	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 var updateResults = flag.Bool("update-results", false, "rewrite testdata/results from the records below")
@@ -27,7 +27,7 @@ var updateResults = flag.Bool("update-results", false, "rewrite testdata/results
 // groups of entries its writers append, in order, made by the keys as the
 // writers make them: a member's run of each
 // kind, a merge check, a main check, and the records of older Daisy
-// builds the readers still take (compat.go and forge.Renamed). The golden
+// builds the readers still take (compat.go and lifecycle.Renamed). The golden
 // test pins the file's bytes they make and what each is read as.
 var resultRecords = []struct {
 	name   string
@@ -136,7 +136,7 @@ var resultRecords = []struct {
 		{keyAbandoned.line("2026-12-09T03:00:00Z")},
 		{keyOutcome.line("abandoned"), keyCollected.line()},
 	}},
-	// Before the stages' rename (forge.Renamed), the persona line, the
+	// Before the stages' rename (lifecycle.Renamed), the persona line, the
 	// deadline line and the end line's fraction: an attached run of an
 	// older build, its unreported cost written 0.
 	{"old-format", [][]entry{
@@ -318,7 +318,7 @@ func readResult(t *testing.T, r Run) string {
 	put("in flight", res.InFlight())
 	put("warned", res.Warned())
 	put("services refused", refused)
-	put("flagged blocked", res.Flagged(forge.Blocked))
+	put("flagged blocked", res.Flagged(lifecycle.Blocked))
 	// Read since the type: status's times and moves (section 11), the
 	// collection's records of its test services, screenshots and
 	// attachments.

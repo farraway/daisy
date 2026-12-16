@@ -12,6 +12,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -125,7 +126,7 @@ func TestSwarmInitCreatesTheSwarmRepository(t *testing.T) {
 	a.runner.Script(1, "architect", runner.Canned{Out: archPlan, Stdout: claudeResult})
 	pushed := gitIn(t, up, "rev-parse", "main")
 	a.pass()
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", forge.Gated}) ||
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", lifecycle.Gated}) ||
 		!strings.Contains(a.result("1-architect-1"), "\nresource swarm-app "+pushed+"\n") {
 		t.Errorf("the pass: %v\n%s\n%s", got, a.result("1-architect-1"), a.stderr.String())
 	}

@@ -9,6 +9,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -32,11 +33,11 @@ func followUpBody(m, sha string, s, n int, items ...string) string {
 // followUps is every issue carrying swarm:follow-up, open and closed.
 func followUps(t *testing.T, f *forge.Fake) []forge.Issue {
 	t.Helper()
-	open, err := f.Issues(forge.Open, forge.FollowUp)
+	open, err := f.Issues(forge.Open, lifecycle.FollowUp)
 	if err != nil {
 		t.Fatal(err)
 	}
-	closed, err := f.Issues(forge.Closed, forge.FollowUp)
+	closed, err := f.Issues(forge.Closed, lifecycle.FollowUp)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +77,7 @@ func TestSwarmFollowUpFiledAtTheMerge(t *testing.T) {
 		}
 		fu := fus[0]
 		if fu.Title != "2 findings left by #1: Drift check" || fu.Body != followUpBody("1", p[0].MergeSHA, 1, 1, items...) || fu.Author != author ||
-			!fu.Open || !reflect.DeepEqual(fu.Labels, []string{forge.FollowUp}) {
+			!fu.Open || !reflect.DeepEqual(fu.Labels, []string{lifecycle.FollowUp}) {
 			t.Errorf("the follow-up: %q by %s, open %v, %v:\n%s", fu.Title, fu.Author, fu.Open, fu.Labels, fu.Body)
 		}
 		if !strings.Contains(stdout, fmt.Sprintf("#1 follow-up of acme/app#1 filed as #%d\n", fu.Number)) {
@@ -113,7 +114,7 @@ func TestSwarmFollowUpFiledAtTheMerge(t *testing.T) {
 	t.Run("swarm merge", func(t *testing.T) {
 		t.Parallel()
 		m := newMaintainerWS(t)
-		m.forge.CreateIssue("Pin the corpus", mark("owner", 1)+"Brief: docs/briefs/m0.md — First\n", []string{forge.PlanAccepted})
+		m.forge.CreateIssue("Pin the corpus", mark("owner", 1)+"Brief: docs/briefs/m0.md — First\n", []string{lifecycle.PlanAccepted})
 		m.forge.Comment(m.ref(1), mark("architect", 1)+oneSlice)
 		pr := m.approvedPull(1, "c1")
 		m.forge.Push(pr, "c2") // round 2, its reviews noting a finding each
@@ -251,7 +252,7 @@ func TestSwarmOwnerBatchReadsFollowUps(t *testing.T) {
 		{"1 finding left by #9: Name the version", followUpBody("2", sha, 2, 9, first), false},
 		{"2 findings left by #10: Document the drift", followUpBody("3", sha, 1, 10, first, second), false},
 	} {
-		n, err := a.forge.CreateIssue(fu.title, fu.body, []string{forge.FollowUp})
+		n, err := a.forge.CreateIssue(fu.title, fu.body, []string{lifecycle.FollowUp})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -298,7 +299,7 @@ func TestSwarmTriagedClosesTheFollowUp(t *testing.T) {
 	setup := func(t *testing.T) *applyWS {
 		a := newApplyWS(t)
 		for i, closed := range []bool{false, false, true} {
-			n, err := a.forge.CreateIssue("1 finding left by #9: Name the version", followUpBody(fmt.Sprint(i+1), sha, 1, 9, item), []string{forge.FollowUp})
+			n, err := a.forge.CreateIssue("1 finding left by #9: Name the version", followUpBody(fmt.Sprint(i+1), sha, 1, 9, item), []string{lifecycle.FollowUp})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -317,7 +318,7 @@ func TestSwarmTriagedClosesTheFollowUp(t *testing.T) {
 			t.Fatalf("#%d: no note; open %v\n%s\n%s", n, is.Open, a.stdout.String(), a.stderr.String())
 		}
 		last := is.Comments[len(is.Comments)-1]
-		if is.Open || !reflect.DeepEqual(is.Labels, []string{forge.FollowUp}) || last.Body != note || last.Author != "swarm-bot" ||
+		if is.Open || !reflect.DeepEqual(is.Labels, []string{lifecycle.FollowUp}) || last.Body != note || last.Author != "swarm-bot" ||
 			!strings.Contains(a.stdout.String(), fmt.Sprintf("owner run 1: follow-up #%d closed (triaged)\n", n)) {
 			t.Errorf("#%d: open %v, %v, %d comments, the last %q\n%s", n, is.Open, is.Labels, len(is.Comments), last.Body, a.stdout.String())
 		}
@@ -380,7 +381,7 @@ func TestSwarmRetitledRetitlesTheFollowUp(t *testing.T) {
 	setup := func(t *testing.T) *applyWS {
 		a := newApplyWS(t)
 		for i, closed := range []bool{false, false, true} {
-			n, err := a.forge.CreateIssue(old, followUpBody(fmt.Sprint(i+1), sha, 1, 9, item), []string{forge.FollowUp})
+			n, err := a.forge.CreateIssue(old, followUpBody(fmt.Sprint(i+1), sha, 1, 9, item), []string{lifecycle.FollowUp})
 			if err != nil {
 				t.Fatal(err)
 			}

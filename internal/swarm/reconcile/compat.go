@@ -19,7 +19,7 @@ import (
 // each read here so that the main paths read the current format, each
 // with the date its format ended. None can be retired while a <state> or
 // a forge thread on a live machine still holds a record of that format.
-// The stages' old label names are forge's (forge.Current); a run's
+// The stages' old label names are forge's (lifecycle.Current); a run's
 // persona read from its argv is provider's (provider.Persona).
 
 // beforeExitMark: the run was launched before the exit mark (its argv

@@ -11,6 +11,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -118,8 +119,8 @@ func (e *execErr) Error() string { return strings.Join(e.args, " ") + ": " + e.e
 // maintainer's flag, when it carries them, last: a test's expected labels
 // say where the flags are.
 func labels(is forge.Issue) []string {
-	out := slices.DeleteFunc(slices.Clone(is.Labels), func(l string) bool { return l == forge.Gated || l == forge.ClassArchitecture })
-	for _, l := range []string{forge.ClassArchitecture, forge.Gated} {
+	out := slices.DeleteFunc(slices.Clone(is.Labels), func(l string) bool { return l == lifecycle.Gated || l == lifecycle.ClassArchitecture })
+	for _, l := range []string{lifecycle.ClassArchitecture, lifecycle.Gated} {
 		if slices.Contains(is.Labels, l) {
 			out = append(out, l)
 		}
@@ -177,7 +178,7 @@ func TestSwarmApplyLifecycle(t *testing.T) {
 	a.pass()
 	is := a.issue(1)
 	if is.Title != "Drift check" || is.Body != mark("owner", 1)+"Brief: docs/briefs/a.md — M1 The drift\nCheck the drift." || is.Author != "swarm-bot" ||
-		!reflect.DeepEqual(labels(is), []string{"swarm:proposal-posted", forge.ClassArchitecture, forge.Gated}) { // unclassed: architecture
+		!reflect.DeepEqual(labels(is), []string{"swarm:proposal-posted", lifecycle.ClassArchitecture, lifecycle.Gated}) { // unclassed: architecture
 		t.Fatalf("T1: %+v", is)
 	}
 	if !strings.Contains(a.stdout.String(), "owner run 1: launched\nowner run 1: proposed #1 Drift check\n") {
@@ -200,7 +201,7 @@ func TestSwarmApplyLifecycle(t *testing.T) {
 	a.forge.SetLabel(ref, "swarm:proposal-accepted") // T3
 	a.runner.Script(1, "architect", runner.Canned{Out: twoSlices})
 	a.pass()
-	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:plan-0-posted", forge.ClassArchitecture, forge.Gated}) {
+	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:plan-0-posted", lifecycle.ClassArchitecture, lifecycle.Gated}) {
 		t.Fatalf("T5: %v", labels(a.issue(1)))
 	}
 
@@ -218,7 +219,7 @@ func TestSwarmApplyLifecycle(t *testing.T) {
 		pr.Body != mark("worker", 1)+"Slice 1: main.go says v1.\n\nNot established: none"+wantTail {
 		t.Errorf("T8 pull: %+v", pr)
 	}
-	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-0-ready", forge.ClassArchitecture}) {
+	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-0-ready", lifecycle.ClassArchitecture}) {
 		t.Errorf("T8: %v", labels(a.issue(1)))
 	}
 	msg, _, _ := ops.Real().Exec(a.upstream("app"), "git", "log", "-1", "--format=%an <%ae>%n%B", "swarm/1-1")
@@ -263,7 +264,7 @@ func TestSwarmApplyLifecycle(t *testing.T) {
 	if sys := a.file("1-adversary-1", "io/system.md"); !strings.Contains(sys, "check that its test exists on this head and that it fails against main's code") {
 		t.Errorf("adversary's Task:\n%s", sys)
 	}
-	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-3-changes-requested", forge.ClassArchitecture}) || !strings.Contains(a.result("1-adversary-1"), "\nrelabelled swarm:review-0-ready swarm:review-1-in-progress\n") ||
+	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-3-changes-requested", lifecycle.ClassArchitecture}) || !strings.Contains(a.result("1-adversary-1"), "\nrelabelled swarm:review-0-ready swarm:review-1-in-progress\n") ||
 		!strings.Contains(a.result("1-adversary-1"), "\nrelabelled swarm:review-1-in-progress swarm:review-3-changes-requested\n") || a.result("1-sympathetic-1") != "" {
 		t.Fatalf("T21, then T10 by the adversary alone: %v\n%s\n%s", labels(a.issue(1)), a.result("1-adversary-1"), a.result("1-sympathetic-1"))
 	}
@@ -276,7 +277,7 @@ func TestSwarmApplyLifecycle(t *testing.T) {
 	a.pass() // T12
 	pr = a.pulls(1)[0]
 	cs, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
-	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-0-ready", forge.ClassArchitecture}) || !strings.Contains(a.result("1-worker-2"), "\nrelabelled swarm:review-3-changes-requested swarm:plan-2-in-progress\n") ||
+	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-0-ready", lifecycle.ClassArchitecture}) || !strings.Contains(a.result("1-worker-2"), "\nrelabelled swarm:review-3-changes-requested swarm:plan-2-in-progress\n") ||
 		len(cs) != 1 || !strings.HasPrefix(cs[0].Body, mark("worker", 2)+"Now v2.") ||
 		!strings.Contains(cs[0].Body, "**Check:** `make check` on "+pr.HeadSHA[:7]+": exit 0") {
 		t.Fatalf("T12: %v %+v", labels(a.issue(1)), cs)
@@ -286,7 +287,7 @@ func TestSwarmApplyLifecycle(t *testing.T) {
 	if sys := a.file("1-adversary-2", "io/system.md"); !strings.Contains(sys, "This is round 2 of pull request app#1") {
 		t.Errorf("round 2's Task:\n%s", sys)
 	}
-	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-1-in-progress", forge.ClassArchitecture}) || a.result("1-sympathetic-1") != "" {
+	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-1-in-progress", lifecycle.ClassArchitecture}) || a.result("1-sympathetic-1") != "" {
 		t.Fatalf("the adversary's approval leaves review-1-in-progress: %v", labels(a.issue(1)))
 	}
 	before = len(a.runner.Launches())
@@ -298,7 +299,7 @@ func TestSwarmApplyLifecycle(t *testing.T) {
 	if !reflect.DeepEqual(roles, []string{"acme/swarm-app#1/sympathetic"}) {
 		t.Errorf("the sympathetic reviewer's pass launched %q", roles)
 	}
-	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-2-approved", forge.ClassArchitecture, forge.Gated}) ||
+	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-2-approved", lifecycle.ClassArchitecture, lifecycle.Gated}) ||
 		!strings.Contains(a.result("1-sympathetic-1"), "\nlabel swarm:review-1-in-progress\n") || strings.Contains(a.result("1-sympathetic-1"), "relabelled swarm:review-0-ready") ||
 		!strings.Contains(a.result("1-sympathetic-1"), "\nrelabelled swarm:review-1-in-progress swarm:review-2-approved\n") {
 		t.Fatalf("T9 by the sympathetic reviewer: %v\n%s", labels(a.issue(1)), a.result("1-sympathetic-1"))
@@ -339,7 +340,7 @@ func TestSwarmApplyLifecycle(t *testing.T) {
 	if len(ps) != 2 || ps[1].Head != "swarm/1-2" || ps[1].Number != 2 || ps[1].Title != "acme/swarm-app#1 slice 2: Drift check" {
 		t.Fatalf("slice 2: %+v", ps)
 	}
-	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-0-ready", forge.ClassArchitecture}) || !strings.Contains(a.stdout.String(), "#1 gated cleared\n") {
+	if !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:review-0-ready", lifecycle.ClassArchitecture}) || !strings.Contains(a.stdout.String(), "#1 gated cleared\n") {
 		t.Errorf("T13 by hand, then T8: %v\n%s", labels(a.issue(1)), a.stdout.String())
 	}
 	if p := a.file("1-worker-3", "io/prompt.md"); !strings.Contains(p, "# Earlier pull requests\n\n- app#1 swarm/1-1 merged "+merged.MergeSHA+": acme/swarm-app#1 slice 1: Drift check\n") {

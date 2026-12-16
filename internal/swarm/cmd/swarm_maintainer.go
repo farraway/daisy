@@ -12,6 +12,7 @@ import (
 	"daisy/internal/gitx"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/mirror"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/state"
@@ -264,7 +265,7 @@ func asMaintainer(c *Context, open opener) (*maintainer, error) {
 }
 
 // issue is issue n with its comments, open and carrying exactly one stage
-// label (forge.IsStage: the flag and the terminals are none), that label
+// label (lifecycle.IsStage: the flag and the terminals are none), that label
 // being want unless want is "".
 func (m *maintainer) issue(want string) (forge.Issue, error) {
 	is, err := m.f.Issue(m.n)
@@ -279,7 +280,7 @@ func (m *maintainer) issue(want string) (forge.Issue, error) {
 	}
 	var stage []string
 	for _, l := range is.Labels {
-		if forge.IsStage(l) {
+		if lifecycle.IsStage(l) {
 			stage = append(stage, l)
 		}
 	}
@@ -348,8 +349,8 @@ func (m *maintainer) regate() {
 	if reconcile.Gated(m.labels, m.cfg.Gates, reconcile.ClassOf(m.is, m.swarm, m.cfg.Trusted)) {
 		return
 	}
-	if err := reconcile.Unflag(m.f, m.at, m.labels, forge.Gated, m.c.Stdout); err != nil {
-		fmt.Fprintf(m.c.Stderr, "⚠ #%d: %s not cleared (%v); the next pass of apply clears it\n", m.n, forge.Gated, err)
+	if err := reconcile.Unflag(m.f, m.at, m.labels, lifecycle.Gated, m.c.Stdout); err != nil {
+		fmt.Fprintf(m.c.Stderr, "⚠ #%d: %s not cleared (%v); the next pass of apply clears it\n", m.n, lifecycle.Gated, err)
 	}
 }
 
@@ -397,7 +398,7 @@ func (m *maintainer) close(stage, terminal, how string) error {
 		return fmt.Errorf("Error: swarm: #%d is closed, but not relabelled %s: %v; relabel it on the forge", m.n, terminal, err)
 	}
 	fmt.Fprintf(m.c.Stdout, "#%d %s → %s\n", m.n, stage, terminal)
-	for _, flag := range forge.Flags {
+	for _, flag := range lifecycle.Flags {
 		if err := reconcile.Unflag(m.f, m.at, m.labels, flag, m.c.Stdout); err != nil {
 			return fmt.Errorf("Error: swarm: #%d is closed and relabelled %s, but %s is not cleared: %v; remove it on the forge", m.n, terminal, flag, err)
 		}
@@ -406,11 +407,11 @@ func (m *maintainer) close(stage, terminal, how string) error {
 }
 
 func swarmTriage(c *Context, open opener) error {
-	return swarmMove(c, open, forge.ProposalPosted, forge.ProposalAccepted)
+	return swarmMove(c, open, lifecycle.ProposalPosted, lifecycle.ProposalAccepted)
 }
 
 func swarmAccept(c *Context, open opener) error {
-	return swarmMove(c, open, forge.PlanPosted, forge.PlanAccepted)
+	return swarmMove(c, open, lifecycle.PlanPosted, lifecycle.PlanAccepted)
 }
 
 // swarmMove is a gate's relabel, from the one stage it decides: triage's
@@ -452,8 +453,8 @@ func swarmClass(c *Context, open opener) error {
 		// An architecture job by default (no statement, or the
 		// maintainer's issue) carries no flag: set it, so the forge
 		// shows the class.
-		if class == reconcile.Architecture && !slices.Contains(m.labels, forge.ClassArchitecture) {
-			if err := reconcile.Flag(m.f, m.at, m.labels, forge.ClassArchitecture, c.Stdout); err != nil {
+		if class == reconcile.Architecture && !slices.Contains(m.labels, lifecycle.ClassArchitecture) {
+			if err := reconcile.Flag(m.f, m.at, m.labels, lifecycle.ClassArchitecture, c.Stdout); err != nil {
 				return fmt.Errorf("Error: swarm: %v", err)
 			}
 			return nil
@@ -462,7 +463,7 @@ func swarmClass(c *Context, open opener) error {
 		return nil
 	}
 	if class == reconcile.Architecture {
-		if err := reconcile.Flag(m.f, m.at, m.labels, forge.ClassArchitecture, c.Stdout); err != nil {
+		if err := reconcile.Flag(m.f, m.at, m.labels, lifecycle.ClassArchitecture, c.Stdout); err != nil {
 			return fmt.Errorf("Error: swarm: %v", err)
 		}
 		return m.say("Class: " + class)
@@ -470,7 +471,7 @@ func swarmClass(c *Context, open opener) error {
 	if !m.trusted() {
 		return fmt.Errorf("Error: swarm: %s is not in trusted, so Daisy would not read your class statement; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed", m.login)
 	}
-	if err := m.unflag(forge.ClassArchitecture); err != nil {
+	if err := m.unflag(lifecycle.ClassArchitecture); err != nil {
 		return err
 	}
 	return m.say("Class: " + class)
@@ -502,7 +503,7 @@ func swarmClose(c *Context, open opener) error {
 		}
 	}
 	stage, _ := reconcile.StageOf(is)
-	if err := m.close(stage, forge.Rejected, ""); err != nil {
+	if err := m.close(stage, lifecycle.Rejected, ""); err != nil {
 		return err
 	}
 	for _, p := range pulls {
@@ -553,7 +554,7 @@ func swarmMerge(c *Context, open opener) error {
 	if err != nil {
 		return err
 	}
-	is, err := m.issue(forge.ReviewApproved)
+	is, err := m.issue(lifecycle.ReviewApproved)
 	if err != nil {
 		return err
 	}
@@ -608,7 +609,7 @@ func swarmMerge(c *Context, open opener) error {
 			if err := m.sayOnPull(cur, reconcile.ChecksFailed(owner, m.n, cur, head, checks.Failed)); err != nil {
 				return err
 			}
-			return m.relabel(forge.ReviewApproved, forge.ChangesRequested)
+			return m.relabel(lifecycle.ReviewApproved, lifecycle.ChangesRequested)
 		case checks.Wait():
 			return fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d waits: %s; run merge again when they have passed; nothing changed", m.n, cur.Repo, cur.Number, checks.Why(head, m.cfg.Base))
 		}
@@ -629,9 +630,9 @@ func swarmMerge(c *Context, open opener) error {
 		fmt.Fprintf(c.Stdout, "#%d merged pull %s#%d (slice %d of %d)\n", m.n, cur.Repo, cur.Number, s, S)
 	}
 	if s < S {
-		err = m.relabel(forge.ReviewApproved, forge.PlanAccepted)
+		err = m.relabel(lifecycle.ReviewApproved, lifecycle.PlanAccepted)
 	} else {
-		err = m.close(forge.ReviewApproved, forge.Done, " (last slice merged)")
+		err = m.close(lifecycle.ReviewApproved, lifecycle.Done, " (last slice merged)")
 	}
 	if err != nil {
 		return err
@@ -692,7 +693,7 @@ func (m *maintainer) backToWorker(p forge.Pull, head string) error {
 	if err := m.sayOn(ref, existing, reconcile.Direction(owner, m.cfg.Base, m.n, p, head, nil)); err != nil {
 		return err
 	}
-	return m.relabel(forge.ReviewApproved, forge.ChangesRequested)
+	return m.relabel(lifecycle.ReviewApproved, lifecycle.ChangesRequested)
 }
 
 // sayOnPull posts text on pull request p's thread, as sayOn.
@@ -742,15 +743,15 @@ func swarmUnblock(c *Context, open opener) error {
 	if err != nil {
 		return err
 	}
-	if !slices.Contains(is.Labels, forge.Blocked) {
+	if !slices.Contains(is.Labels, lifecycle.Blocked) {
 		return fmt.Errorf("Error: swarm: #%d is not blocked; nothing changed", m.n)
 	}
 	// The round limit's second time leaves the issue at
 	// review-1-in-progress, or at review-0-ready when T21's write was
 	// refused: either way no role runs.
 	stage, _ := reconcile.StageOf(is)
-	if (stage == forge.ReviewInProgress || stage == forge.ReviewReady) && reconcile.AtTheRoundLimit(is, m.swarm) {
-		return fmt.Errorf("Error: swarm: #%d: blocked at the review round limit, where the pair has completed on the head and %s runs no one; relabel it on the forge first, %s for one more fix round or %s to re-plan, then unblock it; nothing changed", m.n, stage, forge.ChangesRequested, forge.PlanPosted)
+	if (stage == lifecycle.ReviewInProgress || stage == lifecycle.ReviewReady) && reconcile.AtTheRoundLimit(is, m.swarm) {
+		return fmt.Errorf("Error: swarm: #%d: blocked at the review round limit, where the pair has completed on the head and %s runs no one; relabel it on the forge first, %s for one more fix round or %s to re-plan, then unblock it; nothing changed", m.n, stage, lifecycle.ChangesRequested, lifecycle.PlanPosted)
 	}
 	if cause != "" {
 		if err := m.retag(cause); err != nil {
@@ -763,7 +764,7 @@ func swarmUnblock(c *Context, open opener) error {
 	// The comment goes where the stage's role reads: the worker in
 	// review-3-changes-requested reads the current pull request's thread,
 	// whose newest entry may be its own BLOCKED: (section 6, rule 3).
-	if stage == forge.ChangesRequested {
+	if stage == lifecycle.ChangesRequested {
 		_, cur, ok, err := m.current()
 		if err != nil {
 			return err
@@ -918,10 +919,10 @@ func (m *maintainer) retag(cause string) error {
 // lift clears swarm:blocked, then swarm:gated unless the stage the block
 // kept is gated (regate).
 func (m *maintainer) lift() error {
-	if err := m.unflag(forge.Blocked); err != nil {
+	if err := m.unflag(lifecycle.Blocked); err != nil {
 		return err
 	}
-	m.labels = slices.DeleteFunc(m.labels, func(l string) bool { return l == forge.Blocked })
+	m.labels = slices.DeleteFunc(m.labels, func(l string) bool { return l == lifecycle.Blocked })
 	m.regate()
 	return nil
 }
@@ -968,11 +969,11 @@ func swarmReplan(c *Context, open opener) error {
 	}
 	stage, _ := reconcile.StageOf(is)
 	switch {
-	case slices.Contains(is.Labels, forge.Question):
-		return fmt.Errorf("Error: swarm: #%d waits for the answer to a member's question (%s); replan once it is answered; nothing changed", m.n, forge.Question)
-	case stage == forge.ProposalPosted:
+	case slices.Contains(is.Labels, lifecycle.Question):
+		return fmt.Errorf("Error: swarm: #%d waits for the answer to a member's question (%s); replan once it is answered; nothing changed", m.n, lifecycle.Question)
+	case stage == lifecycle.ProposalPosted:
 		return fmt.Errorf("Error: swarm: #%d is %s, with no plan to re-plan: triage it (swarm triage %d), and the architect plans it; nothing changed", m.n, stage, m.n)
-	case stage == forge.PlanInProgress:
+	case stage == lifecycle.PlanInProgress:
 		return fmt.Errorf("Error: swarm: #%d: a worker runs on it (%s); replan once its run is collected; nothing changed", m.n, stage)
 	}
 	runs, err := reconcile.InFlight(c.Ops.FS(), m.cfg.Forge.State(c.Env.Local), m.n)
@@ -986,7 +987,7 @@ func swarmReplan(c *Context, open opener) error {
 	if err != nil {
 		return err
 	}
-	architect := stage == forge.ProposalAccepted || stage == forge.PlanPosted
+	architect := stage == lifecycle.ProposalAccepted || stage == lifecycle.PlanPosted
 	if ok && cur.Open && !architect {
 		owner, _, _ := strings.Cut(m.cfg.Forge.Repo, "/")
 		return fmt.Errorf("Error: swarm: #%d: pull request %s/%s#%d (%s) is open (%s); close or merge it first, then replan; nothing changed", m.n, owner, cur.Repo, cur.Number, cur.URL, stage)
@@ -995,9 +996,9 @@ func swarmReplan(c *Context, open opener) error {
 	switch planned := reconcile.Planned(is, m.swarm); {
 	case architect:
 	case !planned:
-		to = forge.ProposalAccepted
-	case stage != forge.PlanAccepted:
-		to = forge.PlanAccepted
+		to = lifecycle.ProposalAccepted
+	case stage != lifecycle.PlanAccepted:
+		to = lifecycle.PlanAccepted
 	}
 	if err := m.say(text); err != nil {
 		return err
@@ -1050,9 +1051,9 @@ func swarmAmend(c *Context, open opener) error {
 	}
 	stage, _ := reconcile.StageOf(is)
 	switch {
-	case slices.Contains(is.Labels, forge.Question):
-		return fmt.Errorf("Error: swarm: #%d waits for the answer to a member's question (%s); amend once it is answered; nothing changed", m.n, forge.Question)
-	case stage == forge.PlanInProgress:
+	case slices.Contains(is.Labels, lifecycle.Question):
+		return fmt.Errorf("Error: swarm: #%d waits for the answer to a member's question (%s); amend once it is answered; nothing changed", m.n, lifecycle.Question)
+	case stage == lifecycle.PlanInProgress:
 		return fmt.Errorf("Error: swarm: #%d: a worker runs on it (%s); amend once its run is collected; nothing changed", m.n, stage)
 	case !reconcile.Amendable(is, m.swarm):
 		return fmt.Errorf("Error: swarm: #%d is %s, with no accepted plan to amend: comment for the architect, or replan; nothing changed", m.n, stage)
@@ -1065,7 +1066,7 @@ func swarmAmend(c *Context, open opener) error {
 		return fmt.Errorf("Error: swarm: #%d: %s run %d is not yet collected; amend once it is; nothing changed", m.n, runs[0].Role, runs[0].K)
 	}
 	text, cause := reconcile.AmendmentText(correction), word[causeFlag]
-	if !slices.Contains(is.Labels, forge.Blocked) {
+	if !slices.Contains(is.Labels, lifecycle.Blocked) {
 		if cause != "" {
 			return fmt.Errorf("Error: swarm: #%d is not blocked, so --cause names no stop; amend it without --cause; nothing changed", m.n)
 		}
@@ -1117,7 +1118,7 @@ func swarmHold(c *Context, open opener, pause bool) error {
 	if _, err := m.issue(""); err != nil {
 		return err
 	}
-	paused := slices.Contains(m.labels, forge.Paused)
+	paused := slices.Contains(m.labels, lifecycle.Paused)
 	switch {
 	case pause && paused:
 		fmt.Fprintf(c.Stdout, "#%d already paused\n", m.n)
@@ -1126,12 +1127,12 @@ func swarmHold(c *Context, open opener, pause bool) error {
 		fmt.Fprintf(c.Stdout, "#%d not paused\n", m.n)
 		return nil
 	case pause:
-		if err := reconcile.Flag(m.f, m.at, m.labels, forge.Paused, c.Stdout); err != nil {
+		if err := reconcile.Flag(m.f, m.at, m.labels, lifecycle.Paused, c.Stdout); err != nil {
 			return fmt.Errorf("Error: swarm: %v", err)
 		}
 		return nil
 	}
-	return m.unflag(forge.Paused)
+	return m.unflag(lifecycle.Paused)
 }
 
 // swarmBlock flags #m swarm:blocking, then comments `Blocked by #<m>` on
@@ -1176,7 +1177,7 @@ func swarmBlock(c *Context, open opener) error {
 	if !blocker.Open || blocker.Pull {
 		return fmt.Errorf("Error: swarm: #%d is not an open issue; nothing changed", b)
 	}
-	if err := reconcile.Flag(m.f, forge.Ref{Repo: m.at.Repo, N: b}, blocker.Labels, forge.Blocking, c.Stdout); err != nil {
+	if err := reconcile.Flag(m.f, forge.Ref{Repo: m.at.Repo, N: b}, blocker.Labels, lifecycle.Blocking, c.Stdout); err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
 	return m.say(fmt.Sprintf("Blocked by #%d", b))

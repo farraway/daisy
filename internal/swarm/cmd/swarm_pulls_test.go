@@ -7,6 +7,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
 )
@@ -47,10 +48,10 @@ func TestSwarmPullsBlock(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	text := "Brief: docs/briefs/a.md — M1 The drift\nClass: routine\nCheck the drift."
-	a.forge.CreateIssue("Drift check", mark("owner", 1)+text, []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Drift check", mark("owner", 1)+text, []string{lifecycle.ProposalAccepted})
 	a.runner.Script(1, "architect", runner.Canned{Out: twoSlices})
 	a.pass() // T5, then T24: a routine job passes the plan gate
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{forge.PlanAccepted}) || a.edits(1) != 0 {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{lifecycle.PlanAccepted}) || a.edits(1) != 0 {
 		t.Fatalf("planned: %v, %d edits", got, a.edits(1))
 	}
 
@@ -72,7 +73,7 @@ func TestSwarmPullsBlock(t *testing.T) {
 	if err := a.forge.Merge(forge.Ref{Repo: "app", N: 1}, a.pulls(1)[0].HeadSHA); err != nil { // the maintainer merges
 		t.Fatal(err)
 	}
-	a.forge.SetLabel(issue1, forge.PlanAccepted) // T13
+	a.forge.SetLabel(issue1, lifecycle.PlanAccepted) // T13
 	a.runner.Script(1, "worker", runner.Canned{Out: "Notes.\n\nNot established: none\n", Work: in("app", commit(map[string]string{"notes.md": "n\n"}, "Add notes"))})
 	a.pass() // T8: app#2 opened
 	if body := a.issue(1).Body; body != mark("owner", 1)+pullsBlock("slice 1 "+appPull("1")+" merged · slice 2 "+appPull("2")+" open, review round 1")+text || a.edits(1) != 3 {
@@ -101,7 +102,7 @@ func TestSwarmPullsBlock(t *testing.T) {
 
 	// #2, the owner's proposal with nothing to answer, gains a block: no
 	// member runs on it, then or later.
-	a.forge.CreateIssue("Second", mark("owner", 2)+"Do more.", []string{forge.ProposalPosted})
+	a.forge.CreateIssue("Second", mark("owner", 2)+"Do more.", []string{lifecycle.ProposalPosted})
 	a.forge.CreatePull("app", "swarm/2-1", "main", "acme/swarm-app#2 slice 1: Second", "Refs acme/swarm-app#2")
 	launches := len(a.runner.Launches())
 	a.pass()

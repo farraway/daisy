@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // fakeForge is the Fake of acme/app with app and lib declared, its token
@@ -20,7 +21,7 @@ func fakeForge(t *testing.T) *Fake {
 	o := &ops.Fake{NowFn: func() time.Time { now = now.Add(time.Minute); return now }}
 	f := NewFake(o, "acme/app", []string{"app", "lib"}, Account{Login: "swarm-bot"})
 	f.AddLabels("bug")
-	if _, _, err := f.EnsureLabels(Labels); err != nil {
+	if _, _, err := f.EnsureLabels(lifecycle.Labels); err != nil {
 		t.Fatal(err)
 	}
 	return f
@@ -89,12 +90,12 @@ func TestFakeRelabel(t *testing.T) {
 	if is, _ := f.Issue(n); !reflect.DeepEqual(is.Labels, []string{"bug", "swarm:plan-0-posted", "swarm:blocked"}) {
 		t.Errorf("remove \"\" only adds: %v", is.Labels)
 	}
-	f.Relabel(Ref{"app", n}, "", Gated)
+	f.Relabel(Ref{"app", n}, "", lifecycle.Gated)
 	f.SetLabel(Ref{"app", n}, "swarm:plan-1-accepted")
-	if is, _ := f.Issue(n); !reflect.DeepEqual(is.Labels, []string{"bug", "swarm:blocked", Gated, "swarm:plan-1-accepted"}) {
+	if is, _ := f.Issue(n); !reflect.DeepEqual(is.Labels, []string{"bug", "swarm:blocked", lifecycle.Gated, "swarm:plan-1-accepted"}) {
 		t.Errorf("SetLabel moves the stage and keeps the flags: %v", is.Labels)
 	}
-	if err := f.Relabel(Ref{"app", n}, Gated, ""); err != nil {
+	if err := f.Relabel(Ref{"app", n}, lifecycle.Gated, ""); err != nil {
 		t.Fatal(err)
 	}
 	if is, _ := f.Issue(n); !reflect.DeepEqual(is.Labels, []string{"bug", "swarm:blocked", "swarm:plan-1-accepted"}) {
@@ -371,7 +372,7 @@ func TestFakeEnsureLabelsRenamesTheOldNames(t *testing.T) {
 	f := NewFake(o, "acme/app", []string{"app"}, Account{Login: "swarm-bot"})
 	before := []string{"swarm:proposed", "swarm:ready", "swarm:planning", "swarm:planned", "swarm:in-review", "swarm:reviewed", "swarm:approved", "swarm:blocked", "swarm:gated", "swarm:done", "swarm:rejected", "bug"}
 	f.AddLabels(before...)
-	open, _ := f.CreateIssue("Open", "", []string{"bug", "swarm:in-review", Gated})
+	open, _ := f.CreateIssue("Open", "", []string{"bug", "swarm:in-review", lifecycle.Gated})
 	pr, _ := f.CreatePull("app", "swarm/1-1", "main", "P", "Refs #1")
 	f.Relabel(Ref{"app", pr}, "", "swarm:in-review")
 	closed, _ := f.CreateIssue("Closed", "", []string{"swarm:approved"})
@@ -381,23 +382,23 @@ func TestFakeEnsureLabelsRenamesTheOldNames(t *testing.T) {
 	refused := NewFake(o, "acme/app", nil, Account{Login: "swarm-bot"})
 	refused.AddLabels(before...)
 	refused.RefuseLabels()
-	if _, _, err := refused.EnsureLabels(Labels); errText(err) != "forge: EnsureLabels: acme's labels to rename (keeping their issues): swarm:proposed as swarm:proposal-posted, swarm:ready as swarm:proposal-accepted, swarm:planning as swarm:plan-0-posted, swarm:planned as swarm:plan-1-accepted, swarm:in-review as swarm:review-0-ready, swarm:approved as swarm:review-2-approved, swarm:reviewed as swarm:review-3-changes-requested; missing: swarm:plan-2-in-progress, swarm:review-1-in-progress, swarm:paused, swarm:blocking, swarm:class-architecture, swarm:question, swarm:follow-up; an owner of acme makes them once" {
+	if _, _, err := refused.EnsureLabels(lifecycle.Labels); errText(err) != "forge: EnsureLabels: acme's labels to rename (keeping their issues): swarm:proposed as swarm:proposal-posted, swarm:ready as swarm:proposal-accepted, swarm:planning as swarm:plan-0-posted, swarm:planned as swarm:plan-1-accepted, swarm:in-review as swarm:review-0-ready, swarm:approved as swarm:review-2-approved, swarm:reviewed as swarm:review-3-changes-requested; missing: swarm:plan-2-in-progress, swarm:review-1-in-progress, swarm:paused, swarm:blocking, swarm:class-architecture, swarm:question, swarm:follow-up; an owner of acme makes them once" {
 		t.Errorf("refused: %v", err)
 	}
 	if !reflect.DeepEqual(refused.Labels(), before) {
 		t.Errorf("a refused migration changed the set: %v", refused.Labels())
 	}
 
-	created, renamed, err := f.EnsureLabels(Labels)
+	created, renamed, err := f.EnsureLabels(lifecycle.Labels)
 	if err != nil || created != 7 || renamed != 7 {
 		t.Fatalf("EnsureLabels = %d created, %d renamed, %v", created, renamed, err)
 	}
-	for _, l := range Labels {
+	for _, l := range lifecycle.Labels {
 		if !slices.Contains(f.Labels(), l) {
 			t.Errorf("%s missing after the migration", l)
 		}
 	}
-	for old := range Renamed {
+	for old := range lifecycle.Renamed {
 		if slices.Contains(f.Labels(), old) {
 			t.Errorf("%s still in the set", old)
 		}
@@ -411,7 +412,7 @@ func TestFakeEnsureLabelsRenamesTheOldNames(t *testing.T) {
 		at   Ref
 		want []string
 	}{
-		{Ref{"app", open}, []string{"bug", "swarm:review-0-ready", Gated}},
+		{Ref{"app", open}, []string{"bug", "swarm:review-0-ready", lifecycle.Gated}},
 		{Ref{"app", pr}, []string{"swarm:review-0-ready"}},
 		{Ref{"app", closed}, []string{"swarm:review-2-approved"}},
 		{Ref{"app", blocked}, []string{"swarm:blocked"}},
@@ -423,7 +424,7 @@ func TestFakeEnsureLabelsRenamesTheOldNames(t *testing.T) {
 	if got, _ := f.Issues(Closed, "swarm:review-2-approved"); len(got) != 1 || got[0].Number != closed {
 		t.Errorf("the closed issue is not listed by its new name: %+v", got)
 	}
-	if created, renamed, err := f.EnsureLabels(Labels); created != 0 || renamed != 0 || err != nil {
+	if created, renamed, err := f.EnsureLabels(lifecycle.Labels); created != 0 || renamed != 0 || err != nil {
 		t.Errorf("a second run: %d created, %d renamed, %v", created, renamed, err)
 	}
 }
@@ -668,7 +669,7 @@ func TestFakeSavesAndLoads(t *testing.T) {
 // section 5 and docs/cli.md say eighteen in all. A label added or removed
 // fails here, so that wording changes with it.
 func TestLabelsAreEighteen(t *testing.T) {
-	if n := len(Labels); n != 18 {
-		t.Errorf("forge.Labels holds %d labels; the error text and the docs name eighteen", n)
+	if n := len(lifecycle.Labels); n != 18 {
+		t.Errorf("lifecycle.Labels holds %d labels; the error text and the docs name eighteen", n)
 	}
 }

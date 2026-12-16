@@ -11,6 +11,7 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 	"daisy/internal/testenv"
 )
@@ -184,7 +185,7 @@ func TestSwarmApplyWorkFailures(t *testing.T) {
 				!strings.Contains(r, "\nflagged swarm:blocked\n") {
 				t.Errorf("the in-progress stage and back:\n%s", r)
 			}
-			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{label, "swarm:blocked", forge.Gated}) || b[len(b)-1] != note {
+			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{label, "swarm:blocked", lifecycle.Gated}) || b[len(b)-1] != note {
 				t.Fatalf("T17: %v %q\n%s", got, b, a.result("1-"+role+"-1"))
 			}
 			if !strings.Contains(r, "failed: "+tc.reason+"\n") || !strings.HasSuffix(r, "outcome failed\ncollected\n") {
@@ -207,7 +208,7 @@ func TestSwarmApplyWorkFailures(t *testing.T) {
 				t.Error("the secret was posted")
 			}
 
-			a.forge.Relabel(issue1, forge.Blocked, "") // T18
+			a.forge.Relabel(issue1, lifecycle.Blocked, "") // T18
 			a.runner.Script(1, role, runner.Canned{Out: "BLOCKED: what now?\n"})
 			a.pass()
 			if _, err := os.Stat(a.state("runs/1-" + role + "-2/result")); err != nil {
@@ -619,7 +620,7 @@ func TestSwarmApplyCollectsARunAnotherApplyStarted(t *testing.T) {
 	if r := a.result("1-architect-1"); !strings.HasSuffix(r, "\nended 2026-11-06T15:01:00Z\nposted comment\nrelabelled swarm:proposal-accepted swarm:plan-0-posted\nrecorded\noutcome posted\ncollected\n") {
 		t.Errorf("result:\n%s", r)
 	}
-	if b := a.bodies(1); len(b) != 1 || b[0] != mark("architect", 1)+archPlan || !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:plan-0-posted", forge.Gated}) || len(a.runner.Launches()) != 0 {
+	if b := a.bodies(1); len(b) != 1 || b[0] != mark("architect", 1)+archPlan || !reflect.DeepEqual(labels(a.issue(1)), []string{"swarm:plan-0-posted", lifecycle.Gated}) || len(a.runner.Launches()) != 0 {
 		t.Errorf("comments %q, labels %v, launched %d", b, labels(a.issue(1)), len(a.runner.Launches()))
 	}
 	if _, err := os.Stat(filepath.Join(run, "work")); err == nil {
@@ -695,7 +696,7 @@ func TestSwarmApplyFetchFailsTwice(t *testing.T) {
 			}
 			note += "\n\ncc @jane"
 			b := a.bodies(1)
-			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-1-accepted", "swarm:blocked", forge.Gated}) || b[len(b)-1] != note {
+			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:plan-1-accepted", "swarm:blocked", lifecycle.Gated}) || b[len(b)-1] != note {
 				t.Fatalf("T17: %v\n%q\nwant %q\n%s", got, b[len(b)-1], note, r)
 			}
 			if _, err := os.Stat(a.state("runs/1-worker-1/work")); err == nil {
@@ -742,7 +743,7 @@ func TestSwarmApprovalWithoutCheckedLinesFails(t *testing.T) {
 			}
 			note := mark("reconciler", 1) + "adversary run 1 failed: " + reason + " (at swarm:review-0-ready). Remove swarm:blocked to resume.\n\ncc @jane"
 			b := a.bodies(1)
-			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-0-ready", "swarm:blocked", forge.Gated}) || b[len(b)-1] != note {
+			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-0-ready", "swarm:blocked", lifecycle.Gated}) || b[len(b)-1] != note {
 				t.Errorf("T17: %v %q", got, b[len(b)-1])
 			}
 			if rs, _ := a.forge.Reviews(forge.Ref{Repo: "app", N: 1}); len(rs) != 0 {
@@ -770,7 +771,7 @@ func TestSwarmApprovalWithCheckedLinesCounts(t *testing.T) {
 	if len(rs) != 2 || !strings.Contains(rs[0].Body, "\n\n"+checked) || !strings.Contains(rs[1].Body, "\n\n"+checked) {
 		t.Errorf("reviews: %+v", rs)
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-2-approved", lifecycle.Gated}) {
 		t.Errorf("labels %v\n%s", got, a.result("1-adversary-1"))
 	}
 }
@@ -802,7 +803,7 @@ func TestSwarmBlockingLineWithoutAKindFails(t *testing.T) {
 			}
 			note := mark("reconciler", 1) + "adversary run 1 failed: " + reason + " (at swarm:review-0-ready). Remove swarm:blocked to resume.\n\ncc @jane"
 			b := a.bodies(1)
-			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-0-ready", "swarm:blocked", forge.Gated}) || b[len(b)-1] != note {
+			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-0-ready", "swarm:blocked", lifecycle.Gated}) || b[len(b)-1] != note {
 				t.Errorf("T17: %v %q", got, b[len(b)-1])
 			}
 			if rs, _ := a.forge.Reviews(forge.Ref{Repo: "app", N: 1}); len(rs) != 0 {

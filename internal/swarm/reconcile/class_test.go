@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // A proposal's class is the line right after the owner's opening Brief:
@@ -53,7 +54,7 @@ func TestClassOf(t *testing.T) {
 		want               string
 	}{
 		{"the owner's routine", "swarm-bot", routine, nil, nil, Routine},
-		{"the owner's routine, flagged", "swarm-bot", routine, []string{forge.ClassArchitecture}, nil, Architecture},
+		{"the owner's routine, flagged", "swarm-bot", routine, []string{lifecycle.ClassArchitecture}, nil, Architecture},
 		{"the owner's unclassed", "swarm-bot", marker("owner", 1) + "Brief: docs/briefs/a.md — M1\nDo it.", nil, nil, Architecture},
 		{"the line in a maintainer's body", "jane", "Brief: docs/briefs/a.md — M1\nClass: routine\n", nil, nil, Architecture},
 		{"the line in an architect's entry", "swarm-bot", marker("architect", 1) + "Brief: docs/briefs/a.md — M1\nClass: routine\n", nil, nil, Architecture},
@@ -65,7 +66,7 @@ func TestClassOf(t *testing.T) {
 		{"the swarm's and an untrusted login's", "jane", "Fix it.", nil, []forge.Comment{{Author: "swarm-bot", Body: "Class: routine"}, {Author: "mallory", Body: "Class: routine"}}, Architecture},
 		{"a mention", "jane", "Fix it.", nil, []forge.Comment{{Author: "jane", Body: "Class: routine? Not yet."}}, Architecture},
 	} {
-		is := forge.Issue{Author: tc.author, Body: tc.body, Created: t0, Labels: append([]string{forge.ProposalPosted}, tc.labels...)}
+		is := forge.Issue{Author: tc.author, Body: tc.body, Created: t0, Labels: append([]string{lifecycle.ProposalPosted}, tc.labels...)}
 		for i, c := range tc.comments {
 			c.Created = t0.Add(time.Duration(i+1) * time.Hour)
 			is.Comments = append(is.Comments, c)

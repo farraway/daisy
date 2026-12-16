@@ -12,6 +12,7 @@ import (
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/runner"
 )
 
@@ -19,13 +20,13 @@ import (
 func (a *applyWS) gatedSet() []int {
 	a.t.Helper()
 	var out []int
-	for _, l := range append(forge.Stages, forge.Gated, forge.Done, forge.Rejected) {
+	for _, l := range append(lifecycle.Stages, lifecycle.Gated, lifecycle.Done, lifecycle.Rejected) {
 		is, err := a.forge.Issues(forge.Open, l)
 		if err != nil {
 			a.t.Fatal(err)
 		}
 		for _, i := range is {
-			if slices.Contains(i.Labels, forge.Gated) && !slices.Contains(out, i.Number) {
+			if slices.Contains(i.Labels, lifecycle.Gated) && !slices.Contains(out, i.Number) {
 				out = append(out, i.Number)
 			}
 		}
@@ -72,12 +73,12 @@ func TestSwarmApplyGatedFlag(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
 	os.WriteFile(a.state("paused"), []byte("paused 2026-11-06T14:00:00Z\n"), 0o644)
-	for _, l := range forge.Stages { // #1 proposal-posted … #9 review-3-changes-requested
+	for _, l := range lifecycle.Stages { // #1 proposal-posted … #9 review-3-changes-requested
 		a.forge.CreateIssue("At "+l, "", []string{l})
 	}
-	a.forge.CreateIssue("Blocked at its stage", "", []string{"swarm:plan-1-accepted", forge.Blocked})                // #10
-	a.forge.CreateIssue("The flag alone", "", []string{forge.Gated})                                                 // #11
-	a.forge.CreateIssue("Two stages", "", []string{"swarm:proposal-posted", "swarm:proposal-accepted", forge.Gated}) // #12
+	a.forge.CreateIssue("Blocked at its stage", "", []string{"swarm:plan-1-accepted", lifecycle.Blocked})                // #10
+	a.forge.CreateIssue("The flag alone", "", []string{lifecycle.Gated})                                                 // #11
+	a.forge.CreateIssue("Two stages", "", []string{"swarm:proposal-posted", "swarm:proposal-accepted", lifecycle.Gated}) // #12
 	agree := func(when string, want []int) {
 		t.Helper()
 		got, line := a.waitingSet()
@@ -91,7 +92,7 @@ func TestSwarmApplyGatedFlag(t *testing.T) {
 		t.Errorf("every gate on:\n%s\nwant:\n%s", a.stdout.String(), want)
 	}
 	agree("every gate on", []int{1, 3, 8, 10})
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted", forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted", lifecycle.Gated}) {
 		t.Errorf("#1: %v", got)
 	}
 	a.pass()
@@ -119,7 +120,7 @@ func TestSwarmApplyGatedFlag(t *testing.T) {
 	}
 
 	a.forge.SetLabel(a.ref(3), "swarm:plan-1-accepted") // T7 on the forge: the flag stays until the pass
-	a.forge.Relabel(a.ref(10), forge.Blocked, "")       // T18 on the forge
+	a.forge.Relabel(a.ref(10), lifecycle.Blocked, "")   // T18 on the forge
 	a.pass()
 	if !strings.Contains(a.stdout.String(), "#3 gated cleared\n#10 gated cleared\n") {
 		t.Errorf("moved by hand:\n%s", a.stdout.String())
@@ -178,7 +179,7 @@ func TestSwarmApplyGateNotes(t *testing.T) {
 	a.forge.Comment(a.ref(3), mark("architect", 1)+gatePlan)
 	a.forge.CreateIssue("Merge me", "Build it.", []string{"swarm:review-2-approved"}) // #4
 	a.forge.Comment(a.ref(4), mark("architect", 1)+twoSlices)
-	a.forge.CreateIssue("Stuck", "Build it.", []string{"swarm:plan-1-accepted", forge.Blocked}) // #5
+	a.forge.CreateIssue("Stuck", "Build it.", []string{"swarm:plan-1-accepted", lifecycle.Blocked}) // #5
 	a.forge.Comment(a.ref(5), mark("reconciler", 1)+"worker run 1 failed: no commits (at swarm:plan-1-accepted). Remove swarm:blocked to resume.")
 	a.forge.CreateIssue("Later", mark("owner", 1)+"Brief: docs/briefs/a.md — M2 Later\nAfter #1.\n", []string{"swarm:proposal-posted"})  // #6
 	m, _ := a.forge.CreatePull("app", "swarm/4-1", "main", "#4 slice 1: Merge me", mark("worker", 1)+"Did it.\n\nRefs acme/swarm-app#4") // app#1
@@ -280,7 +281,7 @@ func TestSwarmApplyGateNoteOnEachGating(t *testing.T) {
 	os.WriteFile(a.state("jobs/1/plan.md"), []byte(revised), 0o644)
 	a.forge.SetLabel(a.ref(2), "swarm:plan-0-posted")
 	a.forge.Comment(a.ref(2), mark("architect", 1)+gatePlan)
-	a.forge.Relabel(a.ref(3), "", forge.Blocked)
+	a.forge.Relabel(a.ref(3), "", lifecycle.Blocked)
 	a.forge.Comment(a.ref(3), mark("architect", 2)+revised)
 	a.pass()
 	if got := a.gateNotes(1); len(got) != 2 || !strings.Contains(got[1], "- Slices: 3.\n") || !strings.Contains(a.stdout.String(), "#1 gate note posted\n") {
@@ -312,7 +313,7 @@ func TestSwarmApplyBlockedGateNote(t *testing.T) {
 	block := func(n int, why string) {
 		a.forge.Comment(a.ref(n), mark("reconciler", 1)+why+" (at swarm:plan-1-accepted). Remove swarm:blocked to resume.")
 	}
-	a.forge.CreateIssue("Long", "Build it.", []string{"swarm:plan-1-accepted", forge.Blocked}) // #1
+	a.forge.CreateIssue("Long", "Build it.", []string{"swarm:plan-1-accepted", lifecycle.Blocked}) // #1
 	block(1, long)
 	// #2 at a stage whose role does not read the issue thread, where the
 	// maintainer's comment lifts no block (section 6, The maintainer's
@@ -321,8 +322,8 @@ func TestSwarmApplyBlockedGateNote(t *testing.T) {
 	block(2, "worker run 1 failed: no commits")
 	a.tick()
 	a.forge.Say(a.ref(2), "jane", "Carry on.")
-	a.forge.Relabel(a.ref(2), "", forge.Blocked)
-	a.forge.CreateIssue("Lifted by hand", "Build it.", []string{"swarm:plan-1-accepted", forge.Blocked}) // #3
+	a.forge.Relabel(a.ref(2), "", lifecycle.Blocked)
+	a.forge.CreateIssue("Lifted by hand", "Build it.", []string{"swarm:plan-1-accepted", lifecycle.Blocked}) // #3
 	block(3, "worker run 1 failed: no commits")
 	a.pass()
 	head := func(n int) string {
@@ -345,19 +346,19 @@ func TestSwarmApplyBlockedGateNote(t *testing.T) {
 	}
 	at3 := a.ref(3)
 	a.forge.SetLabel(at3, "swarm:plan-0-posted") // lifted on the forge and re-planned: the plan gate's note
-	a.forge.Relabel(at3, forge.Blocked, "")
+	a.forge.Relabel(at3, lifecycle.Blocked, "")
 	a.forge.Comment(at3, mark("architect", 1)+gatePlan)
 	a.pass()
 	a.forge.SetLabel(at3, "swarm:plan-1-accepted") // accepted on the forge: the flag cleared
 	a.pass()
-	a.forge.Relabel(at3, "", forge.Blocked) // and blocked again by hand
+	a.forge.Relabel(at3, "", lifecycle.Blocked) // and blocked again by hand
 	a.pass()
 	if got, want := head(3), "- The note that set it: none since the block of 2026-11-06T15:01:00Z was lifted; swarm:blocked was set by hand."; len(a.gateNotes(3)) != 3 || got != want {
 		t.Errorf("#3 again: %d notes\n%q\nwant\n%q", len(a.gateNotes(3)), got, want)
 	}
 	at1 := a.ref(1)
 	a.forge.SetLabel(at1, "swarm:plan-2-in-progress") // #1 moved with its flag cleared, as a verb does, still blocked
-	a.forge.Relabel(at1, forge.Gated, "")
+	a.forge.Relabel(at1, lifecycle.Gated, "")
 	a.pass()
 	if got, want := head(1), "- The note that set it, at 2026-11-06T15:00:00Z: "+long[:119]+"…"; len(a.gateNotes(1)) != 2 || got != want {
 		t.Errorf("#1 flagged again, still blocked: %d notes\n%q\nwant\n%q", len(a.gateNotes(1)), got, want)
@@ -372,12 +373,12 @@ func TestSwarmApplyBlockedGateNote(t *testing.T) {
 func TestSwarmFlagAndTerminalsAreNoStage(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
-	a.forge.CreateIssue("Idea", mark("owner", 1)+"Do it.", []string{"swarm:proposal-posted", forge.Gated}) // #1
+	a.forge.CreateIssue("Idea", mark("owner", 1)+"Do it.", []string{"swarm:proposal-posted", lifecycle.Gated}) // #1
 	a.forge.Say(issue1, "jane", "Which file?")
-	a.forge.CreateIssue("Flag only", "", []string{forge.Gated})               // #2
-	a.forge.CreateIssue("Done, open", "", []string{forge.Done})               // #3
-	a.forge.CreateIssue("Rejected, open", "", []string{forge.Rejected})       // #4
-	for _, f := range []string{forge.Blocked, forge.Paused, forge.Blocking} { // #5, #6, #7
+	a.forge.CreateIssue("Flag only", "", []string{lifecycle.Gated})                       // #2
+	a.forge.CreateIssue("Done, open", "", []string{lifecycle.Done})                       // #3
+	a.forge.CreateIssue("Rejected, open", "", []string{lifecycle.Rejected})               // #4
+	for _, f := range []string{lifecycle.Blocked, lifecycle.Paused, lifecycle.Blocking} { // #5, #6, #7
 		a.forge.CreateIssue(f+" only", "", []string{f})
 	}
 	a.runner.Script(1, "owner", runner.Canned{Out: "main.go.\n"})
@@ -389,10 +390,10 @@ func TestSwarmFlagAndTerminalsAreNoStage(t *testing.T) {
 	if !reflect.DeepEqual(on, []string{"acme/swarm-app#1/owner"}) || a.stderr.Len() != 0 {
 		t.Errorf("launched %q\nstderr:\n%s", on, a.stderr.String())
 	}
-	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted", forge.Gated}) {
+	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:proposal-posted", lifecycle.Gated}) {
 		t.Errorf("#1: %v", got)
 	}
-	if got := labels(a.issue(3)); !reflect.DeepEqual(got, []string{forge.Done}) {
+	if got := labels(a.issue(3)); !reflect.DeepEqual(got, []string{lifecycle.Done}) {
 		t.Errorf("#3: %v", got)
 	}
 	if err := a.status(a.forge); err != nil {
@@ -410,24 +411,24 @@ func TestSwarmFlagAndTerminalsAreNoStage(t *testing.T) {
 func TestSwarmMaintainerFlagAndTerminals(t *testing.T) {
 	t.Parallel()
 	m := newMaintainerWS(t)
-	m.forge.CreateIssue("Pin the corpus", mark("owner", 1)+"a", []string{"swarm:proposal-posted", forge.Gated})
+	m.forge.CreateIssue("Pin the corpus", mark("owner", 1)+"a", []string{"swarm:proposal-posted", lifecycle.Gated})
 	const head = "Maintainer jane on acme/swarm-app\n"
 	m.ok(swarmTriage, head+"#1 swarm:proposal-posted → swarm:proposal-accepted\n#1 gated cleared\n", "1")
 	if is, _ := m.forge.Issue(1); !reflect.DeepEqual(is.Labels, []string{"swarm:proposal-accepted"}) {
 		t.Errorf("triage: %v", is.Labels)
 	}
 
-	m.forge.CreateIssue("Drop it", mark("owner", 1)+"b", []string{"swarm:plan-1-accepted", forge.Blocked, forge.Paused, forge.Gated}) // #2
+	m.forge.CreateIssue("Drop it", mark("owner", 1)+"b", []string{"swarm:plan-1-accepted", lifecycle.Blocked, lifecycle.Paused, lifecycle.Gated}) // #2
 	m.ok(swarmClose, head+"#2 closed\n#2 swarm:plan-1-accepted → swarm:rejected\n#2 gated cleared\n#2 blocked cleared\n#2 paused cleared\n", "2")
-	if is, _ := m.forge.Issue(2); is.Open || !reflect.DeepEqual(is.Labels, []string{forge.Rejected}) {
+	if is, _ := m.forge.Issue(2); is.Open || !reflect.DeepEqual(is.Labels, []string{lifecycle.Rejected}) {
 		t.Errorf("close: open %v, %v", is.Open, is.Labels)
 	}
 
 	m.forge.Comment(issue1, mark("architect", 1)+oneSlice)
 	m.approvedPull(1, "c1")
-	m.forge.Relabel(issue1, "", forge.Gated)
+	m.forge.Relabel(issue1, "", lifecycle.Gated)
 	m.ok(swarmMerge, head+"#1 merged pull app#1 (slice 1 of 1)\n#1 closed (last slice merged)\n#1 swarm:review-2-approved → swarm:done\n#1 gated cleared\n#1 pull requests listed\n", "1")
-	if is, _ := m.forge.Issue(1); is.Open || !reflect.DeepEqual(is.Labels, []string{forge.Done}) {
+	if is, _ := m.forge.Issue(1); is.Open || !reflect.DeepEqual(is.Labels, []string{lifecycle.Done}) {
 		t.Errorf("merge of the last slice: open %v, %v", is.Open, is.Labels)
 	}
 	if err := m.verb(swarmClose, "1"); errText(err) != "Error: swarm: #1 is closed; nothing changed" {
@@ -441,7 +442,7 @@ func TestSwarmMaintainerFlagAndTerminals(t *testing.T) {
 func TestSwarmBatchReadsTheTerminals(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
-	for _, l := range []string{forge.Done, forge.Rejected} {
+	for _, l := range []string{lifecycle.Done, lifecycle.Rejected} {
 		n, _ := a.forge.CreateIssue("Closed "+l, "", []string{l})
 		a.forge.CloseIssue(n)
 	}
@@ -470,7 +471,7 @@ func TestPlanGateNoteNamesTheBuilderPlan(t *testing.T) {
 	builder := "# Builder plan\n\n## Slice 1\n\nEdit main.go: print v1.\n\n## Slice 2\n\nWrite notes.md.\n"
 	size := strconv.Itoa(len(builder))
 	a := newApplyWS(t)
-	a.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 	a.runner.Script(1, "architect", runner.Canned{Out: gatePlan, IO: builderPlan(builder)})
 	a.pass()
 	line := "\n  2. lib: add notes.md.\n- Builder plan: `<state>/jobs/1/builder.md` on the swarm's host, " + size + " bytes; not posted.\n- Open questions, as the plan has them:\n"
@@ -499,7 +500,7 @@ func TestPlanGateNoteNamesTheBuilderPlan(t *testing.T) {
 
 	// No builder plan.
 	b := newApplyWS(t)
-	b.forge.CreateIssue("Drift check", "Check the drift.", []string{forge.ProposalAccepted})
+	b.forge.CreateIssue("Drift check", "Check the drift.", []string{lifecycle.ProposalAccepted})
 	b.runner.Script(1, "architect", runner.Canned{Out: gatePlan})
 	b.pass()
 	line = "\n  2. lib: add notes.md.\n- Builder plan: none; each slice's worker is given its step alone.\n- Open questions, as the plan has them:\n"
