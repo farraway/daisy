@@ -70,7 +70,7 @@ func withPulls(body, block string) string {
 		return body
 	}
 	k := 0
-	if _, marked := Marked(body); marked {
+	if _, marked := marked(body); marked {
 		k = 1
 		if k < len(lines) && strings.HasPrefix(lines[k], "**") {
 			k++
@@ -112,7 +112,7 @@ func pullState(p forge.Pull, reviews []forge.Review, comments []forge.Comment, s
 	return fmt.Sprintf("open, review round %d", Rounds(reviews, roundReopenings(pullComments(comments), swarmLogin, trusted), swarmLogin, time.Time{}, "")+1)
 }
 
-// ListPulls keeps issue is's block (is read with its body) as its pull
+// listPulls keeps issue is's block (is read with its body) as its pull
 // requests stand now (section 5): Pulls(n) with openers, and of each open
 // one its reviews and comments for its state; a slice planned and not
 // yet opened is not listed. When the body would change, the issue is
@@ -123,7 +123,7 @@ func pullState(p forge.Pull, reviews []forge.Review, comments []forge.Comment, s
 // does not show merged has its follow-up filed by fu (section 7.11,
 // Follow-ups), so a filing that fails leaves the block as it was and the
 // next listing files it.
-func ListPulls(f forge.Adapter, owner string, is forge.Issue, openers []string, swarmLogin string, fu *FollowUps, out io.Writer) error {
+func listPulls(f forge.Adapter, owner string, is forge.Issue, openers []string, swarmLogin string, fu *followUpsFiler, out io.Writer) error {
 	pulls, err := f.Pulls(is.Number, openers)
 	if err != nil {
 		return err
@@ -173,13 +173,13 @@ func ListPulls(f forge.Adapter, owner string, is forge.Issue, openers []string, 
 }
 
 // listPulls is pass step (8)'s block, and the merge step's on an issue it
-// closed: ListPulls under the swarm's token, with the pass's follow-ups,
+// closed: listPulls under the swarm's token, with the pass's follow-ups,
 // a failure a warning, the block being a view.
 func (s *Swarm) listPulls(is forge.Issue) {
 	if s.followUps == nil {
-		s.followUps = &FollowUps{Outputs: s.outputs()}
+		s.followUps = &followUpsFiler{Outputs: s.outputs()}
 	}
-	if err := ListPulls(s.Forge, s.owner(), is, Openers(s.SwarmLogin, s.Cfg.Trusted), s.SwarmLogin, s.followUps, s.Out); err != nil {
+	if err := listPulls(s.Forge, s.owner(), is, openers(s.SwarmLogin, s.Cfg.Trusted), s.SwarmLogin, s.followUps, s.Out); err != nil {
 		fmt.Fprintf(s.Err, "⚠ #%d: pull requests: %v\n", is.Number, err)
 	}
 }

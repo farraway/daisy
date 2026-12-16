@@ -22,30 +22,30 @@ func TestGated(t *testing.T) {
 	}
 	on := declare.Gates{Triage: true, Plan: true, Merge: true}
 	for _, stage := range lifecycle.Stages {
-		if got := Gated([]string{stage}, on, Architecture); got != (gate[stage] != nil) {
+		if got := isGated([]string{stage}, on, Architecture); got != (gate[stage] != nil) {
 			t.Errorf("%s, every gate on: %v", stage, got)
 		}
-		if Gated([]string{stage}, declare.Gates{}, Architecture) {
+		if isGated([]string{stage}, declare.Gates{}, Architecture) {
 			t.Errorf("%s, every gate off: gated", stage)
 		}
 		for _, g := range []declare.Gates{on, {}} {
-			if !Gated([]string{lifecycle.Paused, stage, lifecycle.Blocked}, g, Architecture) || !Gated([]string{lifecycle.Paused, stage, lifecycle.Blocked}, g, Routine) {
+			if !isGated([]string{lifecycle.Paused, stage, lifecycle.Blocked}, g, Architecture) || !isGated([]string{lifecycle.Paused, stage, lifecycle.Blocked}, g, Routine) {
 				t.Errorf("%s blocked, gates %+v: not gated", stage, g)
 			}
 		}
-		if got := Gated([]string{stage}, on, Routine); got != (stage == lifecycle.ReviewApproved) {
+		if got := isGated([]string{stage}, on, Routine); got != (stage == lifecycle.ReviewApproved) {
 			t.Errorf("%s, a routine job, every gate on: %v", stage, got)
 		}
 		if off := gate[stage]; off != nil {
 			g := on
 			off(&g)
-			if Gated([]string{stage}, g, Architecture) {
+			if isGated([]string{stage}, g, Architecture) {
 				t.Errorf("%s with its own gate off is gated", stage)
 			}
 		}
 	}
 	for _, ls := range [][]string{{lifecycle.Gated}, {lifecycle.Blocked}, {lifecycle.Done}, {lifecycle.Rejected}, nil, {lifecycle.ProposalPosted, lifecycle.PlanPosted, lifecycle.Blocked}} {
-		if Gated(ls, on, Architecture) {
+		if isGated(ls, on, Architecture) {
 			t.Errorf("%q: not one stage, and gated", ls)
 		}
 	}

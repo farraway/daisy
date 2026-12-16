@@ -25,7 +25,7 @@ type PullCounts struct {
 	Repo       string
 	Number     int
 	Rounds     int // Rounds over all its reviews
-	Maintainer int // comments but commands (IsCommand), reviews and line comments by a trusted login not the swarm's
+	Maintainer int // comments but commands (isCommand), reviews and line comments by a trusted login not the swarm's
 }
 
 // Revisions is the plans after the first.
@@ -52,7 +52,7 @@ func Count(is forge.Issue, pulls []forge.Pull, threads []PullThread, swarmLogin 
 		t := threads[i]
 		pc := PullCounts{Repo: p.Repo, Number: p.Number, Rounds: Rounds(t.Reviews, roundReopenings(pullComments(t.Comments), swarmLogin, trusted), swarmLogin, time.Time{}, "")}
 		for _, cm := range t.Comments {
-			if maintainer(cm.Author) && !IsCommand(cm.Body) {
+			if maintainer(cm.Author) && !isCommand(cm.Body) {
 				pc.Maintainer++
 			}
 		}
@@ -105,12 +105,12 @@ func blockingNote(is forge.Issue, swarmLogin string) (e Entry, ok bool) {
 	return Entry{}, false
 }
 
-// AtTheRoundLimit: the newest of the reconciler's notes that blocked is
+// atTheRoundLimit: the newest of the reconciler's notes that blocked is
 // (blockingNote) is a round limit's note after the first, which leaves
 // the issue at review-1-in-progress, or at review-0-ready when T21's
 // write was refused, where no role runs, the pair having completed on
 // the head (section 6; section 11, unblock).
-func AtTheRoundLimit(is forge.Issue, swarmLogin string) bool {
+func atTheRoundLimit(is forge.Issue, swarmLogin string) bool {
 	e, ok := blockingNote(is, swarmLogin)
 	return ok && roundLimitNote.MatchString(swarmText(e.Body))
 }

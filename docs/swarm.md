@@ -5197,7 +5197,7 @@ copies of a cut text in the member's `/job/io/outputs/`, the note
 rewritten to name them and the Task text's list of them, since a prompt
 reads every member text from `texts/`; decision
 [149](swarm/decisions/0149-daisy-reads-a-text-it-cut-whole.md)'s reads of
-a cut text from its run's `out.md` (`Job.readWhole`, `Outputs`'s copies,
+a cut text from its run's `out.md` (`Job.readWhole`, `runOutputs`'s copies,
 the cut plan read through its note), since Daisy reads `plan.md` and
 `texts/`, a run's `out.md` read only for a text the workspace does not
 hold;
@@ -9162,7 +9162,7 @@ comment commands); it differs in what follows.
 
 The verb is `Maintainer.Amend` in
 `internal/swarm/reconcile/maintainer_verbs.go`, the stage read as the
-role rule reads it (`Amendable`); the block's lift (T34) and `Blocked
+role rule reads it (`amendable`); the block's lift (T34) and `Blocked
 by #<m>` posted again are `unblock`'s (`sayAndRehold` and `lift`), and
 so is `--cause` (`valueFlags`); the comment command is `amend` among
 `MaintainerVerbs`, with its line in section 6's list. The architect's Task text for a pending request
@@ -9663,7 +9663,7 @@ Rule 3 (the merge queue, with the merge step's read of required
 contexts) is `MergeCommit` in `internal/swarm/mirror/git.go`,
 which writes the merge commit at `refs/swarm-merge/<n>-<s>`, and
 `mergeQueue`, `queuedHeads`, `startMerge`, `collectMerge` and
-`MergeChecked` in `queue.go`, which start, collect and read the merge
+`mergeChecked` in `queue.go`, which start, collect and read the merge
 checks, run `<n>-merge-<k>`; the merge step and `swarm merge` refuse a
 head of a repository with a check that has no passed merge check on
 `base` as the mirror holds it. Beyond the words below: the queue reads
@@ -9798,7 +9798,7 @@ the records show any merge check of that head on `base` as it is now
 (passed, running or failed); its dependencies are read only then. For
 such a head a conflict, or a head the mirror cannot merge, waits for
 the approval, nothing written. The approval finds the check by
-`MergeChecked`, as any. An issue step (5) read at two
+`mergeChecked`, as any. An issue step (5) read at two
 stages in one pass (the adversary's launch relabels it) is queued once,
 so that its merge ref is written once a pass and the check's next step
 clones the commit it started on. Tests:

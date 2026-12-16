@@ -26,7 +26,7 @@ import (
 // slices/<s>/slice.md, slices/<s>/kept, slices/<s>/rounds/<r>.md,
 // checks/<sha>.log and built, and of them
 // Daisy reads built (the replay), kept (the worker's launch, start.go),
-// plan.md (its slices and the plan gate's note, Outputs.JobPlan),
+// plan.md (its slices and the plan gate's note, runOutputs.JobPlan),
 // texts/ (past a text's first lines, Job.text, and every member text a
 // prompt shows, Launch.shownText), and what the prompt's # Job summarises
 // (memory.go); a member reads them all, mounted at /job/memory.
@@ -72,10 +72,10 @@ func writtenOnce(rel string) bool {
 	return dir == "texts" || dir == "checks" || path.Base(dir) == "rounds"
 }
 
-// Outputs is where Daisy reads a job's workspace and its runs' outputs
+// runOutputs is where Daisy reads a job's workspace and its runs' outputs
 // (sections 7.5 and 7.8): the swarm's <state>, read through FS. The zero
-// Outputs finds none.
-type Outputs struct {
+// runOutputs finds none.
+type runOutputs struct {
 	FS    ops.FS
 	State state.Dir
 }
@@ -84,8 +84,8 @@ type Outputs struct {
 // reads it (a regular file, never through a link). ok is false, with no
 // error, when the output cannot be given whole: out.md missing or not a
 // regular file, the run failed for a secret in its output (never
-// posted), a name not a run's, the zero Outputs; a failed read is err.
-func (o Outputs) Text(run string) (text string, ok bool, err error) {
+// posted), a name not a run's, the zero runOutputs; a failed read is err.
+func (o runOutputs) Text(run string) (text string, ok bool, err error) {
 	if o.FS == nil || !runName.MatchString(run) {
 		return "", false, nil
 	}
@@ -114,7 +114,7 @@ func (o Outputs) Text(run string) (text string, ok bool, err error) {
 // with none there (a job not yet built, or a review held for its round),
 // as the replay would take it: when Daisy cut it on the forge (cutRun),
 // its own run's out.md, read alone, if that output can be given whole
-// (Outputs.Text), else as posted. A file there that cannot be read is
+// (runOutputs.Text), else as posted. A file there that cannot be read is
 // the error, the job's own (unusableError).
 func (j *Job) text(m Mark, posted string) (string, error) {
 	rel := path.Join("texts", fmt.Sprintf("%d-%s-%d.md", j.N, m.Role, m.Run))

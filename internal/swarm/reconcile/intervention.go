@@ -17,29 +17,29 @@ import (
 // fixed range as the stops' causes are a fixed vocabulary.
 const lastIntervention = 18
 
-// InterventionTypes is the types as a usage names them.
-func InterventionTypes() string { return "I1 to I" + strconv.Itoa(lastIntervention) }
+// interventionTypes is the types as a usage names them.
+func interventionTypes() string { return "I1 to I" + strconv.Itoa(lastIntervention) }
 
-// IsInterventionType: word is one of the types, `I` and a number from 1
+// isInterventionType: word is one of the types, `I` and a number from 1
 // to lastIntervention written as strconv writes it.
-func IsInterventionType(word string) bool {
+func isInterventionType(word string) bool {
 	k, err := strconv.Atoi(strings.TrimPrefix(word, "I"))
 	return strings.HasPrefix(word, "I") && err == nil && k >= 1 && k <= lastIntervention && "I"+strconv.Itoa(k) == word
 }
 
-// Intervention is one of the maintainer's interventions as recorded: its
+// intervention is one of the maintainer's interventions as recorded: its
 // type, the issue it was on (0 for none), the verb that made it and the
 // maintainer's note (intervene's).
-type Intervention struct {
+type intervention struct {
 	Type, Verb, Note string
 	N                int
 }
 
-// InterventionCSV is the metrics CSV an intervention's row goes to, the
+// interventionCSV is the metrics CSV an intervention's row goes to, the
 // one of the home <state>/home names, an error when it names no usable
 // home or the CSV cannot be read or is not this Daisy's: a verb checks it
 // before its writes.
-func (s *Swarm) InterventionCSV() (string, error) {
+func (s *Swarm) interventionCSV() (string, error) {
 	file, b, err := s.metricsCSV()
 	if err != nil {
 		return file, err
@@ -50,13 +50,13 @@ func (s *Swarm) InterventionCSV() (string, error) {
 	return file, nil
 }
 
-// RecordIntervention records i (section 11, The interventions' record):
+// recordIntervention records i (section 11, The interventions' record):
 // its row in the metrics CSV, of kind intervention, run
 // `<n>-intervention-<k>` (k one more than the highest of the issue's the
 // CSV's rows and the journal name), under the metrics lock, then its
 // journal line queued for the next pass's push. The run's name.
-func (s *Swarm) RecordIntervention(i Intervention) (string, error) {
-	file, err := s.InterventionCSV()
+func (s *Swarm) recordIntervention(i intervention) (string, error) {
+	file, err := s.interventionCSV()
 	if err != nil {
 		return "", err
 	}

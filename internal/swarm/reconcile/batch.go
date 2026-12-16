@@ -303,7 +303,7 @@ func (s *Swarm) recentlyClosed(active []brief.Brief) ([]Closed, error) {
 		}
 		for _, cm := range full.Comments {
 			e := commentEntry(cm)
-			if _, swarm := Swarms(e, s.SwarmLogin); !swarm && !IsCommand(cm.Body) && slices.ContainsFunc(s.Cfg.Trusted, func(l string) bool { return strings.EqualFold(l, cm.Author) }) {
+			if _, swarm := Swarms(e, s.SwarmLogin); !swarm && !isCommand(cm.Body) && slices.ContainsFunc(s.Cfg.Trusted, func(l string) bool { return strings.EqualFold(l, cm.Author) }) {
 				c.Last = cm.Body
 			}
 		}

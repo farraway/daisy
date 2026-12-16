@@ -576,7 +576,7 @@ func (s *Swarm) inProgress(l *Launch, r Run) error {
 	if to == lifecycle.PlanInProgress {
 		t = "T20"
 	}
-	if _, err := s.mover().Move(s.issueRef(l.N), Move{T: t, From: []string{l.Label}, To: to, Head: runHead(r)}); err != nil {
+	if _, err := s.mover().move(s.issueRef(l.N), move{T: t, From: []string{l.Label}, To: to, Head: runHead(r)}); err != nil {
 		return err
 	}
 	from := l.Label

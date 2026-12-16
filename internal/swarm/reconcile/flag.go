@@ -12,7 +12,7 @@ import (
 	"daisy/internal/swarm/lifecycle"
 )
 
-// Gated is the maintainer's flag's predicate (section 5): an issue with
+// isGated is the maintainer's flag's predicate (section 5): an issue with
 // labels, of the job class class (ClassOf), waits for the maintainer when
 // it carries one stage and that stage is a gate that is on and holds its
 // class (proposal-posted with the triage gate and plan-0-posted with the
@@ -20,7 +20,7 @@ import (
 // gate for both), or it carries swarm:blocked. `apply` sets the flag by
 // it and `status`'s Waiting line lists by it, so the forge and the
 // terminal agree.
-func Gated(labels []string, g declare.Gates, class string) bool {
+func isGated(labels []string, g declare.Gates, class string) bool {
 	stage, ok := StageOf(forge.Issue{Labels: labels})
 	if !ok {
 		return false
@@ -78,7 +78,7 @@ func (s *Swarm) flags() []forge.Issue {
 				}
 			}
 		}
-		want := Gated(labels, s.Cfg.Gates, class)
+		want := isGated(labels, s.Cfg.Gates, class)
 		at := s.issueRef(is.Number)
 		switch has := slices.Contains(labels, lifecycle.Gated); {
 		case want && !has:
@@ -106,7 +106,7 @@ func (s *Swarm) flags() []forge.Issue {
 				warn("#%d: gate note: %v", is.Number, err)
 			}
 		case !want && has:
-			if err := Unflag(s.Forge, at, labels, lifecycle.Gated, s.Out); err != nil {
+			if err := clearFlag(s.Forge, at, labels, lifecycle.Gated, s.Out); err != nil {
 				warn("#%d: gated: %v", is.Number, err)
 			}
 		}
@@ -182,11 +182,11 @@ func CurrentGateNote(is forge.Issue, swarmLogin string) (text string, ok bool) {
 	return text, ok
 }
 
-// Unflag clears flag from the issue at, whose labels are labels, when it
+// clearFlag clears flag from the issue at, whose labels are labels, when it
 // carries it: what a maintainer's verb does with the gated flag beside its
 // relabel and with the flag it lifts, and the flag step with a stage that
 // no longer waits.
-func Unflag(f forge.Adapter, at forge.Ref, labels []string, flag string, out io.Writer) error {
+func clearFlag(f forge.Adapter, at forge.Ref, labels []string, flag string, out io.Writer) error {
 	if !slices.Contains(labels, flag) {
 		return nil
 	}
@@ -197,9 +197,9 @@ func Unflag(f forge.Adapter, at forge.Ref, labels []string, flag string, out io.
 	return nil
 }
 
-// Flag sets flag on the issue at, whose labels are labels, unless it
+// setFlag sets flag on the issue at, whose labels are labels, unless it
 // carries it.
-func Flag(f forge.Adapter, at forge.Ref, labels []string, flag string, out io.Writer) error {
+func setFlag(f forge.Adapter, at forge.Ref, labels []string, flag string, out io.Writer) error {
 	if slices.Contains(labels, flag) {
 		return nil
 	}
@@ -216,16 +216,16 @@ func Flag(f forge.Adapter, at forge.Ref, labels []string, flag string, out io.Wr
 // cleared, labels being the issue's as read before the close, so a
 // closed issue keeps no stage and no flag. A refusal after the close is
 // an *unretired, naming what it left undone.
-func (m Mover) Close(at forge.Ref, t, stage string, labels []string, terminal, how string) error {
+func (m mover) Close(at forge.Ref, t, stage string, labels []string, terminal, how string) error {
 	if err := m.Forge.CloseIssue(at.N); err != nil {
 		return err
 	}
 	fmt.Fprintf(m.Out, "#%d closed%s\n", at.N, how)
-	if _, err := m.Move(at, Move{T: t, From: []string{stage}, To: terminal}); err != nil {
+	if _, err := m.move(at, move{T: t, From: []string{stage}, To: terminal}); err != nil {
 		return &unretired{Err: err}
 	}
 	for _, flag := range lifecycle.Flags {
-		if err := Unflag(m.Forge, at, labels, flag, m.Out); err != nil {
+		if err := clearFlag(m.Forge, at, labels, flag, m.Out); err != nil {
 			return &unretired{Flag: flag, Err: err}
 		}
 	}

@@ -114,7 +114,7 @@ func TestPullState(t *testing.T) {
 }
 
 // A direction posted before the pull request was linked in it is still
-// a direction on its head (SentBack), so a head sent back then, and
+// a direction on its head (sentBack), so a head sent back then, and
 // approved again since, is not sent back a second time.
 func TestSentBackReadsTheUnlinkedDirection(t *testing.T) {
 	p := forge.Pull{Repo: "app", Number: 1, URL: "https://forge.example.net/acme/app/pulls/1", Head: "swarm/7-1"}
@@ -124,11 +124,11 @@ func TestSentBackReadsTheUnlinkedDirection(t *testing.T) {
 		want       bool
 	}{
 		{"unlinked", old, true},
-		{"linked", marker("reconciler", 1) + Direction("acme", "main", 7, p, "c1c1c1c9", nil), true},
+		{"linked", marker("reconciler", 1) + mergeDirection("acme", "main", 7, p, "c1c1c1c9", nil), true},
 		{"another head", strings.Replace(old, "c1c1c1c", "d2d2d2d", 1), false},
 	} {
 		comments := []forge.Comment{{Author: "swarm-bot", Body: tc.body}, {Author: "swarm-bot", Body: "the last word"}}
-		if got := SentBack(comments, "acme", p, "c1c1c1c9", "swarm-bot", nil); got != tc.want {
+		if got := sentBack(comments, "acme", p, "c1c1c1c9", "swarm-bot", nil); got != tc.want {
 			t.Errorf("%s: %v", tc.name, got)
 		}
 	}

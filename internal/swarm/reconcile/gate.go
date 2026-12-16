@@ -207,7 +207,7 @@ var itemMark = regexp.MustCompile(`^(?:[-*+]|[0-9]+[.)]|#{1,6})[ \t]+`)
 // or none; its Open Questions as written and its Risks' first lines (each
 // line of the section that is not indented: an item's, a heading's or a
 // paragraph's), the plan read from the job's workspace, plan.md, and the
-// builder plan with it (Outputs.jobPlan).
+// builder plan with it (runOutputs.jobPlan).
 func (s *Swarm) planItems(is forge.Issue) ([]string, error) {
 	p, err := s.outputs().jobPlan(is, s.SwarmLogin)
 	if err != nil {
@@ -312,7 +312,7 @@ func (s *Swarm) mergeItems(is forge.Issue) (string, []string, error) {
 	// it (section 12.1, What `status` shows): queued when none has started.
 	if r, ok := s.repo(cur.Repo); ok && len(r.Check) > 0 && cur.Open {
 		if base := s.mergeBase(cur.Repo); base != "" {
-			got, err := MergeChecked(s.O.FS(), s.state(), is.Number, cmp.Or(head, cur.HeadSHA), base)
+			got, err := mergeChecked(s.O.FS(), s.state(), is.Number, cmp.Or(head, cur.HeadSHA), base)
 			if err != nil {
 				return "", nil, err
 			}
@@ -367,7 +367,7 @@ func (s *Swarm) blockedItems(is forge.Issue) []string {
 			continue
 		}
 		m, swarm := Swarms(later, s.SwarmLogin)
-		if swarm && m.Kind == "gate" && !blockedGate(later.Body) || !swarm && s.maintainer(later.Author) && !IsCommand(later.Body) {
+		if swarm && m.Kind == "gate" && !blockedGate(later.Body) || !swarm && s.maintainer(later.Author) && !isCommand(later.Body) {
 			return []string{fmt.Sprintf("- The note that set it: none since the block of %s was lifted; swarm:blocked was set by hand.", stamp(e.Created))}
 		}
 	}

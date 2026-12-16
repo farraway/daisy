@@ -302,10 +302,10 @@ func (w *world) apply(e event) {
 		w.end(e.n, f[0], f[1])
 	case "pause":
 		is := w.issue(e.n)
-		w.must(Flag(w.jane, at, is.Labels, lifecycle.Paused, &w.out))
+		w.must(setFlag(w.jane, at, is.Labels, lifecycle.Paused, &w.out))
 	case "resume":
 		is := w.issue(e.n)
-		w.must(Unflag(w.jane, at, is.Labels, lifecycle.Paused, &w.out))
+		w.must(clearFlag(w.jane, at, is.Labels, lifecycle.Paused, &w.out))
 	case "unblock":
 		// swarm unblock (section 11): the comment where the stage's role
 		// reads, then the flag cleared, then swarm:gated unless the
@@ -321,11 +321,11 @@ func (w *world) apply(e event) {
 		if on == at {
 			delete(w.heldBy, e.n) // a later comment of the maintainer's on the issue lifts its `Blocked by`
 		}
-		w.must(Unflag(w.jane, at, is.Labels, lifecycle.Blocked, &w.out))
+		w.must(clearFlag(w.jane, at, is.Labels, lifecycle.Blocked, &w.out))
 		w.regate(e.n)
 	case "block":
 		m, _ := strconv.Atoi(e.arg)
-		w.must(Flag(w.jane, forge.Ref{Repo: "swarm-app", N: m}, w.issue(m).Labels, lifecycle.Blocking, &w.out))
+		w.must(setFlag(w.jane, forge.Ref{Repo: "swarm-app", N: m}, w.issue(m).Labels, lifecycle.Blocking, &w.out))
 		w.must(w.jane.Comment(at, "Blocked by #"+e.arg))
 		w.heldBy[e.n] = m
 	case "accept":
@@ -372,7 +372,7 @@ func (w *world) issue(n int) forge.Issue {
 
 // current is issue n's current pull request, ok when it has one.
 func (w *world) current(n int) (forge.Pull, bool) {
-	ps, err := w.f.Pulls(n, Openers("swarm-bot", w.s.Cfg.Trusted))
+	ps, err := w.f.Pulls(n, openers("swarm-bot", w.s.Cfg.Trusted))
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -386,8 +386,8 @@ func (w *world) current(n int) (forge.Pull, bool) {
 // issue n unless its labels are gated.
 func (w *world) regate(n int) {
 	is := w.issue(n)
-	if !Gated(is.Labels, w.s.Cfg.Gates, ClassOf(is, "swarm-bot", w.s.Cfg.Trusted)) {
-		w.must(Unflag(w.jane, forge.Ref{Repo: "swarm-app", N: n}, is.Labels, lifecycle.Gated, &w.out))
+	if !isGated(is.Labels, w.s.Cfg.Gates, ClassOf(is, "swarm-bot", w.s.Cfg.Trusted)) {
+		w.must(clearFlag(w.jane, forge.Ref{Repo: "swarm-app", N: n}, is.Labels, lifecycle.Gated, &w.out))
 	}
 }
 
@@ -584,7 +584,7 @@ func (w *world) enabled() []event {
 		default:
 			es = append(es, event{kind: "pause", n: n})
 		}
-		if slices.Contains(is.Labels, lifecycle.Blocked) && !((stage == lifecycle.ReviewInProgress || stage == lifecycle.ReviewReady) && AtTheRoundLimit(is, "swarm-bot")) {
+		if slices.Contains(is.Labels, lifecycle.Blocked) && !((stage == lifecycle.ReviewInProgress || stage == lifecycle.ReviewReady) && atTheRoundLimit(is, "swarm-bot")) {
 			es = append(es, event{kind: "unblock", n: n})
 		}
 		if _, other := open[3-n]; other && w.heldBy[n] == 0 {
@@ -668,7 +668,7 @@ func (w *world) fingerprint() string {
 		for _, c := range is.Comments {
 			put("comment", c.Author, t(c.Created), c.Body)
 		}
-		ps, _ := w.f.Pulls(n, Openers("swarm-bot", w.s.Cfg.Trusted))
+		ps, _ := w.f.Pulls(n, openers("swarm-bot", w.s.Cfg.Trusted))
 		for _, p := range ps {
 			put("pull", p.Repo, strconv.Itoa(p.Number), p.Title, p.Body, p.Head, p.HeadSHA, strconv.FormatBool(p.Open), strconv.FormatBool(p.Merged), strconv.Itoa(int(p.Mergeable)), strings.Join(slices.Sorted(slices.Values(p.Labels)), ","))
 			ref := forge.Ref{Repo: p.Repo, N: p.Number}
@@ -827,7 +827,7 @@ func TestReviewerBlockedPostsOnThePull(t *testing.T) {
 // stage or terminal written, a close, each flag set or cleared) is
 // matched alone with the rows of Daisy's that make it under the gates,
 // and taken is each move with those rows; why is "" when every move has
-// one. swarm:gated is step 8's, by the predicate (section 5, Gated), and
+// one. swarm:gated is step 8's, by the predicate (section 5, isGated), and
 // is no row; the flags removed from a closed issue are the close's (T15,
 // T19).
 func (w *world) allowed(before, after forge.Issue) (taken map[string]string, why string) {

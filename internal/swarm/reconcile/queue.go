@@ -52,10 +52,10 @@ func mergeRef(branch string) string {
 	return "refs/swarm-merge/" + strings.TrimPrefix(branch, "swarm/")
 }
 
-// MergeChecked is how the newest merge check of issue n's head on the
+// mergeChecked is how the newest merge check of issue n's head on the
 // base commit base stands under state: "passed", "failed", "running"
 // (not yet collected), or "" when none was started.
-func MergeChecked(fs ops.FS, state state.Dir, n int, head, base string) (string, error) {
+func mergeChecked(fs ops.FS, state state.Dir, n int, head, base string) (string, error) {
 	runs, err := Runs(fs, state)
 	if err != nil {
 		return "", err
@@ -280,7 +280,7 @@ func (s *Swarm) reviewingHeads(open func(forge.Issue, string) bool) ([]queued, e
 		if base == "" {
 			continue
 		}
-		if st, err := MergeChecked(s.O.FS(), s.state(), n, cur.HeadSHA, base); err != nil {
+		if st, err := mergeChecked(s.O.FS(), s.state(), n, cur.HeadSHA, base); err != nil {
 			return nil, err
 		} else if st != "" {
 			continue
@@ -328,7 +328,7 @@ func (s *Swarm) queuedHeads(open func(forge.Issue, string) bool) ([]queued, erro
 			continue
 		}
 		skip := func(head string) (bool, error) {
-			st, err := MergeChecked(fs, s.state(), n, head, base)
+			st, err := mergeChecked(fs, s.state(), n, head, base)
 			return st == "passed" || st == "running", err
 		}
 		if done, err := skip(cur.HeadSHA); err != nil || done {

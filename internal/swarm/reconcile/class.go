@@ -125,7 +125,7 @@ func (s *Swarm) autoPass(is forge.Issue, stage, gate string) ([]string, error) {
 	}
 	to := passedTo[stage]
 	at := s.issueRef(is.Number)
-	if _, err := s.mover().Move(at, Move{T: autoRow[stage], From: []string{stage}, To: to, Tail: " (auto)"}); err != nil {
+	if _, err := s.mover().move(at, move{T: autoRow[stage], From: []string{stage}, To: to, Tail: " (auto)"}); err != nil {
 		return is.Labels, err
 	}
 	if err := s.recordAuto(is.Number, stage); err != nil {

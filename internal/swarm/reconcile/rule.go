@@ -198,7 +198,7 @@ var blockedByRe = regexp.MustCompile(`^Blocked by #([1-9][0-9]*)$`)
 func BlockedBy(is forge.Issue, swarmLogin string, trusted []string) []int {
 	var mine []forge.Comment
 	for _, c := range is.Comments {
-		if !trustedOther(c.Author, swarmLogin, trusted) || classOfText(c.Body) != "" || IsCommand(c.Body) || isDeclaration(c.Body) {
+		if !trustedOther(c.Author, swarmLogin, trusted) || classOfText(c.Body) != "" || isCommand(c.Body) || isDeclaration(c.Body) {
 			continue
 		}
 		mine = append(mine, c)
@@ -219,11 +219,11 @@ func BlockedBy(is forge.Issue, swarmLogin string, trusted []string) []int {
 	return out
 }
 
-// Blocker is whether issue n's `Blocked by #<m>` holds it (section 6,
+// blockerHolds is whether issue n's `Blocked by #<m>` holds it (section 6,
 // rule 1): #m is open. A #m the forge does not hold (forge.ErrNotFound)
 // holds nothing, with a warning on warn, so one mistyped number does not
 // stop the pass.
-func Blocker(f forge.Adapter, n, m int, warn io.Writer) (bool, error) {
+func blockerHolds(f forge.Adapter, n, m int, warn io.Writer) (bool, error) {
 	blocker, err := f.Issue(m)
 	if errors.Is(err, forge.ErrNotFound) {
 		fmt.Fprintf(warn, "⚠ #%d: Blocked by #%d names no issue; not held\n", n, m)

@@ -453,7 +453,7 @@ func (c *collection) stages() []string { return []string{InProgress(c.r.Role, c.
 // moved during the run is skipped with a warning, a move already made is
 // skipped, and a closed issue is left as it is.
 func (c *collection) relabel(t, to string) error {
-	mv, err := c.s.mover().Move(c.at, Move{T: t, From: c.stages(), To: to, Reread: AfterRun, Head: c.head})
+	mv, err := c.s.mover().move(c.at, move{T: t, From: c.stages(), To: to, Reread: AfterRun, Head: c.head})
 	if mv.Labels != nil {
 		c.is.Labels = mv.Labels
 	}

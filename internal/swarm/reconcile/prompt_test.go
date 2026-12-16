@@ -696,7 +696,7 @@ func TestRenderWorkerMergesBase(t *testing.T) {
 func TestRenderWorkerChecksFailed(t *testing.T) {
 	f, at, pr, _ := planned(t)
 	p, _ := f.Pulls(1, []string{"swarm-bot"})
-	f.Comment(pr, marker("reconciler", 1)+ChecksFailed("acme", at.N, p[0], "aaa", []forge.Check{{Context: "ci/test", State: "failure"}}))
+	f.Comment(pr, marker("reconciler", 1)+checksFailed("acme", at.N, p[0], "aaa", []forge.Check{{Context: "ci/test", State: "failure"}}))
 	j := job(f, at.N, "worker", "swarm:review-3-changes-requested")
 	j.Pulls, j.Pull = p, thread(f, pr)
 	sys, prompt := Render(j)
@@ -820,14 +820,14 @@ func TestEmptyField(t *testing.T) {
 
 // outputsAt is a scratch <state> holding run's out.md, as the collection
 // left it, for each run of runs, and the Outputs reading it.
-func outputsAt(t *testing.T, runs map[string]string) Outputs {
+func outputsAt(t *testing.T, runs map[string]string) runOutputs {
 	state := state.Dir(t.TempDir())
 	for run, out := range runs {
 		io := filepath.Join(state.Run(run), "io")
 		os.MkdirAll(io, 0o755)
 		os.WriteFile(filepath.Join(io, "out.md"), []byte(out), 0o644)
 	}
-	return Outputs{FS: ops.Real().FS(), State: state}
+	return runOutputs{FS: ops.Real().FS(), State: state}
 }
 
 // A run's output can be given whole when its out.md is a regular file and
@@ -861,7 +861,7 @@ func TestOutputs(t *testing.T) {
 		author string
 		m      Mark
 		text   string
-		o      Outputs
+		o      runOutputs
 		want   string
 	}{
 		{1, "swarm-bot", arch, "the pl" + note("1-architect-1"), o, "the plan\n"},
@@ -873,7 +873,7 @@ func TestOutputs(t *testing.T) {
 		{1, "swarm-bot", Mark{Role: "worker", Run: 1}, "v1" + note("1-worker-1"), o, ""},
 		{1, "swarm-bot", arch, "the pl", o, ""},
 		{1, "swarm-bot", Mark{Role: "architect", Run: 1, Kind: "gate"}, "the pl" + note("1-architect-1"), o, ""},
-		{1, "swarm-bot", arch, "the pl" + note("1-architect-1"), Outputs{}, ""},
+		{1, "swarm-bot", arch, "the pl" + note("1-architect-1"), runOutputs{}, ""},
 	} {
 		j := &Launch{Job: &Job{SwarmLogin: "swarm-bot", N: c.n, Outputs: c.o}}
 		if want, got := cmp.Or(c.want, c.text), j.shownText(c.m, c.text); got != want || j.TextErr() != nil {
@@ -921,7 +921,7 @@ func TestRenderCutReviewFindingsWhole(t *testing.T) {
 	_, prompt := Render(j)
 	has(t, "prompt.md", prompt, []string{"- round on c1: 2 blocking, revised in c2\n",
 		", on c2: request-changes\n\n[blocking] a.go:2 finding A2\n[blocking] z.go:2 past the cut\n\n"}, "truncated")
-	j.Outputs = Outputs{}
+	j.Outputs = runOutputs{}
 	_, prompt = Render(j)
 	has(t, "prompt.md", prompt, []string{"- round on c1: 1 blocking, revised in c2\n",
 		", on c2: request-changes\n\n[blocking] a.go:2 finding A2\n\n"}, "z.go")

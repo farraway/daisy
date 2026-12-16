@@ -11,8 +11,8 @@ func TestIsInterventionType(t *testing.T) {
 		"I0": false, "I19": false, "I99": false, "I07": false, "I+7": false, "I-1": false,
 		"i7": false, "7": false, "I": false, "X": false, "": false, " I7": false, "I7 ": false,
 	} {
-		if got := IsInterventionType(word); got != want {
-			t.Errorf("IsInterventionType(%q) = %v, want %v", word, got, want)
+		if got := isInterventionType(word); got != want {
+			t.Errorf("isInterventionType(%q) = %v, want %v", word, got, want)
 		}
 	}
 }

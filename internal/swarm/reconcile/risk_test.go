@@ -98,7 +98,7 @@ func later(t *testing.T, role string, then func(f *forge.Fake, pr forge.Ref), re
 	planWorkspace(t, state)
 	then(f, pr)
 	j := jobOn(f, at, pr, role, "swarm:review-0-ready")
-	j.Outputs, j.Repos = Outputs{FS: ops.Real().FS(), State: state}, repos
+	j.Outputs, j.Repos = runOutputs{FS: ops.Real().FS(), State: state}, repos
 	if err := j.readMemory(); err != nil {
 		t.Fatal(err)
 	}
@@ -517,7 +517,7 @@ func TestTaskTextArchitectJudgesAtTheLimit(t *testing.T) {
 		planWorkspace(t, state)
 		then(f, at)
 		j := jobOn(f, at, pr, "architect", label)
-		j.Outputs, j.Repos = Outputs{FS: ops.Real().FS(), State: state}, repos
+		j.Outputs, j.Repos = runOutputs{FS: ops.Real().FS(), State: state}, repos
 		j.Cfg.Gates.Plan = label == "swarm:plan-0-posted"
 		if err := j.readMemory(); err != nil {
 			t.Fatal(err)

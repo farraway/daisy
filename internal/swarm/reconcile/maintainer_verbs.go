@@ -146,7 +146,7 @@ func (m Maintainer) Approve(n int) (string, error) {
 // it (T13) and closed when it was the last. A merge the forge refuses of
 // a pull request it reports not mergeable goes back to the worker, as
 // the merge step sends it (T25), unless that head was sent back once
-// already (SentBack), which the verb refuses as the merge step blocks
+// already (sentBack), which the verb refuses as the merge step blocks
 // it; any other refused merge changes nothing: the maintainer is there
 // to read why. The head's checks are read first: one failed sends the
 // issue back to the worker as the merge step does (T26); one pending, or
@@ -165,12 +165,12 @@ func (m Maintainer) Merge(n int) (string, error) {
 		if !ok {
 			return fmt.Errorf("Error: swarm: #%d has no swarm pull request; nothing merged", n)
 		}
-		outputs := Outputs{FS: m.O.FS(), State: v.cfg.Forge.State(m.Local)}
+		outputs := runOutputs{FS: m.O.FS(), State: v.cfg.Forge.State(m.Local)}
 		// The plan read from the job's workspace, or built in memory for a
 		// job without one (docs/swarm.md section 7.8, Daisy's own reads); one
 		// whose plan the replay would take cut from its post would count its
 		// slices short (section 7.8, Rollout): refused before any write.
-		s, S, run, err := Slice(is, cur, v.swarm, outputs)
+		s, S, run, err := pullSlice(is, cur, v.swarm, outputs)
 		if err != nil {
 			return fmt.Errorf("Error: swarm: %v; nothing merged", err)
 		} else if run != "" {
@@ -219,19 +219,19 @@ func (m *maintainer) merge(cur forge.Pull, state state.Dir, s, S int) (sentBack 
 	if err := m.mergeChecked(cur, head, state); err != nil {
 		return false, err
 	}
-	checks, err := HeadChecks(m.f, cur.Repo, m.cfg.Base, head)
+	checks, err := headChecks(m.f, cur.Repo, m.cfg.Base, head)
 	if err != nil {
 		return false, fmt.Errorf("Error: swarm: %v", err)
 	}
 	switch {
 	case len(checks.Failed) > 0:
 		fmt.Fprintf(m.out, "#%d checks failed at %s: back to the worker\n", m.n, gitx.Short(head))
-		if err := m.sayOnPull(cur, ChecksFailed(owner(m.cfg), m.n, cur, head, checks.Failed)); err != nil {
+		if err := m.sayOnPull(cur, checksFailed(owner(m.cfg), m.n, cur, head, checks.Failed)); err != nil {
 			return false, err
 		}
 		return true, m.relabel("T26", lifecycle.ReviewApproved, lifecycle.ChangesRequested)
-	case checks.Wait():
-		return false, fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d waits: %s; run merge again when they have passed; nothing changed", m.n, cur.Repo, cur.Number, checks.Why(head, m.cfg.Base))
+	case checks.wait():
+		return false, fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d waits: %s; run merge again when they have passed; nothing changed", m.n, cur.Repo, cur.Number, checks.why(head, m.cfg.Base))
 	}
 	err = m.f.Merge(ref, head)
 	if errors.Is(err, forge.ErrNotMergeable) {
@@ -261,7 +261,7 @@ func (m *maintainer) mergeChecked(cur forge.Pull, head string, state state.Dir) 
 	}
 	g := mirror.Git{O: m.O, State: state}
 	base := g.Head(g.Mirror(cur.Repo), "refs/heads/"+m.cfg.Base)
-	st, err := MergeChecked(m.O.FS(), state, m.n, head, base)
+	st, err := mergeChecked(m.O.FS(), state, m.n, head, base)
 	switch {
 	case err != nil:
 		return fmt.Errorf("Error: swarm: %v", err)
@@ -274,18 +274,18 @@ func (m *maintainer) mergeChecked(cur forge.Pull, head string, state state.Dir) 
 }
 
 // listPulls is the issue's pull requests listed in its body after the
-// verb's merge (ListPulls), as a pass lists them, the merged one's
+// verb's merge (listPulls), as a pass lists them, the merged one's
 // follow-up filed first (docs/swarm.md section 7.11, Follow-ups), under
 // the maintainer's token, since no pass reads the issue the verb closes;
 // a failure is a warning, the merge being made.
-func (m *maintainer) listPulls(outputs Outputs) {
-	if err := ListPulls(m.f, owner(m.cfg), m.is, Openers(m.swarm, m.cfg.Trusted), m.swarm, &FollowUps{Outputs: outputs}, m.out); err != nil {
+func (m *maintainer) listPulls(outputs runOutputs) {
+	if err := listPulls(m.f, owner(m.cfg), m.is, openers(m.swarm, m.cfg.Trusted), m.swarm, &followUpsFiler{Outputs: outputs}, m.out); err != nil {
 		fmt.Fprintf(m.Err, "⚠ #%d: pull requests: %v\n", m.n, err)
 	}
 }
 
 // backToWorker is T25 by the maintainer: the direction to merge base
-// (Direction) posted on the pull request, whose thread the worker reads,
+// (mergeDirection) posted on the pull request, whose thread the worker reads,
 // then the issue relabelled review-3-changes-requested.
 func (m *maintainer) backToWorker(p forge.Pull, head string) error {
 	ref := forge.Ref{Repo: p.Repo, N: p.Number}
@@ -293,12 +293,12 @@ func (m *maintainer) backToWorker(p forge.Pull, head string) error {
 	if err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
-	if SentBack(existing, owner(m.cfg), p, head, m.swarm, m.cfg.Trusted) {
+	if sentBack(existing, owner(m.cfg), p, head, m.swarm, m.cfg.Trusted) {
 		return fmt.Errorf("Error: swarm: #%d: pull %s#%d was sent back to merge %s at %s once already, was approved again at that head, and the forge still reports it not mergeable; merge %s into %s, or relabel the issue; nothing changed",
 			m.n, p.Repo, p.Number, m.cfg.Base, gitx.Short(head), m.cfg.Base, p.Head)
 	}
 	fmt.Fprintf(m.out, "#%d not mergeable: back to the worker\n", m.n)
-	if err := m.sayOn(ref, existing, Direction(owner(m.cfg), m.cfg.Base, m.n, p, head, nil)); err != nil {
+	if err := m.sayOn(ref, existing, mergeDirection(owner(m.cfg), m.cfg.Base, m.n, p, head, nil)); err != nil {
 		return err
 	}
 	return m.relabel("T25", lifecycle.ReviewApproved, lifecycle.ChangesRequested)
@@ -323,7 +323,7 @@ func (m Maintainer) Unblock(n int, cause string, base bool, comment string) (str
 		return "", UsageError("swarm unblock takes a comment after <n>, saying what changed")
 	}
 	if base {
-		text = StartBase + "\n\n" + text
+		text = startBase + "\n\n" + text
 	}
 	return m.on(n, func(v *maintainer) error {
 		is, err := v.issue("")
@@ -337,7 +337,7 @@ func (m Maintainer) Unblock(n int, cause string, base bool, comment string) (str
 		// review-1-in-progress, or at review-0-ready when T21's write was
 		// refused: either way no role runs.
 		stage, _ := StageOf(is)
-		if (stage == lifecycle.ReviewInProgress || stage == lifecycle.ReviewReady) && AtTheRoundLimit(is, v.swarm) {
+		if (stage == lifecycle.ReviewInProgress || stage == lifecycle.ReviewReady) && atTheRoundLimit(is, v.swarm) {
 			return fmt.Errorf("Error: swarm: #%d: blocked at the review round limit, where the pair has completed on the head and %s runs no one; relabel it on the forge first, %s for one more fix round or %s to re-plan, then unblock it; nothing changed", n, stage, lifecycle.ChangesRequested, lifecycle.PlanPosted)
 		}
 		if cause != "" {
@@ -405,7 +405,7 @@ func (m *maintainer) sayAndRehold(is forge.Issue, text string) error {
 // after the unblock keeps.
 func (m *maintainer) rehold(is forge.Issue) error {
 	for _, b := range BlockedBy(is, m.swarm, m.cfg.Trusted) {
-		held, err := Blocker(m.f, m.n, b, m.Err)
+		held, err := blockerHolds(m.f, m.n, b, m.Err)
 		if err != nil {
 			return fmt.Errorf("Error: swarm: %v", err)
 		}
@@ -421,10 +421,10 @@ func (m *maintainer) rehold(is forge.Issue) error {
 }
 
 // retag supersedes the metrics row of the run whose stop set the block
-// with cause (Swarm.Retag), a refusal before any write.
+// with cause (Swarm.retag), a refusal before any write.
 func (m *maintainer) retag(cause string) error {
 	s := m.swarmOf(m.cfg, m.out)
-	t, err := s.Retag(m.n, cause)
+	t, err := s.retag(m.n, cause)
 	if err != nil {
 		return fmt.Errorf("Error: swarm: #%d: --cause: %v; nothing changed", m.n, err)
 	}
@@ -432,7 +432,7 @@ func (m *maintainer) retag(cause string) error {
 		fmt.Fprintf(m.out, "#%d %s cause already %s\n", m.n, t.To.Unit, cause)
 		return nil
 	}
-	if _, err := s.WriteRetag(t); err != nil {
+	if _, err := s.writeRetag(t); err != nil {
 		return fmt.Errorf("Error: swarm: #%d: --cause: %v; nothing changed", m.n, err)
 	}
 	from := t.From.Cause
@@ -455,7 +455,7 @@ func (m *maintainer) lift() error {
 }
 
 // Replan is `daisy swarm replan <n> [direction...]`: the maintainer's
-// re-plan request posted on the issue (ReplanText), a counted entry the
+// re-plan request posted on the issue (replanText), a counted entry the
 // architect answers (section 6, rule 3, The re-plan), and the job moved
 // to the stage where the architect reads it: proposal-accepted and
 // plan-0-posted are kept (the architect plans, or revises, from the
@@ -474,7 +474,7 @@ func (m Maintainer) Replan(n int, direction string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	text := ReplanText(direction)
+	text := replanText(direction)
 	return m.on(n, func(v *maintainer) error {
 		is, err := v.issue("")
 		if err != nil {
@@ -504,7 +504,7 @@ func (m Maintainer) Replan(n int, direction string) (string, error) {
 			return fmt.Errorf("Error: swarm: #%d: pull request %s/%s#%d (%s) is open (%s); close or merge it first, then replan; nothing changed", n, owner(v.cfg), cur.Repo, cur.Number, cur.URL, stage)
 		}
 		to := ""
-		switch planned := Planned(is, v.swarm); {
+		switch planned := isPlanned(is, v.swarm); {
 		case architect:
 		case !planned:
 			to = lifecycle.ProposalAccepted
@@ -524,7 +524,7 @@ func (m Maintainer) Replan(n int, direction string) (string, error) {
 // notInFlight refuses, nothing changed, an issue with a run not yet
 // collected: verb waits for it.
 func (m *maintainer) notInFlight(verb string) error {
-	runs, err := InFlight(m.O.FS(), m.cfg.Forge.State(m.Local), m.n)
+	runs, err := inFlight(m.O.FS(), m.cfg.Forge.State(m.Local), m.n)
 	if err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
@@ -535,7 +535,7 @@ func (m *maintainer) notInFlight(verb string) error {
 }
 
 // Amend is `daisy swarm amend <n> [--cause <word>] <text...>`: the
-// maintainer's amendment request posted on the issue (AmendmentText),
+// maintainer's amendment request posted on the issue (amendmentRequest),
 // which the architect reads on the issue thread and answers with the
 // amendment or BLOCKED: (section 6, The amendment), the stage kept; on a
 // blocked issue, then each `Blocked by #<m>` again and the block lifted,
@@ -568,13 +568,13 @@ func (m Maintainer) Amend(n int, cause, correction string) (string, error) {
 			return fmt.Errorf("Error: swarm: #%d waits for the answer to a member's question (%s); amend once it is answered; nothing changed", n, lifecycle.Question)
 		case stage == lifecycle.PlanInProgress:
 			return fmt.Errorf("Error: swarm: #%d: a worker runs on it (%s); amend once its run is collected; nothing changed", n, stage)
-		case !Amendable(is, v.swarm):
+		case !amendable(is, v.swarm):
 			return fmt.Errorf("Error: swarm: #%d is %s, with no accepted plan to amend: comment for the architect, or replan; nothing changed", n, stage)
 		}
 		if err := v.notInFlight("amend"); err != nil {
 			return err
 		}
-		text := AmendmentText(correction)
+		text := amendmentRequest(correction)
 		if !slices.Contains(is.Labels, lifecycle.Blocked) {
 			if cause != "" {
 				return fmt.Errorf("Error: swarm: #%d is not blocked, so --cause names no stop; amend it without --cause; nothing changed", n)
@@ -643,7 +643,7 @@ func (m Maintainer) Block(n, b int) (string, error) {
 		if !blocker.Open || blocker.Pull {
 			return fmt.Errorf("Error: swarm: #%d is not an open issue; nothing changed", b)
 		}
-		if err := Flag(v.f, forge.Ref{Repo: v.at.Repo, N: b}, blocker.Labels, lifecycle.Blocking, v.out); err != nil {
+		if err := setFlag(v.f, forge.Ref{Repo: v.at.Repo, N: b}, blocker.Labels, lifecycle.Blocking, v.out); err != nil {
 			return fmt.Errorf("Error: swarm: %v", err)
 		}
 		return v.say(fmt.Sprintf("Blocked by #%d", b))

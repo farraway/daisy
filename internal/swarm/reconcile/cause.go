@@ -39,8 +39,8 @@ var causeSentence = func() string {
 		strings.Join(glossed, ", ") + "."
 }()
 
-// CauseWords is the vocabulary as a warning or a usage names it.
-func CauseWords() string {
+// causeWords is the vocabulary as a warning or a usage names it.
+func causeWords() string {
 	words := make([]string, len(causes))
 	for i, c := range causes {
 		words[i] = c.Word
@@ -48,8 +48,8 @@ func CauseWords() string {
 	return strings.Join(words, ", ")
 }
 
-// IsCause: word is one of causes.
-func IsCause(word string) bool {
+// isCause: word is one of causes.
+func isCause(word string) bool {
 	for _, c := range causes {
 		if c.Word == word {
 			return true
@@ -114,8 +114,8 @@ func (c *collection) cause(outcome string) string {
 	if !found {
 		return ""
 	}
-	if !IsCause(word) {
-		fmt.Fprintf(c.s.Err, "⚠ %scause left empty: %q is not one of %s\n", c.head, word, CauseWords())
+	if !isCause(word) {
+		fmt.Fprintf(c.s.Err, "⚠ %scause left empty: %q is not one of %s\n", c.head, word, causeWords())
 		return ""
 	}
 	return word
@@ -160,14 +160,14 @@ type Retag struct {
 	Change
 }
 
-// Retag makes, writing nothing, the row superseding the last row of the
+// retag makes, writing nothing, the row superseding the last row of the
 // run whose stop set issue n's swarm:blocked (blockingRun) in the metrics
 // CSV of the home <state>/home names: the held row with cause word and
 // its notes ending `retagged`, every other cell carried over, as a
 // reprice carries them; the held row itself when its cause is word
 // already. An error when no run's stop set the block, when no usable
 // home is named, or when the CSV holds no row of the run.
-func (s *Swarm) Retag(n int, word string) (Retag, error) {
+func (s *Swarm) retag(n int, word string) (Retag, error) {
 	r, err := s.blockingRun(n)
 	if err != nil {
 		return Retag{}, err
@@ -195,10 +195,10 @@ func (s *Swarm) Retag(n int, word string) (Retag, error) {
 	return t, nil
 }
 
-// WriteRetag writes t's row under the metrics lock by the CSV's rule for
+// writeRetag writes t's row under the metrics lock by the CSV's rule for
 // a correction (metrics.Supersede): how many rows it wrote, none when
 // the CSV's last row of the run is it already.
-func (s *Swarm) WriteRetag(t Retag) (int, error) {
+func (s *Swarm) writeRetag(t Retag) (int, error) {
 	return s.locked(metrics.Supersede, t.File, "swarm unblock", t.To)
 }
 

@@ -46,10 +46,10 @@ func (s *Swarm) Record() error {
 	return errors.Join(errs...)
 }
 
-// InFlight is the runs on issue n under state that are in flight
+// inFlight is the runs on issue n under state that are in flight
 // (Result.InFlight), so a maintainer's verb waits for them (section 11, swarm
 // replan).
-func InFlight(fs ops.FS, state state.Dir, n int) ([]Run, error) {
+func inFlight(fs ops.FS, state state.Dir, n int) ([]Run, error) {
 	runs, err := Runs(fs, state)
 	if err != nil {
 		return nil, err

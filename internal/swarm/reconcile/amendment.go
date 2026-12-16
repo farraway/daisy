@@ -169,13 +169,13 @@ func (j *Job) requests() []Entry {
 	return out
 }
 
-// AmendmentText is the amendment request `swarm amend` posts (section
+// amendmentRequest is the amendment request `swarm amend` posts (section
 // 6, The amendment): `Amendment: <correction>`.
-func AmendmentText(correction string) string { return "Amendment: " + correction }
+func amendmentRequest(correction string) string { return "Amendment: " + correction }
 
-// Amendable: issue is at a stage where a pending amendment request runs
+// amendable: issue is at a stage where a pending amendment request runs
 // the architect (amendable), so `swarm amend` posts one there.
-func Amendable(is forge.Issue, swarmLogin string) bool {
+func amendable(is forge.Issue, swarmLogin string) bool {
 	stage, _ := StageOf(is)
 	return (&Job{SwarmLogin: swarmLogin, Issue: is, Label: stage}).amendable()
 }

@@ -376,7 +376,7 @@ func literal(p string) string {
 type touchRead struct {
 	f     forge.Adapter
 	git   mirror.Git
-	out   Outputs
+	out   runOutputs
 	cfg   declare.Config
 	login string
 	// branches, when set, keeps each repository's open branches for the
@@ -449,7 +449,7 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 		}
 		pulls, seen := pullsOf[b.N]
 		if !seen { // one read an issue, whatever its branches
-			if pulls, err = t.f.Pulls(b.N, Openers(t.login, t.cfg.Trusted)); err != nil {
+			if pulls, err = t.f.Pulls(b.N, openers(t.login, t.cfg.Trusted)); err != nil {
 				return 0, err
 			}
 			pullsOf[b.N] = pulls

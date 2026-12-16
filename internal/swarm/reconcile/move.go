@@ -9,7 +9,7 @@ import (
 	"daisy/internal/swarm/lifecycle"
 )
 
-// Reread is when a Move reads the issue's labels again before its write.
+// Reread is when a move reads the issue's labels again before its write.
 // The forge has no compare-and-set, so a read right before the write
 // narrows the window in which the maintainer's relabel is overwritten to
 // the two calls (section 5); the writers differ on purpose in whether
@@ -23,7 +23,7 @@ const (
 	// the issue at their start.
 	AsRead Reread = iota
 	// AfterRun is the collection's: the run took a while, so the labels
-	// are read again and the move leaves the first of Move.From the issue
+	// are read again and the move leaves the first of move.From the issue
 	// carries. A closed issue, one already at To, and one that carries
 	// none of From but To are left as they are; one that carries neither,
 	// the maintainer having moved it during the run, is warned of and
@@ -31,18 +31,18 @@ const (
 	AfterRun
 	// AfterMerge is the merge step's and the merge queue's: the merge
 	// took a while, so the labels are read again and the move is made
-	// only while the issue carries one stage, Move.From's; any other is
+	// only while the issue carries one stage, move.From's; any other is
 	// warned of and left.
 	AfterMerge
 )
 
-// Move is one move of section 5's table on an issue's stage: row T's
+// move is one move of section 5's table on an issue's stage: row T's
 // move from From to To, a stage or a terminal, made with the re-read
 // Reread names. From is one stage, but with AfterRun the stages the run's
 // issue may carry, in order ("" ignored): the in-progress stage its
 // launch wrote, then the stage it was launched on. Its line is Head (""
 // for "#<n> "), then `<from> → <to>`, then Tail.
-type Move struct {
+type move struct {
 	T      string
 	From   []string
 	To     string
@@ -51,22 +51,22 @@ type Move struct {
 	Tail   string
 }
 
-// Mover is where Moves are written: the forge, the line of each move made
+// mover is where moves are written: the forge, the line of each move made
 // (Out), a re-read's warning (Err), and the pass's bookkeeping of the
 // stages it moved issues to (Moved, Swarm.moved: the copy to the pull
 // request), nil for the maintainer's verbs, which no pass follows.
-type Mover struct {
+type mover struct {
 	Forge    forge.Adapter
 	Out, Err io.Writer
 	Moved    func(n int, to string)
 }
 
-// mover is the pass's Mover.
-func (s *Swarm) mover() Mover {
-	return Mover{Forge: s.Forge, Out: s.Out, Err: s.Err, Moved: s.moved}
+// mover is the pass's.
+func (s *Swarm) mover() mover {
+	return mover{Forge: s.Forge, Out: s.Out, Err: s.Err, Moved: s.moved}
 }
 
-// Made is what a Move did: the stage it left, "" when it wrote nothing,
+// Made is what a move did: the stage it left, "" when it wrote nothing,
 // and with AfterRun the issue's labels as read, the move made on them
 // (never nil once read; nil otherwise), which the collection goes on
 // with.
@@ -75,12 +75,12 @@ type Made struct {
 	Labels []string
 }
 
-// Move makes mv on the issue at: the labels read again as mv.Reread
+// move makes mv on the issue at: the labels read again as mv.Reread
 // says, the move held to section 5's table (lifecycle.Moves: a move no
 // row makes is refused before the write), the relabel, the line on Out,
 // and a stage written recorded with Moved (a terminal never is: the
 // closed issue's pull requests are not copied to).
-func (m Mover) Move(at forge.Ref, mv Move) (Made, error) {
+func (m mover) move(at forge.Ref, mv move) (Made, error) {
 	if !lifecycle.Known(mv.T) {
 		return Made{}, fmt.Errorf("#%d: %s is no row of section 5's table", at.N, mv.T)
 	}

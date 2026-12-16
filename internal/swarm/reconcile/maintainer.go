@@ -266,7 +266,7 @@ func (m Maintainer) Typed(v MaintainerVerb, w Words, run func(Words) (string, er
 	if err != nil {
 		return out, err
 	}
-	line, err := record(s, Intervention{Type: typ, Verb: v.Name, N: n})
+	line, err := record(s, intervention{Type: typ, Verb: v.Name, N: n})
 	return out + line, err
 }
 
@@ -283,7 +283,7 @@ func typeAfter(args, flags []string) (typ string, given bool, rest []string, err
 			continue
 		}
 		if i+1 == len(args) {
-			return "", false, nil, UsageError("--type takes a type, one of " + InterventionTypes())
+			return "", false, nil, UsageError("--type takes a type, one of " + interventionTypes())
 		}
 		if given {
 			return "", false, nil, UsageError("--type is given twice")
@@ -296,8 +296,8 @@ func typeAfter(args, flags []string) (typ string, given bool, rest []string, err
 
 // checkType refuses a type outside the catalogue's, as usage.
 func checkType(typ string) error {
-	if !IsInterventionType(typ) {
-		return UsageError(fmt.Sprintf("--type takes one of %s, not %q", InterventionTypes(), typ))
+	if !isInterventionType(typ) {
+		return UsageError(fmt.Sprintf("--type takes one of %s, not %q", interventionTypes(), typ))
 	}
 	return nil
 }
@@ -313,7 +313,7 @@ func (m Maintainer) recorder() (*Swarm, error) {
 		return nil, fmt.Errorf("Error: %v", err)
 	}
 	s := m.swarmOf(cfg, io.Discard)
-	if _, err := s.InterventionCSV(); err != nil {
+	if _, err := s.interventionCSV(); err != nil {
 		return nil, fmt.Errorf("Error: swarm: --type: %v; nothing changed", err)
 	}
 	return s, nil
@@ -326,8 +326,8 @@ func (m Maintainer) swarmOf(cfg declare.Config, out io.Writer) *Swarm {
 }
 
 // record records i in s: the line that says so.
-func record(s *Swarm, i Intervention) (string, error) {
-	run, err := s.RecordIntervention(i)
+func record(s *Swarm, i intervention) (string, error) {
+	run, err := s.recordIntervention(i)
 	if err != nil {
 		return "", fmt.Errorf("Error: swarm: intervention not recorded: %v", err)
 	}
@@ -342,7 +342,7 @@ func record(s *Swarm, i Intervention) (string, error) {
 func (m Maintainer) Intervene(w Words) (string, error) {
 	typ, given := w.value(typeFlag)
 	if !given {
-		return "", UsageError("swarm intervene takes --type <type>, one of " + InterventionTypes())
+		return "", UsageError("swarm intervene takes --type <type>, one of " + interventionTypes())
 	}
 	if err := checkType(typ); err != nil {
 		return "", err
@@ -365,7 +365,7 @@ func (m Maintainer) Intervene(w Words) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return record(s, Intervention{Type: typ, Verb: "intervene", Note: note, N: n})
+	return record(s, intervention{Type: typ, Verb: "intervene", Note: note, N: n})
 }
 
 // Comment is a comment command's verb (section 6, The comment commands):
@@ -440,8 +440,8 @@ func valueFlags(w Words, flags ...string) (word map[string]string, given map[str
 		}
 		word[f], given[f], args = args[2], true, append([]string{args[0]}, args[3:]...)
 	}
-	if given[causeFlag] && !IsCause(word[causeFlag]) {
-		return nil, nil, nil, UsageError(fmt.Sprintf("--cause takes one of %s, not %q", CauseWords(), word[causeFlag]))
+	if given[causeFlag] && !isCause(word[causeFlag]) {
+		return nil, nil, nil, UsageError(fmt.Sprintf("--cause takes one of %s, not %q", causeWords(), word[causeFlag]))
 	}
 	return word, given, args, nil
 }
@@ -451,7 +451,7 @@ func takesFlag(f string) string {
 	if f == startFlag {
 		return "--start takes base"
 	}
-	return "--cause takes a word, one of " + CauseWords()
+	return "--cause takes a word, one of " + causeWords()
 }
 
 // checkComment is a verb's comment, text, "" when it is blank; one that
@@ -462,12 +462,12 @@ func checkComment(text string) (string, error) {
 	if strings.TrimSpace(text) == "" {
 		return "", nil
 	}
-	if _, marked := Marked(text); marked {
+	if _, marked := marked(text); marked {
 		return "", fmt.Errorf("Error: swarm: the comment opens with the swarm's marker, which only the swarm's entries carry; nothing posted")
 	}
-	if IsCommand(text) {
+	if isCommand(text) {
 		lines := strings.Split(text, "\n")
-		line := lines[slices.IndexFunc(lines, IsCommand)]
+		line := lines[slices.IndexFunc(lines, isCommand)]
 		return "", fmt.Errorf("Error: swarm: the comment holds a command line (%s), which would make it a command that no member reads; nothing posted", strings.TrimSpace(line))
 	}
 	return text, nil
@@ -581,7 +581,7 @@ func (m *maintainer) issue(want string) (forge.Issue, error) {
 // current is issue n's current pull request (section 5): the swarm's with
 // the largest slice; ok is false when the issue has none.
 func (m *maintainer) current() (pulls []forge.Pull, cur forge.Pull, ok bool, err error) {
-	pulls, err = m.f.Pulls(m.n, Openers(m.swarm, m.cfg.Trusted))
+	pulls, err = m.f.Pulls(m.n, openers(m.swarm, m.cfg.Trusted))
 	if err != nil {
 		return nil, cur, false, fmt.Errorf("Error: swarm: %v", err)
 	}
@@ -591,15 +591,15 @@ func (m *maintainer) current() (pulls []forge.Pull, cur forge.Pull, ok bool, err
 
 // mover is where the verb's moves are written: under the maintainer's
 // token, on its own output, no pass's bookkeeping.
-func (m *maintainer) mover() Mover {
-	return Mover{Forge: m.f, Out: m.out, Err: m.Err}
+func (m *maintainer) mover() mover {
+	return mover{Forge: m.f, Out: m.out, Err: m.Err}
 }
 
 // relabel is a verb's transition, row t's move from from to to on the
 // labels the verb read (AsRead), then the maintainer's flag set as the
 // new labels want it (regate).
 func (m *maintainer) relabel(t, from, to string) error {
-	if _, err := m.mover().Move(m.at, Move{T: t, From: []string{from}, To: to}); err != nil {
+	if _, err := m.mover().move(m.at, move{T: t, From: []string{from}, To: to}); err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
 	m.labels = append(slices.DeleteFunc(m.labels, func(l string) bool { return l == from }), to)
@@ -608,23 +608,23 @@ func (m *maintainer) relabel(t, from, to string) error {
 }
 
 // regate clears swarm:gated from issue n after a verb's write unless its
-// labels now are gated (Gated, the predicate the pass sets the flag by:
+// labels now are gated (isGated, the predicate the pass sets the flag by:
 // section 5), so the forge and status agree before the next pass, which
 // adds the flag, with its note, where it is missing. A removal the forge
 // refuses is a warning: the verb's write is made, and the next pass
 // clears the flag.
 func (m *maintainer) regate() {
-	if Gated(m.labels, m.cfg.Gates, ClassOf(m.is, m.swarm, m.cfg.Trusted)) {
+	if isGated(m.labels, m.cfg.Gates, ClassOf(m.is, m.swarm, m.cfg.Trusted)) {
 		return
 	}
-	if err := Unflag(m.f, m.at, m.labels, lifecycle.Gated, m.out); err != nil {
+	if err := clearFlag(m.f, m.at, m.labels, lifecycle.Gated, m.out); err != nil {
 		fmt.Fprintf(m.Err, "⚠ #%d: %s not cleared (%v); the next pass of apply clears it\n", m.n, lifecycle.Gated, err)
 	}
 }
 
 // flag sets flag on issue n unless it carries it.
 func (m *maintainer) flag(flag string) error {
-	if err := Flag(m.f, m.at, m.labels, flag, m.out); err != nil {
+	if err := setFlag(m.f, m.at, m.labels, flag, m.out); err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
 	return nil
@@ -632,7 +632,7 @@ func (m *maintainer) flag(flag string) error {
 
 // unflag clears flag from issue n when it carries it.
 func (m *maintainer) unflag(flag string) error {
-	if err := Unflag(m.f, m.at, m.labels, flag, m.out); err != nil {
+	if err := clearFlag(m.f, m.at, m.labels, flag, m.out); err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
 	return nil
@@ -672,7 +672,7 @@ func (m *maintainer) sayOnPull(p forge.Pull, text string) error {
 	return m.sayOn(ref, existing, text)
 }
 
-// close closes issue n and retires its labels (Mover.Close): stage
+// close closes issue n and retires its labels (mover.Close): stage
 // given terminal, row T19's move, each refusal after the close named for
 // what it left undone.
 func (m *maintainer) close(stage, terminal, how string) error {

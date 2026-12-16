@@ -894,7 +894,7 @@ func mainStatus(o ops.Ops, cfg declare.Config, state state.Dir, issues map[int]s
 			if !cur.Open || cur.Repo != repo.Name {
 				continue
 			}
-			got, err := MergeChecked(o.FS(), state, n, cur.HeadSHA, st.SHA)
+			got, err := mergeChecked(o.FS(), state, n, cur.HeadSHA, st.SHA)
 			if err != nil {
 				return err
 			}

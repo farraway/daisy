@@ -46,10 +46,10 @@ func commandLines(body string) []string {
 	return out
 }
 
-// IsCommand: body holds a command line (commandLines). A comment that
+// isCommand: body holds a command line (commandLines). A comment that
 // does is the maintainer's word to Daisy, never an entry a role answers
 // nor a `Blocked by #<m>` (section 6).
-func IsCommand(body string) bool { return len(commandLines(body)) > 0 }
+func isCommand(body string) bool { return len(commandLines(body)) > 0 }
 
 // command is a comment holding a command, on the thread at.
 type command struct {
@@ -92,7 +92,7 @@ func (s *Swarm) commands(is forge.Issue, pulls []forge.Pull) (ran bool, err erro
 				}
 				continue
 			}
-			if s.maintainer(c.Author) && IsCommand(c.Body) {
+			if s.maintainer(c.Author) && isCommand(c.Body) {
 				todo = append(todo, command{t.at, c})
 			}
 		}

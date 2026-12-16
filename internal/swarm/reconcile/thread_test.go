@@ -250,20 +250,20 @@ func TestAtTheRoundLimit(t *testing.T) {
 		return forge.Issue{Author: "jane", Body: "job", Comments: []forge.Comment{{Author: "swarm-bot", Body: marker("reconciler", 1) + text, Created: time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC)}}}
 	}
 	for _, words := range []string{"again", "a second time"} {
-		if !AtTheRoundLimit(note("Review round 3 of 3 on app#2 requested changes "+words+" (at swarm:review-1-in-progress). Relabel the issue swarm:review-3-changes-requested for one more fix round or swarm:plan-0-posted to re-plan, then remove swarm:blocked."), "swarm-bot") {
+		if !atTheRoundLimit(note("Review round 3 of 3 on app#2 requested changes "+words+" (at swarm:review-1-in-progress). Relabel the issue swarm:review-3-changes-requested for one more fix round or swarm:plan-0-posted to re-plan, then remove swarm:blocked."), "swarm-bot") {
 			t.Errorf("the note saying %q is not the round limit's", words)
 		}
 	}
-	if AtTheRoundLimit(note("Review round 3 of 3 on app#2 requested changes once more (at swarm:review-1-in-progress)."), "swarm-bot") {
+	if atTheRoundLimit(note("Review round 3 of 3 on app#2 requested changes once more (at swarm:review-1-in-progress)."), "swarm-bot") {
 		t.Error("other words made a note the round limit's")
 	}
-	if AtTheRoundLimit(note("worker run 1 failed: protected path changed: .gitea/requested changes a second time (at swarm:plan-1-accepted). Remove swarm:blocked to resume."), "swarm-bot") {
+	if atTheRoundLimit(note("worker run 1 failed: protected path changed: .gitea/requested changes a second time (at swarm:plan-1-accepted). Remove swarm:blocked to resume."), "swarm-bot") {
 		t.Error("a member's path made a failure the round limit's")
 	}
 	// The gate note the flag step posts after it is no note that blocked.
 	is := note("Review round 3 of 3 on app#2 requested changes a second time (at swarm:review-1-in-progress). Relabel the issue swarm:review-3-changes-requested for one more fix round or swarm:plan-0-posted to re-plan, then remove swarm:blocked.")
 	is.Comments = append(is.Comments, forge.Comment{Author: "swarm-bot", Body: gateMarker + "\n**reconciler:** gated at review-1-in-progress: it is blocked.", Created: time.Date(2026, 11, 6, 9, 5, 0, 0, time.UTC)})
-	if !AtTheRoundLimit(is, "swarm-bot") {
+	if !atTheRoundLimit(is, "swarm-bot") {
 		t.Error("the gate note hid the round limit's second note")
 	}
 	if c := Count(is, nil, nil, "swarm-bot", []string{"jane", "swarm-bot"}); c.Blocks != 1 {
@@ -313,7 +313,7 @@ func FuzzMarked(f *testing.F) {
 	f.Add("<!-- daisy-swarm role=owner run=99999999999999999999 -->", 0)
 	f.Add("<!-- daisy-swarm role=reconciler kind=command of=99999999999999999999 -->", 0)
 	f.Fuzz(func(t *testing.T, body string, k int) {
-		if m, ok := Marked(body); ok {
+		if m, ok := marked(body); ok {
 			want, _, _ := strings.Cut(body, "\n")
 			want = strings.TrimSuffix(want, "\r")
 			var got string
@@ -328,15 +328,15 @@ func FuzzMarked(f *testing.F) {
 				got = fmt.Sprintf("<!-- daisy-swarm role=reconciler kind=command of=%d -->", m.Of)
 			}
 			if got != want {
-				t.Fatalf("Marked(%q) = %+v, whose marker is %q", body, m, got)
+				t.Fatalf("marked(%q) = %+v, whose marker is %q", body, m, got)
 			}
 		}
 		if k < 1 {
 			return
 		}
 		role := []declare.Role{"owner", "architect", "worker", "adversary", "sympathetic", "reconciler"}[len(body)%6]
-		if m, ok := Marked(marker(role, k) + body); !ok || m != (Mark{Role: role, Run: k}) {
-			t.Fatalf("Marked(marker(%s, %d) + %q) = %+v, %v", role, k, body, m, ok)
+		if m, ok := marked(marker(role, k) + body); !ok || m != (Mark{Role: role, Run: k}) {
+			t.Fatalf("marked(marker(%s, %d) + %q) = %+v, %v", role, k, body, m, ok)
 		}
 	})
 }

@@ -143,7 +143,7 @@ func (c *collection) answer(out string) error {
 		return err
 	}
 	if is.Open {
-		if err := Unflag(c.s.Forge, c.at, is.Labels, lifecycle.Question, c.s.Out); err != nil {
+		if err := clearFlag(c.s.Forge, c.at, is.Labels, lifecycle.Question, c.s.Out); err != nil {
 			return err
 		}
 	}
@@ -177,5 +177,5 @@ func (c *collection) unquestion() error {
 	if !slices.Contains(c.is.Labels, lifecycle.Blocked) {
 		return nil
 	}
-	return Unflag(c.s.Forge, c.at, c.is.Labels, lifecycle.Question, c.s.Out)
+	return clearFlag(c.s.Forge, c.at, c.is.Labels, lifecycle.Question, c.s.Out)
 }

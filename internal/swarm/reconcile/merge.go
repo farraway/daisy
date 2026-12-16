@@ -35,7 +35,7 @@ func (s *Swarm) warnUnchecked() {
 // request merged at the head both its newest swarm reviews approve (or
 // found merged), then T14 when the accepted plan declares a slice after
 // it and T15 otherwise, the closed issue labelled swarm:done. The head's
-// checks are read first (HeadChecks): one failed is T26, back to the
+// checks are read first (headChecks): one failed is T26, back to the
 // worker with the contexts named; one pending, or none reported while
 // base requires them, waits for the next pass. A refused
 // merge of a pull request the forge reports not mergeable is read on the
@@ -120,7 +120,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 					return err
 				}
 				base := s.mergeBase(cur.Repo)
-				st, err := MergeChecked(s.O.FS(), s.state(), n, head, base)
+				st, err := mergeChecked(s.O.FS(), s.state(), n, head, base)
 				if err != nil {
 					return err
 				}
@@ -134,7 +134,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 				}
 			}
 			if head != "" {
-				checks, err := HeadChecks(s.Forge, cur.Repo, s.Cfg.Base, head)
+				checks, err := headChecks(s.Forge, cur.Repo, s.Cfg.Base, head)
 				if err != nil {
 					return err
 				}
@@ -144,8 +144,8 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 						return err
 					}
 					continue
-				case checks.Wait():
-					fmt.Fprintf(s.Out, "#%d merge of pull %s#%d waits: %s; the next pass tries again\n", n, cur.Repo, cur.Number, checks.Why(head, s.Cfg.Base))
+				case checks.wait():
+					fmt.Fprintf(s.Out, "#%d merge of pull %s#%d waits: %s; the next pass tries again\n", n, cur.Repo, cur.Number, checks.why(head, s.Cfg.Base))
 					continue
 				}
 				msg = ""
@@ -231,7 +231,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 // reconciler's note (unless the thread's last word is a direction on
 // this head by the swarm already: a retry after a failed relabel), then
 // the issue relabelled review-3-changes-requested, whose worker answers
-// it. A head sent back once already (SentBack) is not sent back again:
+// it. A head sent back once already (sentBack) is not sent back again:
 // the issue is blocked at review-2-approved, the maintainer's, as the
 // round limit's second time blocks it (T11).
 func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, files []string) error {
@@ -241,7 +241,7 @@ func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, f
 		return err
 	}
 	at := s.issueRef(is.Number)
-	if SentBack(comments, s.owner(), p, head, s.SwarmLogin, s.Cfg.Trusted) {
+	if sentBack(comments, s.owner(), p, head, s.SwarmLogin, s.Cfg.Trusted) {
 		fmt.Fprintf(s.Out, "#%d not mergeable a second time at %s: blocked\n", is.Number, gitx.Short(head))
 		mk := marker(reconciler, max(k, 1))
 		text, tail := sentBackAgainNote(s.owner(), s.Cfg.Base, is.Number, p, head, files)
@@ -276,12 +276,12 @@ type Checks struct {
 }
 
 // Wait: the merge waits for the checks, none having failed.
-func (c Checks) Wait() bool {
+func (c Checks) wait() bool {
 	return len(c.Failed) == 0 && (len(c.Pending) > 0 || c.Unreported || len(c.Missing) > 0)
 }
 
 // Why is what the merge of head into base waits for (Wait).
-func (c Checks) Why(head, base string) string {
+func (c Checks) why(head, base string) string {
 	if len(c.Pending) > 0 {
 		names := make([]string, len(c.Pending))
 		for i, k := range c.Pending {
@@ -298,13 +298,13 @@ func (c Checks) Why(head, base string) string {
 	return fmt.Sprintf("%s have not reported on %s, and %s requires them", quoted(c.Missing), gitx.Short(head), base)
 }
 
-// HeadChecks reads the checks on head in the declared repository repo
+// headChecks reads the checks on head in the declared repository repo
 // and, when none has failed or is pending, whether base requires checks
 // and which contexts (section 12, The checks): none reported
 // while base requires them, or a required context with no check
 // reported that it matches (a glob, as Gitea matches it), waits; a forge
 // that reports no requirement, or a base without one, merges as before.
-func HeadChecks(f forge.Adapter, repo, base, head string) (Checks, error) {
+func headChecks(f forge.Adapter, repo, base, head string) (Checks, error) {
 	checks, err := f.Status(repo, head)
 	if err != nil {
 		return Checks{}, err
@@ -336,16 +336,16 @@ func HeadChecks(f forge.Adapter, repo, base, head string) (Checks, error) {
 	return c, nil
 }
 
-// ChecksFailed is the comment that sends an approved pull request p of
+// checksFailed is the comment that sends an approved pull request p of
 // issue n back to the worker when checks failed on its approved head
 // (T26), naming each: the merge step posts it as the reconciler's note,
 // `swarm merge` as the maintainer.
-func ChecksFailed(owner string, n int, p forge.Pull, head string, failed []forge.Check) string {
+func checksFailed(owner string, n int, p forge.Pull, head string, failed []forge.Check) string {
 	text, tail := checksFailedNote(owner, n, p, head, failed)
 	return text + tail
 }
 
-// checksFailedNote is ChecksFailed's text and its last sentence, which says
+// checksFailedNote is checksFailed's text and its last sentence, which says
 // what to do and is never cut (section 7.5).
 func checksFailedNote(owner string, n int, p forge.Pull, head string, failed []forge.Check) (text, tail string) {
 	named := make([]string, len(failed))
@@ -363,7 +363,7 @@ func (s *Swarm) mergeNote(n int, text, tail string) long {
 	return long{text: text, tail: tail, file: s.noteFile(n, "merge"), what: "the merge step's note"}
 }
 
-// checksFailed is T26 by the merge step: ChecksFailed posted on the pull
+// checksFailed is T26 by the merge step: checksFailed posted on the pull
 // request as the reconciler's note (unless the thread's last word is
 // that note by the swarm already: a retry after a failed relabel), then
 // the issue relabelled review-3-changes-requested, whose worker answers
@@ -386,19 +386,19 @@ func (s *Swarm) checksFailed(is forge.Issue, p forge.Pull, head string, k int, f
 	return s.mergeRelabel(s.issueRef(is.Number), "T26", lifecycle.ChangesRequested)
 }
 
-// Direction is the comment that sends an approved pull request p of issue
+// mergeDirection is the comment that sends an approved pull request p of issue
 // n, which does not merge into base, back to the worker (T25): merge base
 // into the branch and resolve. The merge step names the files that
 // conflict on the mirror; with none (`swarm merge`, which reads the forge
 // alone, whose report names no file), it names the branch and the base.
 // The merge step posts it as the reconciler's note, `swarm merge` as the
 // maintainer.
-func Direction(owner, base string, n int, p forge.Pull, head string, files []string) string {
+func mergeDirection(owner, base string, n int, p forge.Pull, head string, files []string) string {
 	text, tail := directionNote(owner, base, n, p, head, files)
 	return text + tail
 }
 
-// directionNote is Direction's text and its last sentence, which says what
+// directionNote is mergeDirection's text and its last sentence, which says what
 // to do and is never cut (section 7.5).
 func directionNote(owner, base string, n int, p forge.Pull, head string, files []string) (text, tail string) {
 	branch := fmt.Sprintf("swarm/%d-%d", n, sliceOf(p, n))
@@ -432,13 +432,13 @@ func quoted(paths []string) string {
 	return strings.Join(q, ", ")
 }
 
-// SentBack: pull request p's thread holds a direction on head (T25), the
+// sentBack: pull request p's thread holds a direction on head (T25), the
 // swarm's or a trusted login's, before its last comment: the head was
 // sent back to the worker once already, and approved again without a
 // commit. The thread's last word (lastWord, a cut direction's
 // continuations passed by) is not counted, a direction there being the
 // one a retry after a refused relabel finds.
-func SentBack(comments []forge.Comment, owner string, p forge.Pull, head, swarmLogin string, trusted []string) bool {
+func sentBack(comments []forge.Comment, owner string, p forge.Pull, head, swarmLogin string, trusted []string) bool {
 	for _, c := range comments[:max(lastWord(comments, swarmLogin), 0)] {
 		text, ok := c.Body, false
 		if _, swarm := Swarms(commentEntry(c), swarmLogin); swarm {
@@ -454,7 +454,7 @@ func SentBack(comments []forge.Comment, owner string, p forge.Pull, head, swarmL
 }
 
 // SentBackAgain is the merge step's note on the issue when a head sent
-// back once already (SentBack) does not merge a second time, which blocks
+// back once already (sentBack) does not merge a second time, which blocks
 // it at review-2-approved.
 func SentBackAgain(owner, base string, n int, p forge.Pull, head string, files []string) string {
 	text, tail := sentBackAgainNote(owner, base, n, p, head, files)
@@ -479,7 +479,7 @@ func sentBackAgainNote(owner, base string, n int, p forge.Pull, head string, fil
 // (AfterMerge: the merge took a while, and the maintainer may have moved
 // the issue meanwhile: kept, with a warning, section 5).
 func (s *Swarm) mergeRelabel(at forge.Ref, t, to string) error {
-	_, err := s.mover().Move(at, Move{T: t, From: []string{lifecycle.ReviewApproved}, To: to, Reread: AfterMerge})
+	_, err := s.mover().move(at, move{T: t, From: []string{lifecycle.ReviewApproved}, To: to, Reread: AfterMerge})
 	return err
 }
 
@@ -491,7 +491,7 @@ func (s *Swarm) mergeBlock(n int, at forge.Ref) error {
 	if err != nil || !ok {
 		return err
 	}
-	return Flag(s.Forge, at, labels, lifecycle.Blocked, s.Out)
+	return setFlag(s.Forge, at, labels, lifecycle.Blocked, s.Out)
 }
 
 // planSlices is the number of slices is's accepted plan declares, read
@@ -499,7 +499,7 @@ func (s *Swarm) mergeBlock(n int, at forge.Ref) error {
 // taken cut from its post, its out.md gone, for a job whose plan is
 // built in memory; a plan without slice lines, or none, is one slice
 // (section 5).
-func planSlices(is forge.Issue, swarmLogin string, o Outputs) (S int, cut string, err error) {
+func planSlices(is forge.Issue, swarmLogin string, o runOutputs) (S int, cut string, err error) {
 	plan, ok, cut, err := o.JobPlan(is, swarmLogin)
 	if err != nil {
 		return 0, "", fmt.Errorf("#%d: %w", is.Number, err)
@@ -510,10 +510,10 @@ func planSlices(is forge.Issue, swarmLogin string, o Outputs) (S int, cut string
 	return max(1, len(Slices(plan))), cut, nil
 }
 
-// Slice is the slice of is's pull request p and the number of slices
+// pullSlice is the slice of is's pull request p and the number of slices
 // its accepted plan declares, read through o as the merge step counts
 // them (planSlices), with cut as planSlices gives it.
-func Slice(is forge.Issue, p forge.Pull, swarmLogin string, o Outputs) (s, S int, cut string, err error) {
+func pullSlice(is forge.Issue, p forge.Pull, swarmLogin string, o runOutputs) (s, S int, cut string, err error) {
 	S, cut, err = planSlices(is, swarmLogin, o)
 	return sliceOf(p, is.Number), S, cut, err
 }
@@ -524,7 +524,7 @@ func Slice(is forge.Issue, p forge.Pull, swarmLogin string, o Outputs) (s, S int
 // "close" when it was the last (T19); "pull closed" when it was closed
 // unmerged, which neither `swarm merge` nor the merge step merges. The
 // plan is read from the job's workspace through o (planSlices).
-func AfterApproval(is forge.Issue, pulls []forge.Pull, swarmLogin string, o Outputs) (string, error) {
+func AfterApproval(is forge.Issue, pulls []forge.Pull, swarmLogin string, o runOutputs) (string, error) {
 	cur, ok := forge.CurrentPull(pulls)
 	switch {
 	case !ok:

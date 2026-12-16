@@ -99,7 +99,7 @@ func (jr jobRun) outcome() string {
 // collected here, by its end line, and each run of a post among posts
 // that has no directory here, by its post's time. A run here not yet
 // collected is left out: its own collection writes what it posts.
-func (o Outputs) jobRuns(n int, swarmLogin string, posts []post) ([]jobRun, error) {
+func (o runOutputs) jobRuns(n int, swarmLogin string, posts []post) ([]jobRun, error) {
 	runs, err := Runs(o.FS, o.State)
 	if err != nil {
 		return nil, err
@@ -154,7 +154,7 @@ func (o Outputs) jobRuns(n int, swarmLogin string, posts []post) ([]jobRun, erro
 // The text is read whole as a collection wrote it to texts/, else from
 // its out.md, else from its post (postedText); the builder plan from the
 // run's io, which a run known by its post alone has none of.
-func (o Outputs) planOf(n int, jr jobRun) (text string, builder []byte, plan, cut bool, err error) {
+func (o runOutputs) planOf(n int, jr jobRun) (text string, builder []byte, plan, cut bool, err error) {
 	questionRun := false
 	if jr.res != nil {
 		if jr.outcome() != "posted" {
@@ -201,7 +201,7 @@ func (o Outputs) planOf(n int, jr jobRun) (text string, builder []byte, plan, cu
 // cut from its post, its out.md gone ("" otherwise), which would count
 // its slices short. ok is false for no plan. A file of the job's that is
 // there and cannot be read is the error, its own (unusableError).
-func (o Outputs) JobPlan(is forge.Issue, swarmLogin string) (text string, ok bool, cut string, err error) {
+func (o runOutputs) JobPlan(is forge.Issue, swarmLogin string) (text string, ok bool, cut string, err error) {
 	p, err := o.jobPlan(is, swarmLogin)
 	return p.text, p.ok, p.cut, err
 }
@@ -221,7 +221,7 @@ type jobPlan struct {
 // being the one its collection wrote (Job.size); with the plan built in
 // memory, the plan run's io/builder.md, as planOf reads it (a file not
 // regular, or holding only whitespace, being none).
-func (o Outputs) jobPlan(is forge.Issue, swarmLogin string) (jobPlan, error) {
+func (o runOutputs) jobPlan(is forge.Issue, swarmLogin string) (jobPlan, error) {
 	n := is.Number
 	built, err := Built(o.FS, o.State, n)
 	if err != nil {
@@ -515,8 +515,8 @@ func (s *Swarm) block(is forge.Issue, k int, text string) error {
 		}
 		fmt.Fprintf(s.Out, "#%d posted comment\n", is.Number)
 	}
-	if err := Flag(s.Forge, at, is.Labels, lifecycle.Blocked, s.Out); err != nil {
+	if err := setFlag(s.Forge, at, is.Labels, lifecycle.Blocked, s.Out); err != nil {
 		return err
 	}
-	return Unflag(s.Forge, at, is.Labels, lifecycle.Question, s.Out)
+	return clearFlag(s.Forge, at, is.Labels, lifecycle.Question, s.Out)
 }

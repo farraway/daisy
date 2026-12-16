@@ -33,8 +33,8 @@ type Job struct {
 	Check     string       // the # Check section's text for the current head
 	Artifacts []Artifact   // the screenshots of the worker run that pushed the current head, which a reviewer's prompt lists (section 7.3)
 	Red       *RedMain     // the job's merge broke its repository's red base, which its worker is told (section 12.1, The red main)
-	Outputs   Outputs      // <state>, where the job's workspace and its runs are read
-	planText  string       // the accepted plan as readPlan read it from the job's workspace (Outputs.JobPlan)
+	Outputs   runOutputs   // <state>, where the job's workspace and its runs are read
+	planText  string       // the accepted plan as readPlan read it from the job's workspace (runOutputs.JobPlan)
 	planned   bool         // readPlan found a plan
 
 	Rulings  []string // on plan-1-accepted between slices: the rulings changed since the plan, each `<name>:<path>`, which run the architect (section 6)

@@ -14,16 +14,16 @@ import (
 // runs on plan-1-accepted in the worker's place until its next word on
 // the plan, a revised plan or STANDS:.
 
-// ReplanText is the comment `swarm replan` posts: `Re-plan: <direction>`,
+// replanText is the comment `swarm replan` posts: `Re-plan: <direction>`,
 // or `Re-plan.` with none.
-func ReplanText(direction string) string {
+func replanText(direction string) string {
 	if direction == "" {
 		return "Re-plan."
 	}
 	return "Re-plan: " + direction
 }
 
-// isReplan: text is a re-plan request (ReplanText's forms), whitespace at
+// isReplan: text is a re-plan request (replanText's forms), whitespace at
 // its start aside.
 func isReplan(text string) bool {
 	t := strings.TrimLeft(text, " \t\r\n")
@@ -49,9 +49,9 @@ func (j *Job) asked() (e Entry, ok bool) {
 	return e, ok
 }
 
-// Planned: is's thread holds a plan (Job.Plan), so a re-plan revises it
+// isPlanned: is's thread holds a plan (Job.Plan), so a re-plan revises it
 // rather than writing the first.
-func Planned(is forge.Issue, swarmLogin string) bool {
+func isPlanned(is forge.Issue, swarmLogin string) bool {
 	_, _, ok := (&Job{SwarmLogin: swarmLogin, Issue: is}).Plan()
 	return ok
 }

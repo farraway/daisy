@@ -16,13 +16,13 @@ import (
 // findings of a merged pull request's reviews, filed once as an issue
 // carrying swarm:follow-up alone, for the owner's batch to triage.
 
-// FollowUps files the follow-up of each pull request the listing of its
-// issue's pull requests (ListPulls) finds merged and not yet shown so in
+// followUpsFiler files the follow-up of each pull request the listing of its
+// issue's pull requests (listPulls) finds merged and not yet shown so in
 // the block. The issues carrying swarm:follow-up, open and closed, are
 // read once by a value (a pass's, or a verb's) and the ones it files
 // added to them. Outputs is where a review Daisy cut is read whole.
-type FollowUps struct {
-	Outputs Outputs
+type followUpsFiler struct {
+	Outputs runOutputs
 	filed   []forge.Issue
 	read    bool
 }
@@ -32,7 +32,7 @@ type FollowUps struct {
 // left; otherwise CreateIssue with the title (followUpTitle), the marker lines and the
 // numbered findings, and `#<n> follow-up of <owner>/<name>#<m> filed as
 // #<f>` on out. Reviews, PullComments and the lists are read under f.
-func (fu *FollowUps) file(f forge.Adapter, owner string, is forge.Issue, p forge.Pull, openers []string, swarmLogin string, out io.Writer) error {
+func (fu *followUpsFiler) file(f forge.Adapter, owner string, is forge.Issue, p forge.Pull, openers []string, swarmLogin string, out io.Writer) error {
 	if !fu.read {
 		for _, state := range []forge.State{forge.Open, forge.Closed} {
 			issues, err := f.Issues(state, lifecycle.FollowUp)
@@ -151,7 +151,7 @@ func findingKey(line string) string {
 // its review, as `<role> run <k>, round <r>: outstanding at the round
 // limit: <the line>` (rule 8). A review Daisy cut on the forge is read
 // whole (Job.text; decision 149).
-func followUpFindings(n int, outputs Outputs, reviews []forge.Review, answers []time.Time, over time.Time, swarmLogin string) ([]string, error) {
+func followUpFindings(n int, outputs runOutputs, reviews []forge.Review, answers []time.Time, over time.Time, swarmLogin string) ([]string, error) {
 	j := &Job{N: n, Outputs: outputs}
 	var out []string
 	seen := map[string]bool{}

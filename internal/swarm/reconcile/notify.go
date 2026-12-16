@@ -44,7 +44,7 @@ func (s *Swarm) mention() string {
 // pull request calls for (AfterApproval, of pulls, its pull requests);
 // "" for an issue with no stage, or two. The plan is read from the job's
 // workspace through o (planSlices).
-func Waiting(is forge.Issue, pulls []forge.Pull, swarmLogin string, o Outputs) (string, error) {
+func Waiting(is forge.Issue, pulls []forge.Pull, swarmLogin string, o runOutputs) (string, error) {
 	stage, ok := StageOf(is)
 	switch {
 	case !ok:

@@ -63,7 +63,7 @@ func memoryJob(t *testing.T, role, label string) *Launch {
 	f, at, pr, state := planned(t)
 	planWorkspace(t, state)
 	j := jobOn(f, at, pr, role, label)
-	j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
+	j.Outputs = runOutputs{FS: ops.Real().FS(), State: state}
 	j.Check = "make check on aaa: exit 2\n\n    line 25"
 	j.Branches = 2
 	if role == "worker" {
@@ -189,7 +189,7 @@ func TestRenderJobWithoutPlan(t *testing.T) {
 		{"owner", "swarm:proposal-posted", []string{"cut when long\n\n# Thread\n"}, []string{"- Plan:"}},
 	} {
 		j := job(f, at.N, c.role, c.label)
-		j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
+		j.Outputs = runOutputs{FS: ops.Real().FS(), State: state}
 		j.Start = Start{From: "base"}
 		if c.role == "architect" {
 			j.Branches = 1
@@ -232,7 +232,7 @@ func TestRenderStartLine(t *testing.T) {
 		if c.open {
 			j = jobOn(f, at, pr, "worker", "swarm:review-3-changes-requested")
 		}
-		j.Outputs, j.Start = Outputs{FS: ops.Real().FS(), State: state}, c.st
+		j.Outputs, j.Start = runOutputs{FS: ops.Real().FS(), State: state}, c.st
 		if err := j.readMemory(); err != nil {
 			t.Fatal(err)
 		}
@@ -275,7 +275,7 @@ func TestTaskSendsToTheSlice(t *testing.T) {
 	has(t, "prompt.md without a builder plan", prompt, nil, "- Builder plan:")
 	f, at := fixture()
 	fast := job(f, at.N, "worker", "swarm:plan-1-accepted")
-	fast.Outputs = Outputs{FS: ops.Real().FS(), State: state.Dir(t.TempDir())}
+	fast.Outputs = runOutputs{FS: ops.Real().FS(), State: state.Dir(t.TempDir())}
 	if err := fast.readMemory(); err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,7 @@ func TestReadMemoryUnusable(t *testing.T) {
 		planWorkspace(t, state)
 		os.Chmod(state.Job(1, filepath.FromSlash(rel)), 0o000)
 		j := jobOn(f, at, pr, "architect", "swarm:plan-0-posted")
-		j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
+		j.Outputs = runOutputs{FS: ops.Real().FS(), State: state}
 		err := j.readMemory()
 		var u *unusableError
 		if !errors.As(err, &u) || u.file != "jobs/1/"+rel {
@@ -317,7 +317,7 @@ func TestRenderJobLinesLeftOut(t *testing.T) {
 		os.Remove(state.Job(1, filepath.FromSlash(rel)))
 	}
 	j := jobOn(f, at, pr, "worker", "swarm:review-3-changes-requested")
-	j.Outputs, j.Check = Outputs{FS: ops.Real().FS(), State: state}, "make check on aaa: exit 2\n\n    line 25"
+	j.Outputs, j.Check = runOutputs{FS: ops.Real().FS(), State: state}, "make check on aaa: exit 2\n\n    line 25"
 	if err := j.readMemory(); err != nil {
 		t.Fatal(err)
 	}
@@ -328,7 +328,7 @@ func TestRenderJobLinesLeftOut(t *testing.T) {
 	os.Remove(state.Job(1, "plan.md"))
 	for _, role := range []string{"worker", "architect"} {
 		j := jobOn(f, at, pr, role, map[string]string{"worker": "swarm:review-3-changes-requested", "architect": "swarm:plan-0-posted"}[role])
-		j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
+		j.Outputs = runOutputs{FS: ops.Real().FS(), State: state}
 		if err := j.readMemory(); err != nil {
 			t.Fatal(err)
 		}
@@ -336,7 +336,7 @@ func TestRenderJobLinesLeftOut(t *testing.T) {
 		has(t, role+"'s prompt.md without plan.md", prompt, nil, "/job/memory/plan.md", "- Plan: none")
 	}
 	a := jobOn(f, at, pr, "architect", "swarm:plan-0-posted")
-	a.Outputs = Outputs{FS: ops.Real().FS(), State: state}
+	a.Outputs = runOutputs{FS: ops.Real().FS(), State: state}
 	if err := a.readMemory(); err != nil {
 		t.Fatal(err)
 	}
@@ -359,7 +359,7 @@ func TestRenderJobShortCommits(t *testing.T) {
 	}
 	jobFiles(t, state, 1, files)
 	j := jobOn(f, at, pr, "worker", "swarm:review-3-changes-requested")
-	j.Outputs, j.Check = Outputs{FS: ops.Real().FS(), State: state}, "make check on "+head+": exit 2\n\n    line 25"
+	j.Outputs, j.Check = runOutputs{FS: ops.Real().FS(), State: state}, "make check on "+head+": exit 2\n\n    line 25"
 	j.Start = Start{From: "head"}
 	if err := j.readMemory(); err != nil {
 		t.Fatal(err)
@@ -431,7 +431,7 @@ func TestReadTextUnusable(t *testing.T) {
 	jobFiles(t, state, 1, map[string]string{"texts/1-adversary-1.md": "VERDICT: request-changes\n[blocking] x.go:1 wrong\n"})
 	os.Chmod(state.Job(1, "texts", "1-adversary-1.md"), 0o000)
 	j := jobOn(f, at, pr, "worker", "swarm:review-3-changes-requested")
-	j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
+	j.Outputs = runOutputs{FS: ops.Real().FS(), State: state}
 	if err := j.readMemory(); err != nil {
 		t.Fatal(err)
 	}
@@ -457,7 +457,7 @@ func TestJobPlanLineCountsAmendments(t *testing.T) {
 		planWorkspace(t, state)
 		jobFiles(t, state, 1, map[string]string{"plan.md": tc.plan, "built": ""})
 		j := jobOn(f, at, pr, "worker", "swarm:review-3-changes-requested")
-		j.Outputs = Outputs{FS: ops.Real().FS(), State: state}
+		j.Outputs = runOutputs{FS: ops.Real().FS(), State: state}
 		if err := j.readPlan(); err != nil {
 			t.Fatal(err)
 		}

@@ -87,17 +87,17 @@ func bodyEntry(is forge.Issue) Entry {
 // Swarms is e's mark when e is the swarm's: its first line, without a
 // trailing `\r`, is the marker, and its author is the swarm's login.
 func Swarms(e Entry, swarmLogin string) (Mark, bool) {
-	if m, ok := Marked(e.Body); ok && strings.EqualFold(e.Author, swarmLogin) {
+	if m, ok := marked(e.Body); ok && strings.EqualFold(e.Author, swarmLogin) {
 		return m, true
 	}
 	return Mark{}, false
 }
 
-// Marked is body's mark when its first line, without a trailing `\r`, is
+// marked is body's mark when its first line, without a trailing `\r`, is
 // the marker, or the gate note's, the auto note's, a follow-up's, a continuation's, a
 // capacity note's or a command's answer's, whoever wrote it; a run or a comment id past a
 // 64-bit integer is no marker's (section 6).
-func Marked(body string) (Mark, bool) {
+func marked(body string) (Mark, bool) {
 	first, _, _ := strings.Cut(body, "\n")
 	first = strings.TrimSuffix(first, "\r")
 	switch first {
@@ -131,7 +131,7 @@ func Marked(body string) (Mark, bool) {
 // are the maintainer's to read, no continuation, whose text its post's
 // run holds whole (section 7.5), no class statement (classComment), which
 // is Daisy's, no declaration (`Depends:`, section 12.1, rule 1), which is
-// Daisy's too, and no comment that is a command (IsCommand), which is
+// Daisy's too, and no comment that is a command (isCommand), which is
 // the maintainer's to Daisy: none is a member's to answer. A body, a
 // review or a line comment holding a command line is counted, since no
 // command is read from it.
@@ -139,7 +139,7 @@ func counted(e Entry, swarmLogin string, trusted []string) bool {
 	if m, swarm := Swarms(e, swarmLogin); swarm {
 		return m.Kind == ""
 	}
-	return slices.ContainsFunc(trusted, func(l string) bool { return strings.EqualFold(l, e.Author) }) && classOfText(e.Body) == "" && !isDeclaration(e.Body) && !(e.Comment && IsCommand(e.Body))
+	return slices.ContainsFunc(trusted, func(l string) bool { return strings.EqualFold(l, e.Author) }) && classOfText(e.Body) == "" && !isDeclaration(e.Body) && !(e.Comment && isCommand(e.Body))
 }
 
 // NewestCounted is the thread's newest counted entry (counted); ok is

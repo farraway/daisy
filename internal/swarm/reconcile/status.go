@@ -345,14 +345,14 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 	if err != nil {
 		return nil, statusRead{}, err
 	}
-	// What waits for the maintainer: the open issues Gated holds
+	// What waits for the maintainer: the open issues isGated holds
 	// for, the predicate apply flags them by, by item (Waiting,
 	// which apply's notify tells by too): a blocked one under blocked, an
 	// approved one under what its pull request calls for (section 12). What holds an issue but its labels: the paused ones, and
 	// each open dependency (section 12.1, rule 1).
 	waits, classes := map[string][]int{}, map[int]string{}
 	r.Held = StatusHeld{Paused: []int{}, BlockedBy: []StatusBlock{}, Overlaps: []StatusBlock{}}
-	outputs := Outputs{FS: o.FS(), State: cfg.Forge.State(local)}
+	outputs := runOutputs{FS: o.FS(), State: cfg.Forge.State(local)}
 	for _, l := range lifecycle.Stages {
 		for _, n := range r.Stages[l] {
 			is := issues[n].Issue
@@ -372,11 +372,11 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 				r.Held.BlockedBy = append(r.Held.BlockedBy, StatusBlock{n, m})
 			}
 			class := ClassOf(is, acct.Login, cfg.Trusted)
-			if !Gated(is.Labels, cfg.Gates, class) {
+			if !isGated(is.Labels, cfg.Gates, class) {
 				continue
 			}
 			classes[n] = class
-			item, err := Waiting(is, issues[n].Pulls, acct.Login, Outputs{FS: o.FS(), State: cfg.Forge.State(local)})
+			item, err := Waiting(is, issues[n].Pulls, acct.Login, runOutputs{FS: o.FS(), State: cfg.Forge.State(local)})
 			if err != nil {
 				return nil, statusRead{}, err
 			}
@@ -536,7 +536,7 @@ func readIssues(f forge.Adapter, listed []forge.Issue, swarmLogin string, truste
 		if err != nil {
 			return nil, err
 		}
-		pulls, err := f.Pulls(l.Number, Openers(swarmLogin, trusted))
+		pulls, err := f.Pulls(l.Number, openers(swarmLogin, trusted))
 		if err != nil {
 			return nil, err
 		}
@@ -936,7 +936,7 @@ func median(ds []time.Duration) time.Duration {
 // trigger rule launches the worker's first build of a slice (no open pull
 // request) and whose slice overlaps another issue's open slice (section
 // 12.1, rule 2), with the first such issue.
-func heldByOverlaps(o ops.Ops, cfg declare.Config, login string, f forge.Adapter, g mirror.Git, outputs Outputs, issues map[int]statusIssue, held *StatusHeld, running []runner.Running) error {
+func heldByOverlaps(o ops.Ops, cfg declare.Config, login string, f forge.Adapter, g mirror.Git, outputs runOutputs, issues map[int]statusIssue, held *StatusHeld, running []runner.Running) error {
 	runs, err := Runs(o.FS(), outputs.State)
 	if err != nil {
 		return fmt.Errorf("reading the runs: %w", err)

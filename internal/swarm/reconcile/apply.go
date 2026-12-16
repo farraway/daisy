@@ -71,7 +71,7 @@ type pass struct {
 	pinErr    map[string]error     // a reference's pin this pass's fetch did not bring, by its name; read once fetched
 	ci        []CIDiffer           // the repositories whose CI differs, as warnCI read them this pass
 	ciErr     error                // warnCI's read refused this pass: notify tells nothing
-	followUps *FollowUps           // the pass's follow-ups, the issues carrying swarm:follow-up read once (listPulls)
+	followUps *followUpsFiler      // the pass's follow-ups, the issues carrying swarm:follow-up read once (listPulls)
 	approved  []approved           // the review-2-approved issues step (5) read, for the merge queue
 	reviewing []approved           // the review-0-ready and review-1-in-progress issues step (5) read, for the merge queue
 	awaiting  []queued             // the heads the merge step found waiting for their merge check (gate off)
@@ -87,17 +87,17 @@ func newPass(mine int) pass {
 	return pass{mine: mine, moves: map[int]string{}, fixOpen: map[int]bool{}}
 }
 
-// Openers is whose pull requests are the swarm's (section 10, Pulls):
+// openers is whose pull requests are the swarm's (section 10, Pulls):
 // the swarm's login and trusted's, so a maintainer's own counts and any
 // other login's never does.
-func Openers(swarmLogin string, trusted []string) []string {
+func openers(swarmLogin string, trusted []string) []string {
 	return append(slices.Clone(trusted), swarmLogin)
 }
 
 // pulls is issue n's swarm pull requests, by slice: Pulls with the
 // swarm's openers.
 func (s *Swarm) pulls(n int) ([]forge.Pull, error) {
-	return s.Forge.Pulls(n, Openers(s.SwarmLogin, s.Cfg.Trusted))
+	return s.Forge.Pulls(n, openers(s.SwarmLogin, s.Cfg.Trusted))
 }
 
 // live is a container this process started, a member or a worker run's
@@ -126,8 +126,8 @@ func (s *Swarm) state() state.Dir { return s.Cfg.Forge.State(s.Local) }
 func (s *Swarm) owner() string    { return owner(s.Cfg) }
 
 // outputs is where the pass reads whole a run's output the forge holds
-// cut (Outputs).
-func (s *Swarm) outputs() Outputs { return Outputs{FS: s.O.FS(), State: s.state()} }
+// cut (runOutputs).
+func (s *Swarm) outputs() runOutputs { return runOutputs{FS: s.O.FS(), State: s.state()} }
 
 func (s *Swarm) git() mirror.Git { return mirror.Git{O: s.O, WS: s.WS, State: s.state()} }
 
@@ -784,7 +784,7 @@ func (s *Swarm) lift(j *Job, cur forge.Pull, open bool) error {
 	}
 	fmt.Fprintf(s.Out, "#%d block answered by %s at %s\n", j.N, e.Author, stamp(e.Created))
 	at := s.issueRef(j.N)
-	if err := Unflag(s.Forge, at, j.Issue.Labels, lifecycle.Blocked, s.Out); err != nil {
+	if err := clearFlag(s.Forge, at, j.Issue.Labels, lifecycle.Blocked, s.Out); err != nil {
 		return err
 	}
 	j.Issue.Labels = slices.DeleteFunc(slices.Clone(j.Issue.Labels), func(l string) bool { return l == lifecycle.Blocked })

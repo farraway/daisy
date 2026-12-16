@@ -471,7 +471,7 @@ func cutOf(run, text string) (at, end int) {
 }
 
 // proposal is the issue body of the swarm's marked m, posted its text as
-// posted, as a prompt shows it (Outputs.proposal). A read that fails is
+// posted, as a prompt shows it (runOutputs.proposal). A read that fails is
 // kept for the launch (TextErr), the body shown as posted.
 func (l *Launch) proposal(m Mark, posted string) string {
 	text, err := l.Outputs.proposal(m, posted)
@@ -483,10 +483,10 @@ func (l *Launch) proposal(m Mark, posted string) string {
 
 // proposal is the issue body of the swarm's marked m, posted its text as
 // posted: when Daisy cut it on the forge (section 7.5), the proposal
-// whole, read from its batch run's out.md (Outputs.Text), the proposal
+// whole, read from its batch run's out.md (runOutputs.Text), the proposal
 // there whose body begins as the post's text before the note does; else
 // as posted, and as posted, with the error, when that read fails.
-func (o Outputs) proposal(m Mark, posted string) (string, error) {
+func (o runOutputs) proposal(m Mark, posted string) (string, error) {
 	run := outputRun(0, m)
 	at, _ := cutOf(run, posted)
 	if at < 0 || m.Kind != "" || o.FS == nil {

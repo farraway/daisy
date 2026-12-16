@@ -33,10 +33,10 @@ type memory struct {
 	latest     string // the latest round, `<r> on <short sha>: <verdicts>, <b> blocking`
 	check      bool   // checks/<head>.log is there for the current pull request's head
 	kept       []string
-	noPlanFile bool // plan.md is not there, the plan read in memory from the runs (Outputs.JobPlan)
+	noPlanFile bool // plan.md is not there, the plan read in memory from the runs (runOutputs.JobPlan)
 }
 
-// readMemory reads, from the job's workspace through Outputs, what the
+// readMemory reads, from the job's workspace through runOutputs, what the
 // run's # Job points to (section 7.8, The prompt, by role): for the
 // worker and the reviewers, the slice they work on; the builder plan;
 // the worker's newest report; the slice's rounds; the failed check of the
