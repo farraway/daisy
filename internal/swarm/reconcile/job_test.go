@@ -58,7 +58,7 @@ func planWorkspace(t *testing.T, state state.Dir) {
 // the launch reads it (readMemory), the check of aaa failed, two other
 // branches open and, for the worker, a start from worker run 2's kept
 // commit.
-func memoryJob(t *testing.T, role, label string) *Job {
+func memoryJob(t *testing.T, role, label string) *Launch {
 	t.Helper()
 	f, at, pr, state := planned(t)
 	planWorkspace(t, state)

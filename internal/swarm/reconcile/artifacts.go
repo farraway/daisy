@@ -160,9 +160,9 @@ func Artifacts(fs ops.FS, runs []Run, n int, head string) []Artifact {
 
 // artifactsSection is a reviewer's # Artifacts (section 7.3): a line per
 // screenshot, its path in the reviewer's container and its URL.
-func (j *Job) artifactsSection() string {
+func (l *Launch) artifactsSection() string {
 	var lines []string
-	for _, a := range j.Artifacts {
+	for _, a := range l.Artifacts {
 		at := a.URL
 		if at == "" {
 			at = "not attached"

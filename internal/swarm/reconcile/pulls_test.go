@@ -70,7 +70,7 @@ func TestPullsBlockKeepsTheReaders(t *testing.T) {
 	if c := ClassOf(is, "swarm-bot", trusted); c != Routine {
 		t.Errorf("Class: %s", c)
 	}
-	j := &Job{Cfg: cfg(), SwarmLogin: "swarm-bot", N: 1, Issue: is}
+	j := &Launch{Job: &Job{Cfg: cfg(), SwarmLogin: "swarm-bot", N: 1, Issue: is}}
 	if got := j.issue(); !strings.Contains(got, "swarm:proposal-posted.\n\n"+text) || strings.Contains(got, "Pull requests") {
 		t.Errorf("the member's issue body:\n%s", got)
 	}

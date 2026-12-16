@@ -80,17 +80,17 @@ func AtAQuestion(is forge.Issue, swarmLogin string) bool {
 // the swarm's questions and answers (an AMENDMENT: answer among them)
 // and the maintainer's comments but its amendment requests; "" when the
 // thread holds no question.
-func (j *Job) questions() string {
+func (l *Launch) questions() string {
 	var out []string
 	asked := false
-	for _, c := range j.Issue.Comments {
+	for _, c := range l.Issue.Comments {
 		e := commentEntry(c)
-		m, swarm := Swarms(e, j.SwarmLogin)
+		m, swarm := Swarms(e, l.SwarmLogin)
 		text := swarmText(c.Body)
 		qa := swarm && m.Kind == "" && (strings.HasPrefix(text, question) || strings.HasPrefix(text, answer) || strings.HasPrefix(text, amendment))
 		asked = asked || qa && strings.HasPrefix(text, question)
-		if asked && (qa || !swarm && counted(e, j.SwarmLogin, j.Cfg.Trusted) && !isAmendmentRequest(e.Body)) {
-			out = append(out, trim(j.entry(2, e, "")))
+		if asked && (qa || !swarm && counted(e, l.SwarmLogin, l.Cfg.Trusted) && !isAmendmentRequest(e.Body)) {
+			out = append(out, trim(l.entry(2, e, "")))
 		}
 	}
 	if len(out) == 0 {

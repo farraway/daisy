@@ -51,11 +51,11 @@ func fixture() (*forge.Fake, forge.Ref) {
 	return f, at
 }
 
-func job[R ~string](f *forge.Fake, n int, role R, label string) *Job {
+func job[R ~string](f *forge.Fake, n int, role R, label string) *Launch {
 	is, _ := f.Issue(n)
 	pulls, _ := f.Pulls(n, []string{"swarm-bot"})
-	j := &Job{Cfg: cfg(), Host: "forge.example.net", SwarmLogin: "swarm-bot", N: n, K: 1, Role: declare.Role(role), Label: label, Time: t0,
-		Persona: "# " + string(role) + "\n\nYou do it.\n\n```\n# not a heading\n```\n", Issue: is, Pulls: pulls,
+	j := &Launch{Job: &Job{Cfg: cfg(), Host: "forge.example.net", SwarmLogin: "swarm-bot", N: n, Label: label, Time: t0, Issue: is, Pulls: pulls},
+		K: 1, Role: declare.Role(role), Persona: "# " + string(role) + "\n\nYou do it.\n\n```\n# not a heading\n```\n",
 		Resources: []Listed{{Mount: "/job/resources/app/docs"}}}
 	// The accepted plan as its collection would have written plan.md
 	// (readPlan): the thread's, none of these fixtures' cut.
@@ -420,7 +420,7 @@ func reviewed(t *testing.T, n int) (*forge.Fake, forge.Ref, forge.Ref) {
 }
 
 // jobOn is the role's job on the reviewed fixture.
-func jobOn[R ~string](f *forge.Fake, at forge.Ref, pr forge.Ref, role R, label string) *Job {
+func jobOn[R ~string](f *forge.Fake, at forge.Ref, pr forge.Ref, role R, label string) *Launch {
 	pulls, _ := f.Pulls(at.N, []string{"swarm-bot"})
 	j := job(f, at.N, role, label)
 	j.Pulls, j.Pull, j.Check = pulls, thread(f, pr), "No check result for this head."
@@ -429,10 +429,10 @@ func jobOn[R ~string](f *forge.Fake, at forge.Ref, pr forge.Ref, role R, label s
 
 // fullThread is the length of every entry's text in the pull request's
 // thread: what a prompt carrying the whole thread would hold.
-func fullThread(j *Job) int {
+func fullThread(l *Launch) int {
 	n := 0
-	cur, _ := j.current()
-	for _, e := range j.pullEntries(cur) {
+	cur, _ := l.current()
+	for _, e := range l.pullEntries(cur) {
 		n += len(e.Body)
 	}
 	return n
@@ -677,7 +677,7 @@ func TestRenderWorkerMergesBase(t *testing.T) {
 		pulls, _ := f.Pulls(1, []string{"swarm-bot"})
 		answer := job(f, at.N, "worker", "swarm:review-3-changes-requested")
 		answer.Pulls, answer.Pull = pulls, thread(f, pr)
-		for name, j := range map[string]*Job{
+		for name, j := range map[string]*Launch{
 			"slice":     job(f, at.N, "worker", "swarm:plan-1-accepted"),
 			"fast lane": job(fast, fastAt.N, "worker", "swarm:plan-1-accepted"),
 			"answer":    answer,
@@ -874,7 +874,7 @@ func TestOutputs(t *testing.T) {
 		{1, "swarm-bot", Mark{Role: "architect", Run: 1, Kind: "gate"}, "the pl" + note("1-architect-1"), o, ""},
 		{1, "swarm-bot", arch, "the pl" + note("1-architect-1"), Outputs{}, ""},
 	} {
-		j := &Job{SwarmLogin: "swarm-bot", N: c.n, Outputs: c.o}
+		j := &Launch{Job: &Job{SwarmLogin: "swarm-bot", N: c.n, Outputs: c.o}}
 		if want, got := cmp.Or(c.want, c.text), j.shownText(c.m, c.text); got != want || j.TextErr() != nil {
 			t.Errorf("#%d %s %+v %q: %q, %v; want %q", c.n, c.author, c.m, c.text, got, j.TextErr(), want)
 		}
@@ -885,7 +885,7 @@ func TestOutputs(t *testing.T) {
 	t.Run("unreadable", func(t *testing.T) {
 		testenv.SkipAsRoot(t)
 		os.Chmod(filepath.Join(string(o.State), "runs", "1-architect-1", "io", "out.md"), 0o000)
-		j := &Job{SwarmLogin: "swarm-bot", N: 1, Outputs: o}
+		j := &Launch{Job: &Job{SwarmLogin: "swarm-bot", N: 1, Outputs: o}}
 		if j.shownText(arch, "the pl"+note("1-architect-1")); j.TextErr() == nil || !strings.Contains(j.TextErr().Error(), "output 1-architect-1: ") {
 			t.Errorf("an unreadable out.md: %v", j.TextErr())
 		}

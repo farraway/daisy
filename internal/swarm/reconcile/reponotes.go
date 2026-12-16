@@ -20,8 +20,8 @@ func RepoNotesFile(name string) string { return "repos/" + name + ".md" }
 // (section 4): the owner's, the architect's and the QA's every
 // one, in repos' order; the worker's and a reviewer's the one it works
 // in.
-func (s *Swarm) noteRepos(j *Job, repo declare.Repo) []string {
-	if j.Role.ClonesEvery() {
+func (s *Swarm) noteRepos(l *Launch, repo declare.Repo) []string {
+	if l.Role.ClonesEvery() {
 		return s.Cfg.RepoNames()
 	}
 	if repo.Name == "" {

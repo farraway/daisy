@@ -435,35 +435,35 @@ func (w *world) pass() {
 // in-progress stage written by Swarm.inProgress, the launch's own. It
 // first checks rule 1: nothing launches on an issue blocked, paused or
 // held by a `Blocked by #<m>` naming an open issue.
-func (w *world) launch(j *Job) error {
+func (w *world) launch(l *Launch) error {
 	s := w.s
-	is := w.issue(j.N)
+	is := w.issue(l.N)
 	for _, held := range []string{forge.Blocked, forge.Paused} {
 		if slices.Contains(is.Labels, held) {
-			w.violate("the %s launched on #%d, which carries %s", j.Role, j.N, held)
+			w.violate("the %s launched on #%d, which carries %s", l.Role, l.N, held)
 		}
 	}
-	if m := w.heldBy[j.N]; m != 0 && w.issue(m).Open {
-		w.violate("the %s launched on #%d, held by the maintainer's Blocked by #%d", j.Role, j.N, m)
+	if m := w.heldBy[l.N]; m != 0 && w.issue(m).Open {
+		w.violate("the %s launched on #%d, held by the maintainer's Blocked by #%d", l.Role, l.N, m)
 	}
-	r := Run{Dir: filepath.Join(string(s.state()), "runs", fmt.Sprintf("%d-%s-%d", j.N, j.Role, j.K)), N: j.N, K: j.K, Role: j.Role}
+	r := Run{Dir: filepath.Join(string(s.state()), "runs", fmt.Sprintf("%d-%s-%d", l.N, l.Role, l.K)), N: l.N, K: l.K, Role: l.Role}
 	if err := w.fs.MkdirAll(filepath.Join(r.Dir, "io"), 0o755); err != nil {
 		return err
 	}
 	var lines, round []entry
-	switch j.Role {
+	switch l.Role {
 	case "worker":
-		sl, name, _ := j.WorkerSlice()
-		lines = []entry{keyStart.line(sha(0, 0)), branchLine(fmt.Sprintf("swarm/%d-%d", j.N, sl), name)}
+		sl, name, _ := l.WorkerSlice()
+		lines = []entry{keyStart.line(sha(0, 0)), branchLine(fmt.Sprintf("swarm/%d-%d", l.N, sl), name)}
 	case "adversary", "sympathetic":
-		cur, _ := j.current()
-		rd, _ := j.round(cur)
+		cur, _ := l.current()
+		rd, _ := l.round(cur)
 		lines, round = []entry{keyStart.line(cur.HeadSHA)}, []entry{keyRound.line(strconv.Itoa(rd))}
 	default:
 		lines = []entry{keyStart.line("app", sha(0, 0))}
 	}
-	lines = append(lines, keyLabel.line(j.Label))
-	if j.Question {
+	lines = append(lines, keyLabel.line(l.Label))
+	if l.Question {
 		lines = append(lines, keyQuestion.line())
 	}
 	lines = append(append(lines, keyStarted.line(stamp(s.O.Now())), credentialLine("claude", "env", "CLAUDE_CODE_OAUTH_TOKEN"), keyPersona.line("claude", "m", "high")), round...)
@@ -473,8 +473,8 @@ func (w *world) launch(j *Job) error {
 	if err := r.Append(s.O.FS(), lines...); err != nil {
 		return err
 	}
-	w.run.Others = append(w.run.Others, runner.Running{Name: s.containerName(j.N, string(j.Role), j.K), Swarm: fmt.Sprintf("%s#%d/%s", s.Cfg.Forge.Repo, j.N, j.Role)})
-	return s.inProgress(j, r)
+	w.run.Others = append(w.run.Others, runner.Running{Name: s.containerName(l.N, string(l.Role), l.K), Swarm: fmt.Sprintf("%s#%d/%s", s.Cfg.Forge.Repo, l.N, l.Role)})
+	return s.inProgress(l, r)
 }
 
 // outputs is what a member's run writes to out.md, by its outcome.

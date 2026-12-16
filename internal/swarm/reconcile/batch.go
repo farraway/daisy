@@ -31,7 +31,7 @@ import (
 // open proposal-posted and proposal-accepted issues are fewer than that,
 // and it proposes the difference. A pass that launches nothing more
 // (launchesNothing) reads nothing for it.
-func (s *Swarm) batch(running []runner.Running, launch func(*Job) error) error {
+func (s *Swarm) batch(running []runner.Running, launch func(*Launch) error) error {
 	if s.launchesNothing() {
 		return nil
 	}
@@ -100,8 +100,8 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Job) error) error {
 	if err != nil {
 		return err
 	}
-	return launch(&Job{Cfg: s.Cfg, Host: s.Cfg.Forge.ForgeHost(), SwarmLogin: s.SwarmLogin, Role: declare.OwnerRole, K: NextK(runs, 0, declare.OwnerRole, nil),
-		Time: s.O.Now(), Persona: persona, Parts: parts, Batch: b})
+	return launch(&Launch{Job: &Job{Cfg: s.Cfg, Host: s.Cfg.Forge.ForgeHost(), SwarmLogin: s.SwarmLogin, Time: s.O.Now()},
+		Role: declare.OwnerRole, K: NextK(runs, 0, declare.OwnerRole, nil), Persona: persona, Parts: parts, Batch: b})
 }
 
 // qa is pass step (7)'s second trigger, the QA's (section 6,
@@ -112,7 +112,7 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Job) error) error {
 // most owner.max_open_proposals failures, and reads the open and the
 // recently closed swarm issues so as to report none twice. A pass that
 // launches nothing more (launchesNothing) reads nothing for it.
-func (s *Swarm) qa(running []runner.Running, launch func(*Job) error) error {
+func (s *Swarm) qa(running []runner.Running, launch func(*Launch) error) error {
 	if s.Cfg.QA == nil || s.launchesNothing() {
 		return nil
 	}
@@ -144,8 +144,8 @@ func (s *Swarm) qa(running []runner.Running, launch func(*Job) error) error {
 	if err != nil {
 		return err
 	}
-	return launch(&Job{Cfg: s.Cfg, Host: s.Cfg.Forge.ForgeHost(), SwarmLogin: s.SwarmLogin, Role: declare.QARole, K: NextK(runs, 0, declare.QARole, nil),
-		Time: s.O.Now(), Persona: persona, Parts: parts, Batch: b})
+	return launch(&Launch{Job: &Job{Cfg: s.Cfg, Host: s.Cfg.Forge.ForgeHost(), SwarmLogin: s.SwarmLogin, Time: s.O.Now()},
+		Role: declare.QARole, K: NextK(runs, 0, declare.QARole, nil), Persona: persona, Parts: parts, Batch: b})
 }
 
 // qaDue: the QA trigger holds (section 6, The QA

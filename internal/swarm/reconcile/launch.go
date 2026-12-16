@@ -18,13 +18,13 @@ import (
 	"daisy/internal/swarm/runner"
 )
 
-// launch prepares and starts the run of j (section 7.1): for the worker,
+// launch prepares and starts the run of l (section 7.1): for the worker,
 // its slice's repository resolved first; its directory and prompt files,
 // read back; the clones; the credential; the argv and the result's first
 // lines. It reports whether a container started, and once it has written
-// the in-progress stage j.Label is that stage. A run that cannot launch is
+// the in-progress stage l.Label is that stage. A run that cannot launch is
 // recorded and collected at once; none is made when no slot is free.
-func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
+func (s *Swarm) launch(l *Launch, running []runner.Running) (bool, error) {
 	fs := s.O.FS()
 	// The entry the run launches on, the persona or a fallback (section
 	// 7.10, The fallback); with none, the role waits, nothing made or
@@ -34,10 +34,10 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		return false, err
 	}
 	var on bool
-	if j.RunsOn, on, err = s.runsOn(j, capacity); err != nil || !on {
+	if l.RunsOn, on, err = s.runsOn(l, capacity); err != nil || !on {
 		return false, err
 	}
-	r := Run{Dir: s.state().Run(fmt.Sprintf("%d-%s-%d", j.N, j.Role, j.K)), N: j.N, K: j.K, Role: j.Role}
+	r := Run{Dir: s.state().Run(fmt.Sprintf("%d-%s-%d", l.N, l.Role, l.K)), N: l.N, K: l.K, Role: l.Role}
 	ioDir := filepath.Join(r.Dir, "io")
 	if err := fs.MkdirAll(ioDir, 0o755); err != nil {
 		return false, err
@@ -45,13 +45,13 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	now := func() string { return stamp(s.O.Now()) }
 	ended := func() string { return endStamp(s.O.Now()) }
 	var labelLines []entry
-	if j.Label != "" {
-		labelLines = []entry{keyLabel.line(j.Label)}
+	if l.Label != "" {
+		labelLines = []entry{keyLabel.line(l.Label)}
 	}
-	if j.Question {
+	if l.Question {
 		labelLines = append(labelLines, keyQuestion.line()) // the collection's: an answer, not a plan (section 6, The question)
 	}
-	if len(j.Requests) > 0 {
+	if len(l.Requests) > 0 {
 		labelLines = append(labelLines, keyAmendment.line()) // the collection's: an amendment, not a plan (section 6, The amendment)
 	}
 	failed := func(lines ...entry) (bool, error) {
@@ -66,9 +66,9 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	var repo declare.Repo
 	var round []entry // a reviewer's round, which its record reads (section 7.6)
 	branch, newBranch := s.Cfg.Base, false
-	switch j.Role {
+	switch l.Role {
 	case declare.WorkerRole:
-		sl, name, bad := j.WorkerSlice()
+		sl, name, bad := l.WorkerSlice()
 		rp, declared := s.repo(name)
 		if len(bad) == 0 && !declared {
 			bad = []int{sl}
@@ -76,24 +76,24 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		if len(bad) > 0 {
 			return failed(keyLaunchFailed.line(ended()), keyFailed.line("bad slices: "+numbers(bad)))
 		}
-		repo, branch = rp, fmt.Sprintf("swarm/%d-%d", j.N, sl)
-		_, newBranch = j.current()
+		repo, branch = rp, fmt.Sprintf("swarm/%d-%d", l.N, sl)
+		_, newBranch = l.current()
 		newBranch = !newBranch
 		// Where the run starts, from the slice's kept commit unless a
 		// `Start: base` line says otherwise (section 7.8, The start); a
 		// kept file it cannot use blocks the issue alone.
-		st, err := s.start(j, sl, repo, branch, !newBranch)
+		st, err := s.start(l, sl, repo, branch, !newBranch)
 		if err != nil {
 			fs.RemoveAll(r.Dir)
-			j.blocked, err = s.blockUnusable(j.Issue, err)
+			l.blocked, err = s.blockUnusable(l.Issue, err)
 			return false, err
 		}
-		j.Start = st
+		l.Start = st
 	case declare.AdversaryRole, declare.SympatheticRole:
-		cur, _ := j.current()
+		cur, _ := l.current()
 		repo, _ = s.repo(cur.Repo)
 		branch = cur.Head
-		rd, _ := j.round(cur)
+		rd, _ := l.round(cur)
 		round = []entry{keyRound.line(strconv.Itoa(rd))}
 	}
 
@@ -105,40 +105,40 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			notesSHA, err = w.Export(notesDir)
 		}
 		if err == nil {
-			j.Notes, err = ReadNotes(fs, notesDir)
+			l.Notes, err = ReadNotes(fs, notesDir)
 		}
 		if err != nil {
 			fs.RemoveAll(r.Dir)
 			return false, err
 		}
-		s.staleness(j.Notes)
+		s.staleness(l.Notes)
 	}
 
 	// The swarm's notes about each repository the run works in, at the
 	// pass's commit (section 4).
-	if j.Repos, err = s.repoNotes(s.noteRepos(j, repo)); err != nil {
+	if l.Repos, err = s.repoNotes(s.noteRepos(l, repo)); err != nil {
 		fs.RemoveAll(r.Dir)
 		return false, err
 	}
 
 	// The resources as system.md lists them (section 7.3).
-	if j.Resources, err = s.listing(); err != nil {
+	if l.Resources, err = s.listing(); err != nil {
 		fs.RemoveAll(r.Dir)
 		return false, err
 	}
 
 	// Praxis and the testing skill from the installed root (section 7.3);
 	// one that cannot be read is the swarm fault prompt refused (7.7).
-	if j.Role.Builds() {
-		if j.Praxis, j.Testing, err = s.praxis(); err != nil {
+	if l.Role.Builds() {
+		if l.Praxis, l.Testing, err = s.praxis(); err != nil {
 			return failed(keyLaunchFailed.line(ended()), keyFault.line("prompt: system.md: "+err.Error()))
 		}
 	}
 
 	// A red main's check output, for the owner's # Main (section 12.1,
 	// The red main), written before the launch.
-	if j.Batch != nil {
-		for _, m := range j.Batch.Main {
+	if l.Batch != nil {
+		for _, m := range l.Batch.Main {
 			if err := fs.MkdirAll(filepath.Join(ioDir, "main"), 0o755); err != nil {
 				fs.RemoveAll(r.Dir)
 				return false, err
@@ -153,12 +153,12 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	// The open branches, from the mirrors as the pass fetched them
 	// (section 7.8): the architect has no branch of its own. Written
 	// before the prompt, whose # Job counts them.
-	if j.Role.ReadsBranches() {
+	if l.Role.ReadsBranches() {
 		ownRepo, ownBranch := repo.Name, branch
-		if j.Role == declare.ArchitectRole {
+		if l.Role == declare.ArchitectRole {
 			ownRepo, ownBranch = "", ""
 		}
-		if j.Branches, err = s.writeBranches(ioDir, ownRepo, ownBranch); err != nil {
+		if l.Branches, err = s.writeBranches(ioDir, ownRepo, ownBranch); err != nil {
 			fs.RemoveAll(r.Dir)
 			return false, err
 		}
@@ -166,9 +166,9 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 
 	// What the prompt's # Job points to in the job's workspace (section
 	// 7.8, The prompt); a file there it cannot use blocks the issue alone.
-	if err := j.readMemory(); err != nil {
+	if err := l.readMemory(); err != nil {
 		fs.RemoveAll(r.Dir)
-		j.blocked, err = s.blockUnusable(j.Issue, err)
+		l.blocked, err = s.blockUnusable(l.Issue, err)
 		return false, err
 	}
 
@@ -176,13 +176,13 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	// record holds (section 7.10, rules 2 and 5).
 	timeout, _ := time.ParseDuration(s.Cfg.Timeout) // validated
 	at := s.O.Now()
-	j.Deadline = at.Add(timeout)
-	system, prompt := Render(j)
+	l.Deadline = at.Add(timeout)
+	system, prompt := Render(l)
 	// A member text it shows that cannot be read from the job's
 	// workspace blocks the issue alone (section 7.8, The prompt).
-	if err := j.TextErr(); err != nil {
+	if err := l.TextErr(); err != nil {
 		fs.RemoveAll(r.Dir)
-		j.blocked, err = s.blockUnusable(j.Issue, err)
+		l.blocked, err = s.blockUnusable(l.Issue, err)
 		return false, err
 	}
 	for _, f := range []struct{ name, text string }{{"system.md", system}, {"prompt.md", prompt}} {
@@ -198,10 +198,10 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	if emptyField(prompt) {
 		return failed(keyLaunchFailed.line(ended()), keyFault.line("prompt: prompt.md: empty field"))
 	}
-	if j.Role.Reviews() {
+	if l.Role.Reviews() {
 		// The screenshots # Artifacts lists, where the reviewer opens
 		// them (section 7.3).
-		if err := copyArtifacts(fs, ioDir, j.Artifacts); err != nil {
+		if err := copyArtifacts(fs, ioDir, l.Artifacts); err != nil {
 			fs.RemoveAll(r.Dir)
 			return false, err
 		}
@@ -219,7 +219,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		return failed(keyLaunchFailed.line(ended()), keyFault.line(refused))
 	}
 
-	persona := j.RunsOn
+	persona := l.RunsOn
 	work := filepath.Join(r.Dir, "work")
 	var startLines []entry
 	var svc *runner.Services // the worker's or a reviewer's test services (sections 7.6 and 7.9)
@@ -232,18 +232,18 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		return failed(keyLaunchFailed.line(ended()), keyFault.line("clone: "+err.Error()))
 	}
 	clone := func(rp declare.Repo, branch, dir string, also ...string) (string, error) {
-		return s.git().Clone(rp, branch, s.Cfg.Base, dir, string(j.Role), s.Cfg.Forge.CommitEmail, declare.CoAuthor(persona.Provider, persona.Model), also...)
+		return s.git().Clone(rp, branch, s.Cfg.Base, dir, string(l.Role), s.Cfg.Forge.CommitEmail, declare.CoAuthor(persona.Provider, persona.Model), also...)
 	}
-	if j.Role.ClonesEvery() {
+	if l.Role.ClonesEvery() {
 		// The architect revising with the issue's pull request open sees
 		// its head, a branch of that repository's clone (section 7.1).
-		cur, open := j.current()
-		if j.Role == declare.ArchitectRole && open && !j.declared(cur.Repo) {
-			fmt.Fprintf(s.Err, "⚠ #%d architect run %d: pull %s#%d's repository is not in repos; its head is not cloned\n", j.N, j.K, cur.Repo, cur.Number)
+		cur, open := l.current()
+		if l.Role == declare.ArchitectRole && open && !l.declared(cur.Repo) {
+			fmt.Fprintf(s.Err, "⚠ #%d architect run %d: pull %s#%d's repository is not in repos; its head is not cloned\n", l.N, l.K, cur.Repo, cur.Number)
 		}
 		for _, rp := range s.Cfg.Repos {
 			var also []string
-			if j.Role == declare.ArchitectRole && open && cur.Repo == rp.Name {
+			if l.Role == declare.ArchitectRole && open && cur.Repo == rp.Name {
 				also = []string{cur.Head}
 			}
 			sha, err := clone(rp, s.Cfg.Base, filepath.Join(work, rp.Name), also...)
@@ -268,19 +268,19 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			}
 		}
 		unpushed := false
-		if j.Role == declare.WorkerRole && j.Start.SHA != "" && j.Start.SHA != sha {
+		if l.Role == declare.WorkerRole && l.Start.SHA != "" && l.Start.SHA != sha {
 			// The branch made or moved to the kept commit, or to the
 			// branch's head past it, fetched from the mirror's run ref
 			// while it names the commit, else from the branch, once
 			// pushed (start).
-			if err := s.git().StartAt(repo.Name, filepath.Join(work, repo.Name), branch, j.Start.Ref, j.Start.SHA); err != nil {
+			if err := s.git().StartAt(repo.Name, filepath.Join(work, repo.Name), branch, l.Start.Ref, l.Start.SHA); err != nil {
 				return cloneFailed(err)
 			}
-			sha = j.Start.SHA
-			unpushed = j.Start.Unpushed
+			sha = l.Start.SHA
+			unpushed = l.Start.Unpushed
 		}
 		startLines = append(startLines, keyStart.line(sha))
-		if j.Role == declare.WorkerRole {
+		if l.Role == declare.WorkerRole {
 			startLines = append(startLines, branchLine(branch, repo.Name))
 		}
 		if unpushed {
@@ -302,9 +302,9 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			return false, err
 		case refused != "":
 			fmt.Fprintf(s.Err, "⚠ %stest services refused (%s): launched without them\n", runHead(r), refused)
-			startLines = append(startLines, servicesKey(string(j.Role), "refused").line(refused))
+			startLines = append(startLines, servicesKey(string(l.Role), "refused").line(refused))
 		case ok:
-			v := s.services(r, string(j.Role), ts)
+			v := s.services(r, string(l.Role), ts)
 			svc, env = &v, append(env, ts.Env...)
 		}
 	}
@@ -315,17 +315,17 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	jobDir := filepath.Join(r.Dir, "job")
 	mounts := []runner.Mount{{Src: jobDir, Dst: JobMount}, {Src: work, Dst: WorkMount}, {Src: ioDir, Dst: IOMount}}
 	if s.Cfg.Notes {
-		mounts = append(mounts, runner.Mount{Src: notesDir, Dst: NotesMount, ReadOnly: !j.Role.WritesNotes()})
+		mounts = append(mounts, runner.Mount{Src: notesDir, Dst: NotesMount, ReadOnly: !l.Role.WritesNotes()})
 		startLines = append(startLines, keyNotesBase.line(notesSHA))
 	}
 	if len(resourceLines) > 0 {
 		mounts = append(mounts, runner.Mount{Src: resDir, Dst: ResourcesMount, ReadOnly: true})
 		startLines = append(startLines, resourceLines...)
 	}
-	if j.Batch == nil {
+	if l.Batch == nil {
 		// The job's workspace, read-only, for a run on an issue (section
 		// 7.8, The mount); a batch run has no job.
-		mounts = append(mounts, runner.Mount{Src: s.state().Job(j.N), Dst: MemoryMount, ReadOnly: true})
+		mounts = append(mounts, runner.Mount{Src: s.state().Job(l.N), Dst: MemoryMount, ReadOnly: true})
 	}
 	for _, m := range mounts[1:] {
 		if err := fs.MkdirAll(filepath.Join(jobDir, path.Base(m.Dst)), 0o755); err != nil {
@@ -341,7 +341,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		reads = []string{JobMount}
 	}
 	o, rp, _ := strings.Cut(s.Cfg.Forge.Repo, "/")
-	spec := runner.Spec{Name: s.containerName(j.N, string(j.Role), j.K), Label: fmt.Sprintf("%s/%s#%d/%s", o, rp, j.N, j.Role), User: s.User,
+	spec := runner.Spec{Name: s.containerName(l.N, string(l.Role), l.K), Label: fmt.Sprintf("%s/%s#%d/%s", o, rp, l.N, l.Role), User: s.User,
 		Mounts: mounts, Workdir: workdir, Image: image,
 		Argv: exitMarked(provider.Providers[persona.Provider].Adapter.Command(persona.Model, persona.Effort, workdir, IOMount+"/system.md", IOMount+"/prompt.md", reads)),
 		Env:  env}
@@ -360,7 +360,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		secrets = []string{spec.EnvValue}
 		credential = credentialLine(persona.Provider, "env", *key.Env)
 	} else {
-		holder := fmt.Sprintf("%s#%d/%s run %d since %s", s.Cfg.Forge.Repo, j.N, j.Role, j.K, now())
+		holder := fmt.Sprintf("%s#%d/%s run %d since %s", s.Cfg.Forge.Repo, l.N, l.Role, l.K, now())
 		var err error
 		prov := provider.Providers[persona.Provider]
 		slots := freeSlots(persona, *key.Slots, capacity) // none a line names with the model (section 7.10)
@@ -399,10 +399,10 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		return false, err
 	}
 	lines := append(startLines, labelLines...)
-	if j.Batch != nil {
-		lines = append(lines, keyPropose.line(strconv.Itoa(j.Batch.Propose)))
-		if len(j.Batch.FollowUps) > 0 {
-			lines = append(lines, followUpsLine(j.Batch.FollowUps))
+	if l.Batch != nil {
+		lines = append(lines, keyPropose.line(strconv.Itoa(l.Batch.Propose)))
+		if len(l.Batch.FollowUps) > 0 {
+			lines = append(lines, followUpsLine(l.Batch.FollowUps))
 		}
 	}
 	// The persona the run is launched with, which its record names
@@ -417,7 +417,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		return false, err
 	}
 	if svc != nil {
-		fault, err := s.servicesUp(r, string(j.Role), *svc)
+		fault, err := s.servicesUp(r, string(l.Role), *svc)
 		if err != nil || fault != "" {
 			if slot != nil {
 				slot.Release()
@@ -428,7 +428,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			return false, errors.Join(r.Append(fs, keyLaunchFailed.line(ended()), fault), s.collect(r))
 		}
 	}
-	c, err := s.Runner.Start(spec, j.Deadline.Sub(s.O.Now()), s.warning(r, at, j.Deadline, s.O.Now())) // to the deadline it records
+	c, err := s.Runner.Start(spec, l.Deadline.Sub(s.O.Now()), s.warning(r, at, l.Deadline, s.O.Now())) // to the deadline it records
 	// The slot's lock is held through the launch alone: the running
 	// container's daisy.credential label holds the slot after (section
 	// 7.10, rule 2; section 8).
@@ -441,25 +441,25 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	s.given[r.Dir] = secrets
 	s.watch(r.Dir, c, "")
 	fmt.Fprintf(s.Out, "%slaunched\n", runHead(r))
-	return true, errors.Join(s.capacityNote(j, r, capacity), s.inProgress(j, r))
+	return true, errors.Join(s.capacityNote(l, r, capacity), s.inProgress(l, r))
 }
 
-// inProgress writes the in-progress stage of run r of j once its container
+// inProgress writes the in-progress stage of run r of l once its container
 // has started (T20, T21): a refused launch never moves the issue, and the
-// collection moves it on from either stage, or back (section 5). j.Label
+// collection moves it on from either stage, or back (section 5). l.Label
 // is then the issue's stage, which the pair's second is launched on.
-func (s *Swarm) inProgress(j *Job, r Run) error {
-	to := InProgress(j.Role, j.Label)
+func (s *Swarm) inProgress(l *Launch, r Run) error {
+	to := InProgress(l.Role, l.Label)
 	if to == "" {
 		return nil
 	}
-	if err := s.Forge.Relabel(s.issueRef(j.N), j.Label, to); err != nil {
+	if err := s.Forge.Relabel(s.issueRef(l.N), l.Label, to); err != nil {
 		return err
 	}
-	s.moved(j.N, to)
-	fmt.Fprintf(s.Out, "%s%s → %s\n", runHead(r), j.Label, to)
-	from := j.Label
-	j.Label = to
+	s.moved(l.N, to)
+	fmt.Fprintf(s.Out, "%s%s → %s\n", runHead(r), l.Label, to)
+	from := l.Label
+	l.Label = to
 	return r.Append(s.O.FS(), keyRelabelled.line(from, to))
 }
 

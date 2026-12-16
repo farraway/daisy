@@ -72,15 +72,15 @@ func (s *Swarm) kept(n, sl int) (run Run, sha string, ok bool, err error) {
 	return Run{Dir: s.state().Run(name), N: n, K: k, Role: declare.WorkerRole}, m[3], true, nil
 }
 
-// start is where worker run j on slice sl of repository repo, on branch,
+// start is where worker run l on slice sl of repository repo, on branch,
 // starts (section 7.8, The start): open is whether the slice's pull
 // request is open. The mirrors are the pass's, fetched.
-func (s *Swarm) start(j *Job, sl int, repo declare.Repo, branch string, open bool) (Start, error) {
+func (s *Swarm) start(l *Launch, sl int, repo declare.Repo, branch string, open bool) (Start, error) {
 	none := Start{From: "base"}
 	if open {
 		none.From = "head"
 	}
-	run, sha, ok, err := s.kept(j.N, sl)
+	run, sha, ok, err := s.kept(l.N, sl)
 	if err != nil || !ok {
 		return none, err
 	}
@@ -104,7 +104,7 @@ func (s *Swarm) start(j *Job, sl int, repo declare.Repo, branch string, open boo
 		}
 	}
 	if ref == "" {
-		fmt.Fprintf(s.Err, "⚠ #%d worker run %d: kept commit %s of %s is not in %s's mirror; started as with no kept run\n", j.N, j.K, gitx.Short(sha), filepath.Base(run.Dir), repo.Name)
+		fmt.Fprintf(s.Err, "⚠ #%d worker run %d: kept commit %s of %s is not in %s's mirror; started as with no kept run\n", l.N, l.K, gitx.Short(sha), filepath.Base(run.Dir), repo.Name)
 		return none, nil
 	}
 	none.Kept, none.KeptSHA = filepath.Base(run.Dir), sha
@@ -113,7 +113,7 @@ func (s *Swarm) start(j *Job, sl int, repo declare.Repo, branch string, open boo
 		return none, err
 	}
 	if ended, known := res.EndTime(); known {
-		by, at, reset, err := j.startBase(ended)
+		by, at, reset, err := l.startBase(ended)
 		if err != nil {
 			return none, err
 		}

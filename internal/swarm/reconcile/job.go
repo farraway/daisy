@@ -44,66 +44,66 @@ type memory struct {
 // is not there names nothing and its line is left out; one there that
 // cannot be read, or is not Daisy's, is the error, the job's own
 // (unusableError).
-func (j *Job) readMemory() error {
-	j.mem = memory{}
-	if j.Batch != nil {
+func (l *Launch) readMemory() error {
+	l.mem = memory{}
+	if l.Batch != nil {
 		return nil
 	}
-	if _, planned := j.PlanText(); planned {
-		sz, err := j.size("plan.md")
+	if _, planned := l.PlanText(); planned {
+		sz, err := l.size("plan.md")
 		if err != nil {
 			return err
 		}
-		j.mem.noPlanFile = sz < 0
+		l.mem.noPlanFile = sz < 0
 	}
-	if j.Role == declare.OwnerRole {
+	if l.Role == declare.OwnerRole {
 		return nil
 	}
-	cur, open := j.current()
-	switch j.Role {
+	cur, open := l.current()
+	switch l.Role {
 	case declare.WorkerRole:
-		j.mem.slice, j.mem.repo, _ = j.WorkerSlice()
+		l.mem.slice, l.mem.repo, _ = l.WorkerSlice()
 	case declare.ArchitectRole:
 		if open {
-			j.mem.slice = sliceOf(cur, j.N)
+			l.mem.slice = sliceOf(cur, l.N)
 		}
 	default:
-		j.mem.slice, j.mem.repo = sliceOf(cur, j.N), cur.Repo
+		l.mem.slice, l.mem.repo = sliceOf(cur, l.N), cur.Repo
 	}
 	var err error
-	if j.mem.builder, err = j.size("builder.md"); err != nil {
+	if l.mem.builder, err = l.size("builder.md"); err != nil {
 		return err
 	}
-	j.mem.hasBuilder = j.mem.builder >= 0
-	if j.Role == declare.ArchitectRole {
-		if j.mem.kept, err = j.keptLines(); err != nil {
+	l.mem.hasBuilder = l.mem.builder >= 0
+	if l.Role == declare.ArchitectRole {
+		if l.mem.kept, err = l.keptLines(); err != nil {
 			return err
 		}
-	} else if _, planned := j.PlanText(); planned {
-		sz, err := j.size(path.Join("slices", itoa(j.mem.slice), "slice.md"))
+	} else if _, planned := l.PlanText(); planned {
+		sz, err := l.size(path.Join("slices", itoa(l.mem.slice), "slice.md"))
 		if err != nil {
 			return err
 		}
-		j.mem.sliceFile = sz >= 0
+		l.mem.sliceFile = sz >= 0
 	}
-	if j.mem.slice == 0 || !open {
+	if l.mem.slice == 0 || !open {
 		return nil
 	}
-	if j.Role != declare.ArchitectRole {
-		if _, m, ok := j.newestReport(cur); ok {
-			run := outputRun(j.N, m)
-			if sz, err := j.size(path.Join("texts", run+".md")); err != nil {
+	if l.Role != declare.ArchitectRole {
+		if _, m, ok := l.newestReport(cur); ok {
+			run := outputRun(l.N, m)
+			if sz, err := l.size(path.Join("texts", run+".md")); err != nil {
 				return err
 			} else if sz >= 0 {
-				j.mem.report = run
+				l.mem.report = run
 			}
 		}
 	}
-	if err := j.readRounds(); err != nil {
+	if err := l.readRounds(); err != nil {
 		return err
 	}
-	sz, err := j.size(path.Join("checks", cur.HeadSHA+".log"))
-	j.mem.check = sz >= 0
+	sz, err := l.size(path.Join("checks", cur.HeadSHA+".log"))
+	l.mem.check = sz >= 0
 	return err
 }
 
@@ -136,46 +136,46 @@ var (
 // 7.8, A round's file): its head, each review's verdict and the
 // [blocking] lines of its reviews (its diff's lines, each beginning
 // with a diff's mark, are neither).
-func (j *Job) readRounds() error {
-	rel := path.Join("slices", itoa(j.mem.slice), "rounds")
-	entries, err := j.Outputs.FS.ReadDir(j.memoryPath(rel))
+func (l *Launch) readRounds() error {
+	rel := path.Join("slices", itoa(l.mem.slice), "rounds")
+	entries, err := l.Outputs.FS.ReadDir(l.memoryPath(rel))
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
-		return workspaceUnusable(j.N, rel, 0, err)
+		return workspaceUnusable(l.N, rel, 0, err)
 	}
 	latest := 0
 	for _, e := range entries {
 		if m := roundFile.FindStringSubmatch(e.Name()); m != nil {
 			r, _ := strconv.Atoi(m[1])
-			j.mem.rounds, latest = j.mem.rounds+1, max(latest, r)
+			l.mem.rounds, latest = l.mem.rounds+1, max(latest, r)
 		}
 	}
 	if latest == 0 {
 		return nil
 	}
 	file := path.Join(rel, itoa(latest)+".md")
-	b, err := j.Outputs.FS.ReadFile(j.memoryPath(file))
+	b, err := l.Outputs.FS.ReadFile(l.memoryPath(file))
 	if err != nil {
-		return workspaceUnusable(j.N, file, 0, err)
+		return workspaceUnusable(l.N, file, 0, err)
 	}
 	lines := strings.Split(string(b), "\n")
 	h := roundHeading.FindStringSubmatch(lines[0])
 	if h == nil || h[1] != itoa(latest) {
-		return workspaceUnusable(j.N, file, 0, errors.New("not a round's file: its first line is not `# Round <r> on <sha>`"))
+		return workspaceUnusable(l.N, file, 0, errors.New("not a round's file: its first line is not `# Round <r> on <sha>`"))
 	}
 	var verdicts []string
 	blocking := 0
-	for _, l := range lines[1:] {
-		if m := roundReview.FindStringSubmatch(l); m != nil {
+	for _, line := range lines[1:] {
+		if m := roundReview.FindStringSubmatch(line); m != nil {
 			verdicts = append(verdicts, m[1]+" "+m[2])
-		} else if strings.HasPrefix(l, "[blocking]") {
+		} else if strings.HasPrefix(line, "[blocking]") {
 			blocking++
 		}
 	}
-	j.mem.lastRound = latest
-	j.mem.latest = fmt.Sprintf("%d on %s: %s, %d blocking", latest, gitx.Short(h[2]), strings.Join(verdicts, ", "), blocking)
+	l.mem.lastRound = latest
+	l.mem.latest = fmt.Sprintf("%d on %s: %s, %d blocking", latest, gitx.Short(h[2]), strings.Join(verdicts, ", "), blocking)
 	return nil
 }
 
@@ -218,30 +218,30 @@ func (j *Job) keptLines() ([]string, error) {
 // jobSection is the prompt's # Job (section 7.8, The prompt): each line
 // that names something, in the spec's order, but `- Plan: none: there is
 // no plan.` for a job with none (the owner's left out).
-func (j *Job) jobSection() string {
+func (l *Launch) jobSection() string {
 	at := func(rel string) string { return MemoryMount + "/" + rel }
 	lines := []string{"- Workspace: " + MemoryMount + ", read-only, kept by Daisy; the forge holds its texts for people, cut when long"}
-	plan, planned := j.PlanText()
-	_, pm, _ := j.Plan()
+	plan, planned := l.PlanText()
+	_, pm, _ := l.Plan()
 	S := max(1, len(Slices(plan)))
 	switch {
-	case planned && j.mem.noPlanFile: // its line names nothing: the plan is its entry in # Thread
+	case planned && l.mem.noPlanFile: // its line names nothing: the plan is its entry in # Thread
 	case planned:
 		line := fmt.Sprintf("- Plan: %s, architect run %d, %s, %s", at("plan.md"), pm.Run, plural(len(plan), "byte"), plural(S, "slice"))
 		if a := len(amendmentHeading.FindAllString(plan, -1)); a > 0 {
 			line += ", " + plural(a, "amendment")
 		}
 		lines = append(lines, line)
-	case j.Role != declare.OwnerRole:
+	case l.Role != declare.OwnerRole:
 		lines = append(lines, "- Plan: none: there is no plan.")
 	}
-	if planned && j.mem.hasBuilder {
-		lines = append(lines, fmt.Sprintf("- Builder plan: %s, architect run %d, %s", at("builder.md"), pm.Run, plural(int(j.mem.builder), "byte")))
+	if planned && l.mem.hasBuilder {
+		lines = append(lines, fmt.Sprintf("- Builder plan: %s, architect run %d, %s", at("builder.md"), pm.Run, plural(int(l.mem.builder), "byte")))
 	}
-	if j.mem.sliceFile {
-		line := fmt.Sprintf("- Slice: %s, slice %d of %d in %s", at(path.Join("slices", itoa(j.mem.slice), "slice.md")), j.mem.slice, S, j.mem.repo)
-		if ls := sliceLines(plan); j.mem.slice <= len(ls) {
-			step := ls[j.mem.slice-1]
+	if l.mem.sliceFile {
+		line := fmt.Sprintf("- Slice: %s, slice %d of %d in %s", at(path.Join("slices", itoa(l.mem.slice), "slice.md")), l.mem.slice, S, l.mem.repo)
+		if ls := sliceLines(plan); l.mem.slice <= len(ls) {
+			step := ls[l.mem.slice-1]
 			if m := sliceRepo.FindStringSubmatch(step); m != nil {
 				step = step[len(m[0]):]
 			} else {
@@ -251,41 +251,41 @@ func (j *Job) jobSection() string {
 		}
 		lines = append(lines, line)
 	}
-	if j.Role == declare.WorkerRole && j.Start.From != "" {
-		lines = append(lines, "- Start: "+j.startLine())
+	if l.Role == declare.WorkerRole && l.Start.From != "" {
+		lines = append(lines, "- Start: "+l.startLine())
 	}
-	if j.mem.report != "" {
-		lines = append(lines, fmt.Sprintf("- Report: %s, the worker's newest report on slice %d", at("texts/"+j.mem.report+".md"), j.mem.slice))
+	if l.mem.report != "" {
+		lines = append(lines, fmt.Sprintf("- Report: %s, the worker's newest report on slice %d", at("texts/"+l.mem.report+".md"), l.mem.slice))
 	}
-	if j.mem.rounds > 0 {
-		lines = append(lines, fmt.Sprintf("- Rounds: %s/, %d completed; the latest, %s", at(path.Join("slices", itoa(j.mem.slice), "rounds")), j.mem.rounds, j.mem.latest))
+	if l.mem.rounds > 0 {
+		lines = append(lines, fmt.Sprintf("- Rounds: %s/, %d completed; the latest, %s", at(path.Join("slices", itoa(l.mem.slice), "rounds")), l.mem.rounds, l.mem.latest))
 	}
-	if j.mem.check {
-		cur, _ := j.current()
-		first, _, _ := strings.Cut(j.Check, "\n")
+	if l.mem.check {
+		cur, _ := l.current()
+		first, _, _ := strings.Cut(l.Check, "\n")
 		first = strings.Replace(first, " on "+cur.HeadSHA+": ", " on "+gitx.Short(cur.HeadSHA)+": ", 1)
 		lines = append(lines, fmt.Sprintf("- Check: %s, %s", at("checks/"+cur.HeadSHA+".log"), first))
 	}
-	for _, k := range j.mem.kept {
+	for _, k := range l.mem.kept {
 		lines = append(lines, "- Kept: "+k)
 	}
-	if j.Role.ReadsBranches() {
+	if l.Role.ReadsBranches() {
 		other := "other open swarm branches"
-		if j.Branches == 1 {
+		if l.Branches == 1 {
 			other = "other open swarm branch"
 		}
-		lines = append(lines, fmt.Sprintf("- Branches: %s/branches.md, %d %s", IOMount, j.Branches, other))
+		lines = append(lines, fmt.Sprintf("- Branches: %s/branches.md, %d %s", IOMount, l.Branches, other))
 	}
 	return "# Job\n\n" + strings.Join(lines, "\n")
 }
 
 // startLine is the worker's Start line after its `- Start: ` (section
 // 7.8, The start): where its clone starts, and why.
-func (j *Job) startLine() string {
-	st := j.Start
-	cur, _ := j.current()
-	_, k, _ := strings.Cut(strings.TrimPrefix(st.Kept, itoa(j.N)+"-"), "worker-")
-	none := j.Cfg.Base
+func (l *Launch) startLine() string {
+	st := l.Start
+	cur, _ := l.current()
+	_, k, _ := strings.Cut(strings.TrimPrefix(st.Kept, itoa(l.N)+"-"), "worker-")
+	none := l.Cfg.Base
 	if st.From == "head" {
 		none = "the pull request's head " + gitx.Short(cur.HeadSHA)
 	}
@@ -304,12 +304,12 @@ func (j *Job) startLine() string {
 // to their slice (section 7.4): the slice first, then the builder plan
 // and the plan as they need them; "" when there is no slice file (no
 // plan).
-func (j *Job) sliceSentence() string {
-	if !j.mem.sliceFile {
+func (l *Launch) sliceSentence() string {
+	if !l.mem.sliceFile {
 		return ""
 	}
-	slice := fmt.Sprintf("Read slice %d, %s/slices/%d/slice.md, first; then ", j.mem.slice, MemoryMount, j.mem.slice)
-	if j.mem.hasBuilder {
+	slice := fmt.Sprintf("Read slice %d, %s/slices/%d/slice.md, first; then ", l.mem.slice, MemoryMount, l.mem.slice)
+	if l.mem.hasBuilder {
 		return slice + "the builder plan, " + MemoryMount + "/builder.md, and the plan, " + MemoryMount + "/plan.md, as you need them."
 	}
 	return slice + "the plan, " + MemoryMount + "/plan.md, as you need it."

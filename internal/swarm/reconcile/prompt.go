@@ -16,52 +16,65 @@ import (
 	"daisy/internal/swarm/provider"
 )
 
-// Job is what one run's two prompt files are rendered from (section 7.3):
-// the declaration, the run, and the forge and <state> as read in this
-// pass. A batch run, the owner's or the QA's, is issue 0 with
-// Batch set.
+// Job is a job as one pass reads it (section 1: a job is one issue):
+// the issue with its comments, its pull requests by slice and the
+// current one's thread, what the pass reads for it from <state> and the
+// mirrors, and the accepted plan from its workspace, under the
+// declaration. A pass reads it once; every run it launches on the issue
+// is a Launch sharing it. A batch run, the owner's or the QA's, is on no
+// issue: its Job is issue 0's, the declaration alone.
 type Job struct {
 	Cfg        declare.Config
 	Host       string // <forge-host>
 	SwarmLogin string
-	N, K       int
-	Role       declare.Role
-	Label      string // the stage the run is launched on
-	Time       time.Time
-	Deadline   time.Time     // when the run is stopped, its start plus timeout, which its Task text names (section 7.10, rule 5)
-	Persona    string        // prompts/<role>.md as read
-	RunsOn     declare.Entry // the persona or the fallback entry the run launches on (section 7.10); unset, the persona
-	Parts      []PromptPart  // the prompt parts swarm.json adds to the role's prompt, in its order (section 7.3)
+	N          int
+	Label      string    // the issue's stage, which a run is launched on; a launch's in-progress write moves it (Swarm.inProgress)
+	Time       time.Time // when the pass read the job, which its runs' prompts are stamped with
 
-	Issue forge.Issue  // with its comments
-	Pulls []forge.Pull // Pulls(n), by slice
-	Known []string     // the repositories the swarm holds a mirror of (SliceRepos)
-	Pull  *PullThread  // the current pull request's thread, when it is open
-	Check string       // the # Check section's text for the current head
-	Batch *Batch       // a batch run's, the owner's or the QA's
-	Red   *RedMain     // a worker's whose job's merge broke its repository's red base (section 12.1, The red main)
-	Notes []Note       // the research notes in the run's copy, with `notes`
-	Repos []RepoNote   // the swarm's notes about each repository the run works in (section 4), in a swarm repository's clone
+	Issue     forge.Issue  // with its comments
+	Pulls     []forge.Pull // Pulls(n), by slice
+	Known     []string     // the repositories the swarm holds a mirror of (SliceRepos)
+	Pull      *PullThread  // the current pull request's thread, when it is open
+	Check     string       // the # Check section's text for the current head
+	Artifacts []Artifact   // the screenshots of the worker run that pushed the current head, which a reviewer's prompt lists (section 7.3)
+	Red       *RedMain     // the job's merge broke its repository's red base, which its worker is told (section 12.1, The red main)
+	Outputs   Outputs      // <state>, where the job's workspace and its runs are read
+	planText  string       // the accepted plan as readPlan read it from the job's workspace (Outputs.JobPlan)
+	planned   bool         // readPlan found a plan
+
+	Rulings  []string // on plan-1-accepted between slices: the rulings changed since the plan, each `<name>:<path>`, which run the architect (section 6)
+	Replan   *Entry   // on plan-1-accepted between slices: the maintainer's re-plan request since the plan (section 6, The re-plan)
+	Question bool     // the issue carries swarm:question: its run, the architect's or the owner's, answers it (section 6)
+	Requests []Entry  // the pending amendment requests, which the architect's run checks (section 6, The amendment)
+}
+
+// Launch is one run of a role on a job, as its two prompt files are
+// rendered from it (section 7.3): the job, shared with the pass's other
+// runs on the issue, and the run's own: its role and number, its
+// persona and the entry it launches on, its deadline, and what its
+// launch reads for it alone. A batch run's has Batch set.
+type Launch struct {
+	*Job
+	K        int
+	Role     declare.Role
+	Deadline time.Time     // when the run is stopped, its start plus timeout, which its Task text names (section 7.10, rule 5)
+	Persona  string        // prompts/<role>.md as read
+	RunsOn   declare.Entry // the persona or the fallback entry the run launches on (section 7.10); unset, the persona
+	Parts    []PromptPart  // the prompt parts swarm.json adds to the role's prompt, in its order (section 7.3)
+
+	Batch *Batch     // a batch run's, the owner's or the QA's
+	Notes []Note     // the research notes in the run's copy, with `notes`
+	Repos []RepoNote // the swarm's notes about each repository the run works in (section 4), in a swarm repository's clone
 
 	Praxis  string // PraxisFile in the installed root, as read, for the roles that build (declare.Role.Builds)
 	Testing string // TestingFile there, as read
 
-	Resources []Listed   // each resource and reference path, as # Resources lists them (section 7.3)
-	Artifacts []Artifact // the screenshots of the worker run that pushed the current head, which a reviewer's prompt lists (section 7.3)
-	Outputs   Outputs    // <state>, where the job's workspace and its runs are read
-	planText  string     // the accepted plan as readPlan read it from the job's workspace (Outputs.JobPlan)
-	planned   bool       // readPlan found a plan
-	textErr   error      // the first read of a member text Render showed (shownText) that failed
-
-	Rulings  []string // the architect's on plan-1-accepted: the rulings changed since the plan, each `<name>:<path>` (section 6)
-	Replan   *Entry   // the architect's on plan-1-accepted: the maintainer's re-plan request since the plan (section 6, The re-plan)
-	Question bool     // the architect's or the owner's run answers the issue's question (swarm:question, section 6)
-	Requests []Entry  // the architect's run checks these pending amendment requests (section 6, The amendment)
-	Start    Start    // a worker's: where its clone starts and why (section 7.8, The start)
-	Branches int      // the lines of the run's branches.md, for the roles that read them (declare.Role.ReadsBranches) (section 7.8, The open branches)
-	mem      memory   // what # Job points to in the job's workspace, as readMemory read it
-	blocked  bool     // the launch blocked the issue on a file of the job's it cannot use, so the pair's second reviewer is not launched
-
+	Resources []Listed // each resource and reference path, as # Resources lists them (section 7.3)
+	Start     Start    // a worker's: where its clone starts and why (section 7.8, The start)
+	Branches  int      // the lines of the run's branches.md, for the roles that read them (declare.Role.ReadsBranches) (section 7.8, The open branches)
+	mem       memory   // what # Job points to in the job's workspace, as readMemory read it
+	textErr   error    // the first read of a member text Render showed (shownText) that failed
+	blocked   bool     // the launch blocked the issue on a file of the job's it cannot use, so the pair's second reviewer is not launched
 }
 
 // PromptPart is a prompt_parts file as read for a run: its path in the
@@ -108,66 +121,66 @@ func endStamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 // Render is the run's system.md and prompt.md. Each member text the
 // prompt shows is read from the job's workspace (shownText); a read that
-// failed is left in j for the launch (TextErr). system.md writes the
+// failed is left in l for the launch (TextErr). system.md writes the
 // blocks every run of the role shares first and the run's own header
 // and # Task last, so that runs of one role share a prefix a provider's
 // prompt cache keeps (section 7.3), the role's # Output contract right
 // after # Persona, before the prompt parts (decision 167 as amended).
-func Render(j *Job) (system, prompt string) {
-	j.textErr = nil
-	head := fmt.Sprintf("%s#%d %s run %d, %s -->", j.Cfg.Forge.Repo, j.N, j.Role, j.K, stamp(j.Time))
-	prompt = j.prompt(head)
-	sys := []string{"# Persona", Shift(trim(j.Persona), 1)}
-	if out := Output(j.Role); out != "" {
+func Render(l *Launch) (system, prompt string) {
+	l.textErr = nil
+	head := fmt.Sprintf("%s#%d %s run %d, %s -->", l.Cfg.Forge.Repo, l.N, l.Role, l.K, stamp(l.Time))
+	prompt = l.prompt(head)
+	sys := []string{"# Persona", Shift(trim(l.Persona), 1)}
+	if out := Output(l.Role); out != "" {
 		sys = append(sys, "# Output", out)
 	}
-	for _, p := range j.Parts {
+	for _, p := range l.Parts {
 		sys = append(sys, "# Prompt part: "+p.Path, Shift(trim(p.Text), 1))
 	}
-	if j.Role.Builds() {
-		for _, b := range [][2]string{{"# Praxis", j.Praxis}, {"# Testing", skillBody(j.Testing)}} {
+	if l.Role.Builds() {
+		for _, b := range [][2]string{{"# Praxis", l.Praxis}, {"# Testing", skillBody(l.Testing)}} {
 			if text := trim(b[1]); strings.TrimSpace(text) != "" {
 				sys = append(sys, b[0], Shift(text, 1))
 			}
 		}
 	}
-	for _, n := range j.Repos {
+	for _, n := range l.Repos {
 		sys = append(sys, "# Repository notes: "+n.Name, Shift(trim(n.Text), 1))
 	}
-	return doc(append(sys, "# Resources", j.resources(), "<!-- daisy-swarm system: "+head, "# Task", j.task())...), prompt
+	return doc(append(sys, "# Resources", l.resources(), "<!-- daisy-swarm system: "+head, "# Task", l.task())...), prompt
 }
 
 // prompt is the run's prompt.md.
-func (j *Job) prompt(head string) string {
-	blocks := []string{"<!-- daisy-swarm prompt: " + head, j.repository()}
-	if j.Cfg.Notes && j.Role.WritesNotes() {
-		blocks = append(blocks, "# Research notes", j.notes())
+func (l *Launch) prompt(head string) string {
+	blocks := []string{"<!-- daisy-swarm prompt: " + head, l.repository()}
+	if l.Cfg.Notes && l.Role.WritesNotes() {
+		blocks = append(blocks, "# Research notes", l.notes())
 	}
-	if j.Batch != nil {
-		return doc(append(blocks, j.Batch.sections(j)...)...)
+	if l.Batch != nil {
+		return doc(append(blocks, l.Batch.sections(l)...)...)
 	}
-	blocks = append(blocks, j.issue(), j.jobSection())
-	cur, open := j.current()
-	reviewer := j.Role.Reviews()
+	blocks = append(blocks, l.issue(), l.jobSection())
+	cur, open := l.current()
+	reviewer := l.Role.Reviews()
 	switch {
-	case j.Role.Answers():
-		blocks = append(blocks, "# Thread", j.thread())
+	case l.Role.Answers():
+		blocks = append(blocks, "# Thread", l.thread())
 		switch {
-		case j.Role == declare.ArchitectRole && open:
-			blocks = append(blocks, j.earlier(), j.pullRequest(cur), "# Check", j.Check)
-		case j.Role == declare.ArchitectRole && j.Label == forge.PlanAccepted:
-			blocks = append(blocks, j.earlier())
+		case l.Role == declare.ArchitectRole && open:
+			blocks = append(blocks, l.earlier(), l.pullRequest(cur), "# Check", l.Check)
+		case l.Role == declare.ArchitectRole && l.Label == forge.PlanAccepted:
+			blocks = append(blocks, l.earlier())
 		}
 	default:
-		if j.Role == declare.WorkerRole && j.Label == forge.PlanAccepted {
-			blocks = append(blocks, "# Direction", j.direction())
+		if l.Role == declare.WorkerRole && l.Label == forge.PlanAccepted {
+			blocks = append(blocks, "# Direction", l.direction())
 		}
-		blocks = append(blocks, j.questions(), j.earlier())
-		if open || j.Label == forge.ChangesRequested || reviewer {
-			blocks = append(blocks, j.pullRequest(cur), "# Check", j.Check)
+		blocks = append(blocks, l.questions(), l.earlier())
+		if open || l.Label == forge.ChangesRequested || reviewer {
+			blocks = append(blocks, l.pullRequest(cur), "# Check", l.Check)
 		}
-		if reviewer && len(j.Artifacts) > 0 {
-			blocks = append(blocks, "# Artifacts", j.artifactsSection())
+		if reviewer && len(l.Artifacts) > 0 {
+			blocks = append(blocks, "# Artifacts", l.artifactsSection())
 		}
 	}
 	return doc(blocks...)
@@ -371,60 +384,60 @@ func (j *Job) repo(name string) declare.Repo {
 }
 
 // RunRepo is the repository a worker or reviewer run works in.
-func (j *Job) RunRepo() string {
-	if j.Role == declare.WorkerRole {
-		_, r, _ := j.WorkerSlice()
+func (l *Launch) RunRepo() string {
+	if l.Role == declare.WorkerRole {
+		_, r, _ := l.WorkerSlice()
 		return r
 	}
-	cur, _ := j.current()
+	cur, _ := l.current()
 	return cur.Repo
 }
 
 // workRepo is the repository whose checkout is the member's working
 // directory (section 7.2's <W>): the run's, the first declared for a role
 // that clones every repository (declare.Role.ClonesEvery); "" when none is declared.
-func (j *Job) workRepo() string {
-	if !j.Role.ClonesEvery() {
-		return j.RunRepo()
+func (l *Launch) workRepo() string {
+	if !l.Role.ClonesEvery() {
+		return l.RunRepo()
 	}
-	if names := j.names(); len(names) > 0 {
+	if names := l.names(); len(names) > 0 {
 		return names[0]
 	}
 	return ""
 }
 
-func (j *Job) repository() string {
-	lines := []string{"# Repository", "", "- Issues: " + j.Cfg.Forge.Repo + " on " + j.Host}
+func (l *Launch) repository() string {
+	lines := []string{"# Repository", "", "- Issues: " + l.Cfg.Forge.Repo + " on " + l.Host}
 	clone := func(path, name, branch string) {
-		r := j.repo(name)
+		r := l.repo(name)
 		check := "no check declared"
 		if len(r.Check) > 0 {
 			check = "check " + declare.ShellLine(r.Check)
 		}
-		lines = append(lines, fmt.Sprintf("- Clone %s: %s/%s, branch %s, base %s, %s", path, owner(j.Cfg), name, branch, j.Cfg.Base, check))
+		lines = append(lines, fmt.Sprintf("- Clone %s: %s/%s, branch %s, base %s, %s", path, owner(l.Cfg), name, branch, l.Cfg.Base, check))
 	}
 	switch {
-	case j.Role.ClonesEvery():
-		for _, n := range j.names() {
-			clone(WorkMount+"/"+n, n, j.Cfg.Base)
+	case l.Role.ClonesEvery():
+		for _, n := range l.names() {
+			clone(WorkMount+"/"+n, n, l.Cfg.Base)
 		}
-	case j.Role == declare.WorkerRole:
-		s, r, _ := j.WorkerSlice()
-		clone(WorkMount+"/"+r, r, fmt.Sprintf("swarm/%d-%d", j.N, s))
+	case l.Role == declare.WorkerRole:
+		s, r, _ := l.WorkerSlice()
+		clone(WorkMount+"/"+r, r, fmt.Sprintf("swarm/%d-%d", l.N, s))
 	default:
-		cur, _ := j.current()
+		cur, _ := l.current()
 		clone(WorkMount+"/"+cur.Repo, cur.Repo, cur.Head)
 	}
-	if repo := j.workRepo(); repo != "" && Workdir(j.provider(), repo) == JobMount {
+	if repo := l.workRepo(); repo != "" && Workdir(l.provider(), repo) == JobMount {
 		lines = append(lines, "- Working directory: "+JobMount+", holding every clone under "+WorkMount+"; the repository is "+WorkMount+"/"+repo)
 	}
-	if j.Batch == nil {
+	if l.Batch == nil {
 		lines = append(lines, "- Job workspace (read-only): "+MemoryMount)
 	}
 	switch {
-	case j.Cfg.Notes && j.Role.WritesNotes():
-		lines = append(lines, "- Research notes: "+NotesMount+", "+notesHome(j.Cfg)+", pushed by Daisy after the run")
-	case j.Cfg.Notes:
+	case l.Cfg.Notes && l.Role.WritesNotes():
+		lines = append(lines, "- Research notes: "+NotesMount+", "+notesHome(l.Cfg)+", pushed by Daisy after the run")
+	case l.Cfg.Notes:
 		lines = append(lines, "- Research notes (read-only): "+NotesMount)
 	}
 	return strings.Join(lines, "\n")
@@ -432,15 +445,15 @@ func (j *Job) repository() string {
 
 // resources is system.md's # Resources (section 7.3): a line per
 // resource, its mount, its index page and its note, or None.
-func (j *Job) resources() string {
+func (l *Launch) resources() string {
 	var lines []string
-	for _, l := range j.Resources {
-		line := "- " + l.Mount
-		if l.Index != "" {
-			line += " (index: " + l.Index + ")"
+	for _, res := range l.Resources {
+		line := "- " + res.Mount
+		if res.Index != "" {
+			line += " (index: " + res.Index + ")"
 		}
-		if l.Note != "" {
-			line += " — " + l.Note
+		if res.Note != "" {
+			line += " — " + res.Note
 		}
 		lines = append(lines, line)
 	}
@@ -484,22 +497,22 @@ func Workdir(prov, repo string) string {
 
 // provider is the provider the run launches on: its RunsOn entry's, else
 // the role's persona's.
-func (j *Job) provider() string {
-	if j.RunsOn.Provider != "" {
-		return j.RunsOn.Provider
+func (l *Launch) provider() string {
+	if l.RunsOn.Provider != "" {
+		return l.RunsOn.Provider
 	}
-	return j.Cfg.Personas[j.Role].Provider
+	return l.Cfg.Personas[l.Role].Provider
 }
 
-func (j *Job) issue() string {
-	is := j.Issue
+func (l *Launch) issue() string {
+	is := l.Issue
 	opened := fmt.Sprintf("Opened by %s at %s.", is.Author, stamp(is.Created))
 	e := bodyEntry(is)
 	body := e.Body
-	if m, ok := Swarms(e, j.SwarmLogin); ok {
+	if m, ok := Swarms(e, l.SwarmLogin); ok {
 		opened = fmt.Sprintf("Opened by %s, run %d, at %s.", m.Role, m.Run, stamp(is.Created))
-		body = j.proposal(m, swarmText(body))
-	} else if !j.trusted(is.Author) {
+		body = l.proposal(m, swarmText(body))
+	} else if !l.trusted(is.Author) {
 		// The body is its opener's entry (section 6), and it can be edited
 		// after the maintainer labelled the issue.
 		opened = fmt.Sprintf("Opened by %s at %s (not trusted; content omitted).", is.Author, stamp(is.Created))
@@ -509,12 +522,12 @@ func (j *Job) issue() string {
 }
 
 // entry is one thread entry at heading level, with suffix after its time.
-func (j *Job) entry(level int, e Entry, suffix string) string {
+func (l *Launch) entry(level int, e Entry, suffix string) string {
 	h := strings.Repeat("#", level)
-	if m, ok := Swarms(e, j.SwarmLogin); ok {
-		return doc(fmt.Sprintf("%s %s, run %d, at %s%s", h, m.Role, m.Run, stamp(e.Created), suffix), Shift(trim(j.shownText(m, swarmText(e.Body))), level))
+	if m, ok := Swarms(e, l.SwarmLogin); ok {
+		return doc(fmt.Sprintf("%s %s, run %d, at %s%s", h, m.Role, m.Run, stamp(e.Created), suffix), Shift(trim(l.shownText(m, swarmText(e.Body))), level))
 	}
-	if !j.trusted(e.Author) {
+	if !l.trusted(e.Author) {
 		return fmt.Sprintf("%s %s at %s%s (not trusted; content omitted)", h, e.Author, stamp(e.Created), suffix)
 	}
 	return doc(fmt.Sprintf("%s %s at %s%s", h, e.Author, stamp(e.Created), suffix), Shift(trim(e.Body), level))
@@ -538,29 +551,29 @@ func orNone(blocks []string) string {
 // plan.md (section 7.8, The prompt), each role's newest other entry
 // whole, and every older one its heading alone, so that a prompt stops
 // growing with the plan's revisions.
-func (j *Job) thread() string {
+func (l *Launch) thread() string {
 	newest := map[declare.Role]Entry{}
 	runs := map[declare.Role]int{}
-	for _, c := range j.Issue.Comments {
+	for _, c := range l.Issue.Comments {
 		e := commentEntry(c)
-		if m, ok := Swarms(e, j.SwarmLogin); ok && m.Kind == "" && !e.Created.Before(newest[m.Role].Created) {
+		if m, ok := Swarms(e, l.SwarmLogin); ok && m.Kind == "" && !e.Created.Before(newest[m.Role].Created) {
 			newest[m.Role], runs[m.Role] = e, m.Run
 		}
 	}
-	plan, _, planned := j.Plan()
+	plan, _, planned := l.Plan()
 	var out []string
-	for _, c := range j.Issue.Comments {
+	for _, c := range l.Issue.Comments {
 		e := commentEntry(c)
-		m, ok := Swarms(e, j.SwarmLogin)
+		m, ok := Swarms(e, l.SwarmLogin)
 		switch {
 		case ok && m.Kind != "":
 			continue
-		case planned && same(e, plan) && !j.mem.noPlanFile:
+		case planned && same(e, plan) && !l.mem.noPlanFile:
 			out = append(out, fmt.Sprintf("## %s, run %d, at %s (the accepted plan: whole in %s/plan.md)", m.Role, m.Run, stamp(e.Created), MemoryMount))
 		case ok && !same(e, newest[m.Role]):
 			out = append(out, fmt.Sprintf("## %s, run %d, at %s (superseded by run %d; content omitted)", m.Role, m.Run, stamp(e.Created), runs[m.Role]))
 		default:
-			out = append(out, trim(j.entry(2, e, "")))
+			out = append(out, trim(l.entry(2, e, "")))
 		}
 	}
 	return orNone(out)
@@ -604,31 +617,41 @@ func cutOf(run, text string) (at, end int) {
 }
 
 // proposal is the issue body of the swarm's marked m, posted its text as
+// posted, as a prompt shows it (Outputs.proposal). A read that fails is
+// kept for the launch (TextErr), the body shown as posted.
+func (l *Launch) proposal(m Mark, posted string) string {
+	text, err := l.Outputs.proposal(m, posted)
+	if err != nil && l.textErr == nil {
+		l.textErr = err
+	}
+	return text
+}
+
+// proposal is the issue body of the swarm's marked m, posted its text as
 // posted: when Daisy cut it on the forge (section 7.5), the proposal
 // whole, read from its batch run's out.md (Outputs.Text), the proposal
 // there whose body begins as the post's text before the note does; else
-// as posted. A read that fails is kept for the launch (TextErr), the
-// body shown as posted.
-func (j *Job) proposal(m Mark, posted string) string {
+// as posted, and as posted, with the error, when that read fails.
+func (o Outputs) proposal(m Mark, posted string) (string, error) {
 	run := outputRun(0, m)
 	at, _ := cutOf(run, posted)
-	if at < 0 || m.Kind != "" || j.Outputs.FS == nil {
-		return posted
+	if at < 0 || m.Kind != "" || o.FS == nil {
+		return posted, nil
 	}
-	out, ok, err := j.Outputs.Text(run)
-	if err != nil && j.textErr == nil {
-		j.textErr = fmt.Errorf("output %s: %w", run, err)
+	out, ok, err := o.Text(run)
+	if err != nil {
+		err = fmt.Errorf("output %s: %w", run, err)
 	}
 	if !ok {
-		return posted
+		return posted, err
 	}
 	_, _, _, ps := Proposals(out)
 	for _, p := range ps {
 		if strings.HasPrefix(p.Body, posted[:at-1]) {
-			return p.Body
+			return p.Body, err
 		}
 	}
-	return posted
+	return posted, err
 }
 
 // cutTail is what follows the run in a cut's note to the end of its line
@@ -642,14 +665,14 @@ var cutTail = regexp.MustCompile(`^(?: and attached as \[[^\]\n]*\]\([^)\s]*\)|;
 // its first lines (Job.text), so that no cut text reaches a prompt; with
 // no workspace to read (no Outputs), as posted. A read that fails is kept for the launch, which
 // blocks the issue on it (TextErr), and the text shown as posted.
-func (j *Job) shownText(m Mark, posted string) string {
-	if j.Outputs.FS == nil {
+func (l *Launch) shownText(m Mark, posted string) string {
+	if l.Outputs.FS == nil {
 		return posted
 	}
-	text, err := j.text(m, posted)
+	text, err := l.text(m, posted)
 	if err != nil {
-		if j.textErr == nil {
-			j.textErr = err
+		if l.textErr == nil {
+			l.textErr = err
 		}
 		return posted
 	}
@@ -658,7 +681,7 @@ func (j *Job) shownText(m Mark, posted string) string {
 
 // TextErr is the first read of a member text the prompt Render made last
 // shows that failed, nil when none did.
-func (j *Job) TextErr() error { return j.textErr }
+func (l *Launch) TextErr() error { return l.textErr }
 
 func same(a, b Entry) bool {
 	return a.Author == b.Author && a.Body == b.Body && a.Created.Equal(b.Created)
@@ -671,18 +694,18 @@ func same(a, b Entry) bool {
 // one when there is no plan; never an amendment request, which reaches
 // the members only as the architect's amendment (section 6, The
 // amendment).
-func (j *Job) direction() string {
-	basis, _, hasPlan := j.Plan()
-	if st, _, ok := j.newestArchitect(func(text string) bool { return strings.HasPrefix(text, stands) }); hasPlan && ok && st.Created.After(basis.Created) {
+func (l *Launch) direction() string {
+	basis, _, hasPlan := l.Plan()
+	if st, _, ok := l.newestArchitect(func(text string) bool { return strings.HasPrefix(text, stands) }); hasPlan && ok && st.Created.After(basis.Created) {
 		basis = st
 	}
 	var out []string
-	for _, c := range j.Issue.Comments {
+	for _, c := range l.Issue.Comments {
 		e := commentEntry(c)
-		if _, swarm := Swarms(e, j.SwarmLogin); swarm || !j.trusted(c.Author) || (hasPlan && !c.Created.After(basis.Created)) || isAmendmentRequest(c.Body) {
+		if _, swarm := Swarms(e, l.SwarmLogin); swarm || !l.trusted(c.Author) || (hasPlan && !c.Created.After(basis.Created)) || isAmendmentRequest(c.Body) {
 			continue
 		}
-		out = append(out, trim(j.entry(2, e, "")))
+		out = append(out, trim(l.entry(2, e, "")))
 	}
 	return orNone(out)
 }
@@ -690,11 +713,11 @@ func (j *Job) direction() string {
 // earlier is the issue's pull requests before the slice the run works
 // on: every one but the current while it is open, every one when the
 // worker starts the next slice.
-func (j *Job) earlier() string {
+func (l *Launch) earlier() string {
 	var out []string
-	_, open := j.current()
-	for i, p := range j.Pulls {
-		if open && i == len(j.Pulls)-1 {
+	_, open := l.current()
+	for i, p := range l.Pulls {
+		if open && i == len(l.Pulls)-1 {
 			break
 		}
 		state := "closed"
@@ -785,9 +808,9 @@ const (
 // of the head as it stands); the worker the latest round's findings, the
 // reviews whole in the job's workspace (section 7.8, The prompt), and the
 // rest as lines; the architect every round's findings.
-func (j *Job) shown(rounds []round, current roundKey) []int {
+func (l *Launch) shown(rounds []round, current roundKey) []int {
 	modes := make([]int, len(rounds))
-	switch j.Role {
+	switch l.Role {
 	case declare.AdversaryRole, declare.SympatheticRole:
 		prev := -1
 		for i, rd := range rounds {
@@ -822,7 +845,7 @@ func (j *Job) shown(rounds []round, current roundKey) []int {
 // worker's answer without a commit (one of answers, Answers) or, with
 // none between, the maintainer's comment. A review is counted whole, as
 // shownText reads it.
-func (j *Job) roundLines(rounds []round, modes []int, answers []time.Time) []string {
+func (l *Launch) roundLines(rounds []round, modes []int, answers []time.Time) []string {
 	var out []string
 	for i, rd := range rounds {
 		if modes[i] != roundLine {
@@ -831,8 +854,8 @@ func (j *Job) roundLines(rounds []round, modes []int, answers []time.Time) []str
 		b := 0
 		for _, r := range rd.reviews {
 			text := r.Body
-			if m, ok := Swarms(reviewEntry(r), j.SwarmLogin); ok {
-				text = j.shownText(m, swarmText(r.Body))
+			if m, ok := Swarms(reviewEntry(r), l.SwarmLogin); ok {
+				text = l.shownText(m, swarmText(r.Body))
 			}
 			b += len(blockingLines(text))
 		}
@@ -855,40 +878,40 @@ func (j *Job) roundLines(rounds []round, modes []int, answers []time.Time) []str
 // (section 7.3): the entries not the swarm's always, the swarm's from the
 // worker's newest report on, and the swarm reviewers' reviews as shown
 // says.
-func (j *Job) pullRequest(p forge.Pull) string {
+func (l *Launch) pullRequest(p forge.Pull) string {
 	type item struct {
 		at   time.Time
 		text string
 	}
 	var items []item
 	var lines []string
-	if j.Pull != nil {
-		answers := Reopenings(pullComments(j.Pull.Comments), j.SwarmLogin, j.Cfg.Trusted)
-		rounds := roundsOf(j.Pull.Reviews, answers, j.SwarmLogin)
-		modes := j.shown(rounds, roundKey{p.HeadSHA, len(answers)})
-		lines = j.roundLines(rounds, modes, Answers(pullComments(j.Pull.Comments), j.SwarmLogin))
+	if l.Pull != nil {
+		answers := Reopenings(pullComments(l.Pull.Comments), l.SwarmLogin, l.Cfg.Trusted)
+		rounds := roundsOf(l.Pull.Reviews, answers, l.SwarmLogin)
+		modes := l.shown(rounds, roundKey{p.HeadSHA, len(answers)})
+		lines = l.roundLines(rounds, modes, Answers(pullComments(l.Pull.Comments), l.SwarmLogin))
 		mode := map[roundKey]int{}
 		for i, rd := range rounds {
 			mode[rd.roundKey] = modes[i]
 		}
-		report, _, _ := j.newestReport(p)
+		report, _, _ := l.newestReport(p)
 		// A swarm comment older than the newest report is the history the
 		// round lines summarise; a command's answer is the maintainer's
 		// (section 6); the worker's reports are the worker's and the
 		// reviewers' to read from the job's workspace, by # Job's Report
 		// line (section 7.8, The prompt).
 		omitted := func(e Entry) bool {
-			m, swarm := Swarms(e, j.SwarmLogin)
-			return swarm && (e.Created.Before(report) || m.Kind != "" || m.Role == declare.WorkerRole && j.Role != declare.ArchitectRole)
+			m, swarm := Swarms(e, l.SwarmLogin)
+			return swarm && (e.Created.Before(report) || m.Kind != "" || m.Role == declare.WorkerRole && l.Role != declare.ArchitectRole)
 		}
-		for _, c := range j.Pull.Comments {
+		for _, c := range l.Pull.Comments {
 			if e := (commentEntry(c)); !omitted(e) {
-				items = append(items, item{c.Created, j.entry(3, e, "")})
+				items = append(items, item{c.Created, l.entry(3, e, "")})
 			}
 		}
-		for _, r := range j.Pull.Reviews {
+		for _, r := range l.Pull.Reviews {
 			e := reviewEntry(r)
-			m, swarm := Swarms(e, j.SwarmLogin)
+			m, swarm := Swarms(e, l.SwarmLogin)
 			verdict := stateName(r.State)
 			if swarm {
 				verdict = verdictOf(swarmText(r.Body))
@@ -902,15 +925,15 @@ func (j *Job) pullRequest(p forge.Pull) string {
 			case roundFindings:
 				// A review is read whole (shownText), so the findings
 				// past a cut on the forge are listed too.
-				findings := blockingLines(j.shownText(m, swarmText(r.Body)))
+				findings := blockingLines(l.shownText(m, swarmText(r.Body)))
 				items = append(items, item{r.Submitted, doc(fmt.Sprintf("### %s, run %d, at %s%s", m.Role, m.Run, stamp(r.Submitted), suffix), strings.Join(findings, "\n"))})
 			case roundFull:
-				items = append(items, item{r.Submitted, j.entry(3, e, suffix)})
+				items = append(items, item{r.Submitted, l.entry(3, e, suffix)})
 			}
 		}
-		for _, l := range j.Pull.Lines {
-			if e := (lineEntry(l)); !omitted(e) {
-				items = append(items, item{l.Created, j.entry(3, e, fmt.Sprintf(", on %s:%d at %s", l.Path, l.Line, l.Commit))})
+		for _, lc := range l.Pull.Lines {
+			if e := (lineEntry(lc)); !omitted(e) {
+				items = append(items, item{lc.Created, l.entry(3, e, fmt.Sprintf(", on %s:%d at %s", lc.Path, lc.Line, lc.Commit))})
 			}
 		}
 	}
@@ -924,11 +947,11 @@ func (j *Job) pullRequest(p forge.Pull) string {
 	// the job's workspace (# Job's Report); a trusted login's as written;
 	// anyone else's omitted.
 	body := p.Body
-	if m, ok := Swarms(pullEntry(p), j.SwarmLogin); ok && j.Role != declare.ArchitectRole {
+	if m, ok := Swarms(pullEntry(p), l.SwarmLogin); ok && l.Role != declare.ArchitectRole {
 		body = ""
 	} else if ok {
-		body = j.shownText(m, swarmText(p.Body))
-	} else if !j.trusted(p.Author) {
+		body = l.shownText(m, swarmText(p.Body))
+	} else if !l.trusted(p.Author) {
 		body = fmt.Sprintf("Opened by %s, not trusted; content omitted.", p.Author)
 	}
 	earlier := ""
@@ -957,7 +980,7 @@ func (j *Job) newestReport(p forge.Pull) (at time.Time, m Mark, ok bool) {
 	return at, m, ok
 }
 
-func (b *Batch) sections(j *Job) []string {
+func (b *Batch) sections(l *Launch) []string {
 	var briefs []string
 	for _, br := range b.active() {
 		briefs = append(briefs, doc(fmt.Sprintf("## %s (Status: active; mounted at %s/%s)", br.Path, ResourcesMount, br.Mount), Shift(trim(br.Text), 2)))
@@ -966,13 +989,13 @@ func (b *Batch) sections(j *Job) []string {
 	// its terminal, or the stage it was closed at.
 	line := func(is forge.Issue) string {
 		stage := ""
-		for _, l := range is.Labels {
-			if forge.IsStage(l) || l == forge.Done || l == forge.Rejected {
-				stage = strings.TrimPrefix(l, "swarm:")
+		for _, label := range is.Labels {
+			if forge.IsStage(label) || label == forge.Done || label == forge.Rejected {
+				stage = strings.TrimPrefix(label, "swarm:")
 			}
 		}
 		s := fmt.Sprintf("- #%d [%s] %s", is.Number, stage, is.Title)
-		if bl := BriefLine(is, j.SwarmLogin); bl != "" {
+		if bl := BriefLine(is, l.SwarmLogin); bl != "" {
 			s += "; " + bl
 		}
 		return s
@@ -994,7 +1017,7 @@ func (b *Batch) sections(j *Job) []string {
 		}
 		return strings.Join(items, "\n")
 	}
-	if j.Role == declare.QARole { // it reports failures, toward no brief
+	if l.Role == declare.QARole { // it reports failures, toward no brief
 		return []string{"# Open swarm issues", list(open), "# Recently closed", list(closed)}
 	}
 	var followUps []string
@@ -1003,7 +1026,7 @@ func (b *Batch) sections(j *Job) []string {
 	}
 	out := []string{"# Briefs", orNone(briefs)}
 	if len(b.Main) > 0 {
-		out = append(out, "# Main", b.mainSection(j))
+		out = append(out, "# Main", b.mainSection(l))
 	}
 	return append(out, "# Open swarm issues", list(open), "# Follow-ups", orNone(followUps), "# Recently closed", list(closed))
 }
@@ -1011,11 +1034,11 @@ func (b *Batch) sections(j *Job) []string {
 // mainSection is the owner's # Main (section 12.1, The red main): each
 // red repository whose fix is the owner's, the check that fails, where
 // its output is, and the breaking merges, newest first.
-func (b *Batch) mainSection(j *Job) string {
+func (b *Batch) mainSection(l *Launch) string {
 	var parts []string
 	for _, r := range b.Main {
-		lines := []string{fmt.Sprintf("## %s: %s red at %s", r.Name, j.Cfg.Base, gitx.Short(r.SHA)), "",
-			fmt.Sprintf("`%s` fails on %s at %s; its output is %s/main/%s.", declare.ShellLine(r.Check), j.Cfg.Base, r.SHA, IOMount, r.File())}
+		lines := []string{fmt.Sprintf("## %s: %s red at %s", r.Name, l.Cfg.Base, gitx.Short(r.SHA)), "",
+			fmt.Sprintf("`%s` fails on %s at %s; its output is %s/main/%s.", declare.ShellLine(r.Check), l.Cfg.Base, r.SHA, IOMount, r.File())}
 		if len(r.Breaking) == 0 {
 			lines = append(lines, "No merge since the newest green commit: a push by hand broke it.")
 		} else {

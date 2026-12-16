@@ -92,7 +92,7 @@ func paragraphs(t *testing.T, what, task string, texts ...string) {
 // later is role's job on the planned fixture's slice 1, with the job's
 // workspace, in round 2: what happens on its pull request after both
 // reviewed aaa is then; repos are the repository notes.
-func later(t *testing.T, role string, then func(f *forge.Fake, pr forge.Ref), repos ...RepoNote) *Job {
+func later(t *testing.T, role string, then func(f *forge.Fake, pr forge.Ref), repos ...RepoNote) *Launch {
 	t.Helper()
 	f, at, pr, state := planned(t)
 	planWorkspace(t, state)
@@ -106,14 +106,14 @@ func later(t *testing.T, role string, then func(f *forge.Fake, pr forge.Ref), re
 }
 
 // delta is a delta review's, of bbb since aaa.
-func delta(t *testing.T, role string, repos ...RepoNote) *Job {
+func delta(t *testing.T, role string, repos ...RepoNote) *Launch {
 	t.Helper()
 	return later(t, role, func(f *forge.Fake, pr forge.Ref) { f.Push(pr, "bbb") }, repos...)
 }
 
 // sameHead is that of a round on the head both reviewed, which the
 // maintainer's comment reopened.
-func sameHead(t *testing.T, role string) *Job {
+func sameHead(t *testing.T, role string) *Launch {
 	t.Helper()
 	return later(t, role, func(f *forge.Fake, pr forge.Ref) { f.Say(pr, "jane", "x.go:1 is right.") })
 }
@@ -133,7 +133,7 @@ func TestTaskTextBlockingSentence(t *testing.T) {
 	for _, role := range []string{"adversary", "sympathetic"} {
 		one := memoryJob(t, role, "swarm:review-0-ready")
 		one.Pull.Reviews = nil
-		rounds := map[string]*Job{"round 1": one, "an unchanged head's round": sameHead(t, role), "a delta round": delta(t, role)}
+		rounds := map[string]*Launch{"round 1": one, "an unchanged head's round": sameHead(t, role), "a delta round": delta(t, role)}
 		for name, j := range rounds {
 			j.Repos = []RepoNote{notes}
 			sys, _ := Render(j)
@@ -203,7 +203,7 @@ func TestTaskTextRealisticForEveryKind(t *testing.T) {
 		for _, role := range []string{"adversary", "sympathetic"} {
 			one := memoryJob(t, role, "swarm:review-0-ready")
 			one.Pull.Reviews = nil
-			rounds := map[string]*Job{"round 1": one, "an unchanged head's round": sameHead(t, role), "a delta round": delta(t, role)}
+			rounds := map[string]*Launch{"round 1": one, "an unchanged head's round": sameHead(t, role), "a delta round": delta(t, role)}
 			if role == "sympathetic" {
 				late := delta(t, role)
 				late.Pull.Reviews = late.Pull.Reviews[:1] // the adversary's, on aaa
@@ -246,7 +246,7 @@ func TestTaskTextDocsSliceClaim(t *testing.T) {
 		for _, role := range []string{"adversary", "sympathetic"} {
 			one := memoryJob(t, role, "swarm:review-0-ready")
 			one.Pull.Reviews = nil
-			for round, j := range map[string]*Job{"round 1": one, "an unchanged head's round": sameHead(t, role), "a delta round": delta(t, role)} {
+			for round, j := range map[string]*Launch{"round 1": one, "an unchanged head's round": sameHead(t, role), "a delta round": delta(t, role)} {
 				j.Repos = repos
 				sys, _ := Render(j)
 				has(t, name+", "+role+", "+round, taskOf(t, sys), []string{claim})
@@ -285,7 +285,7 @@ func TestTaskTextConvergenceSentence(t *testing.T) {
 		has(t, role, task, nil, "only on code changed since", "on code unchanged", "This is round 2 of the pull request:")
 		one := memoryJob(t, role, "swarm:review-0-ready")
 		one.Pull.Reviews = nil
-		for name, j := range map[string]*Job{"round 1": one, "an unchanged head's round": sameHead(t, role)} {
+		for name, j := range map[string]*Launch{"round 1": one, "an unchanged head's round": sameHead(t, role)} {
 			sys, _ := Render(j)
 			has(t, role+", "+name, taskOf(t, sys), nil, "only three kinds of finding block", "a new finding blocks only when")
 		}
@@ -309,7 +309,7 @@ func TestTaskTextLateFirstReviewIsBoundByTheRound(t *testing.T) {
 	paragraphs(t, "the late first review", task, blockingList("1", declaredBoundaries), lateFirst("2", "1"))
 	one := delta(t, "sympathetic")
 	one.Pull.Reviews = nil
-	for name, j := range map[string]*Job{"round 1": one, "a review of its own": delta(t, "sympathetic")} {
+	for name, j := range map[string]*Launch{"round 1": one, "a review of its own": delta(t, "sympathetic")} {
 		sys, _ := Render(j)
 		has(t, name, taskOf(t, sys), nil, "a new finding blocks only when")
 	}
@@ -393,7 +393,7 @@ func TestTaskTextAdversaryChecksTheNamedProbes(t *testing.T) {
 	const want = `Then apply, for each such test, the probe its Test Plan claim names, run the test and restore the head, comparing the worker's report of it: a test that survives its named probe is a "[blocking]" finding of kind "claim". A test that survives a probe of your own is a "[non-blocking]" finding, unless the change that survives shows that the head itself is wrong, which is then a defect, judged as any other.`
 	one := memoryJob(t, "adversary", "swarm:review-0-ready")
 	one.Pull.Reviews = nil
-	for name, j := range map[string]*Job{"round 1": one, "a delta round": delta(t, "adversary"), "an unchanged head's round": sameHead(t, "adversary")} {
+	for name, j := range map[string]*Launch{"round 1": one, "a delta round": delta(t, "adversary"), "an unchanged head's round": sameHead(t, "adversary")} {
 		sys, _ := Render(j)
 		task := taskOf(t, sys)
 		paragraphs(t, name, task, want)
@@ -401,7 +401,7 @@ func TestTaskTextAdversaryChecksTheNamedProbes(t *testing.T) {
 			t.Errorf("%s: the probes do not follow the rollback:\n%s", name, task)
 		}
 	}
-	for _, j := range []*Job{memoryJob(t, "sympathetic", "swarm:review-0-ready"), delta(t, "sympathetic")} {
+	for _, j := range []*Launch{memoryJob(t, "sympathetic", "swarm:review-0-ready"), delta(t, "sympathetic")} {
 		sys, _ := Render(j)
 		has(t, "the sympathetic reviewer", taskOf(t, sys), nil, "the probe its Test Plan claim names")
 	}
@@ -420,7 +420,7 @@ func TestTaskTextWorkerGatesSentence(t *testing.T) {
 	f, at := fixture()
 	fast := job(f, at.N, "worker", "swarm:plan-1-accepted") // in app, whose check is declared
 	for name, c := range map[string]struct {
-		j            *Job
+		j            *Launch
 		after, gates string
 		not          string
 	}{
@@ -456,7 +456,7 @@ func TestTaskTextSympatheticReadsItsClone(t *testing.T) {
 	} {
 		one := memoryJob(t, role, "swarm:review-0-ready")
 		one.Pull.Reviews = nil
-		for name, j := range map[string]*Job{"round 1": one, "a delta round": delta(t, role)} {
+		for name, j := range map[string]*Launch{"round 1": one, "a delta round": delta(t, role)} {
 			sys, _ := Render(j)
 			has(t, role+", "+name, taskOf(t, sys), parts[0], parts[1]...)
 		}

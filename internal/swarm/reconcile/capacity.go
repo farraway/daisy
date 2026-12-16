@@ -182,15 +182,15 @@ func freeSlots(e declare.Entry, count int, capacity []Unavailable) []int {
 	return out
 }
 
-// runsOn is the entry run j launches on (section 7.10, The fallback):
+// runsOn is the entry run l launches on (section 7.10, The fallback):
 // the first of its chain (chain), in order, with a credential it may
 // take (heldBy); ok false when none has, and the role waits. The running
 // set is read once, for the first entry on slots, and the runs' tokens
 // once, for the first whose provider declares a budget.
-func (s *Swarm) runsOn(j *Job, capacity []Unavailable) (declare.Entry, bool, error) {
+func (s *Swarm) runsOn(l *Launch, capacity []Unavailable) (declare.Entry, bool, error) {
 	at := credentials{cfg: s.Cfg, capacity: capacity, now: s.O.Now()}
 	readRunning, haveSpent := false, false
-	for _, e := range s.chain(j) {
+	for _, e := range s.chain(l) {
 		key := s.Cfg.Keys[e.Provider]
 		var err error
 		if key.Slots != nil && !readRunning {
@@ -359,16 +359,16 @@ func (b budget) reached() (until time.Time, reached bool) {
 	return until, reached
 }
 
-// chain is the entries run j tries in order (section 7.10, The model by
+// chain is the entries run l tries in order (section 7.10, The model by
 // label): on an issue, the persona's Chain for the issue's labels; a run
 // with no issue (the owner's batch, the QA's) never matches a by_label
 // entry.
-func (s *Swarm) chain(j *Job) []declare.Entry {
+func (s *Swarm) chain(l *Launch) []declare.Entry {
 	var labels []string
-	if j.N != 0 && j.Batch == nil {
-		labels = j.Issue.Labels
+	if l.N != 0 && l.Batch == nil {
+		labels = l.Issue.Labels
 	}
-	return s.Cfg.Personas[j.Role].Chain(labels)
+	return s.Cfg.Personas[l.Role].Chain(labels)
 }
 
 // launchedCoAuthor is the co-author of run r's commits, its result being
@@ -384,7 +384,7 @@ func (s *Swarm) launchedCoAuthor(r Run, res Result) string {
 // note): the reconciler's, naming no run, and no counted entry.
 const capacityMarker = "<!-- daisy-swarm role=reconciler kind=capacity -->"
 
-// capacityNote posts the capacity note on run r's issue when j launched
+// capacityNote posts the capacity note on run r's issue when l launched
 // on another entry than the role's newest run there did, that run's
 // persona line read, the persona standing for it when the issue has no
 // such run (section 7.10, The note): on a fallback, `**reconciler:** the
@@ -398,11 +398,11 @@ const capacityMarker = "<!-- daisy-swarm role=reconciler kind=capacity -->"
 // none. The entries are the run's chain, so on an
 // issue whose labels choose a by_label entry that entry, at the head,
 // stands for the persona (section 7.10, The model by label).
-func (s *Swarm) capacityNote(j *Job, r Run, capacity []Unavailable) error {
-	if j.N == 0 {
+func (s *Swarm) capacityNote(l *Launch, r Run, capacity []Unavailable) error {
+	if l.N == 0 {
 		return nil
 	}
-	entries := s.chain(j)
+	entries := s.chain(l)
 	prev := entries[0]
 	runs, err := Runs(s.O.FS(), s.state())
 	if err != nil {
@@ -410,7 +410,7 @@ func (s *Swarm) capacityNote(j *Job, r Run, capacity []Unavailable) error {
 	}
 	newest := 0
 	for _, o := range runs {
-		if o.N != j.N || o.Role != j.Role || o.K >= j.K || o.K < newest {
+		if o.N != l.N || o.Role != l.Role || o.K >= l.K || o.K < newest {
 			continue
 		}
 		res, err := o.Result(s.O.FS())
@@ -421,14 +421,14 @@ func (s *Swarm) capacityNote(j *Job, r Run, capacity []Unavailable) error {
 			prev, newest = declare.Entry{Provider: prov, Model: model, Effort: effort}, o.K
 		}
 	}
-	on := j.RunsOn
+	on := l.RunsOn
 	if on.Is(prev) {
 		return nil
 	}
 	what := func(e declare.Entry) string { return fmt.Sprintf("%s %s (%s)", e.Provider, e.Model, e.Effort) }
-	text := fmt.Sprintf("**reconciler:** the %s runs on %s again.", j.Role, what(on))
+	text := fmt.Sprintf("**reconciler:** the %s runs on %s again.", l.Role, what(on))
 	if !slices.ContainsFunc(entries, prev.Is) {
-		text = fmt.Sprintf("**reconciler:** the %s runs on %s; its last run here ran on %s.", j.Role, what(on), what(prev))
+		text = fmt.Sprintf("**reconciler:** the %s runs on %s; its last run here ran on %s.", l.Role, what(on), what(prev))
 	}
 	if p := entries[0]; !on.Is(p) {
 		var pairs []string
@@ -442,15 +442,15 @@ func (s *Swarm) capacityNote(j *Job, r Run, capacity []Unavailable) error {
 				}
 			}
 		}
-		text = fmt.Sprintf("**reconciler:** the %s runs on %s in place of %s", j.Role, what(on), what(p))
+		text = fmt.Sprintf("**reconciler:** the %s runs on %s in place of %s", l.Role, what(on), what(p))
 		if len(pairs) > 0 {
 			text += ": " + strings.Join(pairs, "; ")
 		}
 		text += "."
 	}
-	if err := s.Forge.Comment(s.issueRef(j.N), capacityMarker+"\n"+text); err != nil {
+	if err := s.Forge.Comment(s.issueRef(l.N), capacityMarker+"\n"+text); err != nil {
 		return err
 	}
-	fmt.Fprintf(s.Out, "#%d capacity note posted\n", j.N)
+	fmt.Fprintf(s.Out, "#%d capacity note posted\n", l.N)
 	return nil
 }

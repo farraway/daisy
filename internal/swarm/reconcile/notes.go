@@ -109,9 +109,9 @@ func (s *Swarm) staleness(notes []Note) {
 
 // notes is the `# Research notes` section's body (section 7.3): a line per
 // note, with how far a reader may trust it.
-func (j *Job) notes() string {
+func (l *Launch) notes() string {
 	var out []string
-	for _, n := range j.Notes {
+	for _, n := range l.Notes {
 		src := "source " + n.Source
 		switch pin := n.Pin(); {
 		case pin == "":
@@ -125,7 +125,7 @@ func (j *Job) notes() string {
 			if n.Behind == 1 {
 				unit = "commit"
 			}
-			src += fmt.Sprintf(", %d %s on %s's %s since the pin", n.Behind, unit, n.Repo, j.Cfg.Base)
+			src += fmt.Sprintf(", %d %s on %s's %s since the pin", n.Behind, unit, n.Repo, l.Cfg.Base)
 		}
 		written := "written " + n.Written
 		if n.Written == "" {
@@ -133,7 +133,7 @@ func (j *Job) notes() string {
 		}
 		checked := "never checked"
 		if n.Checked != "" {
-			checked = "checked " + n.Checked + age(n.Checked, j.Time)
+			checked = "checked " + n.Checked + age(n.Checked, l.Time)
 		}
 		out = append(out, fmt.Sprintf("- %s/%s: %s; %s; %s; %s", NotesMount, n.File, n.Subject, src, written, checked))
 	}
@@ -169,15 +169,15 @@ func notesHome(c declare.Config) string { return "notes/ in " + c.Forge.Repo }
 
 // notesTask is the Task text's sentences for a run whose copy of the
 // notes is writable (section 7.4).
-func (j *Job) notesTask() string {
-	by := fmt.Sprintf("%s run %d on #%d", j.Role, j.K, j.N)
-	if j.Batch != nil {
-		by = fmt.Sprintf("owner run %d", j.K)
+func (l *Launch) notesTask() string {
+	by := fmt.Sprintf("%s run %d on #%d", l.Role, l.K, l.N)
+	if l.Batch != nil {
+		by = fmt.Sprintf("owner run %d", l.K)
 	}
-	date := j.Time.UTC().Format("2006-01-02")
+	date := l.Time.UTC().Format("2006-01-02")
 	t := fmt.Sprintf(`Before you research a source, read its note if "# Research notes" lists one: the note names the commit or tag it describes and, for a declared repository, how many commits it has moved since; trust it as far as that and its date allow, and check what changed rather than research it again. When you research a source other jobs may need (a library, an upstream release, a part of a declared repository this job does not change) and no note covers it at the commit you read, write what you found as a note: a file %s/<Subject-with-dashes>.md beginning with the lines "Subject: <what it describes>", "Source: <a declared repository's name, one of %s, or a URL> <the commit or tag you read>", "Written: %s by %s" and "Checked: %s", then a blank line and your findings under "## " headings. When you re-check a note, update its findings, its Source pin and its Checked line in place, keeping its Written line.`,
-		NotesMount, strings.Join(j.names(), ", "), date, by, date)
-	if j.Role == declare.ArchitectRole {
+		NotesMount, strings.Join(l.names(), ", "), date, by, date)
+	if l.Role == declare.ArchitectRole {
 		t += ` Your plan's "## Research" then names the note rather than repeating it.`
 	}
 	return t + ` Daisy commits and pushes ` + NotesMount + ` after the run; delete no note.`

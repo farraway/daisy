@@ -188,7 +188,7 @@ func TestRenderOutputContractsEveryRole(t *testing.T) {
 		sys         string
 	}
 	var runs []run
-	add := func(role, label string, set func(j *Job)) {
+	add := func(role, label string, set func(j *Launch)) {
 		j := job(f, at.N, role, label)
 		if set != nil {
 			set(j)
@@ -197,14 +197,14 @@ func TestRenderOutputContractsEveryRole(t *testing.T) {
 		runs = append(runs, run{role, label, j.Question, sys})
 	}
 	add("owner", "swarm:proposal-posted", nil)
-	add("owner", "swarm:plan-1-accepted", func(j *Job) { j.Question = true })
-	add("owner", "", func(j *Job) { j.N, j.Batch = 0, &Batch{Propose: 3} })
+	add("owner", "swarm:plan-1-accepted", func(j *Launch) { j.Question = true })
+	add("owner", "", func(j *Launch) { j.N, j.Batch = 0, &Batch{Propose: 3} })
 	add("architect", "swarm:proposal-accepted", nil)
 	add("architect", "swarm:plan-1-accepted", nil)
-	add("architect", "swarm:plan-1-accepted", func(j *Job) { j.Question = true })
+	add("architect", "swarm:plan-1-accepted", func(j *Launch) { j.Question = true })
 	add("worker", "swarm:plan-1-accepted", nil)
 	add("worker", forge.ChangesRequested, nil)
-	add("qa", "", func(j *Job) { j.N, j.Batch = 0, &Batch{Propose: 2} })
+	add("qa", "", func(j *Launch) { j.N, j.Batch = 0, &Batch{Propose: 2} })
 	for name, sys := range reviewerRuns(t) {
 		role, label, _ := strings.Cut(name, ", ")
 		runs = append(runs, run{role, label, false, sys})
@@ -302,7 +302,7 @@ func TestRenderNamesTheOutputFile(t *testing.T) {
 			t.Errorf("%s: the Task ends %q, want a line of its own %q", name, lastLine(task), last+reminder)
 		}
 	}
-	on := func(name string, j *Job, reminder string) {
+	on := func(name string, j *Launch, reminder string) {
 		t.Helper()
 		sys, _ := Render(j)
 		check(name, string(j.Role), sys, reminder)
@@ -316,7 +316,7 @@ func TestRenderNamesTheOutputFile(t *testing.T) {
 	on("owner, no comment", job(f, bare, "owner", "swarm:proposal-posted"), "")
 
 	f, at, pr, _ := planned(t)
-	run := func(role, label string, set func(j *Job)) *Job {
+	run := func(role, label string, set func(j *Launch)) *Launch {
 		pulls, _ := f.Pulls(at.N, []string{"swarm-bot"})
 		j := job(f, at.N, role, label)
 		j.Pulls, j.Pull, j.Check = pulls, thread(f, pr), "No check result for this head."
@@ -325,17 +325,17 @@ func TestRenderNamesTheOutputFile(t *testing.T) {
 		}
 		return j
 	}
-	ask := func(j *Job) { j.Question = true }
-	batch := func(j *Job) { j.N, j.Batch = 0, &Batch{Propose: 2} }
-	notes := func(j *Job) { j.Cfg.Notes = true }
+	ask := func(j *Launch) { j.Question = true }
+	batch := func(j *Launch) { j.N, j.Batch = 0, &Batch{Propose: 2} }
+	notes := func(j *Launch) { j.Cfg.Notes = true }
 	on("owner, with notes", run("owner", "swarm:proposal-posted", notes), "")
 	on("owner, a question", run("owner", "swarm:plan-1-accepted", ask), passed)
 	on("owner, batch", run("owner", "", batch), "")
 	on("qa, batch", run("qa", "", batch), "")
 	on("architect, a question", run("architect", "swarm:plan-1-accepted", ask), answer)
 	on("architect, a revision", run("architect", "swarm:plan-0-posted", nil), "")
-	on("architect, the rulings", run("architect", "swarm:plan-1-accepted", func(j *Job) { j.Rulings = []string{"app:docs/r.md"} }), "")
-	on("architect, a re-plan", run("architect", "swarm:plan-1-accepted", func(j *Job) { j.Replan = &Entry{"jane", "Re-plan", t0, true} }), "")
+	on("architect, the rulings", run("architect", "swarm:plan-1-accepted", func(j *Launch) { j.Rulings = []string{"app:docs/r.md"} }), "")
+	on("architect, a re-plan", run("architect", "swarm:plan-1-accepted", func(j *Launch) { j.Replan = &Entry{"jane", "Re-plan", t0, true} }), "")
 	on("worker, a slice", run("worker", "swarm:plan-1-accepted", nil), "")
 	on("worker, changes requested", run("worker", forge.ChangesRequested, nil), "")
 	// The reviewers: round 1 and a delta round, then a head reviewed
@@ -348,7 +348,7 @@ func TestRenderNamesTheOutputFile(t *testing.T) {
 		}
 		check(name, role, sys, reminder)
 	}
-	screenshots := func(j *Job) { j.Artifacts = []Artifact{{}} }
+	screenshots := func(j *Launch) { j.Artifacts = []Artifact{{}} }
 	f.Say(pr, "jane", "Adversary: x.go:1 is right.")
 	on("adversary, the maintainer's comment", run("adversary", "swarm:review-0-ready", nil), later)
 	f.Comment(pr, marker("worker", 2)+"NO CHANGE: x.go:1 is right.")

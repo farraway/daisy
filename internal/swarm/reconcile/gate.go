@@ -125,7 +125,7 @@ func (s *Swarm) triageItems(is forge.Issue, open []forge.Issue) ([]string, error
 	e := bodyEntry(is)
 	body := e.Body
 	if m, ok := Swarms(e, s.SwarmLogin); ok {
-		body = (&Job{Outputs: s.outputs()}).proposal(m, swarmText(body))
+		body, _ = s.outputs().proposal(m, swarmText(body))
 	}
 	var named []string
 	seen := map[int]bool{is.Number: true}

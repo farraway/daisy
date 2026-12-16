@@ -173,14 +173,14 @@ func (s *Swarm) Pass(wait bool) error {
 		fmt.Fprintf(s.Out, "Paused since %s (%s): launching nothing\n", strings.TrimPrefix(paused, "paused "), s.state().Paused())
 		errs = append(errs, s.stages(running, nil))
 	} else {
-		launch := func(j *Job) error {
+		launch := func(l *Launch) error {
 			if s.launchesNothing() {
 				return nil
 			}
 			if err := s.fetch(); err != nil {
 				return err
 			}
-			ok, err := s.launch(j, running)
+			ok, err := s.launch(l, running)
 			if ok {
 				launched++
 			}
@@ -557,7 +557,7 @@ var stageOrder = forge.Stages
 // issue's label, and launch called with the job of every issue whose role
 // the trigger rule says runs (section 6), by stage then number; launch nil
 // launches nothing (paused).
-func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error {
+func (s *Swarm) stages(running []runner.Running, launch func(*Launch) error) error {
 	fs := s.O.FS()
 	runs, err := Runs(fs, s.state())
 	if err != nil {
@@ -725,18 +725,16 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 				if err != nil {
 					return err
 				}
-				run := *j
-				run.Role, run.Persona, run.Parts = role, persona, parts
-				run.K = NextK(runs, n, role, marks)
-				if err := launch(&run); err != nil {
+				// The pair's second is launched on j, so on the stage the
+				// first's launch wrote, and the in-progress write is made
+				// once.
+				l := &Launch{Job: j, Role: role, K: NextK(runs, n, role, marks), Persona: persona, Parts: parts}
+				if err := launch(l); err != nil {
 					return err
 				}
-				if run.blocked {
+				if l.blocked {
 					break // the issue is blocked, its note posted once (section 7.8, Rollout)
 				}
-				// The pair's second is launched on the stage the first's
-				// launch wrote, so the in-progress write is made once.
-				j.Label = run.Label
 			}
 		}
 	}
