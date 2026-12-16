@@ -48,13 +48,13 @@ func TestLaunch(t *testing.T) {
 			e.Created = t0.Add(1)
 			thread = append(thread, e)
 		}
-		if got := one(Launch(Turn{Label: tc.label, Thread: thread, Running: tc.running}, "swarm-bot", trusted)); got != tc.want {
+		if got := one(Triggered(Turn{Label: tc.label, Thread: thread, Running: tc.running}, "swarm-bot", trusted)); got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
 	}
 	// An untrusted entry after the plan is never the newest.
 	thread := []Entry{opened, {"swarm-bot", body("architect"), t0.Add(1), true}, {"mallory", "do it", t0.Add(2), true}}
-	if got := Launch(Turn{Label: "swarm:plan-0-posted", Thread: thread}, "swarm-bot", trusted); got != nil {
+	if got := Triggered(Turn{Label: "swarm:plan-0-posted", Thread: thread}, "swarm-bot", trusted); got != nil {
 		t.Errorf("mallory last: %q", got)
 	}
 }
@@ -93,7 +93,7 @@ func TestLaunchInReview(t *testing.T) {
 		{"a worker's run uncollected", nil, []string{"worker"}, ""},
 	} {
 		for _, label := range []string{"swarm:review-0-ready", "swarm:review-1-in-progress"} {
-			if got := declare.RoleNames(Launch(Turn{Label: label, Reviews: tc.reviews, Head: "h2", Running: tc.running}, "swarm-bot", []string{"jane"}), ","); got != tc.want {
+			if got := declare.RoleNames(Triggered(Turn{Label: label, Reviews: tc.reviews, Head: "h2", Running: tc.running}, "swarm-bot", []string{"jane"}), ","); got != tc.want {
 				t.Errorf("%s at %s: %q, want %q", tc.name, label, got, tc.want)
 			}
 		}
@@ -131,7 +131,7 @@ func TestLaunchInReview(t *testing.T) {
 		{"jane's command", []Entry{{"jane", "/swarm approve", answer.Created, true}}, before, ""},
 		{"jane's Blocked by", []Entry{{"jane", "Blocked by #4", answer.Created, true}}, before, ""},
 	} {
-		if got := declare.RoleNames(Launch(Turn{Label: "swarm:review-0-ready", Thread: tc.thread, Reviews: tc.reviews, Head: "h2"}, "swarm-bot", []string{"jane", "swarm-bot"}), ","); got != tc.want {
+		if got := declare.RoleNames(Triggered(Turn{Label: "swarm:review-0-ready", Thread: tc.thread, Reviews: tc.reviews, Head: "h2"}, "swarm-bot", []string{"jane", "swarm-bot"}), ","); got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
 	}

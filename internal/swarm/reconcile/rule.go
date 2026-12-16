@@ -74,7 +74,7 @@ type Turn struct {
 	Answerer declare.Role
 }
 
-// Launch is the roles the trigger rule launches (section 6, rules 1–3):
+// Triggered is the roles the trigger rule launches (section 6, rules 1–3):
 // the first of the label's roles that has something to answer (on
 // plan-1-accepted with Replan, the architect's; with Answerer, that
 // role's, at any stage), and in a
@@ -87,7 +87,7 @@ type Turn struct {
 // Anything running on the issue holds every role, but in a review
 // stage the other reviewer's run, which holds only itself. Rule 1's holds
 // (Held) and rule 4 (paused, max_members, a free slot) are the caller's.
-func Launch(t Turn, swarmLogin string, trusted []string) []declare.Role {
+func Triggered(t Turn, swarmLogin string, trusted []string) []declare.Role {
 	if !reviewing(t.Label) || t.Answerer != "" {
 		if len(t.Running) > 0 {
 			return nil

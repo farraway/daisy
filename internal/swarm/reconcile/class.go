@@ -115,7 +115,7 @@ var passedTo = map[string]string{forge.ProposalPosted: forge.ProposalAccepted, f
 // counted entry), so a comment of the maintainer's is answered first.
 // It returns the labels is carries after it.
 func (s *Swarm) autoPass(is forge.Issue, stage, gate string) ([]string, error) {
-	if s.paused() != "" || Held(is.Labels) != "" || len(Launch(Turn{Label: stage, Thread: IssueThread(is)}, s.SwarmLogin, s.Cfg.Trusted)) > 0 {
+	if s.paused() != "" || Held(is.Labels) != "" || len(Triggered(Turn{Label: stage, Thread: IssueThread(is)}, s.SwarmLogin, s.Cfg.Trusted)) > 0 {
 		return is.Labels, nil
 	}
 	to := passedTo[stage]

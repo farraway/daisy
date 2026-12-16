@@ -30,7 +30,7 @@ func TestLaunchReplan(t *testing.T) {
 		{"jane after it", forge.PlanAccepted, []Entry{opened, plan, note, stood, {"jane", "and?", t0.Add(4), true}}, nil, "architect"},
 		{"another stage", forge.ChangesRequested, []Entry{opened, plan, note}, nil, "worker"},
 	} {
-		got := declare.RoleNames(Launch(Turn{Label: tc.label, Thread: tc.thread, Running: tc.running, Replan: true}, "swarm-bot", trusted), ",")
+		got := declare.RoleNames(Triggered(Turn{Label: tc.label, Thread: tc.thread, Running: tc.running, Replan: true}, "swarm-bot", trusted), ",")
 		if got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}

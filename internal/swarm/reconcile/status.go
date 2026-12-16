@@ -752,7 +752,7 @@ func capacityOf(fs ops.FS, now time.Time, cfg declare.Config, login string, issu
 // launches is the roles the trigger rule launches on the open issue si,
 // issue n, rule 4 aside (section 6), as status reads the issue: held by
 // a label or an open blocker, at a stage on a pull request that is not
-// open, or with a run on it, none; else Launch over the thread its roles
+// open, or with a run on it, none; else Triggered over the thread its roles
 // read. The re-plan between slices, which reads the rulings from the
 // mirrors, is not read: the worker stands for the architect there.
 func launches(fs ops.FS, cfg declare.Config, login string, si statusIssue, held StatusHeld, running []runner.Running, runs []Run, n int) []declare.Role {
@@ -778,7 +778,7 @@ func launches(fs ops.FS, cfg declare.Config, login string, si statusIssue, held 
 	case reviewing(label) || onPull(label):
 		turn.Thread, turn.Reviews, turn.Head = j.roleThread(cur), j.Pull.Reviews, cur.HeadSHA
 	}
-	return Launch(turn, login, cfg.Trusted)
+	return Triggered(turn, login, cfg.Trusted)
 }
 
 // runningMembers is this swarm's containers as `apply` lists them

@@ -692,7 +692,7 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 				turn.Thread, turn.Reviews, turn.Head = j.roleThread(cur), j.Pull.Reviews, cur.HeadSHA
 			}
 			decided[n] = true
-			roles = Launch(turn, s.SwarmLogin, s.Cfg.Trusted)
+			roles = Triggered(turn, s.SwarmLogin, s.Cfg.Trusted)
 			if label == forge.PlanAccepted && !open && slices.Contains(roles, declare.WorkerRole) && !s.launchesNothing() {
 				// Rule 2 of section 12.1: a slice's first build waits
 				// while it overlaps another issue's open slice (read

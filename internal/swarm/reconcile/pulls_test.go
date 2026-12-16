@@ -61,7 +61,7 @@ func TestPullsBlockKeepsTheReaders(t *testing.T) {
 	if m, ok := Swarms(IssueThread(is)[0], "swarm-bot"); !ok || m.Role != "owner" || m.Run != 1 {
 		t.Errorf("the marker: %+v %v", m, ok)
 	}
-	if roles := Launch(Turn{Label: forge.ProposalPosted, Thread: IssueThread(is)}, "swarm-bot", trusted); len(roles) != 0 {
+	if roles := Triggered(Turn{Label: forge.ProposalPosted, Thread: IssueThread(is)}, "swarm-bot", trusted); len(roles) != 0 {
 		t.Errorf("the owner launched on its own proposal: %v", roles)
 	}
 	if path, milestone := BriefOf(is, "swarm-bot"); path != "docs/briefs/a.md" || milestone != "M1 The drift" {
