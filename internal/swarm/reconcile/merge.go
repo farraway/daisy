@@ -218,11 +218,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 			}
 			continue
 		}
-		if err := s.Forge.CloseIssue(n); err != nil {
-			return err
-		}
-		fmt.Fprintf(s.Out, "#%d closed (last slice merged)\n", n)
-		if err := s.mover().Retire(at, "T15", lifecycle.ReviewApproved, is.Labels, lifecycle.Done); err != nil {
+		if err := s.mover().Close(at, "T15", lifecycle.ReviewApproved, is.Labels, lifecycle.Done, " (last slice merged)"); err != nil {
 			return err
 		}
 		s.listPulls(is) // step (8) lists the open issues alone

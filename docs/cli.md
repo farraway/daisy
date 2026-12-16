@@ -1340,7 +1340,7 @@ Abridged:
 
 | Field | Value |
 |---|---|
-| Status | as built: Go (`internal/swarm/cmd/swarm.go`, `internal/swarm/cmd/swarm_maintainer.go`); the contract is [docs/swarm.md](swarm.md) section 11; decisions [62](swarm/decisions/0062-the-lifecycle-and-the-verbs-as-first-built.md) and [73](swarm/decisions/0073-the-maintainers-labels.md) |
+| Status | as built: Go (`internal/swarm/cmd/swarm.go`, `internal/swarm/cmd/swarm_maintainer.go`, `internal/swarm/reconcile/maintainer_verbs.go`); the contract is [docs/swarm.md](swarm.md) section 11; decisions [62](swarm/decisions/0062-the-lifecycle-and-the-verbs-as-first-built.md) and [73](swarm/decisions/0073-the-maintainers-labels.md) |
 | Legacy | none |
 | Usage | `daisy swarm pause [<n>] [--type <type>]`: in the swarm repository's clone (docs/swarm.md section 11, Finding the swarm); without `<n>`, the whole swarm; with it, as the maintainer, issue `<n>` alone (the maintainer's verbs' start, below); `--type` records the intervention (The maintainer's verbs, below); a second argument but `--type <type>` is usage on stderr, exit 2. `daisy swarm pause --global` (decision [194](swarm/decisions/0194-the-platform-divided-by-max-members.md)): anywhere, every `<state>` under `$DAISY_LOCAL/swarm`, live or stale, paused as the bare verb pauses its own, each swarm's lines under `<owner>/<repo> on <forge-host>:`, indented; with `<n>` or `--type`, usage, exit 2 (docs/swarm.md section 11, daisy swarm pause and daisy swarm resume) |
 | Exit codes | 0 paused or already paused; 1 no swarm found, `swarm.json` absent or unparsable or its forge fields invalid, the write failing, and with `<n>` the maintainer's verbs' refusals and a forge failure; 2 usage |
@@ -1354,7 +1354,7 @@ Abridged:
 
 | Field | Value |
 |---|---|
-| Status | as built: Go (`internal/swarm/cmd/swarm.go`, `internal/swarm/cmd/swarm_maintainer.go`); the contract is [docs/swarm.md](swarm.md) section 11; decisions [62](swarm/decisions/0062-the-lifecycle-and-the-verbs-as-first-built.md) and [73](swarm/decisions/0073-the-maintainers-labels.md) |
+| Status | as built: Go (`internal/swarm/cmd/swarm.go`, `internal/swarm/cmd/swarm_maintainer.go`, `internal/swarm/reconcile/maintainer_verbs.go`); the contract is [docs/swarm.md](swarm.md) section 11; decisions [62](swarm/decisions/0062-the-lifecycle-and-the-verbs-as-first-built.md) and [73](swarm/decisions/0073-the-maintainers-labels.md) |
 | Legacy | none |
 | Usage | `daisy swarm resume [<n>] [--type <type>]`: in the swarm repository's clone (docs/swarm.md section 11, Finding the swarm); without `<n>`, the whole swarm; with it, as the maintainer, issue `<n>` alone; `--type` records the intervention (The maintainer's verbs, below); a second argument but `--type <type>` is usage on stderr, exit 2. `daisy swarm resume --global` (decision [194](swarm/decisions/0194-the-platform-divided-by-max-members.md)): anywhere, every `<state>` under `$DAISY_LOCAL/swarm`, live or stale, resumed as the bare verb resumes its own, each swarm's lines under `<owner>/<repo> on <forge-host>:`, indented; with `<n>` or `--type`, usage, exit 2 |
 | Exit codes | 0; 1 no swarm found, `swarm.json` absent or unparsable or its forge fields invalid, a removal failing, and with `<n>` the maintainer's verbs' refusals and a forge failure; 2 usage |
@@ -1468,7 +1468,7 @@ recorded then by `swarm intervene`. A verb refused records nothing.
 
 | Field | Value |
 |---|---|
-| Status | as built: Go (`internal/swarm/cmd/swarm_maintainer.go`); the contract is [docs/swarm.md](swarm.md) section 11 |
+| Status | as built: Go (`internal/swarm/cmd/swarm_maintainer.go`, `internal/swarm/reconcile/maintainer.go`, `internal/swarm/reconcile/maintainer_verbs.go`); the contract is [docs/swarm.md](swarm.md) section 11 |
 | Usage | `daisy swarm triage <n> [--type <type>]`: G1, T3, for an issue at `swarm:proposal-posted` |
 | Exit codes | 0 relabelled; 1 the maintainer's verbs' refusals (above), a forge call failing (`Error: swarm: forge: …`); 2 usage |
 | Stdout | `Maintainer <login> on <owner>/<repo>`, `#<n> swarm:proposal-posted → swarm:proposal-accepted`, and `#<n> gated cleared` when it carried the flag and is not blocked |
@@ -1601,7 +1601,7 @@ recorded then by `swarm intervene`. A verb refused records nothing.
 
 | Field | Value |
 |---|---|
-| Status | as built: Go (`internal/swarm/cmd/swarm_intervene.go`, `internal/swarm/reconcile/intervention.go`); the contract is [docs/swarm.md](swarm.md) section 11, The interventions' record; decision [155](swarm/decisions/0155-interventions-recorded.md) |
+| Status | as built: Go (`internal/swarm/cmd/swarm_intervene.go`, `internal/swarm/reconcile/maintainer.go`, `internal/swarm/reconcile/intervention.go`); the contract is [docs/swarm.md](swarm.md) section 11, The interventions' record; decision [155](swarm/decisions/0155-interventions-recorded.md) |
 | Legacy | none |
 | Usage | `daisy swarm intervene --type <type> [--issue <n>] <note...>`: in the swarm repository's clone (docs/swarm.md section 11, Finding the swarm); the record of an intervention no verb makes (a hand edit of `swarm.json`, a hand-published patch), `<type>` one of `I1` to `I18`; `--issue <n>`, the issue the act was on, a positive issue number (not looked up on the forge); both leading value flags, in either order; the words after them are the note, their whitespace made single spaces; without `--type`, a type outside them, `--issue` not an issue number or given twice, or no note: usage on stderr, exit 2, before anything is read |
 | Exit codes | 0 recorded; 1 no swarm found, `swarm.json` absent or unparsable or its forge fields invalid, `<state>/home` naming no usable home or its CSV not this Daisy's (`Error: swarm: --type: <reason>; nothing changed`), the metrics lock held past 30 seconds or a write failing (`Error: swarm: intervention not recorded: <reason>`); 2 usage |

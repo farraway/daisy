@@ -14,10 +14,10 @@ import (
 	"daisy/internal/swarm/lifecycle"
 )
 
-// Maintainer is the login the reconciler's notes mention (section 5, The
+// maintainerLogin is the login the reconciler's notes mention (section 5, The
 // maintainer's mention): the first of trusted that is not the swarm's;
 // "" when there is none.
-func Maintainer(trusted []string, swarmLogin string) string {
+func maintainerLogin(trusted []string, swarmLogin string) string {
 	for _, l := range trusted {
 		if !strings.EqualFold(l, swarmLogin) {
 			return l
@@ -31,7 +31,7 @@ func Maintainer(trusted []string, swarmLogin string) string {
 // maintainer; "" when trusted names no maintainer. It follows the note's
 // text, whose first line and start every reader of a note reads.
 func (s *Swarm) mention() string {
-	if m := Maintainer(s.Cfg.Trusted, s.SwarmLogin); m != "" {
+	if m := maintainerLogin(s.Cfg.Trusted, s.SwarmLogin); m != "" {
 		return "\n\ncc @" + m
 	}
 	return ""

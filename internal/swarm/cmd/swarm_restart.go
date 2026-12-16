@@ -17,7 +17,9 @@ import (
 // (section 7.10, rule 2).
 func SwarmRestart(c *Context) error {
 	return inSwarm(c, func() error {
-		return typed(commentVerb{name: "restart", run: func(c *Context, _ opener) error { return restartSwarm(c) }})(c, openForge)
+		restart := func(reconcile.Words) (string, error) { return captured(c, restartSwarm) }
+		out, err := maintainerOf(c, openForge).Typed(reconcile.MaintainerVerb{Name: "restart"}, words(c), restart)
+		return said(c, out, err)
 	})
 }
 

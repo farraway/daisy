@@ -78,7 +78,7 @@ func find(c *Context, init bool) error {
 
 // opener builds the forge adapter for a declaration and its token; tests
 // pass one returning a forge.Fake.
-type opener func(o ops.Ops, f declare.Forge, names []string, token string) (forge.Adapter, error)
+type opener = reconcile.Opener
 
 // ForgeFileEnv names a file holding a fake forge (forge.OpenFile), the
 // test seam through which a run of the binary reaches the forge's verbs
@@ -926,7 +926,7 @@ func swarmApply(c *Context, open opener, openRun runnerOpener) error {
 		return vars[v]
 	}
 	s := &reconcile.Swarm{O: o, Place: place(c), WS: ws, Root: c.Env.Root, Config: c.Env.Config, Local: c.Env.Local, Cfg: cfg, Forge: f, Runner: run, SwarmLogin: acct.Login,
-		User: ids[0] + ":" + ids[1], Secret: secret, Command: commentCommand(c, open, state), Out: c.Stdout, Err: c.Stderr}
+		User: ids[0] + ":" + ids[1], Secret: secret, Open: open, Out: c.Stdout, Err: c.Stderr}
 	if once {
 		if err := s.Pass(true); err != nil {
 			return fmt.Errorf("Error: swarm: %v", err)

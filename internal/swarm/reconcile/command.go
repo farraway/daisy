@@ -16,7 +16,7 @@ import (
 // The comment commands (section 6): a line `/swarm <verb> [<args>]` in a
 // comment by a login in trusted other than the swarm's, on an open swarm
 // issue or on its current pull request while that is open, is the
-// maintainer's verb run on the issue (Swarm.Command), and answered once
+// maintainer's verb run on the issue (Maintainer.Comment), and answered once
 // in its thread by the reconciler, the answer's marker naming the
 // comment's id, so that a command answered is never run again.
 
@@ -69,7 +69,7 @@ type command struct {
 // that has no record (a <state> lost) keeps it from running too. A
 // forge error ends the step, the record kept.
 func (s *Swarm) commands(is forge.Issue, pulls []forge.Pull) (ran bool, err error) {
-	if s.Command == nil {
+	if s.Open == nil {
 		return false, nil
 	}
 	threads := []command{{at: s.issueRef(is.Number)}}
@@ -167,7 +167,7 @@ func (s *Swarm) command(n int, cmd command) error {
 		if err := fs.WriteFile(record, answer(notKnown), 0o644); err != nil {
 			return err
 		}
-		out, err := s.Command(n, strings.Fields(lines[0])[1:])
+		out, err := s.comment(n, strings.Fields(lines[0])[1:])
 		head := "Done:"
 		word = "done"
 		if err != nil {
@@ -189,6 +189,27 @@ func (s *Swarm) command(n int, cmd command) error {
 		return err
 	}
 	return s.Forge.Comment(cmd.at, string(body))
+}
+
+// comment runs the comment command words name on issue n as the
+// maintainer (Maintainer.Comment): what the verb printed, and its
+// refusal, the host's paths in them named as the spec names them
+// (<state>, <swarm>, $DAISY_LOCAL, ~, the narrowest first), since the
+// answer is posted on the forge.
+func (s *Swarm) comment(n int, words []string) (string, error) {
+	var paths []string
+	for _, p := range [][2]string{{string(s.state()), "<state>"}, {s.WS, "<swarm>"}, {s.Local, "$DAISY_LOCAL"}, {s.O.Getenv("HOME"), "~"}} {
+		if filepath.IsAbs(p[0]) && filepath.Clean(p[0]) != "/" {
+			paths = append(paths, filepath.Clean(p[0]), p[1])
+		}
+	}
+	hide := strings.NewReplacer(paths...)
+	m := Maintainer{O: s.O, Place: s.Place, Root: s.Root, Config: s.Config, Local: s.Local, Open: s.Open, Err: s.Err}
+	out, err := m.Comment(n, words)
+	if err != nil {
+		err = errors.New(hide.Replace(err.Error()))
+	}
+	return hide.Replace(out), err
 }
 
 // notKnown is the outcome a command's record holds while its verb runs:

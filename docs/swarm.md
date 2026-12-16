@@ -9160,12 +9160,12 @@ comment commands); it differs in what follows.
 | Stdout | `Maintainer <login> on <owner>/<repo>`, `#<n> commented on the issue` (or `#<n> comment already posted on the issue`), then, on a blocked issue, `unblock`'s lines: `#<n> held by #<m>: Blocked by #<m> posted again`, `#<n> blocked cleared` and `#<n> gated cleared` |
 | Exit codes | 0 the comment posted, and the block lifted; 1 the verbs' start refusals, `Error: swarm: <login> is not in trusted, so no member would read your amendment; add the login to trusted in swarm.json (docs/swarm.md section 3); nothing changed`, `Error: swarm: #<n> waits for the answer to a member's question (swarm:question); amend once it is answered; nothing changed`, `Error: swarm: #<n> is <stage>, with no accepted plan to amend: comment for the architect, or replan; nothing changed`, `Error: swarm: #<n>: a worker runs on it (swarm:plan-2-in-progress); amend once its run is collected; nothing changed`, `Error: swarm: #<n>: <role> run <k> is not yet collected; amend once it is; nothing changed`, `Error: swarm: #<n> is not blocked, so --cause names no stop; amend it without --cause; nothing changed`, `unblock --cause`'s refusals, `Error: swarm: the comment holds a command line (<line>), which would make it a command that no member reads; nothing posted`, and a forge error; 2 usage |
 
-The verb is `swarmAmend` in `internal/swarm/cmd/swarm_maintainer.go`,
-the stage read as the role rule reads it (`reconcile.Amendable`); the
-block's lift (T34) and `Blocked by #<m>` posted again are `unblock`'s
-(`sayAndRehold` and `lift`), and so is `--cause` (`valueFlags`); the
-comment command is `amend` among `commentVerbs`, with its line in
-section 6's list. The architect's Task text for a pending request
+The verb is `Maintainer.Amend` in
+`internal/swarm/reconcile/maintainer_verbs.go`, the stage read as the
+role rule reads it (`Amendable`); the block's lift (T34) and `Blocked
+by #<m>` posted again are `unblock`'s (`sayAndRehold` and `lift`), and
+so is `--cause` (`valueFlags`); the comment command is `amend` among
+`MaintainerVerbs`, with its line in section 6's list. The architect's Task text for a pending request
 (7.4), the role rule's request (rule 3), the collection (7.5, 7.8) and
 the reopening (section 6, The maintainer's word) serve the request.
 

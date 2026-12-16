@@ -210,19 +210,34 @@ func Flag(f forge.Adapter, at forge.Ref, labels []string, flag string, out io.Wr
 	return nil
 }
 
-// Retire is a close's labels (section 5), made after the close: the
-// closed issue's stage label replaced by terminal (lifecycle.Done or
-// lifecycle.Rejected), row t's move, and every flag cleared, labels
-// being the issue's as read before the close, so a closed issue keeps no
-// stage and no flag.
-func (m Mover) Retire(at forge.Ref, t, stage string, labels []string, terminal string) error {
-	if _, err := m.Move(at, Move{T: t, From: []string{stage}, To: terminal}); err != nil {
+// Close closes the issue at, says so (how ends the line), then retires
+// its labels (section 5): its stage label replaced by terminal
+// (lifecycle.Done or lifecycle.Rejected), row t's move, and every flag
+// cleared, labels being the issue's as read before the close, so a
+// closed issue keeps no stage and no flag. A refusal after the close is
+// an *unretired, naming what it left undone.
+func (m Mover) Close(at forge.Ref, t, stage string, labels []string, terminal, how string) error {
+	if err := m.Forge.CloseIssue(at.N); err != nil {
 		return err
+	}
+	fmt.Fprintf(m.Out, "#%d closed%s\n", at.N, how)
+	if _, err := m.Move(at, Move{T: t, From: []string{stage}, To: terminal}); err != nil {
+		return &unretired{Err: err}
 	}
 	for _, flag := range lifecycle.Flags {
 		if err := Unflag(m.Forge, at, labels, flag, m.Out); err != nil {
-			return err
+			return &unretired{Flag: flag, Err: err}
 		}
 	}
 	return nil
 }
+
+// unretired is Close's refusal after the close: of the terminal's
+// relabel when Flag is "", else of Flag's removal.
+type unretired struct {
+	Flag string
+	Err  error
+}
+
+func (u *unretired) Error() string { return u.Err.Error() }
+func (u *unretired) Unwrap() error { return u.Err }

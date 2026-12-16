@@ -38,11 +38,10 @@ type Swarm struct {
 	SwarmLogin string
 	User       string                   // the host's uid:gid
 	Secret     func(name string) string // a variable as check-secrets resolves it
-	// Command runs a comment command's verb on issue n as the maintainer,
-	// under the maintainer's token, words being the command line's after
-	// `/swarm` (section 6, The comment commands): what the verb printed,
-	// and its refusal. Nil runs none.
-	Command  func(n int, words []string) (out string, err error)
+	// Open opens the forge under the maintainer's token for a comment
+	// command's verb (section 6, The comment commands; Maintainer.Comment).
+	// Nil runs none.
+	Open     Opener
 	Stopping func() bool // the loop was signalled: launch nothing more (nil: never)
 	Out, Err io.Writer
 

@@ -230,9 +230,9 @@ func SwarmJournal(c *Context) error {
 	}
 	issue := 0 // every line's
 	if filtered {
-		n, err := parseIssue(word)
+		n, err := reconcile.ParseIssue(word)
 		if err != nil {
-			return err
+			return cliError(err)
 		}
 		issue = n
 	}
