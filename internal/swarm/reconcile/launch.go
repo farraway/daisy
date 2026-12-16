@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/provider"
 	"daisy/internal/swarm/runner"
 )
@@ -571,11 +572,13 @@ func (s *Swarm) inProgress(l *Launch, r Run) error {
 	if to == "" {
 		return nil
 	}
-	if err := s.Forge.Relabel(s.issueRef(l.N), l.Label, to); err != nil {
+	t := "T21"
+	if to == lifecycle.PlanInProgress {
+		t = "T20"
+	}
+	if _, err := s.mover().Move(s.issueRef(l.N), Move{T: t, From: []string{l.Label}, To: to, Head: runHead(r)}); err != nil {
 		return err
 	}
-	s.moved(l.N, to)
-	fmt.Fprintf(s.Out, "%s%s → %s\n", runHead(r), l.Label, to)
 	from := l.Label
 	l.Label = to
 	return r.Append(s.O.FS(), keyRelabelled.line(from, to))
