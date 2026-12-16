@@ -2,6 +2,8 @@ package reconcile
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -96,5 +98,59 @@ func TestMergeRelabelReadsAgain(t *testing.T) {
 	}
 	if want := "⚠ #1: relabelled to swarm:review-0-ready during the merge step; not relabelled\n"; warn.String() != want {
 		t.Errorf("warning %q, want %q", warn.String(), want)
+	}
+}
+
+// refuseRelabel is the forge refusing every Relabel that adds or removes
+// label.
+type refuseRelabel struct {
+	*forge.Fake
+	label string
+}
+
+func (f refuseRelabel) Relabel(at forge.Ref, remove, add string) error {
+	if f.label != "" && (remove == f.label || add == f.label) {
+		return errors.New("refused")
+	}
+	return f.Fake.Relabel(at, remove, add)
+}
+
+// Close, both closes' (the merge step's and the maintainer's): the
+// issue closed and said so, then its stage given the terminal and every
+// flag cleared; a refusal after the close is an *unretired naming what
+// it left, the terminal's relabel (Flag "") or the flag, and a refused
+// close is the forge's error as it stands.
+func TestMoverClose(t *testing.T) {
+	r2 := lifecycle.ReviewApproved
+	for _, c := range []struct {
+		name, refuse string
+		want         []string // the issue's labels after
+		open         bool     // the issue left open
+		out          string
+		left         *unretired // nil: none
+	}{
+		{"made", "", []string{lifecycle.Done}, false, "#1 closed (last slice merged)\n#1 swarm:review-2-approved → swarm:done\n#1 gated cleared\n#1 paused cleared\n", nil},
+		{"the relabel refused", lifecycle.Done, []string{r2, lifecycle.Gated, lifecycle.Paused}, false, "#1 closed (last slice merged)\n", &unretired{}},
+		{"a flag refused", lifecycle.Paused, []string{lifecycle.Paused, lifecycle.Done}, false, "#1 closed (last slice merged)\n#1 swarm:review-2-approved → swarm:done\n#1 gated cleared\n", &unretired{Flag: lifecycle.Paused}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := forge.NewFake(clock(), "acme/app", []string{"app"}, forge.Account{Login: "swarm-bot"})
+			f.AddLabels(lifecycle.Labels...)
+			labels := []string{r2, lifecycle.Gated, lifecycle.Paused}
+			n, _ := f.CreateIssue("Job", "", labels)
+			var out bytes.Buffer
+			err := mover{Forge: refuseRelabel{f, c.refuse}, Out: &out, Err: io.Discard}.Close(forge.Ref{Repo: "app", N: n}, "T15", r2, labels, lifecycle.Done, " (last slice merged)")
+			var left *unretired
+			switch {
+			case c.left == nil && err != nil:
+				t.Fatalf("Close: %v", err)
+			case c.left != nil && (!errors.As(err, &left) || left.Flag != c.left.Flag || err.Error() != "refused"):
+				t.Fatalf("Close: %#v, want an unretired naming %q", err, c.left.Flag)
+			}
+			is, _ := f.Issue(n)
+			if is.Open != c.open || !slices.Equal(is.Labels, c.want) || out.String() != c.out {
+				t.Errorf("open %v, labels %q, out %q; want %v, %q, %q", is.Open, is.Labels, out.String(), c.open, c.want, c.out)
+			}
+		})
 	}
 }
