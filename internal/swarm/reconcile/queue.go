@@ -627,7 +627,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	if err := s.postNote(n, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
 		return err
 	}
-	return s.mergeRelabel(n, c.at, lifecycle.ChangesRequested)
+	return s.mergeRelabel(c.at, "T32", lifecycle.ChangesRequested)
 }
 
 // heldFailure sends q back when the newest merge check of its head on

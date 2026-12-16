@@ -213,7 +213,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 			fmt.Fprintf(s.Out, "#%d merged pull %s#%d (slice %d of %d)\n", n, cur.Repo, cur.Number, sl, S)
 		}
 		if sl < S {
-			if err := s.mergeRelabel(n, at, lifecycle.PlanAccepted); err != nil {
+			if err := s.mergeRelabel(at, "T14", lifecycle.PlanAccepted); err != nil {
 				return err
 			}
 			continue
@@ -222,7 +222,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 			return err
 		}
 		fmt.Fprintf(s.Out, "#%d closed (last slice merged)\n", n)
-		if err := Retire(s.Forge, at, lifecycle.ReviewApproved, is.Labels, lifecycle.Done, s.Out); err != nil {
+		if err := s.mover().Retire(at, "T15", lifecycle.ReviewApproved, is.Labels, lifecycle.Done); err != nil {
 			return err
 		}
 		s.listPulls(is) // step (8) lists the open issues alone
@@ -264,7 +264,7 @@ func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, f
 	if err := s.postNote(is.Number, ref, comments, marker(reconciler, max(k, 1)), s.mergeNote(is.Number, text, tail), posted, ""); err != nil {
 		return err
 	}
-	return s.mergeRelabel(is.Number, at, lifecycle.ChangesRequested)
+	return s.mergeRelabel(at, "T25", lifecycle.ChangesRequested)
 }
 
 // Checks is what the checks on an approved head say of its merge
@@ -387,7 +387,7 @@ func (s *Swarm) checksFailed(is forge.Issue, p forge.Pull, head string, k int, f
 	if err := s.postNote(is.Number, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
 		return err
 	}
-	return s.mergeRelabel(is.Number, s.issueRef(is.Number), lifecycle.ChangesRequested)
+	return s.mergeRelabel(s.issueRef(is.Number), "T26", lifecycle.ChangesRequested)
 }
 
 // Direction is the comment that sends an approved pull request p of issue
@@ -478,43 +478,24 @@ func sentBackAgainNote(owner, base string, n int, p forge.Pull, head string, fil
 		fmt.Sprintf(" Merge %s into %s, or relabel the issue, then remove %s.", base, branch, lifecycle.Blocked)
 }
 
-// mergeRelabel is T14: approved to `to`, the labels read again right
-// before (the merge took a while, and the maintainer may have moved the
-// issue meanwhile: kept, with a warning, section 5).
-func (s *Swarm) mergeRelabel(n int, at forge.Ref, to string) error {
-	if _, ok, err := s.stillApproved(n); err != nil || !ok {
-		return err
-	}
-	if err := s.Forge.Relabel(at, lifecycle.ReviewApproved, to); err != nil {
-		return err
-	}
-	s.moved(n, to)
-	fmt.Fprintf(s.Out, "#%d %s → %s\n", n, lifecycle.ReviewApproved, to)
-	return nil
+// mergeRelabel is row t's move of the issue at from review-2-approved to
+// to (T14, T25, T26, T32), the labels read again right before
+// (AfterMerge: the merge took a while, and the maintainer may have moved
+// the issue meanwhile: kept, with a warning, section 5).
+func (s *Swarm) mergeRelabel(at forge.Ref, t, to string) error {
+	_, err := s.mover().Move(at, Move{T: t, From: []string{lifecycle.ReviewApproved}, To: to, Reread: AfterMerge})
+	return err
 }
 
 // mergeBlock is T16: the approved issue flagged swarm:blocked, its stage
-// kept, the labels read again right before as mergeRelabel reads them.
+// kept, the labels read again right before as mergeRelabel's AfterMerge
+// reads them.
 func (s *Swarm) mergeBlock(n int, at forge.Ref) error {
-	labels, ok, err := s.stillApproved(n)
+	labels, ok, err := stillAt(s.Forge, s.Err, n, lifecycle.ReviewApproved)
 	if err != nil || !ok {
 		return err
 	}
 	return Flag(s.Forge, at, labels, lifecycle.Blocked, s.Out)
-}
-
-// stillApproved is issue n's labels and whether it is still at
-// review-2-approved, warning when it was moved during the merge step.
-func (s *Swarm) stillApproved(n int) ([]string, bool, error) {
-	is, err := s.Forge.Issue(n)
-	if err != nil {
-		return nil, false, err
-	}
-	if stage, ok := StageOf(is); !ok || stage != lifecycle.ReviewApproved {
-		fmt.Fprintf(s.Err, "⚠ #%d: relabelled to %s during the merge step; not relabelled\n", n, stage)
-		return nil, false, nil
-	}
-	return is.Labels, true, nil
 }
 
 // planSlices is the number of slices is's accepted plan declares, read
