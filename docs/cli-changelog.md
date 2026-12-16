@@ -59,7 +59,7 @@ made the change. The swarm's own history is
 
 ## Swarm
 
-- 2026-11-06 to 2026-11-09: swarm init, status, apply, pause and resume and the maintainer's verbs built step by step with the swarm; decisions [53](swarm/decisions/0053-what-step-1-built-of-the-forge-seam.md) to [96](swarm/decisions/0096-the-configuration-and-the-unit.md) record each step: the issue's pause and resume, swarm block and swarm:blocked a flag on 2026-11-07, swarm class on 2026-11-08, research notes (init's question 35) and the unit's stop waiting one timeout for the drain on 2026-11-09.
+- 2026-11-06 to 2026-11-09: swarm init, status, apply, pause and resume and the maintainer's verbs built step by step with the swarm; decisions [53](swarm/decisions/0053-the-forge-seam-as-first-built.md) to [96](swarm/decisions/0096-the-configuration-and-the-unit.md) record each step: the issue's pause and resume, swarm block and swarm:blocked a flag on 2026-11-07, swarm class on 2026-11-08, research notes (init's question 35) and the unit's stop waiting one timeout for the drain on 2026-11-09.
 - 2026-11-10: revision 6 (the swarm repository the swarm's root) built into swarm init, status, apply, check-secrets and the maintainer's verbs; decisions [105](swarm/decisions/0105-finding-the-swarm-and-its-secrets-as-built.md) to [112](swarm/decisions/0112-the-workspace-layout-retired.md).
 - undated: swarm init's max rounds default became 5 with docs/swarm.md revision 5.
 - 2026-11-14: swarm metrics --backfill; decision [125](swarm/decisions/0125-backfilling-the-metrics-of-runs-collected-before-item-118.md).

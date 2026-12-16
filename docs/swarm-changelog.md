@@ -1148,7 +1148,7 @@ they write.
   decisions [5](swarm/decisions/0005-budget.md),
   [24](swarm/decisions/0024-the-container.md),
   [26](swarm/decisions/0026-the-wall-clock-is-applys-not-stop-timeouts.md),
-  [62](swarm/decisions/0062-what-step-6-built-of-the-lifecycle-and-the-verbs.md),
+  [62](swarm/decisions/0062-the-lifecycle-and-the-verbs-as-first-built.md),
   [89](swarm/decisions/0089-the-pass-and-the-gates.md) and
   [137](swarm/decisions/0137-restart-onto-a-new-build-when-idle.md).
 - 2026-11-21: every role's `system.md` holds its output contract,
@@ -2177,7 +2177,7 @@ contract cites.
 
 ### Section 10
 
-- 2026-11-06: the forge seam's first build: the `gitea` adapter and `forge.Fake` gained what `swarm init` calls (`Login`, `EnsureLabels`), then every other method but the milestones and `Approve`, with the label id map and `forge.NewFake`, `AddLabels` and the Fake's other helpers; the `429`/`5xx` retries over `Ops.After` came with the runner's seam the same day; `Board` and the GitHub adapter were left for a run that needs them; sections 10; decisions [53](swarm/decisions/0053-what-step-1-built-of-the-forge-seam.md), [60](swarm/decisions/0060-what-step-4-built-of-the-forge-seam-and-status.md), [61](swarm/decisions/0061-what-step-5-built-of-the-provider-and-runner-seams-and-apply.md).
+- 2026-11-06: the forge seam's first build: the `gitea` adapter and `forge.Fake` gained what `swarm init` calls (`Login`, `EnsureLabels`), then every other method but the milestones and `Approve`, with the label id map and `forge.NewFake`, `AddLabels` and the Fake's other helpers; the `429`/`5xx` retries over `Ops.After` came with the runner's seam the same day; `Board` and the GitHub adapter were left for a run that needs them; sections 10; decisions [53](swarm/decisions/0053-the-forge-seam-as-first-built.md), [60](swarm/decisions/0060-the-forge-seam-completed-and-status.md), [61](swarm/decisions/0061-the-provider-and-runner-seams-and-apply-as-first-built.md).
 - 2026-11-06: the pairs of `EnsureLabels`, `Login`, `Issues` and `Pulls`, then of the other issue, comment, label, pull request, review and merge calls, were recorded from Gitea's Swagger 29.0.0+dev; an instance smoke the same day saw the `labels` filter answer `200` (not that it filters), a Write member's organization-label create answered `403`, and the swarm account's formal approval of its own pull request refused with `422`; sections 10, 8, 13.
 - 2026-11-07: the milestones (`Milestones`, `EnsureMilestone`, `SetMilestone`) joined the adapter and the Fake, recorded from the Swagger of 29.0.0+dev-160, and `Approve` with `As(account)` and `Events(at)` on the Fake; the label rename's pair (`orgEditLabel`) was recorded the same day; the question whether `issueAddLabel`/`issueRemoveLabel` relabel a closed issue dates from this day's build; sections 10; decision [66](swarm/decisions/0066-forge-milestones-mirror-the-briefs.md).
 - 2026-11-09: the Fake's `Merge` began checking mergeability before the head, in Gitea's handler's order, and an empty-bodied refusal (`405`, `404`) began reading the status text for its error; sections 10.

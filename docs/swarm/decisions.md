@@ -58,26 +58,26 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 50 | [Labels across repositories](decisions/0050-labels-across-repositories.md) | in force |
 | 51 | [Dependency order and pins](decisions/0051-dependency-order-and-pins.md) | amended by [169](decisions/0169-integration-control.md) |
 | 52 | [Every role names its model; the commit's author and co-author are declared](decisions/0052-every-role-names-its-model-the-commits-author-and-co-author.md) | amended by [176](decisions/0176-the-co-author-is-the-models.md) |
-| 53 | [The forge seam, as first built](decisions/0053-what-step-1-built-of-the-forge-seam.md) | in force |
-| 54 | [`init`'s smaller choices, as first built](decisions/0054-inits-smaller-choices-at-step-1.md) | in force |
+| 53 | [The forge seam, as first built](decisions/0053-the-forge-seam-as-first-built.md) | in force |
+| 54 | [`init`'s smaller choices, as first built](decisions/0054-inits-smaller-choices-as-first-built.md) | in force |
 | 55 | [The round limit returns the issue to the architect, then blocks it](decisions/0055-the-round-limit-returns-the-issue-to-the-architect-then.md) | in force |
 | 56 | [The architect's plan is a standard Daisy plan](decisions/0056-the-architects-plan-is-a-standard-daisy-plan.md) | in force |
 | 57 | [The brief](decisions/0057-the-brief.md) | in force |
 | 58 | [The meta loop's data contract](decisions/0058-the-meta-loops-data-contract.md) | in force |
 | 59 | [Diagrams](decisions/0059-diagrams.md) | in force |
-| 60 | [The forge seam completed, and `status`](decisions/0060-what-step-4-built-of-the-forge-seam-and-status.md) | amended by [90](decisions/0090-rounds-briefs-and-the-forge.md) |
-| 61 | [The provider and runner seams and `apply`, as first built](decisions/0061-what-step-5-built-of-the-provider-and-runner-seams-and-apply.md) | amended by [87](decisions/0087-grok-sees-only-its-working-folder.md), [107](decisions/0107-members-read-pushed-content-as-built.md) |
-| 62 | [The lifecycle and the verbs, as first built](decisions/0062-what-step-6-built-of-the-lifecycle-and-the-verbs.md) | amended by [170](decisions/0170-capacity.md) |
+| 60 | [The forge seam completed, and `status`](decisions/0060-the-forge-seam-completed-and-status.md) | amended by [90](decisions/0090-rounds-briefs-and-the-forge.md) |
+| 61 | [The provider and runner seams and `apply`, as first built](decisions/0061-the-provider-and-runner-seams-and-apply-as-first-built.md) | amended by [87](decisions/0087-grok-sees-only-its-working-folder.md), [107](decisions/0107-members-read-pushed-content-as-built.md) |
+| 62 | [The lifecycle and the verbs, as first built](decisions/0062-the-lifecycle-and-the-verbs-as-first-built.md) | amended by [170](decisions/0170-capacity.md) |
 | 63 | [The adversary's fail-against-base check is bounded](decisions/0063-the-adversarys-fail-against-base-check-is-bounded.md) | amended by [168](decisions/0168-a-delta-review.md), [171](decisions/0171-review-by-risk-with-an-end.md) |
 | 64 | [`status` counts the maintainer's corrections](decisions/0064-status-counts-the-maintainers-corrections.md) | in force |
-| 65 | [The spec read against the code first built](decisions/0065-the-spec-read-against-the-code-built-in-steps-1-7.md) | in force |
+| 65 | [The spec read against the code first built](decisions/0065-the-spec-read-against-the-code-first-built.md) | in force |
 | 66 | [Forge milestones mirror the briefs](decisions/0066-forge-milestones-mirror-the-briefs.md) | in force |
 | 67 | [The maintainer's verbs](decisions/0067-the-maintainers-verbs.md) | amends [47](decisions/0047-the-swarms-own-forge-account.md) |
 | 68 | [Review until a pass finds nothing real](decisions/0068-review-until-a-pass-finds-nothing-real.md) | in force |
-| 69 | [The review's second pass](decisions/0069-step-11s-second-pass.md) | in force |
-| 70 | [The review's third pass](decisions/0070-step-11s-third-pass.md) | in force |
-| 71 | [The review's fourth pass](decisions/0071-step-11s-fourth-pass.md) | in force |
-| 72 | [The review's fifth pass](decisions/0072-step-11s-fifth-pass.md) | in force |
+| 69 | [The review's second pass](decisions/0069-the-reviews-second-pass.md) | in force |
+| 70 | [The review's third pass](decisions/0070-the-reviews-third-pass.md) | in force |
+| 71 | [The review's fourth pass](decisions/0071-the-reviews-fourth-pass.md) | in force |
+| 72 | [The review's fifth pass](decisions/0072-the-reviews-fifth-pass.md) | in force |
 | 73 | [The maintainer's labels](decisions/0073-the-maintainers-labels.md) | in force |
 | 74 | [The label vocabulary](decisions/0074-the-label-vocabulary.md) | in force |
 | 75 | [A merged pull request is recognised by its title when the forge has deleted its branch](decisions/0075-a-merged-pull-request-is-recognised-by-its-title-when-the.md) | in force |
@@ -95,7 +95,7 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 87 | [`grok` sees only its working folder](decisions/0087-grok-sees-only-its-working-folder.md) | amended by [158](decisions/0158-the-jobs-workspace-is-the-memory.md), [159](decisions/0159-one-folder-per-run-and-the-builder-plan.md) |
 | 88 | [The launch and the notes](decisions/0088-the-launch-and-the-notes.md) | in force |
 | 89 | [The pass and the gates](decisions/0089-the-pass-and-the-gates.md) | amended by [170](decisions/0170-capacity.md) |
-| 90 | [Rounds, briefs and the forge](decisions/0090-rounds-briefs-and-the-forge.md) | amends [60](decisions/0060-what-step-4-built-of-the-forge-seam-and-status.md) |
+| 90 | [Rounds, briefs and the forge](decisions/0090-rounds-briefs-and-the-forge.md) | amends [60](decisions/0060-the-forge-seam-completed-and-status.md) |
 | 91 | [The maintainer's verbs and `status`](decisions/0091-the-maintainers-verbs-and-status.md) | in force |
 | 92 | [The configuration](decisions/0092-the-configuration.md) | in force |
 | 93 | [The collection and the merge step](decisions/0093-the-collection-and-the-merge-step.md) | amended by [169](decisions/0169-integration-control.md) |
@@ -112,7 +112,7 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 104 | [Moving a swarm by hand](decisions/0104-moving-a-swarm-by-hand.md) | in force |
 | 105 | [Finding the swarm and its secrets, as built](decisions/0105-finding-the-swarm-and-its-secrets-as-built.md) | in force |
 | 106 | [Product repositories by forge name, as built](decisions/0106-product-repositories-by-forge-name-as-built.md) | in force |
-| 107 | [Members read pushed content, as built](decisions/0107-members-read-pushed-content-as-built.md) | amends [61](decisions/0061-what-step-5-built-of-the-provider-and-runner-seams-and-apply.md) |
+| 107 | [Members read pushed content, as built](decisions/0107-members-read-pushed-content-as-built.md) | amends [61](decisions/0061-the-provider-and-runner-seams-and-apply-as-first-built.md) |
 | 108 | [The swarm's notes about each repository, and Drift, as built](decisions/0108-the-swarms-notes-about-each-repository-and-drift-as-built.md) | amended by [167](decisions/0167-the-system-prompt-stable-blocks-first.md) |
 | 109 | [`init` creates and seeds the swarm repository](decisions/0109-init-creates-and-seeds-the-swarm-repository.md) | in force |
 | 110 | [An unset secret is written commented out](decisions/0110-an-unset-secret-is-written-commented-out.md) | in force |

@@ -332,10 +332,12 @@ func readiness(c *Context, g mirror.Git, cfg declare.Config, swarmLogin string) 
 
 // printUnit prints the systemd user service that runs `swarm apply`'s
 // loop in the swarm's root, its %f, and how to install it: restarted one
-// interval after a failure, and a stop waiting one timeout, as long as a
-// run may last, for the drain before systemd kills what is left. The
-// root and the binary are quoted words (unitWord), the binary's `$`
-// doubled, which ExecStart= would read as a variable.
+// interval after a failure, and a stop given one timeout, as long as a
+// member may run, for the loop to end at its pass's end (a collection
+// that runs past it is killed; the members, detached containers, run on
+// and the next apply collects them). The root and the binary are quoted
+// words (unitWord), the binary's `$` doubled, which ExecStart= would
+// read as a variable.
 func printUnit(c *Context, at declare.Place, interval, timeout string) error {
 	daisy, err := c.Ops.Executable()
 	if err != nil {
