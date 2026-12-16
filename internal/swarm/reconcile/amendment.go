@@ -133,7 +133,7 @@ func (c *collection) amended(text string, builder []byte, pulls []forge.Pull) er
 			return err
 		}
 		if c.label == lifecycle.ReviewApproved {
-			if err := c.relabel(lifecycle.ReviewReady); err != nil {
+			if err := c.relabel("T35", lifecycle.ReviewReady); err != nil {
 				return err
 			}
 		}

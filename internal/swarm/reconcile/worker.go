@@ -212,7 +212,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 		if err := c.onPull(*pull, c.runText(declare.WorkerRole, out, "")); err != nil {
 			return err
 		}
-		if err := c.relabel(lifecycle.ReviewReady); err != nil {
+		if err := c.reviewReady(); err != nil {
 			return err
 		}
 		return c.end("posted")
@@ -338,7 +338,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 	if err := c.attach(pr, arts); err != nil {
 		return err
 	}
-	if err := c.relabel(lifecycle.ReviewReady); err != nil {
+	if err := c.reviewReady(); err != nil {
 		return err
 	}
 	return c.end("posted")
@@ -586,7 +586,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 		return c.end("posted")
 	}
 	if pair[declare.AdversaryRole] == "approve" && pair[declare.SympatheticRole] == "approve" {
-		if err := c.relabel(lifecycle.ReviewApproved); err != nil {
+		if err := c.relabel("T9", lifecycle.ReviewApproved); err != nil {
 			return err
 		}
 		return c.end("posted")
@@ -598,7 +598,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	}
 	rounds := Rounds(reviews, roundReopenings(pullComments(comments), s.SwarmLogin, s.Cfg.Trusted), s.SwarmLogin, since, "")
 	if rounds < s.Cfg.MaxRounds {
-		if err := c.relabel(lifecycle.ChangesRequested); err != nil {
+		if err := c.relabel("T10", lifecycle.ChangesRequested); err != nil {
 			return err
 		}
 		return c.end("posted")
@@ -640,7 +640,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	if err := c.comment(reconciler, first); err != nil {
 		return err
 	}
-	if err := c.relabel(to); err != nil {
+	if err := c.relabel("T11", to); err != nil {
 		return err
 	}
 	return c.end("posted")

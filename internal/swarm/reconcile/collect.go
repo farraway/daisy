@@ -195,7 +195,7 @@ func (s *Swarm) collect(r Run) error {
 			return err
 		}
 		if c.label == lifecycle.ProposalPosted && !s.Cfg.Gates.Triage {
-			if err := c.relabel(lifecycle.ProposalAccepted); err != nil {
+			if err := c.relabel("T4", lifecycle.ProposalAccepted); err != nil {
 				return err
 			}
 		}
@@ -218,17 +218,17 @@ func (s *Swarm) collect(r Run) error {
 		if err := c.comment(r.Role, text); err != nil {
 			return err
 		}
-		to := ""
+		t, to := "", ""
 		switch {
 		case c.label == lifecycle.ProposalAccepted && s.Cfg.Gates.Plan:
-			to = lifecycle.PlanPosted
+			t, to = "T5", lifecycle.PlanPosted
 		case c.label == lifecycle.ProposalAccepted:
-			to = lifecycle.PlanAccepted
+			t, to = "T6", lifecycle.PlanAccepted
 		case c.label == lifecycle.PlanAccepted && !confirms && s.Cfg.Gates.Plan:
-			to = lifecycle.PlanPosted
+			t, to = "T27", lifecycle.PlanPosted
 		}
 		if to != "" {
-			if err := c.relabel(to); err != nil {
+			if err := c.relabel(t, to); err != nil {
 				return err
 			}
 		}
@@ -254,7 +254,7 @@ func (c *collection) overrule(text string, p forge.Pull) error {
 	if err := c.sayLong(ref, existing, c.r.Role, c.runText(c.r.Role, text, "")); err != nil {
 		return err
 	}
-	if err := c.relabel(lifecycle.ReviewInProgress); err != nil {
+	if err := c.relabel("T33", lifecycle.ReviewInProgress); err != nil {
 		return err
 	}
 	return c.end("posted")
@@ -435,7 +435,7 @@ func (c *collection) comment(role declare.Role, text string) error {
 // the pair's second reviewer, launched on review-1-in-progress, finds the
 // issue at review-0-ready only when it was moved there during the run.
 func (c *collection) stage() string {
-	for _, l := range []string{InProgress(c.r.Role, c.label), c.label} {
+	for _, l := range c.stages() {
 		if l != "" && slices.Contains(c.is.Labels, l) {
 			return l
 		}
@@ -443,42 +443,34 @@ func (c *collection) stage() string {
 	return ""
 }
 
-// relabel moves the open issue from the run's stage (stage) to to; an
-// issue the maintainer moved during the run is skipped with a warning, a
-// move already made is skipped, and a closed issue is left as it is.
-func (c *collection) relabel(to string) error {
-	// The labels as they are now, read right before the write: the
-	// maintainer may have moved the issue while the run was collected (the
-	// forge has no compare-and-set, so this narrows the window to the two
-	// calls, section 5).
-	is, err := c.s.Forge.Issue(c.r.N)
-	if err != nil {
+// stages are the stages the run's issue may carry, in the order stage
+// reads them: the in-progress stage its launch wrote ("" for none), then
+// the stage it was launched on.
+func (c *collection) stages() []string { return []string{InProgress(c.r.Role, c.label), c.label} }
+
+// relabel is row t's move of the open issue from the run's stage (stage)
+// to to, the labels read again first (AfterRun): an issue the maintainer
+// moved during the run is skipped with a warning, a move already made is
+// skipped, and a closed issue is left as it is.
+func (c *collection) relabel(t, to string) error {
+	mv, err := c.s.mover().Move(c.at, Move{T: t, From: c.stages(), To: to, Reread: AfterRun, Head: c.head})
+	if mv.Labels != nil {
+		c.is.Labels = mv.Labels
+	}
+	if err != nil || mv.From == "" {
 		return err
 	}
-	c.is.Labels = is.Labels
-	from := c.stage()
-	switch {
-	case !is.Open, from == to:
-		return nil
-	case from != "":
-		if err := c.s.Forge.Relabel(c.at, from, to); err != nil {
-			return err
-		}
-		c.s.moved(c.r.N, to)
-		c.is.Labels = append(slices.DeleteFunc(slices.Clone(c.is.Labels), func(l string) bool { return l == from }), to)
-		fmt.Fprintf(c.s.Out, "%s%s → %s\n", c.head, from, to)
-		return c.step(keyRelabelled.line(from, to))
-	case slices.Contains(c.is.Labels, to):
-		return nil
+	return c.step(keyRelabelled.line(mv.From, to))
+}
+
+// reviewReady is the worker's run moving the issue to review-0-ready:
+// T8 from a run launched on plan-1-accepted, T12 from one on
+// review-3-changes-requested.
+func (c *collection) reviewReady() error {
+	if c.label == lifecycle.PlanAccepted {
+		return c.relabel("T8", lifecycle.ReviewReady)
 	}
-	now := ""
-	for _, l := range c.is.Labels {
-		if lifecycle.IsStage(l) {
-			now = l
-		}
-	}
-	fmt.Fprintf(c.s.Err, "⚠ #%d: relabelled to %s during the run; not relabelled\n", c.r.N, now)
-	return nil
+	return c.relabel("T12", lifecycle.ReviewReady)
 }
 
 // movedAway: the open issue, read again, carries neither the run's stage
@@ -527,7 +519,7 @@ func (c *collection) restore() error {
 	if InProgress(c.r.Role, c.label) == "" && c.home() == c.label {
 		return nil // the launch wrote none, and home is where it launched
 	}
-	return c.relabel(c.home())
+	return c.relabel("T22", c.home())
 }
 
 // abandoned ends a run whose apply died before its container ended
@@ -581,7 +573,7 @@ func (c *collection) abandonedFetch() error {
 // then flagged beside it (section 5), and a question it carried is the
 // maintainer's (unquestion).
 func (c *collection) block() error {
-	if err := c.relabel(c.home()); err != nil {
+	if err := c.relabel("T22", c.home()); err != nil {
 		return err
 	}
 	if err := c.flag(lifecycle.Blocked, true); err != nil {

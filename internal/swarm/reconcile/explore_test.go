@@ -543,7 +543,7 @@ func (w *world) end(n int, role, outcome string) {
 	}
 	armed := w.armed
 	w.armed = false
-	w.must(c.relabel(lifecycle.ReviewReady))
+	w.must(c.reviewReady())
 	w.armed = armed
 	w.must(c.end("posted"))
 }
