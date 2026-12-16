@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 79, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The research wiki (Step 19 of the swarm build, 2026-11-08).** On
+**The research wiki (2026-11-08).** On
 the first two days the architects were 46% of the bill, and their
 cost was research: four architects on one evening each read the same
 upstream source again. A swarm declaring `wiki` keeps what its
@@ -41,7 +41,7 @@ secrets as `out.md` is read, and neither a hit, a conflict nor a
 refused push changes the run's outcome (notes, not code: no review),
 the copy kept for the maintainer when they were not pushed. On
 Gitea the maintainer enables the repository's wiki and creates its
-first page once, which makes its git repository. Step 23 (item 83)
+first page once, which makes its git repository. Item 83 (2026-11-09)
 moved the mount to `/work/.notes`, the run's copy to `<run>/notes`
 and the result line to `notes-base <sha>`, for the wiki and the
 notes alike.

@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 87, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**`grok` sees only its working folder (Step 25a of the swarm
-build, 2026-11-09).** The first `xai` run, a sympathetic reviewer
+**`grok` sees only its working folder (2026-11-09).** The first `xai` run, a sympathetic reviewer
 started in `/work` with two resources, exited 1 before any work:
 `Error: Couldn't create session: Invalid params:
 "additionalDirectories is not supported: a session works only in its
@@ -43,8 +42,8 @@ logged-in home): the session is created and the member reads a
 resource under its `--cwd`.
 
 **Amended by decision [159](0159-one-folder-per-run-and-the-builder-plan.md)
-(built at Steps R1-5 and R1-6 of the plan implementing the 2026-11-19
-swarm roadmap; recorded here at Step R1-10).** The layout above is
+(built on 2026-11-20;
+recorded here the same day).** The layout above is
 replaced by one folder per run: `grok`, of every role, starts in
 `/job`, which holds every clone at `/job/work/<name>`, the run's io at
 `/job/io`, the notes, the resources at `/job/resources/<repository>/<path>`
@@ -58,4 +57,4 @@ confined provider of any role; every other CLI starts in its checkout
 `/job/work/<name>` with `/job` added. `grok` still passes no
 `--add-dir`, and still does not read a repository's own instructions
 from its working directory, now in every role. The default persona
-prompts name `/job/resources` and the code under `/job/work` (R1-6).
+prompts name `/job/resources` and the code under `/job/work`.

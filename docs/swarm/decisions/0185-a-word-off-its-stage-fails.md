@@ -1,8 +1,7 @@
 # 0185. A word off its stage fails the run
 
-From Step S12 of the plan implementing the 2026-11-19 swarm roadmap (the
-backlog item L358; the maintainer's yes to the triage's question 8, and
-of 2026-11-20 to its Open Question 1, that an owner's off-stage
+From a backlog item, built on 2026-11-27 (the maintainer's yes to the
+triage's question, and of 2026-11-20 to its open question, that an owner's off-stage
 `QUESTION:` is covered too). Built in `docs/swarm.md` sections 5 (T17),
 7.5 (the output's first line) and 7.7 (the failures).
 

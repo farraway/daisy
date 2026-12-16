@@ -1,10 +1,9 @@
 # 0140. Every provider's input count holds its cache
 
-From Step 28 of the plan remediating the 2026-11-15 design review (P22, 2026-11-16). It amends decision [129](0129-gpt-6-1-sol-priced-its-cached-input-apart.md) where the two differ.
+From the 2026-11-15 design review (2026-11-16). It amends decision [129](0129-gpt-6-1-sol-priced-its-cached-input-apart.md) where the two differ.
 
 **Every provider's input count holds its cache, and a reprice
-supersedes the rows written before (Step 28 of the plan remediating
-the 2026-11-15 design review, 2026-11-16; P22).** The metrics could not
+supersedes the rows written before (2026-11-16).** The metrics could not
 compare providers: a `codex` row's `tokens_in` held its cached input
 (1–2.8M a run), a `claude` row's left it out (30–90 a run; the review
 read the architect's 44 as a defect of the `codex` adapter, but the
@@ -48,8 +47,7 @@ rows in place, which would end the CSV's one guarantee. Tests:
 `TestSwarmApplyPricesCachedInputApart`, `TestSwarmMetricsBackfill`,
 `TestFirstHeaderReadAndExtended`, `TestSupersede`.
 
-**As built: a cached count over the input (Step T5a–d of the plan
-implementing the 2026-11-19 swarm roadmap, 2026-11-21).** Every input
+**As built: a cached count over the input (2026-11-21).** Every input
 count holds its cache, so a `cost` line whose `cached <c>` is over its
 `<in>` reports a count no run can have: its row now has no estimate,
 where the rest of the input was priced as a negative count. A line of

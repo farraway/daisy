@@ -3,8 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 113, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **Documentation is a duty of the roles, and the default persona
-prompts lose their copies of the Task text (Step 1 of the plan that
-clears the Deferred list, 2026-11-11; the maintainer's decision of
+prompts lose their copies of the Task text (2026-11-11; the maintainer's decision of
 that day).** No default persona prompt and no Task text named
 documentation, so no member kept the documents a change makes
 wrong. A sixth role was weighed and refused: it costs a stage and

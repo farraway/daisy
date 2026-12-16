@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 133, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The connect's read helpers (Step 15 of the plan for the inbox
-requests F27–F35).** `/daisy swarm connect` (`prompts/swarm-connect.md`,
+**The connect's read helpers (2026-11-15).** `/daisy swarm connect` (`prompts/swarm-connect.md`,
 a lazy prompt of a Daisy workspace, not a verb) briefs from commands
 that write nothing. **Finding a swarm from anywhere**: every verb runs
 in its clone, and nothing on the machine named the clone, so `apply`

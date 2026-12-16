@@ -1,9 +1,8 @@
 # 0194. The platform divided by max_members
 
-From Step SP1 of the plan implementing the 2026-11-19 swarm roadmap, on
-the maintainer's ruling of 2026-12-06 (a swarm's boundary is the
-platform) and of 2026-12-14 (the flag is `--global`). Built in that
-step: `docs/swarm.md` sections 1 (Four levels), 2 (`<state>/lock`) and
+From the maintainer's ruling of 2026-12-06 (a swarm's boundary is the
+platform) and of 2026-12-14 (the flag is `--global`). Built on
+2026-12-14: `docs/swarm.md` sections 1 (Four levels), 2 (`<state>/lock`) and
 11 (The platform view; `daisy swarm status`; `daisy swarm list`; `daisy
 swarm pause` and `daisy swarm resume`, With `--global`). Supersedes the
 direction of decision

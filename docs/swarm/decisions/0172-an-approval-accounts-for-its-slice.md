@@ -1,11 +1,11 @@
 # 0172. An approval accounts for its slice, and a blocking finding names its kind
 
-From Step R6-E of the plan implementing the 2026-11-19 swarm roadmap (the maintainer's direction of 2026-11-23, and the maintainer's ruling A2 of 2026-11-22, refuse a malformed review and do not retry it). Built in that step: `docs/swarm.md` sections 7.4 (the reviewers' `# Output` and the account reminder), 7.5 (what a review's text must hold), 7.7 (the bad verdict's reasons) and 7.11 (An approval accounts for its slice). Amends decisions [15](0015-severity-per-finding.md) (a review's text is read past its verdict line), [167](0167-the-system-prompt-stable-blocks-first.md) (the reviewers' `# Output`) and [171](0171-review-by-risk-with-an-end.md) (a blocking line that names no kind is refused, where it was counted `unnamed` and let through).
+From the maintainer's direction of 2026-11-23, and the maintainer's ruling of 2026-11-22, refuse a malformed review and do not retry it. Built on 2026-11-23: `docs/swarm.md` sections 7.4 (the reviewers' `# Output` and the account reminder), 7.5 (what a review's text must hold), 7.7 (the bad verdict's reasons) and 7.11 (An approval accounts for its slice). Amends decisions [15](0015-severity-per-finding.md) (a review's text is read past its verdict line), [167](0167-the-system-prompt-stable-blocks-first.md) (the reviewers' `# Output`) and [171](0171-review-by-risk-with-an-end.md) (a blocking line that names no kind is refused, where it was counted `unnamed` and let through).
 
 **Why.** The maintainer, on 2026-11-23: "Bare approvals keep merging.
 Why?", then that it be adopted and enforced, as a fault of the prompt
 and the swarm's configuration: if an agent routinely posts malformed
-reviews, it is not being instructed properly. Since R6-A, 16 of 42
+reviews, it is not being instructed properly. Since 2026-11-22, 16 of 42
 grok-4.7 approvals and 12 of 17 gpt-6-luna approvals held no finding
 line, some the verdict line alone; one grok adversary run of 35 turns
 checked the slice, then reasoned that its review would hold only the
@@ -13,7 +13,7 @@ verdict line, though it had noticed an error-swallowing pattern it never
 reported, and its summary went into its final message, which Daisy
 discards. Daisy read a review's verdict from its first line alone
 (`verdictOf`), nothing asked an approval to account for anything, and
-with the merge gate off two approvals merge. Ruling A2 (2026-11-22)
+with the merge gate off two approvals merge. The ruling of 2026-11-22
 adds the review whose `[blocking]` line names a kind of its own making
 (two sympathetic runs wrote `[blocking] authored-address hostname
 validation <file>:<line>: …`): a malformed review is refused, its
@@ -74,8 +74,7 @@ review's round is the `round <r>` line its run's result holds from its
 launch, so `unclosed` names no kind of a round-1 review's list; a run
 recorded without the line is read as of a later round.
 
-**As built: the text (Step R6-E of the plan implementing the 2026-11-19
-swarm roadmap).** `reviewerOutput` asks for the lines after its sentence
+**As built: the text (2026-11-23).** `reviewerOutput` asks for the lines after its sentence
 on when to request changes, and its approval template shows a
 `[checked]` and a `[closed]` line between the verdict and the
 non-blocking finding, so the form is seen where the verdict is. The
@@ -88,8 +87,7 @@ changes for the adversary and the sympathetic reviewer, whose
 `system.md` holds the new texts. Test:
 `TestReviewerOutputAsksForCheckedLines`.
 
-**As built: the check (Step R6-E of the plan implementing the
-2026-11-19 swarm roadmap).** The collection of an approval, once its
+**As built: the check (2026-11-23).** The collection of an approval, once its
 verdict agrees with its findings, reads the accepted plan as the merge
 step reads it (`JobPlan`: the job's `plan.md`), its claims by `Claims`,
 and fails the run `bad verdict: no [checked] line for claim <n>, …` when
@@ -104,8 +102,7 @@ releases it is still `I16`, and the cause stays empty (7.5, Daisy's own
 stops). Tests: `TestSwarmApprovalWithoutCheckedLinesFails`,
 `TestSwarmApprovalWithCheckedLinesCounts`.
 
-**As built: the kind (Step R6-E of the plan implementing the 2026-11-19
-swarm roadmap; ruling A2).** The collection of every review, once its
+**As built: the kind (2026-11-23; the ruling of 2026-11-22).** The collection of every review, once its
 verdict agrees with its findings and before an approval's `[checked]`
 lines are read, fails the run `bad verdict: a [blocking] line names no
 kind of the Task's list: <the line>` at the first `[blocking]` line

@@ -1,7 +1,6 @@
 # 0181. Three gaps in the maintainer's verbs
 
-From Step S8 of the plan implementing the 2026-11-19 swarm roadmap (the
-backlog items L356, L363 and L380). Built in `docs/swarm.md` section 11
+From three backlog items, built on 2026-11-27. Built in `docs/swarm.md` section 11
 (The maintainer's verbs, daisy swarm replan, and daisy swarm init's
 Readiness warnings).
 

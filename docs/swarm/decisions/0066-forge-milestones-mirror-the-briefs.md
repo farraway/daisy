@@ -2,8 +2,8 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 66, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Forge milestones mirror the briefs (Step 9 of the swarm build;
-the maintainer, 2026-11-06).** Each `## ` heading of an `active`
+**Forge milestones mirror the briefs (the maintainer,
+2026-11-06; built 2026-11-07).** Each `## ` heading of an `active`
 brief has a milestone of `forge.repo` titled `<slug>: <milestone>`,
 `<slug>` the brief's file name without `.md`, which `apply` ensures
 at every pass (section 11, step 8), and each swarm issue whose

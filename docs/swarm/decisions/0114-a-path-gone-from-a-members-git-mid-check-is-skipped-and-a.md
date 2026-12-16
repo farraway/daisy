@@ -3,8 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 114, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **A path gone from a member's `.git` mid-check is skipped, and a
-member's clone has no automatic maintenance (Step 3 of the plan that
-clears the Deferred list, 2026-11-11).** The full suite failed now
+member's clone has no automatic maintenance (2026-11-11).** The full suite failed now
 and then with *the clone reaches outside itself: a file in .git
 cannot be read*. A current git's `git commit` ends by starting `git
 maintenance run --auto --quiet --detach` (`maintenance.autoDetach`

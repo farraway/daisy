@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 139, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Written authorities for a connected agent (Step 21 of the plan
-for the inbox requests F27–F35, 2026-11-15; S5).** Notify (item
+**Written authorities for a connected agent (2026-11-15).** Notify (item
 136) wakes an agent, which connects (item 133) and asked for every
 write, so a write the maintainer would approve the same way each
 time still waited for them. **The authorities are a file in the

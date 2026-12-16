@@ -1,16 +1,16 @@
 # 0192. The project and the swarm
 
-From Step SP0 (the maintainer's ruling of 2026-12-03). Recorded as
+From the maintainer's ruling of 2026-12-03. Recorded as
 direction: **not built, and no contract changed; the split follows
-R10**, the roadmap's last item. Until then `docs/swarm.md` holds as it
+the roadmap's last item**. Until then `docs/swarm.md` holds as it
 stands, and section 1 points here.
 
 **Superseded by decision [194](0194-the-platform-divided-by-max-members.md)**
-(Step SP1 of the plan implementing the 2026-11-19 swarm roadmap, on the
+(2026-12-14, on the
 maintainer's ruling of 2026-12-06): a swarm's boundary is the platform,
 not the project; one swarm serves one project, and each swarm's
 `max_members` is its reservation of the machine. The direction below,
-one swarm shared by several projects and the split after R10, is
+one swarm shared by several projects and the split after the roadmap's last item, is
 withdrawn, and with it the first unclean seam (cross-project capacity).
 The field placement below is kept as hygiene: new work carries no
 assumption that a swarm is shared, and keeps the project's parts and the

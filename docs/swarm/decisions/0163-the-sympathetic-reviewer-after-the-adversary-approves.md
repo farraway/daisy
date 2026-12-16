@@ -1,6 +1,6 @@
 # 0163. The sympathetic reviewer after the adversary approves
 
-From Step R3-10 of the plan implementing the 2026-11-19 swarm roadmap (the maintainer's ruling of 2026-11-20). Built: `docs/swarm.md` sections 4 (the sympathetic's row and default prompt), 5 (the stages, the in-progress stages, T10, T21, Runs that do not move the label), 6 (rule 3's table, the role rule, the rounds, The maintainer's word), 7.3 (the rounds), 7.6 (the reviewers' calls), 7.8 (a round's file) and 11 (the defaults' history). Amends decisions [78](0078-the-pass-does-not-wait-the-pair-in-one-pass.md) (the pair in one pass) and [14](0014-sequential-reviewers-each-blind-to-the-other-on-the-head.md) (the blindness, as it applies).
+From the maintainer's ruling of 2026-11-20, built on 2026-11-20 and 2026-11-21. Built: `docs/swarm.md` sections 4 (the sympathetic's row and default prompt), 5 (the stages, the in-progress stages, T10, T21, Runs that do not move the label), 6 (rule 3's table, the role rule, the rounds, The maintainer's word), 7.3 (the rounds), 7.6 (the reviewers' calls), 7.8 (a round's file) and 11 (the defaults' history). Amends decisions [78](0078-the-pass-does-not-wait-the-pair-in-one-pass.md) (the pair in one pass) and [14](0014-sequential-reviewers-each-blind-to-the-other-on-the-head.md) (the blindness, as it applies).
 
 **Why.** The two reviewers cost about the same (about $525 and $581
 reported over some 520 runs each), and the adversary's blocking
@@ -97,8 +97,8 @@ time reached by sympathetic run 1 after adversary run 1's first),
 `TestLaunchInReview`,
 `TestPullState`, `TestDefaultHistoryHoldsEachCurrentDefault`.
 
-**Amended by Step R3-12 of the plan implementing the 2026-11-19 swarm
-roadmap (2026-11-21).** The scorecard paragraph's last sentence no
+**Amended on 2026-11-21, when the scorecard was grouped by
+configuration.** The scorecard paragraph's last sentence no
 longer holds: a review's effect is read from its role's next posted
 review on the same pull request whatever round (decision
 [142](0142-a-reviews-effect-read-from-the-runs.md), amended), so a
@@ -107,5 +107,5 @@ round the adversary alone completed is credited as any other.
 
 **Amended by decision
 [168](0168-a-delta-review.md)
-(Step E2 of the plan implementing the 2026-11-19 swarm roadmap).**
+(2026-11-21).**
 Each reviewer's round r > 1 text starts from its own last review, so the sympathetic reviewer's delta may span several heads; a sympathetic reviewer whose first review falls in a later round reviews the whole change, with no round sentence.

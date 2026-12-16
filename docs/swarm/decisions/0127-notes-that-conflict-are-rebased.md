@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 127, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Notes that conflict are rebased (Step 8 of the plan for the
-inbox requests F27–F35, 2026-11-14; F32).** A live swarm made nine
+**Notes that conflict are rebased (2026-11-14).** A live swarm made nine
 `swarm/notes-…` branches with several architects planning at once.
 Replayed on a copy of its notes, six were a run's section inserted
 where another run had just inserted one (a note's end, mostly), and

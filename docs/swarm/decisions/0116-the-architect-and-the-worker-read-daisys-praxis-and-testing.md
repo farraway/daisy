@@ -3,7 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 116, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **The architect and the worker read Daisy's praxis and testing
-skill (Step 5 of the plan that clears the Deferred list, 2026-11-11;
+skill (2026-11-11;
 the maintainer's decision of 2026-11-10).** Daisy's own step agents
 work by `prompts/praxis.md` and the `testing` skill (a claim per
 step, red before green, a probe, a hostile review); no member's
@@ -30,5 +30,5 @@ removed there, `fault: prompt: system.md:`, nothing launched).
 
 **Amended by decision
 [167](0167-the-system-prompt-stable-blocks-first.md)
-(Step E1 of the plan implementing the 2026-11-19 swarm roadmap).**
+(2026-11-21).**
 `# Praxis` and `# Testing` follow the persona and its prompt parts, before the repository notes, the resources and the run's `# Task`, which now come last.

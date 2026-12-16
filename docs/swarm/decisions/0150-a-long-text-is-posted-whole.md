@@ -1,13 +1,12 @@
 # 0150. A long text is posted whole
 
-From Step 38d of the plan remediating the 2026-11-15 design review (request F40, 2026-11-17).
+From a request of the maintainer, decided on 2026-11-17 after the 2026-11-15 design review.
 
 **A text Daisy posts on the forge reaches it whole: one longer than
 60 000 bytes is posted cut, its whole text attached to the issue as a
 Markdown file the cut's note links, or, where the forge refuses the
-file, its rest posted in numbered continuations after it (Step 38d of
-the plan remediating the 2026-11-15 design review, 2026-11-17; request
-F40).** The maintainer chose it: "I actually think we should either
+file, its rest posted in numbered continuations after it
+(2026-11-17).** The maintainer chose it: "I actually think we should either
 split large output over multiple comments or post large content to a
 file and link to that file from the comment." Until now Daisy cut the
 text and named `runs/<run>`, a path only the host can read, so a
@@ -71,8 +70,7 @@ a cap on a note's length (a limit the maintainer did not set). Tests:
 `TestLongPosted`, `TestLongNote`, `TestCutRun` and
 `TestRenderCutNoteForms`.
 
-**Amended at Step R1-14a of the plan implementing the 2026-11-19 swarm
-roadmap (2026-11-20): a failed upload continues the text, and each
+**Amended on 2026-11-20: a failed upload continues the text, and each
 gating's note has its own file.** An upload that fails with any error
 other than a refusal (a forge's `5xx`, a network error) is taken as a
 refusal: the text is posted cut, its rest in continuations, the failure
@@ -94,8 +92,7 @@ text would not reach the forge whole); an ordinal per gating,
 every note of the pass's own alike). Tests:
 `TestGateNotePostedWhenAttachFails`, `TestSwarmGateNoteFilePerGating`.
 
-**Amended at Step R1-14b of the plan implementing the 2026-11-19 swarm
-roadmap (2026-11-20; the maintainer's answer of 2026-11-18 scheduled
+**Amended on 2026-11-20 (the maintainer's answer of 2026-11-18 scheduled
 it): the merge step's notes, the rulings note and a proposal's body are
 posted by the rule too.** The merge step's notes (the direction, the
 second sending back, a refused merge's, failed checks) and the rulings

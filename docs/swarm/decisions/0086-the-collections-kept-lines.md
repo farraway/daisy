@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 86, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The collection's kept lines (Step 25 of the swarm build,
-2026-11-09).** **The mark of a finished member** (7.2, 7.7): `ended`
+**The collection's kept lines (2026-11-09).** **The mark of a finished member** (7.2, 7.7): `ended`
 was taken on any regular `out.md`, so a member killed mid-write had
 its partial text posted as complete and an empty one was *no
 output* where abandoned would relaunch. Of the two marks the

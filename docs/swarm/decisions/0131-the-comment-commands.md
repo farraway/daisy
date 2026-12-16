@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 131, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The comment commands (Step 13 of the plan for the inbox requests
-F27–F35, 2026-11-15; the maintainer's feature of 2026-11-12, control
+**The comment commands (2026-11-15; the maintainer's feature of 2026-11-12, control
 from the forge, its part (1)).** The maintainer steers a running
 swarm from the forge with the verbs of section 11, one command set
 for the terminal and the thread (section 6, The comment commands).
@@ -60,13 +59,13 @@ role); the issue is read again once one ran, so the role rule reads
 what the command wrote in the same pass (Alternative: a step of its
 own before step 5, which would read every open issue a second time
 each pass). Its cost: one `PullComments(m)` more per issue with an
-open pull request each pass. **The trigger rule (R4)**: neither a
+open pull request each pass. **The trigger rule**: neither a
 command comment nor its answer is counted, nor a `Blocked by #<m>`
 nor the maintainer's word lifting a block, so neither wakes a
 member: a command is the maintainer's word to Daisy, as a class
 statement is; the comments a verb posts (`unblock`'s, `close`'s)
-are counted as at the terminal. Plain maintainer comments are the
-plan's Step 14. **The answer** quotes the command lines and gives
+are counted as at the terminal. Plain maintainer comments are item
+132's. **The answer** quotes the command lines and gives
 the verb's stdout, or its error after it, in a code block, the
 host's paths written `<state>`, `<swarm>`, `$DAISY_LOCAL` and `~`
 (an error names `<state>/env`); the verb's stderr is `apply`'s. It

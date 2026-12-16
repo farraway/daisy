@@ -1,7 +1,7 @@
 # 0178. The maintainer's swarm commits
 
-From Step S2 of the plan implementing the 2026-11-19 swarm roadmap (the
-backlog items L328 and L375, the second the maintainer's of 2026-11-18).
+From two backlog items, built on 2026-11-27 (the second the
+maintainer's of 2026-11-18).
 Built in `docs/swarm.md` section 11 (`daisy swarm init`, `daisy swarm
 prompt build`) and `docs/cli.md` (Commits).
 

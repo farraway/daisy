@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 85, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The `xai` login slot (Step 24 of the swarm build, 2026-11-09).**
+**The `xai` login slot (2026-11-09).**
 The key item 82 chose is billed per token; the maintainer's xAI
 subscription is not, so `keys.xai` takes `slots: <n>` as
 `keys.openai` does, and the key form stays for a swarm without a

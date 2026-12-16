@@ -1,6 +1,6 @@
 # 0167. The system prompt's stable blocks first
 
-From Step E1 of the plan implementing the 2026-11-19 swarm roadmap (the maintainer's direction of 2026-11-21: token efficiency before the swarm resumes). Built in that step: `docs/swarm.md` sections 4 (The swarm's notes about a repository), 7.3 (the layout, The order, `# Resources`) and 7.6 (`prompt_hash`, `config_hash`). Amends decisions [102](0102-repos-name-md.md), [108](0108-the-swarms-notes-about-each-repository-and-drift-as-built.md), [116](0116-the-architect-and-the-worker-read-daisys-praxis-and-testing.md), [164](0164-prompt-parts-added-to-a-roles-prompt.md) and [165](0165-a-configuration-hash.md).
+From the maintainer's direction of 2026-11-21: token efficiency before the swarm resumes. Built that day: `docs/swarm.md` sections 4 (The swarm's notes about a repository), 7.3 (the layout, The order, `# Resources`) and 7.6 (`prompt_hash`, `config_hash`). Amends decisions [102](0102-repos-name-md.md), [108](0108-the-swarms-notes-about-each-repository-and-drift-as-built.md), [116](0116-the-architect-and-the-worker-read-daisys-praxis-and-testing.md), [164](0164-prompt-parts-added-to-a-roles-prompt.md) and [165](0165-a-configuration-hash.md).
 
 **Why.** A provider's prompt cache keeps a prompt's prefix: a run whose
 system prompt begins with the bytes an earlier run's began with reads
@@ -41,8 +41,8 @@ the hash it gave. Naming the blocks that may follow the parts (`# Task`,
 alternative: a block added later between the parts and the Task would
 fall into the hash until the list named it.
 
-**Amended 2026-11-21: the output contract first** (the verdict fix of
-the plan implementing the 2026-11-19 swarm roadmap; sections 7.3, The
+**Amended 2026-11-21: the output contract first** (the verdict fix;
+sections 7.3, The
 order, 7.4, The output contract and The reminder, and 7.6,
 `config_hash`). *What failed.* The order above put a reviewer's output
 contract, that the first line be exactly `VERDICT: approve` or
@@ -80,8 +80,8 @@ the hash names, as a Task text is (decision
 Task's end alone was the other: it leaves the contract at the end of
 the prompt, where the smaller model missed it.
 
-**As built: the output's file named twice (Step SF-1 of the plan
-implementing the 2026-11-19 swarm roadmap, 2026-11-22; sections 7.3, The
+**As built: the output's file named twice (2026-11-22;
+sections 7.3, The
 order, and 7.4, The output file's two sentences).** *What failed.* A
 sympathetic reviewer on `gpt-6-luna` gave a well-formed `VERDICT:
 request-changes` with its finding as its final message and wrote no

@@ -1,11 +1,10 @@
 # 0148. A text cut on the forge reaches the member whole
 
-From Step 38b of the plan remediating the 2026-11-15 design review (request F40, 2026-11-17).
+From the 2026-11-15 design review (2026-11-17).
 
 **A member's output that Daisy cut on the forge reaches each later
 member that acts on it whole, as a copy of the run's `out.md` in the
-member's own `/work/.swarm/outputs/` (Step 38b of the plan remediating
-the 2026-11-15 design review, 2026-11-17; request F40).** Daisy posts at
+member's own `/work/.swarm/outputs/` (2026-11-17).** Daisy posts at
 most 60 000 bytes of a text and ends a longer one with
 `[truncated by Daisy; the whole output is in runs/<n>-<role>-<k>]`
 (section 7.5), a path on the host. Every member reads the earlier
@@ -55,8 +54,7 @@ slices and the gate notes among them, and a review shown as its
 `TestRenderCutNote` and `TestOutputs`.
 
 **Amended by decision [158](0158-the-jobs-workspace-is-the-memory.md)
-(Step R1-10b of the plan implementing the 2026-11-19 swarm roadmap,
-2026-11-20).** The principle stands, a text cut on the forge reaches
+(2026-11-20).** The principle stands, a text cut on the forge reaches
 each later member that acts on it whole, but the means is retired: no
 copy is made in the member's `/job/io/outputs/`, no note is rewritten
 to name one and no Task text lists them. Every member text a prompt

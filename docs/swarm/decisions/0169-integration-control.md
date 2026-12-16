@@ -1,20 +1,20 @@
 # 0169. Integration control: declared dependencies, a merge queue and a red main
 
-From Step 12 of the plan implementing the 2026-11-19 swarm roadmap (R2, integration control, 2026-11-21). Specified before its build: `docs/swarm.md` section 12.1, with the changes it makes marked in sections 1, 2, 5, 6, 7.3, 7.4, 7.7, 7.8, 7.9, 10, 11 and 12; to be built at Step 13 of that plan. Amends decisions [51](0051-dependency-order-and-pins.md) (dependency order beyond a job's slices), [81](0081-conflicts-handled-by-the-swarm.md) and [93](0093-the-collection-and-the-merge-step.md) (a conflict found before the merge is tried), and [135](0135-the-owners-hold-released-by-its-issues.md) (the hold's release is rule 1's test).
+From the roadmap's integration control, specified on 2026-11-21. Specified before its build: `docs/swarm.md` section 12.1, with the changes it makes marked in sections 1, 2, 5, 6, 7.3, 7.4, 7.7, 7.8, 7.9, 10, 11 and 12; to be built in a later step. Amends decisions [51](0051-dependency-order-and-pins.md) (dependency order beyond a job's slices), [81](0081-conflicts-handled-by-the-swarm.md) and [93](0093-the-collection-and-the-merge-step.md) (a conflict found before the merge is tried), and [135](0135-the-owners-hold-released-by-its-issues.md) (the hold's release is rule 1's test).
 
-**The maintainer's rulings of 2026-11-19 (Step 1 of that plan, R2):**
+**The maintainer's rulings of 2026-11-19:**
 machine-read `Depends:` and `Touches:`, several blockers per issue,
-the architect marking an overlap safe (R2b, reversing section 1's
+the architect marking an overlap safe (reversing section 1's
 "the owner's depends on is prose"); a serial merge queue per
 repository, the check on `base` plus the head as they would merge, a
 queued head checked again when `base` moves, a failure back to the
-worker with the log (R2a); `base` checked after each merge, worker
+worker with the log; `base` checked after each merge, worker
 launches on its repository held while it is red, the fix routed to the
 breaking job's worker if its job is open, else the owner's next
-proposal (R2c, reversing section 1's "post-merge signals are not
-read"). The roadmap's R2d, the owner's hold as the dependency graph,
-was not put as its own question; it follows from R2b, and its other
-half, the owner run on events, is R10's.
+proposal (reversing section 1's "post-merge signals are not
+read"). The roadmap's owner's hold as the dependency graph
+was not put as its own question; it follows from the overlap ruling,
+and its other half, the owner run on events, is a later item's.
 
 **The evidence.** `base` was broken twice by two merges each green
 alone (2026-11-17, #132's benchmarks against #133's import guard;
@@ -113,8 +113,8 @@ passed: a push by hand, a merge by hand on the forge, a forge that
 merged otherwise. Running the check on `base` after every merge was the
 alternative, a second check of one tree. Reading CI's status on `base`
 was the roadmap's other way; it is left out, as CI's status on a head
-is (decision [23](0023-the-member-image-is-a-base-daisy-runs-the-products-check.md)): Daisy's check runs the declared environment, which R3
-made the one CI builds.
+is (decision [23](0023-the-member-image-is-a-base-daisy-runs-the-products-check.md)): Daisy's check runs the declared environment, which
+decision [162](0162-ci-builds-the-declared-image.md) made the one CI builds.
 
 **The red main and its fix.** While `base` is red, worker launches on
 its repository wait and its queue checks only the fix's head, which
@@ -127,7 +127,7 @@ merge to blame, the owner's next batch proposes the fix first, marked
 `Fixes: <name>`, released from `owner-held` by the red. A main check
 that fails in the environment, after 7.9's rerun, leaves `base`
 unchecked (a line of `<state>/main-unchecked`) and holds the queue on that commit until the bare `swarm resume`, the maintainer's,
-as R3c sends a persisting environment failure to the maintainer.
+as decision [161](0161-a-check-failure-classified-before-anyone-sees-it.md) sends a persisting environment failure to the maintainer.
 
 **The owner's hold as the graph.** The owner held its batch because
 the next work waited on open jobs; with dependencies declared it
@@ -136,11 +136,11 @@ until they close, so a `BLOCKED: waiting on` hold is the rare case. The
 hold's `waits` line is read as issue 0's dependencies by rule 1's
 test, every one closed, which is today's release (decision 135) in one
 function with the issues'. Releasing the hold when any named issue
-closes (intervention I8's remedy) was the alternative; with dependent
+closes (intervention `I8`'s remedy) was the alternative; with dependent
 proposals there is little left to release, and the pacing,
 `owner.max_open_proposals`, already bounds how far the owner proposes
-ahead. The triage's L373 (the release as built) is superseded by this
-reading, and L346 (a required context not yet reported) is folded into
+ahead. The triage's item on the release as built is superseded by this
+reading, and its item on a required context not yet reported is folded into
 section 12's checks.
 
 **What it removes.** The owner's prose dependencies (section 4, "a job
@@ -149,7 +149,7 @@ Daisy reads; the worker's `BLOCKED:` with cause `prerequisite` or
 `main-red`, and the maintainer's `resume` and `block --by` for
 ordering, are the roadmap's measures of it, each to be near 0.
 
-**As built (Step R2-A, dependencies and touches; rules 1, 2 and 5).**
+**As built (2026-11-26, dependencies and touches; rules 1, 2 and 5).**
 `Dependencies`, `Deps`, `OpenDependencies`, `openIssues`, `SliceTouch`,
 `ProposalTouches`, `Overlap` and `(touchRead).overlapping` in
 `internal/swarm/reconcile/depends.go`; `BlockedBy` in `rule.go` returns
@@ -178,8 +178,8 @@ queue (rule 3) and the red main (rule 4). Tests: `TestDependencies`,
 
 The overlap is read only for a launch that can follow (a member slot free), after the mirror's fetch, with one `Pulls(n)` for each other issue, and the dependencies' hold stands before the current pull request's thread is read, so a held job costs the forge its dependencies' `Issue(m)` alone.
 
-**As built (Step R2-A, the maintainer's rulings of 2026-11-26 on its
-open questions).** An issue the forge does not hold holds nothing, for
+**As built (the maintainer's rulings of 2026-11-26 on the
+build's open questions).** An issue the forge does not hold holds nothing, for
 an issue's `Depends:` and for the owner's batch hold alike: `release` in
 `internal/swarm/reconcile/batch.go` warns `⚠ owner batch: #<m>, which
 its hold waits on, names no issue; not waited on` and releases the hold
@@ -192,8 +192,8 @@ proposing it only once they are closed; its hash joins
 prompt to it. Tests: `TestDefaultOwnerProposesDependentWork`,
 `TestSwarmOwnerHoldIgnoresAMissingIssue`.
 
-**As built (Step R2-B, the merge queue; rule 3, with L346 and the
-maintainer's ruling 5 of 2026-11-21).** `MergeCommit` in
+**As built (2026-11-26, the merge queue; rule 3, with a required
+context not yet reported and a maintainer's ruling of 2026-11-21).** `MergeCommit` in
 `internal/swarm/mirror/git.go` (in `reconcile` when built; `git merge-tree --write-tree` on the
 base commit, `git commit-tree <tree> -p <base> -p <head>` as `reconciler
 (Daisy swarm)` at the commit email, `refs/swarm-merge/<n>-<s>`);
@@ -219,7 +219,7 @@ with the reconciler's note naming the pull request, the head and
 `base`, never merged unchecked. A failed merge check whose `base` has
 moved since it started (the mirror fetched at its collection) is
 recorded `stale <sha>` and checked again on `base` as it is now, not
-sent back (the maintainer's ruling of 2026-11-27 on R2-B's open
+sent back (the maintainer's ruling of 2026-11-27 on the merge queue's open
 question, as a passed check on an old `base` is stale;
 `TestSwarmMergeCheckFailedOnAMovedBaseCheckedAgain`). Differences from the words above:
 `swarm merge`'s refusal names `(queued)` or `(running)`, not the place
@@ -235,7 +235,7 @@ Tests: `TestMergeCommit`, `TestSwarmMergeCheckRunsOnBasePlusHead`,
 `TestSwarmMergeCheckBlocksAnUnreadableHead`; the gate-off tests that
 merge take one pass more, for the check.
 
-**As built (Step R2-C, the red main; rule 4, with `status`'s queue
+**As built (2026-11-27, the red main; rule 4, with `status`'s queue
 line, Waiting for you's `main red` and `main unchecked`, notify and the
 merge gate note's `- Merge check:`).** `ReadVerdicts`, `ReadMainState`,
 `mainChecks`, `startMain`, `collectMain`, `routeFix`, `fixes`,
@@ -257,7 +257,7 @@ by the merge of a head checked on a red one journals `<n>-merge-<k>:
 batch runs until it is collected. With no green commit known, `# Main`
 lists the merges back to the oldest commit any check recorded, and with
 none the newest merge alone (the maintainer's ruling of 2026-11-27 on
-R2-C's open question; the mirror's fetch for the main checks, once a
+the red main's open question; the mirror's fetch for the main checks, once a
 pass with a slot free, accepted as built). `status`'s queue line lists the
 approved heads by issue, not in the queue's order. Section 12.1's *Rule
 4 built* paragraph gives the words. Tests:
@@ -268,7 +268,7 @@ approved heads by issue, not in the queue's order. Section 12.1's *Rule
 `TestSwarmMainListsMergesToTheOldestRecordedCommit`.
 
 **Amended by decision [186](0186-the-merge-check-keyed-on-trees.md)**
-(Step T1 of the plan implementing the 2026-11-19 swarm roadmap,
+(2026-11-29,
 specified ahead of its build): rule 3's merge check is recorded passed
 without running when the merge commit's tree is one a check has already
 passed (a merge or main check, or the worker run's check of the head);
@@ -278,21 +278,21 @@ sent back once the pair approves, with no new check (`docs/swarm.md`
 section 12.1, rule 3 as decision 186 quotes it).
 
 **Amended by decision [188](0188-a-question-keeps-its-jobs-claim.md)**
-(Step T8 of the plan implementing the 2026-11-19 swarm roadmap): an
+(2026-11-29): an
 open slice is also one whose issue's newest worker run ended in
 `QUESTION:`, until the issue's next worker run is launched, and that
 run, the asker's relaunch, is held by no open slice (`docs/swarm.md`
 section 12.1, The overlap).
 
 **Amended by decision [189](0189-an-overlap-in-docs-holds-nothing.md)**
-(Step T9 of the plan implementing the 2026-11-19 swarm roadmap): rule
+(2026-11-29): rule
 2's test leaves out a pattern under the repository's top-level `docs/`
 and a branch file under it, so an overlap confined to `docs/` holds
 nothing (`docs/swarm.md` section 12.1, rule 2 as decision 189 quotes
 it).
 
 **Amended by decision [190](0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md)**
-(Step O1 of the plan implementing the 2026-11-19 swarm roadmap): rule
+(2026-11-30): rule
 2 reads a pattern without `/` as meeting another only on a last
 element both may match, never a directory's, and one naming a file at
 the root of `base` as that one path (`docs/swarm.md` section 12.1,

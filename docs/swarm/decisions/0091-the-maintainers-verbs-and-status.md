@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 91, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The maintainer's verbs and `status` (Step 29 of the swarm build,
-2026-11-09).** **The gated flag** (section 5): a verb cleared it with
+**The maintainer's verbs and `status` (2026-11-09).** **The gated flag** (section 5): a verb cleared it with
 every relabel and every unblock, so an issue still gated (unblocked at
 a gate that is on, or relabelled while blocked) showed no flag on the
 forge until the next pass set it again with a second gate note; a verb
@@ -38,8 +37,7 @@ issue read at each `status`, costs a read per closed issue for ever,
 and a count from the record alone would drop the gates passed before
 it was written.
 
-**As built: where a verb's comment landed (Step SF-4 of the plan
-implementing the 2026-11-19 swarm roadmap, 2026-11-22).** A verb's line
+**As built: where a verb's comment landed (2026-11-22).** A verb's line
 for its comment named the thread only when it was a pull request's:
 `swarm unblock` printed `#<n> commented` for an issue at
 `swarm:review-0-ready`, whose comment went to the issue, and `#<n>

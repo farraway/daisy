@@ -14,11 +14,11 @@ container on each fetched head and posts the result, and the reviewers
 get a writable throwaway clone. Reading the forge's CI status for a
 head is recorded, not built: it would be a new `Adapter` method, read
 into the reviewers' prompt and `status`. The base pins `node:24.11.0-bookworm-slim` by tag
-and digest (`@sha256:76d0ed0e…`, added at Step 21 of the plan that
-clears the Deferred list from the build host's image cache, the image
+and digest (`@sha256:76d0ed0e…`, added on 2026-11-13
+from the build host's image cache, the image
 `daisy-member:1` is built on), installs the CLIs at
 versions given as required build arguments, and adds `ca-certificates`
-for `codex`. Step 39 built it (Claude Code 2.1.318, Codex 0.166.0)
+for `codex`. The hand-run trial before revision 3 built it (Claude Code 2.1.318, Codex 0.166.0)
 and `codex` reached its API with the certificates present; whether it
 needs them was not tried, so they stay, for `grok` too, a native
 binary as `codex` is.

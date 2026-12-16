@@ -1,9 +1,9 @@
 # 0152. Every model in use priced from its provider's page
 
-From Step 3 of the plan implementing the 2026-11-19 swarm roadmap (R0, measure first, 2026-11-19).
+From the 2026-11-19 swarm roadmap's measure-first phase (2026-11-19).
 
 **The four models the live swarm ran without a price (the 2026-11-19
-roadmap's R0) have a list price, and every model in the table its
+roadmap's measure-first phase) have a list price, and every model in the table its
 cached input apart, each from its provider's pricing page as read on
 2026-11-19 (section 9, List prices).** Until now `Prices` held
 `claude-fable-5-1`, `claude-opus-5-5` and `claude-sonnet-5-5` without a

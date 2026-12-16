@@ -3,7 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 115, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **The architect revising with the pull request open sees its head
-(Step 4 of the plan that clears the Deferred list, 2026-11-11; the
+(2026-11-11; the
 maintainer's decision of 2026-11-10).** After the round limit (T11),
 or the maintainer's relabel, the architect revises the plan from the
 pull request's reviews and its check (7.3), but its clones were all

@@ -1,10 +1,9 @@
 # 0147. Screenshots reach the pull request and the reviewers
 
-From Step 38 of the plan remediating the 2026-11-15 design review (talk A16, 2026-11-17; wording approved by the maintainer 2026-11-17).
+From the 2026-11-15 design review (2026-11-17; wording approved by the maintainer 2026-11-17).
 
 **A worker that changes a page saves screenshots, which Daisy attaches
-to the pull request and gives the reviewers (Step 38 of the plan
-remediating the 2026-11-15 design review, 2026-11-17; talk A16).** The
+to the pull request and gives the reviewers (2026-11-17).** The
 reviewers judged a change to a page from its diff alone, and the
 maintainer read the pull request the same way: what the page shows was
 seen by no one before the merge. **Every worker's Task text** asks for a

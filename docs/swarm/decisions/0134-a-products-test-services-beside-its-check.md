@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 134, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**A product's test services beside its check (Step 16 of the plan
-for the inbox requests F27–F35, 2026-11-15; request F29).** app's
+**A product's test services beside its check (2026-11-15).** app's
 contract tests against a real MongoDB and Redis read two variables
 and skip without them, so the check, with no network, never ran
 them, and a head that failed one passed its check and both reviews
@@ -66,8 +65,7 @@ build and test too: not asked for. Tests:
 and `TestWizardKeepsTheFilesDeps`.
 
 **Amended by decision [160](0160-one-declared-check-environment.md)
-(Step 10 of the plan implementing the 2026-11-19 swarm roadmap, R3),
-built at its Steps R3-2 and R3-3.** The subset gains `ulimits` (run as
+(2026-11-19), built on 2026-11-20.** The subset gains `ulimits` (run as
 `--ulimit`) and, in its YAML, literal and folded block scalars; and a
 reviewer's run is given the services and `x-daisy-env` as a worker's
 is, read at the head it reviews.

@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 95, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The prompts (Step 34 of the swarm build, 2026-11-09).** Two kept
+**The prompts (2026-11-09).** Two kept
 lines, by the maintainer's answers. **The worker sees one
 repository, the architect every declared one**: a plan that said
 to copy text from another repository could not be followed by a

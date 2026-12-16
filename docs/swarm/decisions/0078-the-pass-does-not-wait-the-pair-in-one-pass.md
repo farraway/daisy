@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 78, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The pass does not wait; the pair in one pass (Step 18 of the
-swarm build, 2026-11-08).** On the first two days the unit was a
+**The pass does not wait; the pair in one pass (2026-11-08).** On the first two days the unit was a
 timer running `apply --once`, which waits for every member it
 launched, and the timer counted `interval` from that exit: launches
 came every 14 to 27 minutes, a ready review waited for the pass's
@@ -40,7 +39,7 @@ leave an abandoned run, its time being when a pass found it.
 
 **Amended by decision
 [163](0163-the-sympathetic-reviewer-after-the-adversary-approves.md)
-(Step R3-10 of the plan implementing the 2026-11-19 swarm roadmap).**
+(2026-11-21).**
 The pair no longer launches in one pass: the adversary launches alone,
 and the sympathetic reviewer once the adversary's review of the head
 approves, in the pass that collects that approval; an adversary's

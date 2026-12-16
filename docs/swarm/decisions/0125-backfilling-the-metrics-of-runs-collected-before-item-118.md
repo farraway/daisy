@@ -2,10 +2,9 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 125, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Backfilling the metrics of runs collected before item 118 (Step
-5 of the plan for the inbox requests F27-F35, 2026-11-14; the
-request F31; the maintainer's decision, reversing item 118's
-recommendation).** The runs a swarm collected before Step 16b have
+**Backfilling the metrics of runs collected before item 118 (2026-11-14;
+the maintainer's decision, reversing item 118's
+recommendation).** The runs a swarm collected before item 118 have
 no row, though everything a row holds but the commits in use is in
 `<run>`. `daisy swarm metrics --backfill` writes one per collected
 run without a row (section 11), through the collection's own `row`,
@@ -26,8 +25,8 @@ its row adds none, and a second backfill writes nothing. The
 to its effort) lies in it, for a live collection too, before
 `swarm.json`'s at the collection, which may have changed since the
 launch: every run's argv names its model and effort, and those of
-the runs before Step 16b are today's `Command`'s words.
-**The cost of an old line**: before Step 16b a CLI that reported
+the runs before item 118 are today's `Command`'s words.
+**The cost of an old line**: before item 118 a CLI that reported
 usage and no cost wrote `cost 0`, as `cost -` is written now; a
 result with no `persona` line (the two came together) is read as
 the old form, its `0` a cost not reported, whatever the provider.

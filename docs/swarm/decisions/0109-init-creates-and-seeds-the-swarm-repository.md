@@ -2,8 +2,8 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 109, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**`init` creates and seeds the swarm repository (Step 6 of
-revision 6's plan, as built, 2026-11-10; the maintainer's D7).**
+**`init` creates and seeds the swarm repository (as built,
+2026-11-10; the maintainer's decision).**
 `init` run where no clone holding `swarm.json` is found, and no old
 layout either, takes the working folder (`declare.Folder`,
 `Place.Outside`), in a Daisy workspace or not: detection reads the
@@ -44,7 +44,7 @@ the labels line names the swarm's token (`✓ Token $<VAR>: labels
 …`) in revision 6 and stays `✓ Labels: …` in the old layout and in
 `apply`; the seeded READMEs' text is `declare.Seeds`. Question 32's
 default is `briefs/` and `docs/` whether the clone holds them or not
-(Step 4's interim of those the clone held is gone). The secret names
+(item 107's interim of those the clone held is gone). The secret names
 `<state>/env` assigns and `check-secrets` reports are one list,
 `Config.SecretNames`. Tests: the clone fixture runs `init` in a
 folder holding the products' clones, the forge holding no swarm

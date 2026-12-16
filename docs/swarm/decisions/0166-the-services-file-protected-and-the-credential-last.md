@@ -1,8 +1,8 @@
 # 0166. The test services file protected, and the credential last
 
-From Step R3-3c of the plan implementing the 2026-11-19 swarm roadmap, on the maintainer's answers of 2026-11-21 to its Open Questions 29, 32 and 35. Built in that step: `docs/swarm.md` sections 3 (`repos[].services`, `repos[].dockerfile`, `repos[].protected`), 7.2 (the member's argv), 7.4 (the protected paths), 7.6 (step 3) and 7.9 (its rulings, The classification). Amends decisions [160](0160-one-declared-check-environment.md), [161](0161-a-check-failure-classified-before-anyone-sees-it.md) and [162](0162-ci-builds-the-declared-image.md). Amended by decision [193](0193-a-declared-variable-over-an-env-credential-refuses-the-file.md) (Step Q41): a test services file whose `x-daisy-env` names an env credential's variable is refused, where this decision left the member's line out.
+From the maintainer's answers of 2026-11-21 to three open questions. Built that day: `docs/swarm.md` sections 3 (`repos[].services`, `repos[].dockerfile`, `repos[].protected`), 7.2 (the member's argv), 7.4 (the protected paths), 7.6 (step 3) and 7.9 (its rulings, The classification). Amends decisions [160](0160-one-declared-check-environment.md), [161](0161-a-check-failure-classified-before-anyone-sees-it.md) and [162](0162-ci-builds-the-declared-image.md). Amended by decision [193](0193-a-declared-variable-over-an-env-credential-refuses-the-file.md) (2026-12-06): a test services file whose `x-daisy-env` names an env credential's variable is refused, where this decision left the member's line out.
 
-**The gap.** Step R3-3 gave the reviewers the test services file read
+**The gap.** The build of 2026-11-20 gave the reviewers the test services file read
 at the head they review, its `x-daisy-env` given as `--env` lines after
 the credential's. The file was not protected, so a worker could change
 it, and a later `--env` of a name wins in Docker: a worker's commit
@@ -63,8 +63,8 @@ blank at the ends was the alternative.
 so a network signature in its output (`go mod download`'s `i/o
 timeout`) is the environment's: its failure, exited non-zero or timed
 out, is classified by the five signatures alone, whatever the head,
-and neither the change nor the head's Go facts are read for it. Step
-R3-7's Go-head rule (an output naming no failing package is not
+and neither the change nor the head's Go facts are read for it. The
+Go-head rule (an output naming no failing package is not
 classified) applies to the check alone. Keeping the package rules for
 the dependency step's output (a `FAIL<tab>` line naming an untouched
 package classifying it, a touched one never) and lifting only the

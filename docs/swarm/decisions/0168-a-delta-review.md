@@ -1,13 +1,13 @@
 # 0168. A delta review
 
-From Step E2 of the plan implementing the 2026-11-19 swarm roadmap (the maintainer's direction of 2026-11-21: the roadmap's R6b, delta review, pulled forward before the swarm resumes). Built in that step: `docs/swarm.md` sections 7.4 (the reviewers' row) and 11 (The scorecard's By configuration). Amends decisions [15](0015-severity-per-finding.md), [63](0063-the-adversarys-fail-against-base-check-is-bounded.md) and [163](0163-the-sympathetic-reviewer-after-the-adversary-approves.md).
+From the maintainer's direction of 2026-11-21: the roadmap's delta review, pulled forward before the swarm resumes. Built that day: `docs/swarm.md` sections 7.4 (the reviewers' row) and 11 (The scorecard's By configuration). Amends decisions [15](0015-severity-per-finding.md), [63](0063-the-adversarys-fail-against-base-check-is-bounded.md) and [163](0163-the-sympathetic-reviewer-after-the-adversary-approves.md).
 
 **Why.** From round 2 a reviewer was given the row's whole text, "The
 change is `git diff <base>...HEAD`", and a round sentence asking it
 first to say whether its earlier blocking findings were resolved and to
 raise new ones only on code changed since: the task named the whole
 change, so a reviewer read and judged all of it again each round, the
-revision a few lines of it. Since R1 the job's workspace keeps each
+revision a few lines of it. Since 2026-11-20 the job's workspace keeps each
 round's findings in `slices/<s>/rounds/<r>.md` (decision
 [158](0158-the-jobs-workspace-is-the-memory.md)), so a later round can
 be given what the previous round found and what changed since.
@@ -77,8 +77,7 @@ Daisy's fixed Task text recorded per row, so that the scorecard's By
 configuration would separate them itself, was the alternative: one more
 column for a change made once.
 
-**As built: the default reviewer personas (Step E2b of the plan
-implementing the 2026-11-19 swarm roadmap, 2026-11-21).** The
+**As built: the default reviewer personas (2026-11-21).** The
 adversary's and the sympathetic reviewer's default prompts (section 4)
 said "Read the whole diff and the code around it" in every round,
 against a delta round's Task, which names the change since the
@@ -95,4 +94,4 @@ to build and test in, and decision 163's order leaves the sympathetic
 reviewer's own probes of a new test as they were. Test:
 `TestDefaultReviewersReadWhatTheTaskNames`.
 
-**Amended by decision [171](0171-review-by-risk-with-an-end.md)** (R6, specified ahead of its build, Step R6-design of the plan implementing the 2026-11-19 swarm roadmap): the delta text's last sentence becomes the convergence sentence: a blocking finding is closed when its own reproduction passes on the head; from round 2 only an earlier blocking finding not closed, a fault the revision introduced or a claim the head fails blocks, so a claim the head fails blocks on unchanged code too and a new variant of a closed finding on changed code does not; a non-blocking finding the previous round or the reviewer's last review raised is not raised again. A reviewer's first review in a later round is bound by the round. The sympathetic reviewer's "try it in your clone where that is cheap", which this decision's As built note kept, gives way to reading the tests against the plan's probes, should the maintainer take the token rules (`docs/swarm.md` section 7.11).
+**Amended by decision [171](0171-review-by-risk-with-an-end.md)** (specified ahead of its build, 2026-11-21): the delta text's last sentence becomes the convergence sentence: a blocking finding is closed when its own reproduction passes on the head; from round 2 only an earlier blocking finding not closed, a fault the revision introduced or a claim the head fails blocks, so a claim the head fails blocks on unchanged code too and a new variant of a closed finding on changed code does not; a non-blocking finding the previous round or the reviewer's last review raised is not raised again. A reviewer's first review in a later round is bound by the round. The sympathetic reviewer's "try it in your clone where that is cheap", which this decision's As built note kept, gives way to reading the tests against the plan's probes, should the maintainer take the token rules (`docs/swarm.md` section 7.11).

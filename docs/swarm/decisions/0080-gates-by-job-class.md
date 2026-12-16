@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 80, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Gates by job class (Step 20 of the swarm build, 2026-11-08).** On
+**Gates by job class (2026-11-08).** On
 the first two days the swarm launched nothing for 27.7 of 40.4
 hours, and every gap but the first was a gate waiting for the
 maintainer; the maintainer's rule since is that gating is kept for

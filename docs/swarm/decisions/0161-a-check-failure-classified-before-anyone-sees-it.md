@@ -1,8 +1,8 @@
 # 0161. A check failure classified before anyone sees it
 
-From Step 10 of the plan implementing the 2026-11-19 swarm roadmap (R3c, 2026-11-19). Specified before its build: `docs/swarm.md` section 7.9, The classification, with the changes it makes marked in sections 2, 7.5 to 7.8 and 11. Built at Steps R3-6, R3-7 and R3-8 of that plan (each *As built* below). Amended by decision [166](0166-the-services-file-protected-and-the-credential-last.md) (Step R3-3c): a dependency step's failure is classified by a signature whatever the head.
+From the 2026-11-19 swarm roadmap's phase "one check, one environment, failures classified" (2026-11-19). Specified before its build: `docs/swarm.md` section 7.9, The classification, with the changes it makes marked in sections 2, 7.5 to 7.8 and 11. Built on 2026-11-21 (each *As built* below). Amended by decision [166](0166-the-services-file-protected-and-the-credential-last.md) (2026-11-21): a dependency step's failure is classified by a signature whatever the head.
 
-**The maintainer's ruling of 2026-11-19 (R3c):** a check failure in a
+**The maintainer's ruling of 2026-11-19:** a check failure in a
 package the change does not touch, or one matching an infrastructure
 signature (`i/o timeout`, `server selection error`, `connection
 refused`, `network not found`, `too many open files`), is rerun once
@@ -27,11 +27,11 @@ first failure is posted, pushed for CI to report or written where a
 member reads. A check, or dependency step, that timed out at the wall
 clock is a check failure too, classified by the signatures alone in the
 output it wrote before it was stopped, since `go test` names no failing
-package for a run it did not end. (*Amended at Step R3-7, on the
+package for a run it did not end. (*Amended on the
 maintainer's answer of 2026-11-21: for a Go head, one holding a
 `go.mod`, a `go.work` or a `.go` file, an output naming no failing
-package is not classified, whatever signature it holds (a dependency step's failure excepted since Step R3-3c, decision [166](0166-the-services-file-protected-and-the-credential-last.md), classified by a signature whatever the head); this
-decision's As built for that step, below.*) One Docker could not run
+package is not classified, whatever signature it holds (a dependency step's failure excepted since 2026-11-21, decision [166](0166-the-services-file-protected-and-the-credential-last.md), classified by a signature whatever the head); this
+decision's As built for the rerun, below.*) One Docker could not run
 (a fault already) and a test services file refused (the product's
 file, which the worker fixes) are not classified, and are settled as
 before.
@@ -42,9 +42,9 @@ are Go, and `go test` names each failing package on a line of its own,
 packages when its output names at least one failing package and every
 one is untouched; a failure that names none (a `gofmt`, `vet` or
 lint step, another language's runner) is the change's unless a
-signature matches, for another language's head only since Step R3-7
+signature matches, for another language's head only since 2026-11-21
 (for a Go head it is the change's, whatever signature it holds: this
-decision's As built for that step, below). A failing package is
+decision's As built for the rerun, below). A failing package is
 mapped to its directory by the module path of the root `go.mod` at
 the head; one outside that module
 counts as touched. It is touched when a file the change alters (step
@@ -118,35 +118,34 @@ none, has those commits to push: it is not *no commits* (section 7.6,
 step 1), whose rule was written when every start was pushed or the
 base, and means nothing to push. That reading also covers a slice
 continued from a worker's `BLOCKED:` whose kept work its next run
-finds complete, which R1's start left falling into *no commits*.
+finds complete, which the start of decision 158 left falling into *no commits*.
 
 **What the maintainer sees:** a rerun on `apply`'s stdout and in the
 run's `result`, whatever its end; a failure that persists as the
 issue's block, its note, `status`'s Waiting for you (`blocked`) and the
-row's cause, which R3's measure counts (stops with cause
+row's cause, which the roadmap's measure for this work counts (stops with cause
 `environment`: 0).
 
 **Amended by decision [162](0162-ci-builds-the-declared-image.md)
-(Step 10b of the plan implementing the 2026-11-19 swarm roadmap, R3),
-built at its Steps R3-6 and R3-7.** On the maintainer's answer at the
+(2026-11-19),
+built on 2026-11-21.** On the maintainer's answer at the
 checkpoint, a signature classifies a failure as the environment's only
 when no package the change touches fails: a failure whose output names
 a touched failing package is never classified and goes to the worker,
 whatever signature it holds. An output naming no failing package is
 classified by a signature alone, as before, and a timeout likewise
 unless its output already names a touched failing package. (*Amended
-at Step R3-7, on the maintainer's answer of 2026-11-21: for a Go head,
+on the maintainer's answer of 2026-11-21: for a Go head,
 one holding a `go.mod`, a `go.work` or a `.go` file, an output naming
-no failing package is not classified, whatever signature it holds (a dependency step's failure excepted since Step R3-3c, decision [166](0166-the-services-file-protected-and-the-credential-last.md), classified by a signature whatever the head);
-this decision's As built for that step, below.*)
+no failing package is not classified, whatever signature it holds (a dependency step's failure excepted since 2026-11-21, decision [166](0166-the-services-file-protected-and-the-credential-last.md), classified by a signature whatever the head);
+this decision's As built for the rerun, below.*)
 
-**As built: the classification as a function (Step R3-6 of the plan
-implementing the 2026-11-19 swarm roadmap).** `reconcile.Classify`
+**As built: the classification as a function (2026-11-21).** `reconcile.Classify`
 classifies from what it is given alone (the failed step's output, the
 change's paths, the head's Go facts and whether the step timed out),
 and `Git.GoFacts` reads the facts from the mirror with `ls-tree` and
 `cat-file`, Go's parser reading imports only; the rerun and the
-environment failure that call them are Step R3-7's. Where section 7.9
+environment failure that call them are built next (below). Where section 7.9
 is silent, each reading errs toward touched, as this decision's import
 reading does. Imports resolve through every module of the head and
 every `vendor` directory, not the root module's alone (the alternative:
@@ -191,15 +190,14 @@ list's first was the alternative). Tests: `TestClassify`,
 `TestClassifyFailLines`, `TestClassifySignatures`,
 `TestClassificationReason`, `TestGoFacts`.
 
-**As built: the rerun and the environment failure (Step R3-7 of the
-plan implementing the 2026-11-19 swarm roadmap).** The collection calls
+**As built: the rerun and the environment failure (2026-11-21).** The collection calls
 the classification in step 4, before the push, and runs a classified
 failure again once; one classified on its rerun is `failed: check
 environment: <reason>`, cause `environment`, nothing pushed, posted on
 the pull request or written to `checks/`. On the maintainer's answer
 of 2026-11-21 ("don't classify"), an output that names no failing
 package is not classified when the head is Go's, whatever signature it
-holds (a dependency step's failure excepted since Step R3-3c: decision [166](0166-the-services-file-protected-and-the-credential-last.md)), since `go test -json`, gotestsum or a prefixer hides the
+holds (a dependency step's failure excepted since 2026-11-21: decision [166](0166-the-services-file-protected-and-the-credential-last.md)), since `go test -json`, gotestsum or a prefixer hides the
 `FAIL<tab>` lines a touched package's failure would be read from. A
 head is Go's by its facts alone: a `go.mod`, a `go.work` or a `.go`
 file, the test that already decides whether its `FAIL<tab>` lines are
@@ -210,7 +208,7 @@ a check stopped before `go test` named a package classified by a
 signature, but a form not foreseen (another runner, another prefixer)
 would let a signature classify a touched package's failure, the
 dangerous direction; with the head's reading those failures reach the
-worker, as before R3. The change and the head's facts are read only
+worker, as before this decision. The change and the head's facts are read only
 for an output holding a `FAIL<tab>` line or a signature, the only ones
 that can be classified (reading them for every failure was the
 alternative, the facts costing one `cat-file` per `.go` file of the
@@ -223,9 +221,8 @@ the first's success makes needless). Tests:
 `TestWorkspaceReplayRerunCheck`,
 `TestClassify`.
 
-**As built: the kept start pushed (Step R3-8 of the plan implementing
-the 2026-11-19 swarm roadmap).** On the maintainer's answer at the Step
-12 checkpoint ("a kept start pushed without new commits stands"), a
+**As built: the kept start pushed (2026-11-21).** On the maintainer's
+answer at the checkpoint of 2026-11-21 ("a kept start pushed without new commits stands"), a
 worker run that starts from kept commits not yet on the slice's branch,
 decided at its launch from the branch as the pass fetched it and
 recorded as `unpushed <sha>`, and that adds none, is collected as a run

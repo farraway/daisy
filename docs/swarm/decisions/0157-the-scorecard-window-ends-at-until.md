@@ -1,6 +1,6 @@
 # 0157. The scorecard's window ends at `--until`
 
-From Step 8a of the plan implementing the 2026-11-19 swarm roadmap (R0, measure first, 2026-11-19).
+From the 2026-11-19 swarm roadmap's measure-first phase (2026-11-19).
 
 Decision [156](0156-a-scorecard-per-merged-slice.md) left the
 scorecard's window open at its end, from `--since` to now, and named

@@ -3,7 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 75, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **A merged pull request is recognised by its title when the forge has
-deleted its branch (2026-11-08, the first day after Step 15).** Gitea
+deleted its branch (2026-11-08, the first day after item 74).** Gitea
 deletes a merged pull request's branch when the repository's
 "delete branch after merge" default is on, and then reports its head
 as `refs/pull/<m>/head`; `Pulls(n)` matched the branch `swarm/<n>-<s>`

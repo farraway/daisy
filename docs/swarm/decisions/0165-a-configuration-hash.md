@@ -1,8 +1,8 @@
 # 0165. A configuration hash
 
-From Step R3-12b of the plan implementing the 2026-11-19 swarm roadmap (2026-11-21, from Step R3-12's open question). Built: `docs/swarm.md` sections 7.6 (The run's record, `config_hash`) and 11 (swarm metrics: the reprice, The scorecard's By configuration); `docs/cli.md`'s `metrics add` columns and `swarm metrics` stdout.
+From 2026-11-21, on the open question the scorecard by configuration left. Built: `docs/swarm.md` sections 7.6 (The run's record, `config_hash`) and 11 (swarm metrics: the reprice, The scorecard's By configuration); `docs/cli.md`'s `metrics add` columns and `swarm metrics` stdout.
 
-**Why.** Step R3-12's scorecard groups a role's runs by configuration
+**Why.** The scorecard by configuration (2026-11-21) groups a role's runs by configuration
 so that two setups compare, and it grouped them by `prompt_hash`, the
 sha256 of the run's whole `system.md`. That file's first line names the
 issue, role, run and time, and its Task, repository notes and resources
@@ -50,5 +50,5 @@ Tests: `TestSwarmConfigHash`, `TestConfigHash`,
 
 **Amended by decision
 [167](0167-the-system-prompt-stable-blocks-first.md)
-(Step E1 of the plan implementing the 2026-11-19 swarm roadmap).**
+(2026-11-21).**
 The region runs from `# Persona` to the first block after the prompt parts, `# Task` in a `system.md` written before that step and `# Praxis`, `# Repository notes: <name>` or `# Resources` since, so the hash of one persona with its parts is unchanged.

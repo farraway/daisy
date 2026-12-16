@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 130, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**`swarm:question` (Step 12 of the plan for the inbox requests
-F27–F35, 2026-11-15; the maintainer's feature of 2026-11-12: worker
+**`swarm:question` (2026-11-15; the maintainer's feature of 2026-11-12: worker
 or reviewer → architect → owner → maintainer).** A member that needs
 a fact the plan does not give had two ways out, guessing or
 `BLOCKED:`, the second the maintainer's every time. A worker's or a

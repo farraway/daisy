@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 101, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The secrets in `<state>/env` (the maintainer's D5).** Outside
+**The secrets in `<state>/env` (the maintainer's decision).** Outside
 every repository and every workspace, beside the state it serves,
 mode `0600`, refused when a group or other may read it. "Written by
 `init`" was read as written with the values `init` finds in its

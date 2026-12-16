@@ -2,8 +2,8 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 64, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**`status` counts the maintainer's corrections (Step 8 of the swarm
-build; the synthesis's G3).** The Throughput block gains a `stage
+**`status` counts the maintainer's corrections (2026-11-07;
+the synthesis's G3).** The Throughput block gains a `stage
 time` line and a line per issue, and the `Briefs:` block each
 brief's milestones (section 11). The counts are read from the
 forge with the reads `apply`'s pass already makes (`Issues(Closed,

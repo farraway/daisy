@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 96, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The configuration and the unit (Step 35 of the swarm build,
-2026-11-09).** Three kept lines, by the maintainer's answers.
+**The configuration and the unit (2026-11-09).** Three kept lines, by the maintainer's answers.
 **The default `protected`** named the forges' workflows, `AGENTS.md`
 and `CLAUDE.md`, but not `.claude/` and `.grok/`, from which Claude
 Code and grok (with `--trust`) load settings, hooks and MCP servers,

@@ -1,9 +1,9 @@
 # 0191. A plan's correction is a numbered amendment
 
-From Step O7-design of the plan implementing the 2026-11-19 swarm
-roadmap (R5(c), and the maintainer's rulings for O7 of 2026-12-03).
-Specified ahead of its build, by O7's build steps. Specified in
-`docs/swarm.md` section 6, The amendment; section 5, the *R5(c)*
+From the roadmap's item that a plan's correction be an amendment, and
+the maintainer's rulings of 2026-12-03. Specified ahead of its build,
+by the build steps that followed it the same day. Specified in
+`docs/swarm.md` section 6, The amendment; section 5, the amendment's
 paragraph after the transitions (T34); section 7.5, the paragraph after
 the output table; section 7.8, `amendments/<a>.md` and The builder plan
 kept consolidated; and section 11, daisy swarm amend. Amends decisions
@@ -12,7 +12,7 @@ kept consolidated; and section 11, daisy swarm amend. Amends decisions
 correction is an amendment, `replan` still refused) and
 [158](0158-the-jobs-workspace-is-the-memory.md) and
 [159](0159-one-folder-per-run-and-the-builder-plan.md) (their
-`amendments/` slot, R5's rule, now this decision's).
+`amendments/` slot, the roadmap's rule, now this decision's).
 
 **Why.** A job's plan could be changed only by a new plan: the
 architect's revision, which runs only between slices or at the round
@@ -28,7 +28,7 @@ maintainer corrected it on the pull request by hand. On another job
 the plan" with a pull request open, wrote a delta "buildable once the
 maintainer accepts it", and three worker runs built nothing. And a
 correction of the maintainer's own can be unsound: on a third job
-(2026-11-18) the worker found counterexamples to it. R5(c) asks that an
+(2026-11-18) the worker found counterexamples to it. The roadmap asks that an
 answer that changes the plan be a numbered amendment applied to the
 job's `plan.md`, so later slices read the amended text.
 
@@ -42,13 +42,13 @@ job's `plan.md`, so later slices read the amended text.
    job's `plan.md`, which every role reads; it is posted on the issue
    and on the open pull request.
 2. **Checked by the architect.** The architect checks the maintainer's
-   amendment, its probes as R5(a) asks of a plan, before the roles act
+   amendment, its probes as the roadmap asks of a plan, before the roles act
    on it; the amendment that lands in `plan.md` is the architect's
    checked text.
 3. **A block lifted.** On a blocked job `amend` also lifts the block
    (the maintainer's word, decision 132); it takes `--type`, and
    `--cause`, as `unblock` does.
-4. **All of R5(c).** Besides `amend`, an architect's answer to a
+4. **All of the roadmap's item.** Besides `amend`, an architect's answer to a
    question that changes the plan is collected as a numbered amendment
    too, so later slices read it.
 
@@ -100,14 +100,14 @@ simplest reading consistent with section 6 and section 7.8:
   amended plan; at `swarm:review-3-changes-requested` the worker, whose
   thread's newest counted entry it is, runs; at
   `swarm:review-2-approved` it holds the merge (the maintainer's ruling
-  Q-B5 of 2026-12-03): a head the amendment reopened after its approval
+  of 2026-12-03): a head the amendment reopened after its approval
   does not merge until both reviewers approve it again, and the
   collection that posts it relabels the issue `swarm:review-0-ready`
-  (T35; the maintainer's ruling B10-1 of 2026-12-03), no block and no
+  (T35; the maintainer's ruling of 2026-12-03), no block and no
   maintainer's step, so the pair reviews it again from the next pass;
   with the merge gate on, `swarm merge` refuses the amended head until
-  then (the ruling B10-2). A request still pending holds no merge (the ruling O7-1, open
-  question 1), and the maintainer's own comment there still neither
+  then (a ruling the same day). A request still pending holds no merge (a ruling on an open
+  question), and the maintainer's own comment there still neither
   wakes a role nor holds the merge.
 - **The verb.** Its usage is
   `swarm amend <n> [--cause <word>] [--type <type>] <text...>`,
@@ -119,7 +119,7 @@ simplest reading consistent with section 6 and section 7.8:
   (`swarm:plan-2-in-progress`, a run not yet collected), at
   and at `swarm:question` (the question first). On a blocked issue it
   lifts the block as `unblock` does, at the round limit's second note
-  too (the maintainer's ruling O7-5 of 2026-12-03, below), after posting the request and posting
+  too (the maintainer's ruling of 2026-12-03, below), after posting the request and posting
   `Blocked by #<m>` again where the request would end that hold: T34.
   The pending request then runs the architect, not the stage's role.
   It posts the request on the issue whatever the stage, since the
@@ -161,7 +161,7 @@ maintainer's to rule):
 4. A re-issue of the builder plan is the architect's judgement, asked
    for by its Task text when the amendment changes what a slice
    builds; the alternative is a re-issue at every amendment.
-5. *Ruled* (the maintainer, O7-5, 2026-12-03): `amend` at the round
+5. *Ruled* (the maintainer, 2026-12-03): `amend` at the round
    limit's second note is not refused, as `unblock` is there: it lifts
    that block, the architect checks the request, and the amendment,
    posted on the pull request, reopens the head, so the adversary
@@ -174,7 +174,7 @@ maintainer's to rule):
    the verb, its line in that section's list of commands added at the
    build.
 
-**As built (Step O7-B1).** The architect's answer that changes the
+**As built (2026-12-03).** The architect's answer that changes the
 plan: `collection.answer` in `internal/swarm/reconcile/question.go`
 posts a question run's architect text beginning `AMENDMENT:` as it is
 (no `ANSWER: ` added), clears `swarm:question` (T29), and first
@@ -189,7 +189,7 @@ alone. `onThePlan` leaves out `AMENDMENT:`, so neither the accepted
 plan (`Job.Plan`) nor `status`'s plan count takes one. Its post on the
 pull request is ahead of its build. Test: `TestSwarmApplyAnswerAmends`.
 
-**As built (Step O7-B2).** The reads: `jobSection` in
+**As built (2026-12-03).** The reads: `jobSection` in
 `internal/swarm/reconcile/job.go` adds `, <a> amendments` to `# Job`'s
 Plan line, `<a>` the lines of `plan.md` beginning
 `## Amendment <a>: `; `Job.questions` in `question.go` shows the
@@ -202,7 +202,7 @@ names the architect's and the owner's). Tests:
 `TestJobPlanLineCountsAmendments`, `TestOffItsStageAmendment`, and
 `TestSwarmApplyAnswerAmends` for `# Questions`.
 
-**As built (Step O7-B3).** The pending request in the role rule:
+**As built (2026-12-03).** The pending request in the role rule:
 `Job.requests` in `internal/swarm/reconcile/amendment.go` is the
 maintainer's counted comments beginning `Amendment:` after the
 architect's newest text on the issue thread; `Job.amendable` is
@@ -217,25 +217,25 @@ after the `label` line (`launch.go`), no in-progress stage being
 written for the architect; the Task text is section 7.4's row
 (`task.go`), the builder plan's re-issue left out until a collection
 reads it. `Job.direction` and `Job.questions` leave the requests out.
-Until Step O7-B4 the run's `AMENDMENT:` was *off its stage*. Test:
+Until the request's collection (below) the run's `AMENDMENT:` was *off its stage*. Test:
 `TestLaunchAmendmentRequest`.
 
-**As built (Step O7-B4).** The collection of the architect's run on a
+**As built (2026-12-03).** The collection of the architect's run on a
 pending request: `collect` in `internal/swarm/reconcile/collect.go`
 reads the result's `amendment` line; `offStage` fails its `STANDS:`,
 `QUESTION:`, `ANSWER:` and `OVERRULED:` as *off its stage*; its
 `BLOCKED:` is T17 from the stage it was launched on, as any; any other
 text goes to `collection.amended` in `amendment.go`: marked
 `AMENDMENT: ` when it does not begin so (`amendmentText`), collected
-by `amend` as the answer's is (Step O7-B1), posted on the issue, then
+by `amend` as the answer's is (above), posted on the issue, then
 on the current pull request while it is open, the stage kept and no
 plan or slice read from it. The post on the pull request reopens no
-head yet (Step O7-B5's, which the rule's "On the pull request it
+head yet (the reopening's, below, which the rule's "On the pull request it
 reopens the head" separates from the post); the run's builder plan is
 not read, and the plan-changing answer is not posted on the pull
 request. Test: `TestSwarmApplyAmendmentCollected`.
 
-**As built (Step O7-B5).** The reopening and the re-issue:
+**As built (2026-12-03).** The reopening and the re-issue:
 `Reopenings` in `internal/swarm/reconcile/thread.go` takes the
 architect's amendment posted on the pull request (its comment marked
 `role=architect` whose text begins `AMENDMENT:`, `amends`) as a
@@ -243,7 +243,7 @@ reopening beside the worker's answer without a commit and the
 maintainer's comment, so in `swarm:review-0-ready` and
 `swarm:review-1-in-progress` a review from before it stands no more and
 the adversary runs again, and the rounds counted it as any reopening
-until Step O7-B9 (below).
+until the reopening was made no round (below).
 The collection (`collect.go`) reads an amendment run's
 `<run>/io/builder.md` as a plan's (a secret in it fails the run), and
 `collection.amended` in `amendment.go` hands one that is not blank to
@@ -259,7 +259,7 @@ after the maintainer's comment, and the worker's earlier rounds read
 `TestSwarmApplyAmendmentReopensHead`,
 `TestSwarmApplyAmendmentReissuesBuilderPlan`.
 
-**As built (Step O7-B6).** The verb: `daisy swarm amend <n> [--type
+**As built (2026-12-03).** The verb: `daisy swarm amend <n> [--type
 <type>] <text...>`, its command table row in `internal/cli/table.go`,
 `SwarmAmend` and `swarmAmend` in
 `internal/swarm/cmd/swarm_maintainer.go`, `--type` read as the other
@@ -272,16 +272,16 @@ the verb is run. It refuses a login not in `trusted`, `swarm:question`,
 architect (`reconcile.Amendable`, the role rule's own reading: no
 accepted plan) and a run not yet collected, each with section 11's
 message. The block's lift, T34, `--cause` and the comment command are
-Step O7-B7's: until it the verb on a blocked issue posts its request
+built next (below): until then the verb on a blocked issue posts its request
 and lifts nothing, and `amend` is no comment command. Tests:
 `TestSwarmAmend`, `TestSwarmAmendRefused`.
 
-**As built (Step O7-B7).** The block's lift and the comment command:
+**As built (2026-12-03).** The block's lift and the comment command:
 `swarmAmend` in `internal/swarm/cmd/swarm_maintainer.go`, on an issue
 carrying `swarm:blocked`, posts the request, then each `Blocked by
 #<m>` again and clears the flag (`sayAndRehold`, `lift`, as
 `unblock`'s; T34, its row in section 5's table and in the explorer's,
-`lifecycle_test.go`), at the round limit's second note too (O7-5:
+`lifecycle_test.go`), at the round limit's second note too (ruling 5 above:
 no refusal there); `--cause <word>`, read by `valueFlags`, which
 `unblock`'s flags now share, retags the stop first, and is refused on
 an issue not blocked. `amend` joins `commentVerbs`, so
@@ -290,20 +290,20 @@ list of comment commands names it. Tests:
 `TestSwarmAmendLiftsBlock`, `TestSwarmApplyCommandAmend`,
 `TestSwarmAmendLiftsRoundLimit`.
 
-**As built (Step O7-B8).** The architect is offered `AMENDMENT:`:
+**As built (2026-12-03).** The architect is offered `AMENDMENT:`:
 the question's Task text in `internal/swarm/reconcile/task.go` asks the
 architect to write a plan-changing answer as `AMENDMENT: <the
 correction>` in place of `ANSWER:`, its reminder (`architectReminder`)
 names it, and the architect's `# Output` block (`roleOutputs`) lists it,
 for that answer and for the maintainer's amendment request. Until then
-Step O7-B1's path ran only on an `AMENDMENT:` the architect wrote
+the answer's collection (above) ran only on an `AMENDMENT:` the architect wrote
 unprompted. Every architect run's `prompt_hash` changes with its
 `# Output` block, and a question run's and a request run's with their
 Task texts; no `config_hash` (the block is left out of it) and no
 persona default changes. Test: `TestQuestionTaskOffersAmendment`.
 
-**As built (Step O7-B9).** The reopening is no round (the maintainer's
-ruling Q-B3 of 2026-12-03): `roundReopenings` in
+**As built (2026-12-03).** The reopening is no round (the maintainer's
+ruling of 2026-12-03): `roundReopenings` in
 `internal/swarm/reconcile/thread.go` is `Reopenings` less the
 architect's amendments, and every count of the rounds (`Rounds`) reads
 it: the round limit at a review's collection (`worker.go`), the
@@ -318,18 +318,18 @@ and the round files under `slices/<s>/rounds/` still read every
 reopening, the amendment's among them, and the maintainer's comment
 still counts a round. Test: `TestSwarmAmendmentReopeningIsNoRound`.
 
-**As built (Step O7-B10).** An amended head merges only re-reviewed
-(the maintainer's ruling Q-B5 of 2026-12-03): `ApprovedHead` in
+**As built (2026-12-03).** An amended head merges only re-reviewed
+(the maintainer's ruling of 2026-12-03): `ApprovedHead` in
 `internal/swarm/reconcile/merge.go` takes a head as approved only when
 both newest reviews were submitted after the newest of the architect's
 amendments posted on the pull request (`amendmentsPosted` in
 `thread.go`, which `Reopenings` now joins to `roundReopenings`). A head
 reopened after its approval has then no head both reviews approve, so
-no reader merges it until both reviewers approve again (T9). (Step
-O7-B10 left the merge step at `swarm:review-2-approved` to refuse it
+no reader merges it until both reviewers approve again (T9). (This
+build first left the merge step at `swarm:review-2-approved` to refuse it
 as it refuses a head no review approves, T16, the note and
 `swarm:blocked`, with the maintainer's relabel to
-`swarm:review-0-ready`; corrected at Step O7-B11: an amendment posted
+`swarm:review-0-ready`; corrected the same day: an amendment posted
 at `swarm:review-2-approved` no longer reaches the merge step there,
 its collection sends the issue back to review, T35, below.)
 Every reader of `ApprovedHead` reads it so: the merge queue (12.1), the
@@ -339,20 +339,20 @@ the gate on now refuses such a head as one no review approves. The
 maintainer's comment is read by none of them, as before. Test:
 `TestSwarmApplyAmendedHeadWaitsForReview`.
 
-**As built (Step O7-B11).** An amended approved head goes back to
-review by itself (the maintainer's ruling B10-1 of 2026-12-03): the
+**As built (2026-12-03).** An amended approved head goes back to
+review by itself (the maintainer's ruling of 2026-12-03): the
 collection of the architect's run on a pending amendment request
 (`amended` in `internal/swarm/reconcile/amendment.go`), launched on
 `swarm:review-2-approved`, posts the amendment on the open pull request
 and then relabels the issue `swarm:review-0-ready` (`relabel`, as T33's
 `overrule` posts and relabels), a new row of section 5, T35 (T32 being
-R2's), in the explorer's table too. No block and no maintainer's step:
+decision 169's), in the explorer's table too. No block and no maintainer's step:
 the trigger rule runs the adversary on the reopened head from the next
 pass, then the sympathetic reviewer, and once both approve (T9) the
-merge step merges it. B10's re-review hold in `ApprovedHead` stays,
-the merge gate on too (the ruling B10-2). A request still pending holds
+merge step merges it. The re-review hold in `ApprovedHead` stays,
+the merge gate on too (a ruling the same day). A request still pending holds
 no merge, and the maintainer's own comment there neither wakes a role
-nor relabels (the ruling O7-1, unchanged). An issue the maintainer
+nor relabels (the ruling on the open question, unchanged). An issue the maintainer
 moved off `swarm:review-2-approved` during the run is not relabelled
 (`relabel`'s warning), and an amendment that finds the pull request
 merged is posted on the issue alone and moves nothing. Test:

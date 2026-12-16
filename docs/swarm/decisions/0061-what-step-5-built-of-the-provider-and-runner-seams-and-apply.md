@@ -1,8 +1,9 @@
-# 0061. What Step 5 built of the provider and runner seams and `apply`
+# 0061. The provider and runner seams and `apply`, as first built
 
 Moved verbatim from `docs/swarm.md` section 14, item 61, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**What Step 5 built of the provider and runner seams and `apply`.**
+**The provider and runner seams and `apply`, as first built
+(2026-11-06).**
 `provider.Providers` holds each provider's adapter, variables, slot
 and co-author address, and `declare` validates against it; `Command`
 takes the model and effort rather than the persona, and the
@@ -27,6 +28,6 @@ collection that posts, ahead of the worker's commits and the check
 tail. `Ops` gains `After` (item 35) and `FS().Lock` (item 32), the
 lock taken by `apply` and by each slot. `# Earlier pull requests`
 holds every pull request when the worker starts the next slice
-(7.3), as Step 29's row reads it. The forge's retries are built
+(7.3). The forge's retries are built
 (section 10). `apply` refuses to run without `--once` until the
 lifecycle's step builds the loop (section 11, As built).

@@ -8,8 +8,8 @@ per repository, `<state>/git/<name>`), fetched back into it, and
 pushed from it; each declared repository is only read. Alternative: the
 plan's "fetches the branch from the mounted clone into the host
 repository", which writes refs and objects into the product repository
-(the workspace itself when a `path` is `.`, against the claim of
-Step 30 of the plan that specified this document that nothing beyond
+(the workspace itself when a `path` is `.`, against the first
+real run's claim that nothing beyond
 `swarm/` is written there). Both designs fetch from the
 member's clone; neither runs any other git command in it. From
 revision 2 every worker run's commits are fetched to

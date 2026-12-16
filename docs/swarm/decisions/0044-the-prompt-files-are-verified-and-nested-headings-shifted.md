@@ -2,8 +2,9 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 44, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The prompt files are verified, and nested headings shifted** (Step
-39's stale first architect prompt and its empty `<owner>`; D51 gaps
+**The prompt files are verified, and nested headings shifted** (the stale
+first architect prompt and empty `<owner>` of the hand-run trial
+before revision 3; the trial's gaps
 3–7, found writing the prompts by hand). Each file is read back and
 its heading fields checked before a launch, a refusal being a swarm
 fault; an issue the swarm opened reads `Opened by owner, run <k>`;

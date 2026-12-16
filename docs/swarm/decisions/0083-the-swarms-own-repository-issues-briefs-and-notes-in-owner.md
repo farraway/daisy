@@ -3,7 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 83, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **The swarm's own repository: issues, briefs and notes in
-`<owner>/swarm-<name>` (Step 23 of the swarm build, 2026-11-09).** A
+`<owner>/swarm-<name>` (2026-11-09).** A
 Gitea wiki is a flat directory with constrained page names, and a
 wiki shared across swarms would put one swarm's notes in the next
 one's prompts; a repository of the swarm's own, holding no product
@@ -21,7 +21,7 @@ in its `notes/`: Daisy's host clone is the repository itself, at
 declared repository's remote as the wiki is; each run's copy is that
 directory alone, so the briefs and the rest never reach `/work/.notes`;
 the push goes to the branch the clone checks out, the forge's
-default, by Step 19's pick, conflict branch and secret check. Daisy
+default, by item 79's pick, conflict branch and secret check. Daisy
 never writes the briefs: the copy is copied back over `notes/` only.
 `notes` refuses a declared issues repository (Daisy writes no
 declared repository's tree, section 2) and `wiki` beside it (the

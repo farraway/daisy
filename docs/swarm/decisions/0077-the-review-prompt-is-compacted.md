@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 77, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The review prompt is compacted (Step 17 of the swarm build,
-2026-11-08).** On the first two days one issue's adversary read
+**The review prompt is compacted (2026-11-08).** On the first two days one issue's adversary read
 1.1M to 2.8M input tokens per review over seven rounds, each review
 re-reading the whole pull-request thread and every earlier review;
 the cost arrived before the loss of quality the sources warn of. A

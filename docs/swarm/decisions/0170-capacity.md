@@ -1,17 +1,16 @@
 # 0170. Capacity: fallback models, adopted runs, slots per role, token pacing and the deadline
 
-From Step 12 of the plan implementing the 2026-11-19 swarm roadmap (R4, capacity is a resource Daisy manages, 2026-11-21). Specified before its build: `docs/swarm.md` section 7.10, with the changes it makes marked in sections 1, 2, 3, 5, 6, 7.2, 7.4, 7.7, 8, 9 and 11; to be built at Step 13 of that plan, the fallback and the adoption first. Amends decisions [5](0005-budget.md) (a token pacing beside the money budget), [24](0024-the-container.md) (the container runs detached), [26](0026-the-wall-clock-is-applys-not-stop-timeouts.md) (the wall clock is the run's record's), [62](0062-what-step-6-built-of-the-lifecycle-and-the-verbs.md) and [89](0089-the-pass-and-the-gates.md) (a capacity fault pauses nothing) and [137](0137-restart-onto-a-new-build-when-idle.md) (a restart waits for no idle pass).
+From the roadmap's capacity work (capacity is a resource Daisy manages), specified on 2026-11-21. Specified before its build: `docs/swarm.md` section 7.10, with the changes it makes marked in sections 1, 2, 3, 5, 6, 7.2, 7.4, 7.7, 8, 9 and 11; to be built in later steps, the fallback and the adoption first. Amends decisions [5](0005-budget.md) (a token pacing beside the money budget), [24](0024-the-container.md) (the container runs detached), [26](0026-the-wall-clock-is-applys-not-stop-timeouts.md) (the wall clock is the run's record's), [62](0062-what-step-6-built-of-the-lifecycle-and-the-verbs.md) and [89](0089-the-pass-and-the-gates.md) (a capacity fault pauses nothing) and [137](0137-restart-onto-a-new-build-when-idle.md) (a restart waits for no idle pass).
 
-**The maintainer's rulings of 2026-11-19 (Step 1 of that plan, R4):**
+**The maintainer's rulings of 2026-11-19:**
 ordered models per persona, across providers; a refused model or
 provider unavailable until its stated reset; the change noted on the
-issue and notified (R4a, reversing section 1's "no fallback on a
+issue and notified (reversing section 1's "no fallback on a
 provider's failure"). Launches paced to token budgets per subscription
 provider that the maintainer declares in `swarm.json`, no defaults; the
-money `budget` stays shown, not enforced (R4c). A restart adopts
+money `budget` stays shown, not enforced. A restart adopts
 running containers, each run's stdout to a file in its run directory,
-the new process enforcing their wall clock (R4d). And of 2026-11-15
-(request F37): "Once an agent consumes 80% of its limit inform it and
+the new process enforcing their wall clock. And of 2026-11-15: "Once an agent consumes 80% of its limit inform it and
 ask it to consider breaking up the work."
 
 **The evidence.** Provider quotas and credits stopped the swarm six
@@ -20,10 +19,10 @@ xAI's 402 on 11-14 and 11-18; Fable's credits on 11-15 to 17, five
 architect runs failed; OpenAI's limit again from 11-19 04:37Z), each
 needing a ruling and a hand edit of `swarm.json`, five of eleven
 persona commits forced by quota or undoing such a change. Review slots
-on one provider queued nine jobs (I11). New builds waited 23 h in all
-for an idle pass (I10); a finished run went uncollected for up to 20
-minutes (F36); an architect lost 45 minutes of planning at its time
-limit with nothing written (F37). The service journal holds the
+on one provider queued nine jobs (`I11`). New builds waited 23 h in all
+for an idle pass (`I10`); a finished run went uncollected for up to 20
+minutes; an architect lost 45 minutes of planning at its time
+limit with nothing written. The service journal holds the
 messages: `You've hit your usage limit. … try again at 3:53 PM.`
 (codex) and `API error (status 402 Payment Required): Grok Build usage
 balance exhausted` (grok), the second stating no reset.
@@ -84,9 +83,8 @@ balance fails as the first did.
 **The collection reads the run as it was launched.** A run's stdout is
 read with the adapter of its own `persona` line: the role's persona in
 `swarm.json` may be another by the time the run is collected, the
-moment a fallback or a hand edit makes it so (built at Step R4-A of
-the plan implementing the 2026-11-19 swarm roadmap; before it, the
-collection read the current one).
+moment a fallback or a hand edit makes it so (built on 2026-11-21;
+before it, the collection read the current one).
 
 **The note is the issue's, not a stage's.** A run on an issue
 launched on another entry than the role's previous run there gets one
@@ -110,8 +108,8 @@ timer, to the second. Keeping `docker run` attached and having a new
 process read `docker logs` of an adopted container was the alternative:
 it keeps the output in the daemon's log driver rather than the run's
 directory, and needs each container kept after its exit until
-collected. F36 (triage item L341: a run of this process whose wait had
-not returned was skipped) is gone by construction: no wait is left to
+collected. The uncollected finished run (a run of this process whose
+wait had not returned was skipped) is gone by construction: no wait is left to
 return.
 
 **The restart waits for nothing.** With every run held by its record,
@@ -120,7 +118,7 @@ new build, and its successor holds the runs; the idle pass, which kept
 builds waiting 23 h, goes. A signal likewise ends the loop at its pass's
 end without draining, so `systemctl stop` leaves members running for
 the next `apply`. The build is told by size, modification time and
-change time (L345: a copy that keeps the times was missed by size and
+change time (a copy that keeps the times was missed by size and
 modification time), hashed when one changes.
 
 **Slots per role and the bottleneck.** `personas.<role>.slots` (and an
@@ -128,8 +126,8 @@ entry's) lists the slots of its provider it may take, so the maintainer
 gives the reviewers their own logins rather than editing `max_members`
 or the slots by hand; absent, every slot, as now. `status`'s
 `Capacity:` block shows each role's queue, what holds it and the role
-with the most issues waiting for a credential: intervention I11's
-remedy. A pool object under `keys` was the alternative; it would name
+with the most issues waiting for a credential: intervention
+`I11`'s remedy. A pool object under `keys` was the alternative; it would name
 the roles in two places.
 
 **Pacing by tokens, per credential, over the last day and week.** The
@@ -154,11 +152,10 @@ and the output it had written is posted with the timeout's note, after
 the secret check, never read as the role's text, so a half plan informs
 the maintainer without becoming the plan.
 
-**As built: `fallback` declared (Step R4-A of the plan implementing the
-2026-11-19 swarm roadmap).** `personas.<role>.fallback` is read
+**As built: `fallback` declared (2026-11-21).** `personas.<role>.fallback` is read
 strictly, each entry exactly the persona's four fields; an entry's
 `slots` waits for rule 3's build and is refused until then as an
-unknown field (built at Step R4-C, below). Validation reads the persona, then each entry in order,
+unknown field (built on 2026-11-26, below). Validation reads the persona, then each entry in order,
 each field by the persona's rule, naming `fallback[<i>]`; an entry with
 the provider, model and effort of an earlier one is refused naming the
 earlier (`the same as personas.<role>` or `the same as
@@ -171,17 +168,14 @@ file's, whatever its answers for the persona. Tests:
 `TestValidateNamesTheField`, `TestFormatFallback`,
 `TestWizardKeepsFallback`.
 
-**As built: the collection reads the launched persona (Step R4-A of the
-plan implementing the 2026-11-19 swarm roadmap).** The adapter that
+**As built: the collection reads the launched persona (2026-11-21).** The adapter that
 reads a collected run's stdout, its usage, cost and provider fault, is
 its record's `persona` line's; a run without the line, launched before
-Step 16b of the plan that clears the Deferred list or refused before its
-credential, is read by the provider its argv names, and failing that
+2026-11-12 or refused before its credential, is read by the provider its argv names, and failing that
 by `swarm.json`'s, the order its metrics row already took, now one
 function for both. Test: `TestSwarmCollectsWithTheLaunchedPersona`.
 
-**As built: `Reset` (Step R4-A of the plan implementing the 2026-11-19
-swarm roadmap).** Each adapter has `Reset(fault, at)`. `codex`'s reads
+**As built: `Reset` (2026-11-21).** Each adapter has `Reset(fault, at)`. `codex`'s reads
 the first `try again at <h>:<mm> <AM|PM>` in the message, `<h>` 1 to 12
 and the marker in capitals as the live journal writes them (`12:05 AM`
 is 00:05, `12:30 PM` 12:30), as that time on `at`'s day in UTC, or the
@@ -191,8 +185,8 @@ it names is read as the next day's; any other shape states none.
 reached|<number>` among them: the number is no reset a ruling read.
 Test: `TestReset`.
 
-**As built: the capacity line, the launch and no pause (Step R4-A of
-the plan implementing the 2026-11-19 swarm roadmap).** The collection of
+**As built: the capacity line, the launch and no pause (2026-11-21).**
+The collection of
 a run in a fault whose message is a capacity fault writes its line to
 `<state>/capacity`, the credential from its `credential` line
 (`<provider>/env` or `<provider>/<j>`), the model from its `persona`
@@ -225,8 +219,7 @@ list, which rule 3 narrows. Tests: `TestSwarmFallbackOnACapacityFault`,
 `TestSwarmCapacityUntilTheReset`, `TestSwarmResumeClearsCapacity`,
 `TestSwarmRoleWaitsWithNoModelAvailable`.
 
-**As built: the note and notify (Step R4-A of the plan implementing the
-2026-11-19 swarm roadmap).** At a launch on an issue, once its
+**As built: the note and notify (2026-11-21).** At a launch on an issue, once its
 container has started, the entry it launched on is compared with the
 `persona` line of the role's newest run there by number that has one;
 an issue with none is compared with the persona, so a first run on a
@@ -244,8 +237,7 @@ each line of `<state>/capacity`, its key the line, told after a fault's
 pause. Tests: `TestSwarmCapacityNoteOnTheIssue`,
 `TestSwarmNotifiesCapacity`.
 
-**As built: the detached member (Step R4-B of the plan implementing
-the 2026-11-19 swarm roadmap).** A member runs `docker run --detach
+**As built: the detached member (2026-11-22).** A member runs `docker run --detach
 --rm`, its `sh` writing the CLI's streams to `/job/io/stdout` and
 `/job/io/stderr` beside `/job/io/exit`. `docker run --detach` is run
 to its end, once the container has started; a status other than 0 (a
@@ -271,8 +263,7 @@ launched attached, before the build, keeps its exit mark,
 `TestMemberArgvDetachedWithStdoutFile`, `TestArgs`,
 `TestDockerStartAndTheWallClock`, `TestDockerStartRefused`.
 
-**As built: the step's files (Step R4-B of the plan implementing the
-2026-11-19 swarm roadmap).** The check and the dependency step run
+**As built: the step's files (2026-11-22).** The check and the dependency step run
 `docker run --detach`, their argv under `sh -c '"$@" >/job/step/out
 2>&1; s=$?; echo "$s" >/job/step/exit; exit "$s"' sh`, `<run>/step/`
 removed and made again before each step starts (a rerun's too, 7.9)
@@ -288,8 +279,7 @@ whose apply died or a container killed outright, it is started again,
 as a step whose apply died was. Test:
 `TestSwarmCheckCollectedFromItsFiles`.
 
-**As built: any apply collects any run (Step R4-B of the plan
-implementing the 2026-11-19 swarm roadmap).** A launch records
+**As built: any apply collects any run (2026-11-22).** A launch records
 `deadline <time>` after `started <time>`, `started` plus `timeout`,
 and a step `<step> deadline <time>` after `<step> started <time>`: the
 line that tells a run launched detached, by this build, from one
@@ -302,14 +292,13 @@ run without the line is collected by the rules before (*ended*, its
 out.md and no cost). A run or a step of this process whose wait has
 not returned is collected the same way once its container is gone from
 the pass's running set and its status is written, its wait then
-forgotten (request F36): a wait is a wake-up, the files the record. A
+forgotten: a wait is a wake-up, the files the record. A
 container gone with no status while its wait has not returned is left
 to its wait, which a timer's stop ends as a timeout. Tests:
 `TestSwarmApplyCollectsItsOwnFinishedRun`,
 `TestSwarmAdoptedRunKeepsItsCostAndFault`.
 
-**As built: the deadline enforced whoever launched the run (Step R4-B
-of the plan implementing the 2026-11-19 swarm roadmap).** A pass that
+**As built: the deadline enforced whoever launched the run (2026-11-22).** A pass that
 finds a run's container running, the run launched detached (its
 `deadline` line), compares the pass's time with the recorded deadline:
 past it, the container is stopped (`docker stop --time 30`) and the run
@@ -329,8 +318,7 @@ the runs it launched, never for one it holds for another process.
 Tests: `TestSwarmAdoptedRunStoppedAtItsDeadline`,
 `TestDockerWatchStopsAtTheDeadline`.
 
-**As built: the restart and the signal (Step R4-B of the plan
-implementing the 2026-11-19 swarm roadmap).** After a pass that no
+**As built: the restart and the signal (2026-11-22).** After a pass that no
 signal ended, the loop re-executes when `<state>/restart` exists or a
 new build has stood a pass, whatever runs: no idle pass is waited for,
 and `Restart pending` is gone. `<r>` is the containers of this swarm a
@@ -345,7 +333,7 @@ rather than as abandoned. The build's stamp is its size, modification
 time and change time (`ops.ChangeTime`, `st_ctim` on Linux,
 `st_ctimespec` on Darwin, FreeBSD and NetBSD, none elsewhere, where
 size and modification time tell it alone), the content hashed when one
-changed, a new build waiting a pass as before (L345). A signal ends
+changed, a new build waiting a pass as before. A signal ends
 the loop at its pass's end, exit 0, with no drain: the second signal's
 exit 130, which ended a drain, goes with it. `swarm restart` says
 `the running apply re-executes itself at the end of its next pass`.
@@ -355,8 +343,7 @@ Tests: `TestSwarmApplyRestartsWithMembersRunning`,
 run no longer holds the restart, the next process collects it),
 `TestSwarmRestartRequested`, `TestSwarmApplyLoop`.
 
-**As built: `claude`'s usage credits (Step SF-2 of the plan implementing
-the 2026-11-19 swarm roadmap, 2026-11-22).** A model that runs on usage
+**As built: `claude`'s usage credits (2026-11-22).** A model that runs on usage
 credits the account has spent ends a `claude` run in an `is_error` result
 whose message is `You're out of usage credits. Switch to another model …`;
 its 429 and its code, `model_requires_usage_credits`, are the fields
@@ -381,8 +368,7 @@ would have to be written into it, and those texts are not this step's
 claim. Tests: `TestClaudeOutOfUsageCredits`,
 `TestSwarmFallbackOnACapacityFault`, `TestSwarmApplyRecordsDaisysOwnCause`.
 
-**As built: slots per role (Step R4-C of the plan implementing the
-2026-11-19 swarm roadmap).** `personas.<role>.slots`, and a fallback
+**As built: slots per role (2026-11-26).** `personas.<role>.slots`, and a fallback
 entry's `slots`, list the slots of the provider's `slots` credential
 the entry may take, each 1 to that count, none twice, one or more; on
 a provider whose credential is `env` it is refused, `<provider>'s credential is env, which has no slots`. `Format` writes it after `co_author`, an entry's inside its
@@ -407,8 +393,7 @@ most issues waiting. Tests: `TestTakeSlotForARole`,
 `TestSwarmStatusCapacity`, `TestValidateNamesTheField`,
 `TestFormatFallback`.
 
-**As built: pacing by tokens (Step R4-C of the plan implementing the
-2026-11-19 swarm roadmap).** `keys.<provider>.tokens`, `{"per_day",
+**As built: pacing by tokens (2026-11-26).** `keys.<provider>.tokens`, `{"per_day",
 "per_week"}`, one or both, each an integer above 0 (`no budget
 (per_day or per_week)`, `<n> is not greater than 0`). A launch reads
 each run's record, its `credential` line naming the credential, its
@@ -426,8 +411,7 @@ provider with `tokens`, its tokens in each window against the limits
 declared. Tests: `TestSwarmPacedByATokenBudget`,
 `TestValidateNamesTheField`.
 
-**As built: the deadline (Step R4-C of the plan implementing the
-2026-11-19 swarm roadmap).** The launch reads the clock once, before
+**As built: the deadline (2026-11-26).** The launch reads the clock once, before
 the Task text is written: the run's `started` and `deadline` lines and
 the deadline its text names are that time and that time plus
 `timeout`, so the three agree; reading it again for the record, after
@@ -456,7 +440,7 @@ given and is not posted.`; the text is never read as the role's. Tests:
 `TestSwarmTimeoutPostsItsPartialOutput`,
 `TestDockerWarnsBeforeTheWallClock`.
 
-**As built: the maintainer's rulings on R4-C's open questions (2026-11-26).**
+**As built: the maintainer's rulings on that build's open questions (2026-11-26).**
 While the swarm is paused, every waiting queue's why in `status`'s
 `Capacity:` block, and the bottleneck's, is `swarm paused`, before
 `max_members reached` and the entries' whys, as `max_members` is named

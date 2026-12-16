@@ -1,6 +1,6 @@
 # 0193. A declared variable over an env credential refuses the file
 
-From Step Q41 of the plan implementing the 2026-11-19 swarm roadmap, on the maintainer's answer of 2026-12-04 to its Open Question 41. Built in that step: `docs/swarm.md` sections 3 (`repos[].services`) and 7.2 (the member's argv). Amends decision [166](0166-the-services-file-protected-and-the-credential-last.md), reversing its leaving out a member's declared line that names its `env` credential's variable.
+From the maintainer's answer of 2026-12-04 to an open question. Built on 2026-12-06: `docs/swarm.md` sections 3 (`repos[].services`) and 7.2 (the member's argv). Amends decision [166](0166-the-services-file-protected-and-the-credential-last.md), reversing its leaving out a member's declared line that names its `env` credential's variable.
 
 **The gap.** Decision 166 put a slot's `--env <home>=/credential`
 after every declared variable. An `env` credential reaches Docker by
@@ -50,9 +50,8 @@ Refusing the env credentials' variables alone, not the two tokens',
 was the first build's, before the second answer: a file would then
 declare a name `repos[].env` refuses.
 
-**As built: a slots provider's variables (Step OQ-F of the plan
-implementing the 2026-11-19 swarm roadmap; the maintainer's ruling of
-2026-12-06, a rule question asked alone).** The list held a `keys`
+**As built: a slots provider's variables (2026-12-06; the maintainer's
+ruling of 2026-12-06, a rule question asked alone).** The list held a `keys`
 `env`'s variable, so a provider on slots added none, and a member on
 a slot could be declared the very variable its CLI reads a credential
 from (`OPENAI_API_KEY` beside a `codex` slot). `Config.Secrets` now

@@ -1,11 +1,9 @@
 # 0186. The merge check keyed on trees, and started with the review
 
-From Step T1 of the plan implementing the 2026-11-19 swarm roadmap (the
-maintainer's request of 2026-11-29, "We should prioritise this as it
-frees up significant resource"). Specified before its build:
+From the maintainer's request of 2026-11-29, "We should prioritise this as it
+frees up significant resource". Specified before its build:
 `docs/swarm.md` section 12.1, rule 3 and The merge queue (rule 3); to
-be built at Steps T2 to T5 of that plan, each marking there what it
-builds. Amends decision [169](0169-integration-control.md) (rule 3).
+be built in four steps, each marking there what it builds. Amends decision [169](0169-integration-control.md) (rule 3).
 
 **The evidence.** Measured on a live swarm from 2026-11-27 to
 2026-11-29: each merge ran the declared check three or four times, 15
@@ -80,7 +78,7 @@ failure's log as T32 does. Not covered here: whether a merge waits for
 the forge's CI, and the worker's own final run of the check (the
 request's items 3 and 4).
 
-**As built (Step T2, the tree key).** `passedBy` in
+**As built (2026-11-29, the tree key).** `passedBy` in
 `internal/swarm/reconcile/queue.go`, asked by `startMerge` once the
 merge commit is written: a merge or main check's verdict on the tree
 (`ReadVerdicts`, followed through `already <run>` to the check that
@@ -88,11 +86,11 @@ ran), else, the tree the head's own, the issue's worker run that fetched
 the head in that repository with its check at `exit 0`. Differences
 from the words above: the record still waits for a member slot and for
 a repository with no merge check running, and ends the queue's turn for
-the repository (Step T3 lifts the wait for a slot and the end of the
+the repository (the no-slot build below lifts the wait for a slot and the end of the
 turn, not the wait for a repository's running check). Tests: `TestSwarmMergeCheckSkippedOnAPassedTree`,
 `TestSwarmMergeCheckRunsOnBasePlusHead` (`base` moved: the check runs).
 
-**As built (Step T3, no slot).** `mergeQueue` runs unless the swarm is
+**As built (2026-11-29, no slot).** `mergeQueue` runs unless the swarm is
 paused or stopping; `startMerge` takes `launch` (a slot free and the
 repository's turn not taken) and returns what it did, a record passing
 the turn to the next head. With no slot free a conflict, a head the
@@ -101,19 +99,19 @@ A repository with a merge check running still records nothing until it
 is collected, as it started nothing before. Test:
 `TestSwarmMergeCheckSkipNeedsNoSlot`.
 
-**As built (Step T4, beside the review).** Step (5) keeps the issues at
+**As built (2026-11-29, beside the review).** Step (5) keeps the issues at
 `swarm:review-0-ready` and `swarm:review-1-in-progress`;
 `reviewingHeads` queues each current head with no merge check of it on
 `base` as it is now, after the approved heads, under either gate; a
 conflict or an unreadable head waits for the approval. A failure found
 beside the review posts and relabels nothing and is not run again while
-the pair reviews; Step T5 sends it back at the approval.
+the pair reviews; the early-failure build below sends it back at the approval.
 An issue read at two stages in one pass is queued once, its merge ref
 written once a pass. Tests: `TestSwarmMergeCheckStartsWithTheReview`,
 `TestSwarmEarlyMergeCheckAgainWhenBaseMoved`,
 `TestSwarmMergeRefWrittenOnceAPass`.
 
-**As built (Step T5, the early failure).** `mergeFailed` in
+**As built (2026-11-29, the early failure).** `mergeFailed` in
 `internal/swarm/reconcile/queue.go` records a failure found while the
 pair reviews the head checked `held`, posting and relabelling nothing;
 at the approval, on the same head and `base`, `heldFailure` makes T32

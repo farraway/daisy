@@ -1,6 +1,6 @@
 # 0176. The co-author is the model's
 
-From Step CA of the plan implementing the 2026-11-19 swarm roadmap (the maintainer's ruling of 2026-11-26: "Co-author should always match the model"). Built in `docs/swarm.md` sections 3 (`personas.<role>.co_author`, retired, and its error), 7.1 (step 3, the hook), 7.6 (The trailer, The notes), 7.10 (The fallback, The model by label) and 11 (`init`'s questions), and `docs/cli.md` (`swarm init`). Amends decision [52](0052-every-role-names-its-model-the-commits-author-and-co-author.md): the co-author is no longer declared, and decision [175](0175-a-roles-model-by-label.md): a `by_label` entry carries no `co_author` either.
+From the maintainer's ruling of 2026-11-26: "Co-author should always match the model". Built in `docs/swarm.md` sections 3 (`personas.<role>.co_author`, retired, and its error), 7.1 (step 3, the hook), 7.6 (The trailer, The notes), 7.10 (The fallback, The model by label) and 11 (`init`'s questions), and `docs/cli.md` (`swarm init`). Amends decision [52](0052-every-role-names-its-model-the-commits-author-and-co-author.md): the co-author is no longer declared, and decision [175](0175-a-roles-model-by-label.md): a `by_label` entry carries no `co_author` either.
 
 **Why.** Decision 52 had each persona declare its `co_author`, the whole
 `Co-Authored-By:` value, stamped verbatim. A value declared apart from
@@ -8,7 +8,7 @@ the model can name another model: a persona whose model was changed by
 hand kept the old trailer, and a `by_label` entry with the provider,
 model and effort of a fallback entry but another `co_author` stamped the
 fallback's (`launchedEntry` knew a run's entry by those three fields
-alone; R4-L's deferred item). The trailer is a record of which model
+alone; an item decision 175 deferred). The trailer is a record of which model
 made the commit, so it follows from the model, never from a second
 field.
 
@@ -42,7 +42,7 @@ line that does nothing. Renumbering the wizard's questions after 21
 was not taken, as decision 79 kept them for the notes' question: the
 numbers stay the ones the decisions name.
 
-**As built (Step CA).** `declare.CoAuthor(provider, model)` in
+**As built (2026-11-26).** `declare.CoAuthor(provider, model)` in
 `internal/swarm/declare/config.go`, the `co_author` fields gone from
 `Persona`, `ByLabel` and `Entry`, and `retired`, which `Parse` refuses
 by name and `LoadDropping`, `init`'s read, drops; `checkCoAuthor` and the
@@ -54,10 +54,10 @@ derived value, and `Git.Clone` writes the hook always. Tests:
 `TestCoAuthorFromTheModel`, `TestParseRefusesCoAuthor`,
 `TestSwarmInitDropsCoAuthor`, `TestSwarmFallbackCommitsCarryItsModel`,
 `TestSwarmByLabelCommitsCarryItsModel` (an entry the same as a
-fallback entry, R4-L's case), `TestWizardAsksInOrder` without the
+fallback entry, decision 175's case), `TestWizardAsksInOrder` without the
 co-author question.
 
-**As built (Step CA, the maintainer's ruling on its open question).**
+**As built (2026-11-26, the maintainer's ruling on its open question).**
 `LoadDropping` returns the objects each retired field was dropped from,
 by name, which `Wizard.Dropped` carries to `writeDeclaration`; it prints
 `declare.DroppedLine` for each before `✓ Wrote swarm.json`, its reason

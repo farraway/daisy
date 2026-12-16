@@ -1,8 +1,8 @@
 # 0187. The worker run's check as a commit status
 
-From Step T6 of the plan implementing the 2026-11-19 swarm roadmap (the
-maintainer's request of 2026-11-29, item 3, and the maintainer's choice
-of option O2 the same day). Built in `docs/swarm.md` sections 7.6
+From the maintainer's request of 2026-11-29, item 3, and the
+maintainer's choice the same day of the commit status over a setting
+that ignores the forge's CI. Built in `docs/swarm.md` sections 7.6
 (step 5), 10 (the forge seam and its Gitea mapping) and 12 (The
 checks).
 

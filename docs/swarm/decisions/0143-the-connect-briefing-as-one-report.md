@@ -1,10 +1,9 @@
 # 0143. The connect briefing as one report
 
-From Step 33 of the plan remediating the 2026-11-15 design review (P21, 2026-11-16).
+From the 2026-11-15 design review (2026-11-16).
 
 **`daisy swarm connect` prints the briefing of `/daisy swarm connect`
-as one read-only report (Step 33 of the plan remediating the
-2026-11-15 design review, 2026-11-16; P21).** The briefing of
+as one read-only report (2026-11-16).** The briefing of
 `prompts/swarm-connect.md` rule 2 was eight calls of the agent's
 (`status`, `journal`, a read of `AUTHORITIES.md`, a `git log`, two
 `daisy metrics`, then the mark), each a permission decision and a
@@ -37,8 +36,8 @@ else one `apply`'s regating test finds no gating since), so a note of
 an earlier gate is never read as this one's. A failure of `status`'s
 reads, the journal's or `AUTHORITIES.md`'s fails the whole report, as
 `status` does; the metrics' failure is a line of it. Alternatives: a
-`--waiting` widened with the gate notes and Held (Step 14's open
-question, left to the maintainer), which would still leave the
+`--waiting` widened with the gate notes and Held (an open
+question of 2026-11-16, left to the maintainer), which would still leave the
 journal, the questions, the authorities and the metrics to the agent;
 the whole `status` document inside the connect's (the facts the text
 does not print, against the `--json` rule); a section per part that

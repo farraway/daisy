@@ -2,9 +2,8 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 129, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**`gpt-6.1-sol` priced, its cached input apart (Step 11b of the
-plan for the inbox requests F27–F35, 2026-11-15; the maintainer's
-request at its Step 11 checkpoint).** The live swarm's `codex` runs
+**`gpt-6.1-sol` priced, its cached input apart (2026-11-15;
+the maintainer's request at a checkpoint).** The live swarm's `codex` runs
 had no estimate, `gpt-6.1-sol` having no price. Its rates are $2
 input, $0.10 cached input and $10 output per million tokens (section
 9, List prices). `codex` reports `input_tokens` holding

@@ -1,6 +1,6 @@
 # 0154. Daisy's own stops carry a cause, and `unblock` retags one
 
-From Step 5 of the plan implementing the 2026-11-19 swarm roadmap (R0, measure first, 2026-11-19).
+From the 2026-11-19 swarm roadmap's measure-first phase (2026-11-19).
 
 **A run that ends in a stop Daisy originates records its cause in the
 `cause` cell decision [153](0153-a-cause-on-every-member-stop.md)
@@ -56,6 +56,6 @@ relabel, every refusal before it, so a run again after a refused forge
 write finds the cause written and writes nothing a second time; a word
 outside the vocabulary is usage (exit 2) before anything is read.
 `--cause` leaves the flag name `--type` free for the interventions'
-record (R0, a later step). `reconcile.IsCause` and
+record (a later decision, [155](0155-interventions-recorded.md)). `reconcile.IsCause` and
 `reconcile.CauseWords` are exported for the verb. Tests:
 `TestSwarmApplyRecordsDaisysOwnCause`, `TestSwarmUnblockRetagsTheCause`.

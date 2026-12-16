@@ -1,10 +1,9 @@
 # 0146. The lifecycle is explored
 
-From Step 36 of the plan remediating the 2026-11-15 design review (talk A15, 2026-11-16).
+From the 2026-11-15 design review (2026-11-16).
 
 **The swarm's lifecycle is model-checked by a bounded explorer over the
-Fakes (Step 36 of the plan remediating the 2026-11-15 design review,
-2026-11-16; talk A15).** The lifecycle is a state machine over forge
+Fakes (2026-11-16).** The lifecycle is a state machine over forge
 labels (section 5) that `apply` reconciles level by level, and the
 example tests walk the paths their authors thought of; an interleaving
 nobody wrote down (a CI status changing between a review and a merge, a
@@ -25,7 +24,7 @@ by the maintainer's `Blocked by #<m>` (the explorer's own record of the
 comment, not the code's reading of it), and that every label Daisy
 wrote is a row of section 5's table. The first violation fails the test
 with the shortest sequence that reaches it: with the merge step's read
-of the checks (F27) reverted, `CI reports pending on #1's head`, then
+of the checks (item 121) reverted, `CI reports pending on #1's head`, then
 `a pass of apply`.
 
 **Where, and what it drives.** In `reconcile`'s own tests, not `cmd`'s:

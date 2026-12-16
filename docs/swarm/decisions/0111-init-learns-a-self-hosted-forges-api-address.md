@@ -2,8 +2,8 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 111, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**`init` learns a self-hosted forge's API address (Step 6b of
-revision 6's plan, as built, 2026-11-10; the maintainer's choice,
+**`init` learns a self-hosted forge's API address (as built,
+2026-11-10; the maintainer's choice,
 from the instance smoke).** `init --defaults` in a folder holding a
 product's clone with an SSH origin guessed `https://<host>/api/v1`,
 and its first request failed (a TLS name mismatch) on a Gitea whose

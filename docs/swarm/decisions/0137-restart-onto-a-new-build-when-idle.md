@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 137, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Restart onto a new build when idle (Step 19 of the plan for the
-inbox requests F27–F35, 2026-11-15; S3).** A live swarm's watch
+**Restart onto a new build when idle (2026-11-15).** A live swarm's watch
 session ran three rounds of `swarm pause`, waiting for the running
 members, `systemctl restart` and `swarm resume` to put a new build
 in service, and a `systemctl restart` sat in `deactivating` for
@@ -46,4 +45,4 @@ real exec, so no test replaces its process. Tests:
 `TestSwarmApplyRestartSignalled`, `TestReexecRefused` and
 `TestLockIsReleasedByAnExec`.
 
-**Amended by decision [170](0170-capacity.md)** (R4, specified ahead of its build, Step 12 of the plan implementing the 2026-11-19 swarm roadmap): the loop re-executes at the end of the first pass after the request or a new build with members running, the new process holding each run by its record, and a new build is told by its change time too (`docs/swarm.md` section 7.10).
+**Amended by decision [170](0170-capacity.md)** (specified ahead of its build, 2026-11-21): the loop re-executes at the end of the first pass after the request or a new build with members running, the new process holding each run by its record, and a new build is told by its change time too (`docs/swarm.md` section 7.10).

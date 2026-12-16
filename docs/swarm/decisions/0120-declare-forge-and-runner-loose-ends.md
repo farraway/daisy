@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 120, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Declare, forge and runner loose ends (Step 20 of the plan that
-clears the Deferred list, 2026-11-13).** **The wizard's forge
+**Declare, forge and runner loose ends (2026-11-13).** **The wizard's forge
 defaults** (section 10, Detection; section 11): with a `swarm.json`,
 questions 3 and 5 took the file's API and token variable whatever
 kind question 2 answered, and a kind other than the detected one

@@ -1,8 +1,8 @@
-# 0071. Step 11's fourth pass
+# 0071. The review's fourth pass
 
 Moved verbatim from `docs/swarm.md` section 14, item 71, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Step 11's fourth pass.** **Host git fetches only from a clone
+**The review's fourth pass (2026-11-07).** **Host git fetches only from a clone
 that stays inside itself** (7.6 step 1): a member could plant
 alternates or link a ref or an objects directory to a host
 repository's, and have its commits fetched and pushed; such a clone

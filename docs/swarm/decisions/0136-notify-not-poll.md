@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 136, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Notify, not poll (Step 18 of the plan for the inbox requests
-F27–F35, 2026-11-15; S2).** A live swarm's watch session polled
+**Notify, not poll (2026-11-15).** A live swarm's watch session polled
 every 30 minutes and noticed a provider's fault pause late: what
 waited for the maintainer was on the forge and in `status`, and
 nothing told him. **The maintainer** is the first login of

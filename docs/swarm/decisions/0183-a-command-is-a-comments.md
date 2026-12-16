@@ -1,7 +1,6 @@
 # 0183. A command is a comment's
 
-From Step S10 of the plan implementing the 2026-11-19 swarm roadmap (the
-backlog item L365). Built in `docs/swarm.md` sections 6 (Trust), 7.3
+From a backlog item, built on 2026-11-27. Built in `docs/swarm.md` sections 6 (Trust), 7.3
 (`# Recently closed`) and 11 (`swarm status`'s `maintainer comments`).
 
 **Why.** Daisy reads commands from the comments of an issue and of its

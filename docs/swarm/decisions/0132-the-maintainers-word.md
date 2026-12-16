@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 132, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The maintainer's word (Step 14 of the plan for the inbox requests
-F27–F35, 2026-11-15; the maintainer's feature of 2026-11-12, control
+**The maintainer's word (2026-11-15; the maintainer's feature of 2026-11-12, control
 from the forge, its parts (2) and (3)).** A plain comment of the
 maintainer's reaches the swarm wherever a member will read it
 (section 6, The maintainer's word). **The word** is a counted entry
@@ -11,7 +10,7 @@ by a trusted login other than the swarm's that is no `Blocked by
 #<m>`: one predicate (`maintainerWord`) for the block and for the
 review, so a class statement, a command and `block`'s comment keep
 their own meanings, and nothing of the swarm's ever lifts a block or
-reopens a head (R4). **A block answered (G1)**: the word posted after
+reopens a head. **A block answered (G1)**: the word posted after
 the reconciler's note that blocked the issue, on a thread the
 stage's role reads (rule 3's table; the issue's too at a question
 passed to the maintainer, whose asker reads them under `#

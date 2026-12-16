@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 98, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Product repositories by forge name (the maintainer's D2).**
+**Product repositories by forge name (the maintainer's decision).**
 `repos[].path` becomes `repos[].repo`, `<owner>/<name>`, beside the
 `name` it repeats (the plan's form, which keeps every reader of
 `name` as it is), and `ssh_command`, optional, as `core.sshCommand`

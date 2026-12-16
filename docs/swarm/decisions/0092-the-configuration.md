@@ -2,10 +2,10 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 92, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The configuration (Step 30 of the swarm build, 2026-11-09).**
+**The configuration (2026-11-09).**
 **`wiki` needs a declared issues repository** (section 3): `wiki:
-true` with a `forge.repo` none of `repos` was accepted, though Step
-23's design refused the wiki on the swarm's own repository; the
+true` with a `forge.repo` none of `repos` was accepted, though item
+83's design refused the wiki on the swarm's own repository; the
 configuration cannot tell the swarm's own from another undeclared
 repository, so validation now refuses `wiki` for any issues
 repository none of `repos`, and the wizard's question 35 refuses the

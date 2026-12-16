@@ -1,8 +1,8 @@
 # 0160. One declared check environment
 
-From Step 10 of the plan implementing the 2026-11-19 swarm roadmap (R3, one check, one environment, failures classified, 2026-11-19). Specified before its build: `docs/swarm.md` section 7.9, with the changes it makes marked in sections 1 to 3, 5, 7.2, 7.5 to 7.8 and 11. Built at Steps R3-1, R3-2, R3-3, R3-3b and R3-9 of that plan (each *As built* below). Amended by decision [166](0166-the-services-file-protected-and-the-credential-last.md) (Step R3-3c): the test services file protected by default, and a member's credential after every declared variable.
+From the 2026-11-19 swarm roadmap's phase "one check, one environment, failures classified" (2026-11-19). Specified before its build: `docs/swarm.md` section 7.9, with the changes it makes marked in sections 1 to 3, 5, 7.2, 7.5 to 7.8 and 11. Built on 2026-11-20 and 2026-11-21 (each *As built* below). Amended by decision [166](0166-the-services-file-protected-and-the-credential-last.md) (2026-11-21): the test services file protected by default, and a member's credential after every declared variable.
 
-**The maintainer's ruling of 2026-11-19 (R3a, R3b):** the product
+**The maintainer's ruling of 2026-11-19:** the product
 declares its check environment once (its image, its dependency step,
 its test services and its environment variables); the worker's run,
 Daisy's check and CI all use it, and Daisy verifies the CI workflow
@@ -62,8 +62,8 @@ the variables, the services, the argv and, below, the paths.
 member one folder, `/job`, its checkouts at `/job/work/<name>`, the
 resources, the notes and the job's workspace beside them as children
 of `/job` and never in a checkout, and left the check and the
-dependency step their clone at `/work`, for R3 to decide. R3 adopts
-0159's layout for the resources and the notes as it stands (R3b asks
+dependency step their clone at `/work`, for this decision to decide. It adopts
+0159's layout for the resources and the notes as it stands (the ruling asks
 nothing more of it), and moves the check's clone and the dependency
 step's to `/job/work/<name>`, their working directory, with nothing
 mounted beside it: a worker's `make check` and Daisy's check then see
@@ -72,12 +72,12 @@ the same absolute paths, which a test that prints or compares a path
 `/work` was the alternative, as 0159 left it: the check has no job,
 but the paths are part of the environment the ruling makes one, and
 the move costs a mount point Docker makes in the container's own
-layer, outside any bind source. The move follows the members' (R1's
+layer, outside any bind source. The move follows the members' (the
 step that moves them to `/job`): before it, the worker's checkout is
 still `/work`.
 
 **The test services beside a reviewer are in** (a feature decision
-134 left out, "not asked for", which the roadmap folds into R3): a reviewer's clone
+134 left out, "not asked for", which the roadmap folds into this decision): a reviewer's clone
 of the head may build and test it, and without the services and the
 variables a reviewer that runs the integration lane to probe a claim
 reads a failure the worker and the check do not have. The owner, the
@@ -128,11 +128,11 @@ variables, and a check that runs the integration lane
 (`make test-integration`) beside them. Then the workarounds in the
 swarm's notes about app, a `PATH` and a `GOMODCACHE` to set by
 hand, an image to rebuild for each module, and the rule to say in a
-pull request that only CI runs a MongoDB-only test, are deleted (R3d).
+pull request that only CI runs a MongoDB-only test, are deleted.
 
 **Amended by decision [162](0162-ci-builds-the-declared-image.md)
-(Step 10b of the plan implementing the 2026-11-19 swarm roadmap, R3),
-built at its Steps R3-1b, R3-4 and R3-5 (decision 162's *As built*).** On the maintainer's answer at the
+(2026-11-19),
+built on 2026-11-20 (decision 162's *As built*).** On the maintainer's answer at the
 checkpoint, CI builds the declared image itself, from the product's
 Dockerfile, which `repos[].dockerfile` names, with the repository's
 root as its context, in a step on the runner's Docker (never as a
@@ -144,8 +144,7 @@ the variables from those jobs' runs in the image. A mismatch stays a
 warning. The limit: a runner whose Docker does not hold the base
 cannot build the image.
 
-**As built: `repos[].env` (Step R3-1 of the plan implementing the
-2026-11-19 swarm roadmap).** The worker's run, the dependency step and
+**As built: `repos[].env` (2026-11-20).** The worker's run, the dependency step and
 the check are given the repository's `env`, one `--env` per name in
 name order, before `deps.env`'s (the dependency step and the check) and
 `x-daisy-env`'s (the worker and the check, beside the services); a name
@@ -161,19 +160,18 @@ spec's least: a provider's credential variable that `keys` does not
 name (an `ANTHROPIC_API_KEY` beside a `CLAUDE_CODE_OAUTH_TOKEN` key) is
 not refused, since only the swarm's own secrets are named by the spec
 and Daisy holds no other; the reviewers' runs are built with their
-services by the step that builds those (R3-3), so until it a reviewer
-is launched as before; the comparison with CI is R3-4's (both built
-since: this decision's As built for Step R3-3, below, and decision
-162's for Steps R3-4 and R3-5). Alternatives:
+services by the step that builds those, so until it a reviewer
+is launched as before; the comparison with CI is a later step's (both built
+since: this decision's As built for services beside a reviewer, below, and
+decision 162's As built). Alternatives:
 refusing every provider variable (a rule the spec does not make);
 giving the reviewers `env` now without their services (half of 7.9's
-Beside a reviewer, and a second change to the same launch at R3-3).
+Beside a reviewer, and a second change to the same launch in a later step).
 Tests: `TestSwarmEnvGivenToEveryRunOfTheRepository`,
 `TestSwarmEnvWithoutDepsOrServices`, `TestValidateNamesTheField`,
 `TestFormatDeps`, `TestWizardKeepsTheFilesDeps`.
 
-**As built: `ulimits` and block scalars (Step R3-2 of the plan
-implementing the 2026-11-19 swarm roadmap).** A test service's
+**As built: `ulimits` and block scalars (2026-11-20).** A test service's
 `ulimits` is a mapping of a limit's name (`^[a-z]+$`) to one number,
 its soft and hard limit, or to exactly `soft` and `hard`; it is run as
 `--ulimit <name>=<soft>:<hard>`, one per limit in name order, after
@@ -213,8 +211,7 @@ app's file), `TestParseServicesRefused`,
 `TestParseYAMLBlockScalars`, `TestServicesArgs`,
 `FuzzParseServices`.
 
-**As built: services and `env` beside a reviewer (Step R3-3 of the
-plan implementing the 2026-11-19 swarm roadmap).** The adversary's and
+**As built: services and `env` beside a reviewer (2026-11-20).** The adversary's and
 the sympathetic reviewer's runs are launched as a worker's on their
 repository: the repository's `env`, one `--env` per name in name
 order, then, with the test services file read from the mirror at the
@@ -249,8 +246,7 @@ step word (two names for one run's network). Tests:
 `TestSwarmServicesRefused`, `TestSwarmEnvWithoutDepsOrServices`,
 `TestSwarmNoServicesFile`.
 
-**As built: a mapping as a list item (Step R3-3b of the plan
-implementing the 2026-11-19 swarm roadmap).** The YAML subset, which
+**As built: a mapping as a list item (2026-11-20).** The YAML subset, which
 refused a mapping in a list by line, reads one, so a workflow's
 `steps`, `services` and `strategy.matrix.include` are read and the
 comparison with CI can compare them: an item whose text after its dash
@@ -294,8 +290,7 @@ otherwise than CI reads it, so a comparison built on them would be
 wrong, not merely incomplete). Tests: `TestParseYAMLMappingsInLists`,
 `TestParseServicesRefused`, `FuzzParseServices`.
 
-**As built: the paths (Step R3-9 of the plan implementing the
-2026-11-19 swarm roadmap).** The check's and the dependency step's
+**As built: the paths (2026-11-21).** The check's and the dependency step's
 clone, `<run>/check`, is mounted at `/job/work/<name>`, `<name>` the
 run's repository, and is their working directory; nothing is mounted
 above it, so Docker makes its mount point in the container's own

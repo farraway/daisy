@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 73, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The maintainer's labels (Step 14 of the swarm build,
-2026-11-07).** Three labels beside the eight stages, which stay the
+**The maintainer's labels (2026-11-07).** Three labels beside the eight stages, which stay the
 state machine, one per open issue (section 5). **`swarm:gated`, a
 flag, never a stage**: on an open issue exactly when its one stage is
 a gate that is on, or `blocked`, set and cleared by `apply`'s step

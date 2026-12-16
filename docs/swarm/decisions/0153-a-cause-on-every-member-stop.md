@@ -1,6 +1,6 @@
 # 0153. A cause on every member stop
 
-From Step 4 of the plan implementing the 2026-11-19 swarm roadmap (R0, measure first, 2026-11-19).
+From the 2026-11-19 swarm roadmap's measure-first phase (2026-11-19).
 
 **A member that stops names why, in one line `Cause: <word>` under its
 `BLOCKED:` or `QUESTION:` line, and the run's metrics row records the

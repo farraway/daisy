@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 94, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Whose pull requests count, and when the owner proposes (Step 33 of
-the swarm build, 2026-11-09).** Two kept lines, by the maintainer's
+**Whose pull requests count, and when the owner proposes (2026-11-09).** Two kept lines, by the maintainer's
 answers. **An untrusted account's pull request** on a
 `swarm/<n>-<s>` branch with the `Refs` line was one of `Pulls(n)`,
 whoever opened it (item 75's reading), so it could become the

@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 126, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The pull requests on the issue (Step 7 of the plan for the
-inbox requests F27–F35, 2026-11-14; the maintainer's request of
+**The pull requests on the issue (2026-11-14; the maintainer's request of
 2026-11-12).** Gitea has no panel of an issue's pull requests across
 repositories: the `Refs` line puts a cross-reference among the
 thread's events, and the maintainer scrolled for it; the gate and

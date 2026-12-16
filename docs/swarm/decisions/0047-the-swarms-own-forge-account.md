@@ -15,7 +15,7 @@ swarm's entries apart; the maintainer's token stays off the swarm's
 host (reversed by item 67: the maintainer keeps the token in
 `<ws>/.env.sh`, and the boundary is the code paths and the two
 refusals). `Review` tries the formal event in case a forge accepts it;
-the instance refused it on the swarm's own pull request (`422`, Step
-5's smoke of the swarm build; section 10). Alternative: the
+the instance refused it on the swarm's own pull request (`422`, the
+smoke of 2026-11-06; section 10). Alternative: the
 maintainer's token, as in
 revisions 1–3, under which no one could approve a swarm pull request.

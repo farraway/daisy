@@ -1,7 +1,6 @@
 # 0182. The check's time counts the dependency step
 
-From Step S9 of the plan implementing the 2026-11-19 swarm roadmap (the
-backlog item L348). Built in `docs/swarm.md` section 11 (`swarm
+From a backlog item, built on 2026-11-27. Built in `docs/swarm.md` section 11 (`swarm
 status`'s Throughput, `stage time`).
 
 **Why.** A worker run whose repository declares `deps` runs the

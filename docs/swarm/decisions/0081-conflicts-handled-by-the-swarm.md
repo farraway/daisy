@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 81, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Conflicts handled by the swarm (Step 21 of the swarm build,
-2026-11-08).** The first conflict came at the merge gate: an approved
+**Conflicts handled by the swarm (2026-11-08).** The first conflict came at the merge gate: an approved
 pull request had forked before two other slices merged, Gitea
 refused the merge (`405 Please try again later`, `mergeable: false`),
 and the maintainer sent it back by hand with a comment and a relabel
@@ -45,4 +44,4 @@ is the maintainer's to decide (footprints in the plan and a
 per-repository cap are deferred: one conflict in fourteen merges
 did not earn them).
 
-**Amended by decision [169](0169-integration-control.md)** (R2, specified ahead of its build, Step 12 of the plan implementing the 2026-11-19 swarm roadmap): the footprints this decision deferred are the slices' `Touches:` patterns, which hold a first build beside an overlapping open slice; and the merge queue finds a conflict with `base` on the mirror before the merge is tried, sending the head back (T25) whichever the merge gate (`docs/swarm.md` section 12.1).
+**Amended by decision [169](0169-integration-control.md)** (specified ahead of its build, 2026-11-21): the footprints this decision deferred are the slices' `Touches:` patterns, which hold a first build beside an overlapping open slice; and the merge queue finds a conflict with `base` on the mirror before the merge is tried, sending the head back (T25) whichever the merge gate (`docs/swarm.md` section 12.1).

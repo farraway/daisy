@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 135, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The owner's hold released by its issues (Step 17 of the plan
-for the inbox requests F27–F35, 2026-11-15; S1).** The app
+**The owner's hold released by its issues (2026-11-15).** The app
 session's watch released the owner's batch with `swarm resume`
 about nine times in two days, each after the issues the hold's
 reason named had closed: the hold Daisy wrote said what it waited
@@ -37,4 +36,4 @@ journal` and the connect's briefing show it as they show a command.
 Tests: `TestSwarmApplyBatchReleasedByItsIssues` and
 `TestWaitingOn`.
 
-**Amended by decision [169](0169-integration-control.md)** (R2, specified ahead of its build, Step 12 of the plan implementing the 2026-11-19 swarm roadmap): the owner proposes work that waits on open issues with a `Depends:` line rather than holding its batch, and a hold's `waits` line is read as issue 0's dependencies, released by the same test as an issue's, every one closed (`docs/swarm.md` section 12.1, rule 5).
+**Amended by decision [169](0169-integration-control.md)** (specified ahead of its build, 2026-11-21): the owner proposes work that waits on open issues with a `Depends:` line rather than holding its batch, and a hold's `waits` line is read as issue 0's dependencies, released by the same test as an issue's, every one closed (`docs/swarm.md` section 12.1, rule 5).

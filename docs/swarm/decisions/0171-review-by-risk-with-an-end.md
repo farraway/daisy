@@ -1,6 +1,6 @@
 # 0171. Review by risk, with an end: a fixed list of what blocks, trust boundaries, agreed probes, convergence, follow-ups and the escaped-defect measure
 
-From Step R6-design of the plan implementing the 2026-11-19 swarm roadmap (R6, review by risk, with an end, and the parts of R5 it needs, 2026-11-22). Specified before its build: `docs/swarm.md` section 7.11, with the changes it makes marked in sections 4, 5, 6, 7.3, 7.4, 7.5, 7.6, 11 and 12; its open questions ruled on by the maintainer on 2026-11-22 (The rulings, below) and built a part at a time, as the As built notes at the end say. Amends decisions [15](0015-severity-per-finding.md) (what blocks is a fixed list), [63](0063-the-adversarys-fail-against-base-check-is-bounded.md) (the plan's probes beside the rollback), [144](0144-a-recurring-finding-asks-for-a-check.md) (a check finding reaches the owner as a follow-up), [156](0156-a-scorecard-per-merged-slice.md) (the scorecard's escaped-defect side) and [168](0168-a-delta-review.md) (from round 2, a claim the head fails blocks on any code, and nothing else new does).
+From the design of 2026-11-22 (review by risk, with an end, and the parts of the roadmap's item on plans it needs). Specified before its build: `docs/swarm.md` section 7.11, with the changes it makes marked in sections 4, 5, 6, 7.3, 7.4, 7.5, 7.6, 11 and 12; its open questions ruled on by the maintainer on 2026-11-22 (The rulings, below) and built a part at a time, as the As built notes at the end say. Amends decisions [15](0015-severity-per-finding.md) (what blocks is a fixed list), [63](0063-the-adversarys-fail-against-base-check-is-bounded.md) (the plan's probes beside the rollback), [144](0144-a-recurring-finding-asks-for-a-check.md) (a check finding reaches the owner as a follow-up), [156](0156-a-scorecard-per-merged-slice.md) (the scorecard's escaped-defect side) and [168](0168-a-delta-review.md) (from round 2, a claim the head fails blocks on any code, and nothing else new does).
 
 **The maintainer's direction of 2026-11-22**, on the analysis below: "I'm
 inclined to agree with your findings but I don't want to start making
@@ -171,7 +171,7 @@ of it either, and the notes are where the maintainer already writes
 what a member should know of a repository.
 
 **Probes in the plan, and unsupported setups per slice** (rules 3 and
-4; R5's part). Half the blocking findings were about tests, most of
+4; the plans' part). Half the blocking findings were about tests, most of
 them a mutant the reviewer had chosen: a test bar set after the code by
 whoever reviews it, so each round could raise it again. The architect
 names each test's probe in the Test Plan, the worker applies it and
@@ -183,8 +183,8 @@ beside it: it is Daisy's own named check, not an invented one, and
 catches a test that passes without the change. A plan without probes
 blocks on no invented one; the rollback alone is its named check, so
 the plans written before the build are judged as they would be after.
-The roadmap's R5(a) also had the architect apply each probe before
-posting, with a probe table; that is left to R5's own design: a new
+The roadmap also had the architect apply each probe before
+posting, with a probe table; that is left to its item on plans: a new
 behaviour's test does not exist until the worker writes it, so the
 worker's record is the first one possible. The unsupported setups are
 the slice's own exclusions (a platform, a configuration), which the
@@ -300,7 +300,7 @@ The options put to the maintainer:
   blocking finding of kind `claim` or `introduced` would still hold the
   merge. It needs the sympathetic reviewer launched at the limit on a
   head the adversary sent back, which decision 163's order does not do.
-- (d) A limit per class (the roadmap's R6(d), 2 for routine and 3 for
+- (d) A limit per class (the roadmap's, 2 for routine and 3 for
   architecture), with any of (a) to (c): a limit, the maintainer's.
 
 The maintainer ruled (b) (ruling 1, below), as recommended, with
@@ -316,7 +316,7 @@ needs, is unchanged.
 **The defaults** (section 4). The adversary's, the sympathetic
 reviewer's, the architect's and the worker's default prompts take the
 rules in their own words. The reviewers' also take the token rules the
-live swarm's reviewers run under (the roadmap's R6(e), F47): neither
+live swarm's reviewers run under (as the roadmap proposed): neither
 reruns the check Daisy ran; the adversary runs the probes and the tests
 of the packages the change touches; the sympathetic reviewer reads and
 runs nothing; the adversary stops once its scope is checked. The
@@ -326,15 +326,15 @@ in your clone where that is cheap"; the maintainer ruled them in
 The swarm's own reviewer part, which states its bar in its product's
 words, is then the maintainer's to retire.
 
-**What of R6 this leaves.** (a) One reviewer for routine jobs: decision
+**What of the roadmap's review item this leaves.** (a) One reviewer for routine jobs: decision
 163 already launches the sympathetic reviewer only on a head the
 adversary approved; whether a routine job needs it at all waits on the
-week's figures. (b) The delta review: built at Step E2 (decision 168).
+week's figures. (b) The delta review: built on 2026-11-21 (decision 168).
 (c) The severity rule: this decision. (d) A round limit per class: a
 limit, option (d) of the round limit, not taken. (e) The token rules: the defaults
-above. And of R5: (a)'s architect run of each probe and its probe
+above. And of the roadmap's item on plans: (a)'s architect run of each probe and its probe
 table, (b) normative and illustrative plan text, (c) amendments in the
-job's `plan.md`, and (d) the plan lint are R5's own design.
+job's `plan.md`, and (d) the plan lint are that item's own design.
 
 **The rulings** (the maintainer's, of 2026-11-22, on the questions this
 design left open, each as recommended). 1. The round limit's outcome
@@ -352,8 +352,7 @@ files the follow-up of the pull request it merges under the
 maintainer's token, the issue then the maintainer's; a pass listing
 closed issues, for an issue closed by hand, was the other option.
 
-**As built: the blocking sentence (Step R6-A of the plan implementing
-the 2026-11-19 swarm roadmap).** The list is the Task's, after the row's
+**As built: the blocking sentence (2026-11-22).** The list is the Task's, after the row's
 text and before the slice sentence, as paragraphs of its own with a list
 item per kind, not a sentence run on in the row's paragraph: a sentence
 in the middle of a paragraph is what decision
@@ -369,11 +368,10 @@ reproduction is asked for on the finding's own line, since a round's
 file keeps only the lines that begin with a marker. The notes' heading
 is named `"Trust boundaries"`, without its `##`, as the prompt shifts a
 note's headings. The text says that Daisy files the non-blocking
-findings, which Step R6-B builds. Tests: `TestTaskTextBlockingSentence`,
+findings, which the next build (2026-11-22) adds. Tests: `TestTaskTextBlockingSentence`,
 `TestTaskTextBlockingSentenceWithoutTrustBoundaries`.
 
-**As built: convergence (Step R6-A of the plan implementing the
-2026-11-19 swarm roadmap).** The convergence sentence, and the sentence
+**As built: convergence (2026-11-22).** The convergence sentence, and the sentence
 of a reviewer whose first review falls in a later round, are the
 paragraph after the list of what blocks, not the row's last sentence
 (the delta's) nor the round's addition at the end: each narrows the
@@ -386,8 +384,7 @@ Tests: `TestTaskTextConvergenceSentence`,
 `TestTaskTextLateFirstReviewIsBoundByTheRound`,
 `TestTaskTextWorkerAnswersAFindingThatDoesNotBlock`.
 
-**As built: the probes and the unsupported setups (Step R6-A of the
-plan implementing the 2026-11-19 swarm roadmap).** The two lines are
+**As built: the probes and the unsupported setups (2026-11-22).** The two lines are
 asked for in a list of their own after the text that asks for the plan,
 not in the headings sentence's parentheses, where they would be two more
 clauses of a sentence of some 1,400 characters; and in each text that
@@ -401,14 +398,12 @@ plan alone, the fast lane having no Test Plan. Tests:
 `TestTaskTextWorkerReportsProbes`,
 `TestTaskTextAdversaryChecksTheNamedProbes`.
 
-**As built: Daisy's gates (Step R6-A of the plan implementing the
-2026-11-19 swarm roadmap).** The gates sentence is a paragraph of its
+**As built: Daisy's gates (2026-11-22).** The gates sentence is a paragraph of its
 own after the check sentence, in every worker text, the fast lane's
 among them, and the "Not established:" sentence begins the next. Test:
 `TestTaskTextWorkerGatesSentence`.
 
-**As built: the defaults and the seed (Step R6-A of the plan
-implementing the 2026-11-19 swarm roadmap).** The four defaults are
+**As built: the defaults and the seed (2026-11-22).** The four defaults are
 section 4's designed texts, but for the architect's sentence `The
 reviewers check those probes; a probe that cannot fail fails the slice's
 review, not the worker's.`, which reads `The adversary checks those
@@ -424,14 +419,12 @@ at an earlier default to these; an edited prompt is kept. Tests:
 `TestDefaultHistoryHoldsEachCurrentDefault`, `TestInitSeedsTrustBoundaries`,
 `TestTaskTextSympatheticReadsItsClone`.
 
-**As built: `Defect in:` (Step R6-A of the plan implementing the
-2026-11-19 swarm roadmap).** The sentence is a paragraph of its own in
+**As built: `Defect in:` (2026-11-22).** The sentence is a paragraph of its own in
 the owner's and the QA's batch texts, after the row's text and before
-the protected paths; nothing reads the line until Step R6-C's scorecard.
+the protected paths; nothing reads the line until the scorecard's build of 2026-11-23.
 Test: `TestTaskTextsAskForDefectIn`.
 
-**As built: the label and `Issues(state, "")` (Step R6-B of the plan
-implementing the 2026-11-19 swarm roadmap).** `swarm:follow-up` is the
+**As built: the label and `Issues(state, "")` (2026-11-22).** `swarm:follow-up` is the
 seventh flag, so no stage is read from it and an issue carrying it
 alone is no swarm issue; `init` and `apply` ensure it with the other
 seventeen. An empty label leaves Gitea's `labels` query out and the
@@ -439,8 +432,7 @@ fake's filter off; the GitHub adapter, not yet built, takes it with its
 build. Test: `TestIssuesWithoutLabel`, and the label counts of the
 `init` and `apply` tests.
 
-**As built: the follow-up's findings and its filing (Step R6-B of the
-plan implementing the 2026-11-19 swarm roadmap).** One function lists
+**As built: the follow-up's findings and its filing (2026-11-22).** One function lists
 an issue's pull requests for the pass, the merge step and `swarm merge`
 alike (`ListPulls`), so the filing sits there, between the read of the
 body again and the block's write, for each pull request merged whose
@@ -457,15 +449,14 @@ case ignored. A filing that fails is the listing's failure, a warning,
 the block left unwritten, so the next listing files it; the lists of
 follow-ups are read once per pass, or per verb, and grow with each
 one filed. The follow-up's marker is read as the reconciler's, as the
-gate note's is. This answers the triage's L378 (a round-1
+gate note's is. This answers a triage finding (a round-1
 non-blocking finding not repeated in the approving round reached no
 one): it reaches the owner in the follow-up, the merge gate's note left
 as section 5 has it. Tests: `TestFollowUpFindings`,
 `TestSwarmFollowUpFiledAtTheMerge`, `TestSwarmFollowUpFiledOnce`,
 `TestSwarmFollowUpNotFiledForPastMerges`.
 
-**As built: the owner's batch reads the follow-ups (Step R6-B of the
-plan implementing the 2026-11-19 swarm roadmap).** The batch reads the
+**As built: the owner's batch reads the follow-ups (2026-11-22).** The batch reads the
 open follow-ups once it is due, after its pacing, so they neither hold
 nor wake it; `# Follow-ups` reads `None.` when there are none, and the
 Task's sentence is there in every owner batch, as the section quotes
@@ -473,8 +464,7 @@ it, rather than only with a follow-up open (the alternative, which
 would make the owner's `prompt_hash` vary with the forge). The QA's
 prompt and Task have neither. Test: `TestSwarmOwnerBatchReadsFollowUps`.
 
-**As built: `Triaged:` closes the follow-up (Step R6-B of the plan
-implementing the 2026-11-19 swarm roadmap).** The `Triaged:` lines are
+**As built: `Triaged:` closes the follow-up (2026-11-22).** The `Triaged:` lines are
 read among the report lines before the first proposal or the `BLOCKED:`
 line, as the `Met:` lines are, by `Proposals`, the stop's cause and the
 collection alike; the owner's collection acts on them after its
@@ -489,8 +479,7 @@ the run's result, so a retry makes neither twice. Test:
 `TestSwarmTriagedClosesTheFollowUp`.
 
 **As built: escapes and follow-ups, on a slice's line and in the
-summary (Step R6-C of the plan implementing the 2026-11-19 swarm
-roadmap).** A merged slice's pull request, which `Defect in:` and the
+summary (2026-11-23).** A merged slice's pull request, which `Defect in:` and the
 follow-up name, is the one a worker run's `created pull <m>` line names
 on the slice's branch, the largest should several: the run records are
 what the scorecard reads already. A slice whose runs name none (a
@@ -516,8 +505,7 @@ line names it in the body of an issue with a slice merged up to
 `--until`. Tests: `TestEscapes`, `TestFollowUpsProvedReal`,
 `TestScorecardEscapesAndFollowUps`.
 
-**As built: escapes and follow-ups by configuration (Step R6-C of the
-plan implementing the 2026-11-19 swarm roadmap).** An approval "stood"
+**As built: escapes and follow-ups by configuration (2026-11-23).** An approval "stood"
 when it is its role's newest posted review among the slice's records
 (by run number) and approves the head merged: its `out.md`'s verdict
 `approve` and its `start` line the merge commit's second parent. So an
@@ -532,8 +520,7 @@ follow-up item counts against the run its item names, `<n>-<role>-<k>`.
 A reviewer run whose files are gone approved nothing. Test:
 `TestScorecardEscapesByConfiguration`.
 
-**As built: blocking findings by kind (Step R6-C of the plan
-implementing the 2026-11-19 swarm roadmap).** The summary counts the
+**As built: blocking findings by kind (2026-11-23).** The summary counts the
 `[blocking]` lines of the window's posted adversary and sympathetic
 reviews, read from each run's `out.md` (whole, as Daisy wrote nothing
 over it; the forge's copy may be cut), by the first word after the
@@ -546,9 +533,8 @@ names another kind in its text would miscount. A review not posted
 counts none, as its findings reached no one. Test:
 `TestScorecardBlockingByKind`.
 
-**As built: realistic bounds every kind (Step R6-F of the plan
-implementing the 2026-11-19 swarm roadmap; the maintainer's ruling A4 of
-2026-11-22).** Rule 1 bound the defect alone by "realistic", and the ruling
+**As built: realistic bounds every kind (2026-11-23; the maintainer's ruling of
+2026-11-22 on realistic bounds).** Rule 1 bound the defect alone by "realistic", and the ruling
 cites blocking findings of the other kinds on due times in year 9999,
 offsets of 60 minutes, a draft nested 60 quote levels, and test files
 and build tags the repository does not have. The ruling: every blocking
@@ -571,16 +557,15 @@ narrowing does not read as a list of its own without the bound; and the
 worker's sentence on a blocking finding that does not block names one no
 realistic user, input or repository state meets, which the worker
 answers rather than fixes. Daisy checks none of it: the bound is the
-reviewers' to apply (R6-E's checks, the `[checked]` lines and a
+reviewers' to apply (the checks built on 2026-11-23, the `[checked]` lines and a
 `[blocking]` line's kind, are as they were). Test:
 `TestTaskTextRealisticForEveryKind`, with the quotes of
 `TestTaskTextBlockingSentence`, `TestTaskTextConvergenceSentence`,
 `TestTaskTextLateFirstReviewIsBoundByTheRound` and
 `TestTaskTextWorkerAnswersAFindingThatDoesNotBlock`.
 
-**As built: a documentation-only slice's claim (Step R6-F of the plan
-implementing the 2026-11-19 swarm roadmap; the maintainer's ruling A3 of
-2026-11-22).** The ruling cites three slices that changed only
+**As built: a documentation-only slice's claim (2026-11-23; the maintainer's ruling of
+2026-11-22 on documentation-only slices).** The ruling cites three slices that changed only
 documentation, with 12, 9 and 8 blocking findings of kind `claim`: on
 such a slice, `claim` blocks only on a false statement the slice added
 or changed. Daisy does not read whether a slice changes only
@@ -607,8 +592,7 @@ nothing the ruling contradicts and is unchanged. Test:
 `TestDefaultPromptsAreSectionFours` and
 `TestDefaultHistoryHoldsEachCurrentDefault` with the new default.
 
-**As built: the round limit (Step R6-D of the plan implementing the
-2026-11-19 swarm roadmap; the maintainer's ruling 1 of 2026-11-22,
+**As built: the round limit (2026-11-26; the maintainer's ruling 1 of 2026-11-22,
 option (b)).** The judgement is a paragraph of its own after the
 open-slice sentence, in the revision's text and, the fast lane reaching
 the limit, the plan's, restating rules 1 and 5 for the architect, which
@@ -624,7 +608,7 @@ maintainer commented during the run, which the reading of the thread
 leaves to the maintainer. `OVERRULED:` is posted on the pull request as
 the architect's comment, not on the issue, so the issue's accepted plan
 is untouched and no plan is written; the transition is **T33**, T32
-being R2's number. The overruling is read where Daisy reads the pair: an
+being taken already. The overruling is read where Daisy reads the pair: an
 adversary's request for changes submitted at or before the architect's
 newest `OVERRULED:` comment on the pull request stands as its approval
 (`standing`), in the trigger rule, the pair at a review's collection and
@@ -650,10 +634,9 @@ from the reviews.", and the architect's `# Output` block does not list
 `TestFollowUpMarksOutstanding`.
 
 **As built: untrusted input narrowed, a missing test, the check in
-the defaults (Step OQ-F of the plan implementing the 2026-11-19 swarm
-roadmap; the maintainer's rulings of 2026-12-06 on its Open
-Questions).** Rule 2 made an input across an untrusted boundary
-realistic "whatever its content", so ruling A4's own examples of input
+the defaults (2026-12-06; the maintainer's rulings of that day on its open
+questions).** Rule 2 made an input across an untrusted boundary
+realistic "whatever its content", so the 2026-11-22 ruling's own examples of input
 no realistic user sends (#198's draft nested 60 quote levels, #191's
 bracketed host) still blocked as defects. The ruling narrows it: such
 an input is realistic when it gives an attacker something or corrupts
@@ -662,7 +645,7 @@ unusual its content. Rule 2 in `docs/swarm.md` section 7.11 now says
 so, and no longer quotes this decision's words; the adversary's
 default, whose fourth bullet put what crosses an untrusted boundary in
 scope "whatever it holds", follows. This narrows rule 2 within its
-decision, as A4 refined rule 1, so it is an As built note here, not a
+decision, as the 2026-11-22 ruling refined rule 1, so it is an As built note here, not a
 decision of its own. The blocking sentence is unchanged: it reads
 "realistic" from the trust boundaries, which name what is untrusted,
 not what makes such an input realistic. Rule 5, from round 2, now

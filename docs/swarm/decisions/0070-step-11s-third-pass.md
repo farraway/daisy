@@ -1,8 +1,8 @@
-# 0070. Step 11's third pass
+# 0070. The review's third pass
 
 Moved verbatim from `docs/swarm.md` section 14, item 70, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Step 11's third pass.** **An issue opened by an untrusted login
+**The review's third pass (2026-11-07).** **An issue opened by an untrusted login
 shows no body in a prompt** (7.3; section 6: the body is its opener's
 entry, editable after the maintainer labelled the issue), so the
 maintainer states its job in a comment; **the clones a member and a

@@ -1,6 +1,6 @@
 # 0155. Interventions recorded: `--type` on the maintainer's verbs, and `swarm intervene`
 
-From Step 6 of the plan implementing the 2026-11-19 swarm roadmap (R0, measure first, 2026-11-19).
+From the 2026-11-19 swarm roadmap's measure-first phase (2026-11-19).
 
 The maintainer's ruling (2026-11-19): the maintainer's interventions are
 recorded by an optional `--type I<n>` on the maintainer's verbs, and a
@@ -86,9 +86,8 @@ record names no login: the maintainer's verbs act under the one
 maintainer's token, and a comment command's author is in its own
 journal line.
 
-**Amended by the maintainer's answer of 2026-11-20 (Open Question 4 of
-the plan implementing the 2026-11-19 swarm roadmap; built at its Step
-R0-7).** `intervene` takes an optional `--issue <n>`, a leading value
+**Amended by the maintainer's answer of 2026-11-20 (an open
+question of the roadmap's work; built that day).** `intervene` takes an optional `--issue <n>`, a leading value
 flag as `--type` is: an act no verb makes can belong to one issue (a
 hand-published patch, `I13`), and its record is then on that issue,
 `<n>-intervention-<k>` numbered with the issue's verbs' records, its
@@ -110,9 +109,8 @@ Tests: `TestSwarmVerbRecordsItsIntervention`, `TestSwarmIntervene`,
 `TestSwarmJournalKeepsALineQueuedDuringItsPush`,
 `TestIsInterventionType`.
 
-**As built: three types more (Step SF-5 of the plan implementing the
-2026-11-19 swarm roadmap, 2026-11-22).** The maintainer's ruling, in the
-step's text: the catalogue gains `I15`, a review round limit extended
+**As built: three types more (2026-11-22).** The maintainer's ruling: the
+catalogue gains `I15`, a review round limit extended
 (the issue given another fix round at T11's limit), `I16`, a bad verdict
 (a review that ended `failed: bad verdict`, released by hand) and `I17`,
 a prompt changed (a persona's prompt or a prompt part edited to correct
@@ -128,8 +126,7 @@ model changed in `swarm.json`, done that day with no type that fits; an
 open question for the maintainer. Tests: `TestSwarmNewInterventionTypes`,
 `TestIsInterventionType`, `TestSwarmInterventionRefused`.
 
-**As built: a model changed (Step SF2 of the plan implementing the
-2026-11-19 swarm roadmap, 2026-11-22).** The maintainer's ruling of
+**As built: a model changed (2026-11-22).** The maintainer's ruling of
 2026-11-22, which answers the open question above: a model change gets
 an intervention type. The catalogue gains `I18`, a model changed (a
 persona's `model` or `effort` in `swarm.json` changed to correct how

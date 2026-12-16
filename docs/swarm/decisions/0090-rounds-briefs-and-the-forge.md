@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 90, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Rounds, briefs and the forge (Step 28 of the swarm build,
-2026-11-09).** **The round's diff** (7.4): a round r > 1 reviewer
+**Rounds, briefs and the forge (2026-11-09).** **The round's diff** (7.4): a round r > 1 reviewer
 was given `git diff <previous head>..HEAD`, which after the worker
 merged `base` (its first sentence, or T25) holds every other
 slice's change; the diff is now limited to the files the branch

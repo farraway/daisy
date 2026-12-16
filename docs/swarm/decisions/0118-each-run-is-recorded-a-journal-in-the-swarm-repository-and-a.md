@@ -3,9 +3,8 @@
 Moved verbatim from `docs/swarm.md` section 14, item 118, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **Each run is recorded: a journal in the swarm repository and a
-row in a home's metrics CSV (Step 16b of the plan that clears the
-Deferred list, 2026-11-12; the maintainer's answer to its question
-4).** A run whose CLI reports usage and no cost recorded `cost 0`,
+row in a home's metrics CSV (2026-11-12; the
+maintainer's answer to a question of the build).** A run whose CLI reports usage and no cost recorded `cost 0`,
 which `status` counted as costed and a built budget would have read
 as spent; it now records `cost -`, a cost missing (section 3), and
 the provider's `Report` says whether a cost came (`CostKnown`,

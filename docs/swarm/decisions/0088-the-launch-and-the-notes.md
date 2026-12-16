@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 88, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The launch and the notes (Step 26 of the swarm build,
-2026-11-09).** **A resource is checked at each launch** (7.1 step
+**The launch and the notes (2026-11-09).** **A resource is checked at each launch** (7.1 step
 3, 7.2): it was resolved again at the launch without section 3's
 checks, so a link changed between the pass's validation and the
 launch was mounted wherever it led; the launch now makes the checks

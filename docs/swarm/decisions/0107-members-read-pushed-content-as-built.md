@@ -2,8 +2,8 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 107, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Members read pushed content, as built (Step 4 of revision 6's
-plan, 2026-11-10).** In a swarm repository's clone, `apply`'s pass
+**Members read pushed content, as built
+(2026-11-10).** In a swarm repository's clone, `apply`'s pass
 fetches the swarm repository's mirror, `<state>/git/<repo>`, first,
 reached at its clone's `origin` with the clone's `core.sshCommand`
 (recorded in the mirror's config as a declared repository's is), its
@@ -43,7 +43,7 @@ reference; a repository with no commit fetched yet holds none, so
 `status` before the first pass shows none, and `status`, which
 fetches nothing, reads them as the last pass left the mirrors
 (`ReadOnly` lets `ls-tree` through, and `hash-object` without `-w`
-for Step 5's Drift). A `Brief:` or `Met:` line whose path begins
+for item 108's Drift). A `Brief:` or `Met:` line whose path begins
 `<repo>/`, the swarm repository's name, names the brief at the rest
 (`BriefName`), in the milestone step, the batch's closed list, the
 triage note and `status`'s met mark; the old layout reads every path
@@ -56,7 +56,7 @@ swarm-repository path holding a `:` after a `/` stays one.
 the clone's other fields are there. The wizard's question 32 in a
 clone reads `Resources (comma-separated: paths in the swarm
 repository, or <name>:<path> in a declared one; - for none)`, its
-default, until Step 6 seeds them, those of `briefs/` and `docs/`
+default, until item 109 seeds them, those of `briefs/` and `docs/`
 the clone holds as directories, since a resource the pushed head
 lacks refuses every launch. `init` in a clone fetches the swarm
 repository's mirror before the declared ones'. The old layout keeps

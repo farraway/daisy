@@ -1,10 +1,9 @@
 # 0141. Reverts counted from the mirrors
 
-From Step 29 of the plan remediating the 2026-11-15 design review (talk A13, 2026-11-16).
+From the 2026-11-15 design review (2026-11-16).
 
 **A revert is the outcome metric, counted at read time from git
-(Step 29 of the plan remediating the 2026-11-15 design review,
-2026-11-16; talk A13).** The metrics measured effort (tokens, cost,
+(2026-11-16).** The metrics measured effort (tokens, cost,
 lines) and nothing about whether a merged change was right; a revert
 is the cheapest observable sign that it was not. `swarm status`'s
 Throughput gains `reverted <k> of <m> merged pull requests`, and
@@ -34,7 +33,7 @@ takes `base` from `swarm.json` on the swarm repository's default branch
 in its mirror, reading that field alone.
 
 **Amended by decision [156](0156-a-scorecard-per-merged-slice.md)
-(Step 7 of the plan implementing the 2026-11-19 swarm roadmap; the
+(2026-11-19; the
 maintainer's answer of 2026-11-18).** A revert that a later revert in
 effect names (a reapply, git's `Reapply "…"`) no longer takes its
 commit back, and the chain is followed, so a change reverted,
@@ -45,8 +44,7 @@ the scorecard's merges are all read through it. The merges themselves
 are read once, by `ReadMerges`, which the reverted line and the
 scorecard share.
 
-**As built: a mirror with no fetch time (Step C2–C3 of the plan
-implementing the 2026-11-19 swarm roadmap, 2026-11-21).** The line said
+**As built: a mirror with no fetch time (2026-11-21).** The line said
 `(no mirror fetched)` whenever no mirror read held a `FETCH_HEAD`,
 beside counts read from a mirror that holds `base` but records no
 fetch, and section 11 gives `(no mirror fetched)` only when no mirror

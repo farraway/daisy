@@ -1,7 +1,7 @@
 # 0179. The QA after a force-push, and its reproducing test
 
-From Step S4 of the plan implementing the 2026-11-19 swarm roadmap (the
-backlog item L384, on decision [151](0151-a-qa-run-after-merges.md)).
+From a backlog item, built on 2026-11-27 (on decision
+[151](0151-a-qa-run-after-merges.md)).
 Built in `docs/swarm.md` sections 6 (The QA trigger) and 7.4 (the QA's
 Task text).
 

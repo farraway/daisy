@@ -1,9 +1,9 @@
-# 0065. The spec read against the code built in Steps 1–7
+# 0065. The spec read against the code first built
 
 Moved verbatim from `docs/swarm.md` section 14, item 65, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The spec read against the code built in Steps 1–7 (Step 8 of the
-swarm build).** Sections 7, 11 and 13 were read against the code;
+**The spec read against the code first built
+(2026-11-07).** Sections 7, 11 and 13 were read against the code;
 each difference is resolved here. Toward the code: section 7 says a
 member has the network and only the check runs without one; a
 worker starting a slice refuses on any slice line of the plan that

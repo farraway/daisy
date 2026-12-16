@@ -3,7 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 108, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **The swarm's notes about each repository, and Drift, as built
-(Step 5 of revision 6's plan, 2026-11-10).** A launch in a swarm
+(2026-11-10).** A launch in a swarm
 repository's clone reads `repos/<name>.md` in the swarm repository's
 mirror at the pass's commit (`ls-tree`, then `cat-file blob` of a
 regular file; a link, a directory, an absent file or a swarm
@@ -14,12 +14,12 @@ one in `repos`' order; each becomes `# Repository notes: <name>`
 after `# Task`, its text trimmed of blank lines at its ends and its
 headings shifted one level, as the persona's are; a file present but
 empty gives its heading alone. **Spec amended (section 4):** the
-plan's Step 5 names the seed's facts as the repository's check
-*and its protected paths*, where Step 1's section 4 named the
+build names the seed's facts as the repository's check
+*and its protected paths*, where section 4 had named the
 instruction files and the check; the seed carries all three, each
 as `swarm.json` declares it, and its text is shown in section 4.
 `init` in a clone writes each absent `repos/<name>.md` after the
-prompts, never overwriting one (Step 6 adds it to the commit it
+prompts, never overwriting one (item 109 adds it to the commit it
 pushes, with the other seeded files); its readiness facts need the
 declared repositories' mirrors, so **the Order of section 11's init
 is amended**: those mirrors are fetched before the files, and the
@@ -39,9 +39,9 @@ in the mirror nothing is compared; a fetch or comparison that
 fails is one `⚠ Drift: <error>` line. The old layout has neither
 `repos/<name>.md` nor Drift. Tests: the clone fixture's `status`
 and `apply` start from a pushed `init` whose mirror holds it, as
-Step 6's `init` will leave them.
+item 109's `init` will leave them.
 
 **Amended by decision
 [167](0167-the-system-prompt-stable-blocks-first.md)
-(Step E1 of the plan implementing the 2026-11-19 swarm roadmap).**
+(2026-11-21).**
 The repository notes are added to `system.md` before the resources and the run's `# Task`, which now come last.

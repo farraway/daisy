@@ -1,8 +1,7 @@
 # 0189. An overlap in docs/ holds nothing
 
-From Step T9 of the plan implementing the 2026-11-19 swarm roadmap (the
-maintainer's request of 2026-11-29, "Overlap is coarse", and the
-maintainer's ruling the same day, "ignore docs/ overlaps"). Built in
+From the maintainer's request of 2026-11-29, "Overlap is coarse", and
+the maintainer's ruling the same day, "ignore docs/ overlaps". Built in
 `docs/swarm.md` section 12.1, rule 2 and The overlap (rule 2). Amends
 decision [169](0169-integration-control.md) (rule 2).
 
@@ -48,13 +47,13 @@ since a pattern without `/` may match `README.md` as well; the per-path
 reading would hold only when they may share a path outside `docs/`,
 which the prefix test cannot tell for patterns without `/`.
 
-**As built (Step T9).** `outsideDocs`, called by `Overlap` in
+**As built (2026-11-29).** `outsideDocs`, called by `Overlap` in
 `internal/swarm/reconcile/depends.go`, drops both before the test. Test:
 `TestSwarmOverlapInDocsHoldsNothing` (its last two cases, and
 `TestSwarmWorkerHeldByAnOverlap`, overlaps outside `docs/` that hold).
 
 **Amended by decision [190](0190-a-pattern-without-a-slash-overlaps-on-its-last-element.md)**
-(Step O1 of the plan implementing the 2026-11-19 swarm roadmap): a
+(2026-11-30): a
 pattern without `/` meets another only on a last element both may
 match, never a directory's, and one naming a file at the root of
 `base` is that one path, so two `*.md` patterns still hold each other

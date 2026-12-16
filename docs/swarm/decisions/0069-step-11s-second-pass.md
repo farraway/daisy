@@ -1,8 +1,8 @@
-# 0069. Step 11's second pass
+# 0069. The review's second pass
 
 Moved verbatim from `docs/swarm.md` section 14, item 69, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Step 11's second pass.** **`out.md` is read only as a regular
+**The review's second pass (2026-11-07).** **`out.md` is read only as a regular
 file** (7.5): a member could otherwise leave a link to a host file,
 `.env.sh` or another slot's login, and have `apply` post it;
 **`forge.token_env` may not name a provider's credential variable**

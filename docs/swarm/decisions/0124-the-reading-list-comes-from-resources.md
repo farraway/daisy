@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 124, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The reading list comes from `resources` (Step 4 of the plan for
-the inbox requests F27–F35, 2026-11-14; request F35).** The owner's
+**The reading list comes from `resources` (2026-11-14).** The owner's
 and the architect's defaults said "the resources under
 /work/.resources", so a swarm whose members needed to know which
 resource was which wrote its own list into its persona prompts (the

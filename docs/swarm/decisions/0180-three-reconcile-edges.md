@@ -1,7 +1,6 @@
 # 0180. Three edges of the reconciler
 
-From Step S5 of the plan implementing the 2026-11-19 swarm roadmap (the
-backlog items L325, L326 and L343). Built in `docs/swarm.md` sections 6
+From three backlog items, built on 2026-11-27. Built in `docs/swarm.md` sections 6
 (The re-plan), 7.3 (the testing skill without its frontmatter) and 7.4
 (the open-slice sentence).
 

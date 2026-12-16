@@ -2,8 +2,8 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 110, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**An unset secret is written commented out (Step 6a of revision 6's
-plan, as built, 2026-11-10; the maintainer's choice, from Step 6's
+**An unset secret is written commented out (as built,
+2026-11-10; the maintainer's choice, from item 109's
 Deferred item).** `init` wrote a variable unset in its environment
 to `<state>/env` as `export <VAR>=''`; an assignment in the file wins
 over the environment (section 3, Secret values), so that empty line

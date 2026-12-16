@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 128, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**A ruling re-opens a plan (Step 9 of the plan for the inbox
-requests F27–F35, 2026-11-14; F33).** A live job was planned before
+**A ruling re-opens a plan (2026-11-14).** A live job was planned before
 two ADRs merged into its product's `docs/adr/`; three slices merged,
 and the worker on the fourth blocked on the contradiction, a run
 spent and the job held until the maintainer relabelled it for a

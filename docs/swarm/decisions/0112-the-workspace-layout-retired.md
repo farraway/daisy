@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 112, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The workspace layout retired (Step 7 of revision 6's plan, as
+**The workspace layout retired (as
 built, 2026-11-10; the maintainer's go-ahead of that day, every
 live swarm moved).** The old layout's every branch is gone: the
 lookup of `<ws>/swarm/swarm.json` (`declare.Find` reads the clone

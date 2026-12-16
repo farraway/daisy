@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 123, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The default persona prompts take the general rules (Step 3 of
-the plan for the inbox requests F27–F35, 2026-11-14; request F34).**
+**The default persona prompts take the general rules (2026-11-14).**
 A live swarm's maintainer added rules to its five persona prompts
 from 2026-11-10 to 11-12, each after a run went wrong in the way it
 names; an edited prompt is kept out of every later default (`prompt
@@ -42,7 +41,7 @@ as failing, so a test of a new function passes it however little it
 asserts, which the probe on the test's subject catches; the
 reviewers' Task text makes each finding a marked line, and the
 persona adds that the prose holds none. What stays a swarm's own is
-its reading list (F35) and its rules about its own practice pages,
+its reading list (item 124) and its rules about its own practice pages,
 styles and browser code. **`prompt build`** now moves a swarm whose
 prompts are an earlier default to these (each role's new hash
 appended to `defaultHistory`, item 117); a swarm whose prompts carry

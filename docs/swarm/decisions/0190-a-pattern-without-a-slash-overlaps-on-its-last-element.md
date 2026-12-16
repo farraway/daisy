@@ -1,9 +1,8 @@
 # 0190. A pattern without `/` overlaps on its last element
 
-From Step O1 of the plan implementing the 2026-11-19 swarm roadmap (the
-maintainer's request of 2026-11-30, and the maintainer's ruling the
-same day that a last element is apart from a directory). Specified
-ahead of its build, Steps O2 to O4. Built in `docs/swarm.md` section
+From the maintainer's request of 2026-11-30, and the maintainer's
+ruling the same day that a last element is apart from a directory.
+Specified ahead of its build, in three steps the same day. Built in `docs/swarm.md` section
 12.1, rule 2 and The overlap (rule 2). Amends decisions
 [169](0169-integration-control.md) (rule 2) and
 [189](0189-an-overlap-in-docs-holds-nothing.md).
@@ -74,16 +73,16 @@ once the slice has pushed.
 it finds a file; it then meets only the path `src`, as it met only paths
 whose last element is `src` before.
 
-**As built (Step O2).** `patternsMeet`, with `elementsMeet` and `tail`,
+**As built (2026-11-30, the last element).** `patternsMeet`, with `elementsMeet` and `tail`,
 in `internal/swarm/reconcile/depends.go`: a last element against a
 directory, a whole path or another last element. Test: `TestOverlap`.
 
-**As built (Step O3).** `Touch.Roots`, the patterns read as root files,
+**As built (2026-11-30, the root files).** `Touch.Roots`, the patterns read as root files,
 which `Overlap` matches against a branch file only as that path
 (`Touch.hits`) and meets with no pattern holding `/`. Test:
 `TestOverlap`.
 
-**As built (Step O4).** `touchRead.rooted`, called by `overlapping` in
+**As built (2026-11-30, the mirror's read).** `touchRead.rooted`, called by `overlapping` in
 `internal/swarm/reconcile/depends.go` on both slices of each pair (the
 pass and `status` alike), reads a root file through `Git.HasFile` on
 `base` in the repository's mirror. Test:

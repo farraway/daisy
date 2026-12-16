@@ -1,11 +1,9 @@
 # 0149. Daisy reads a text it cut whole
 
-From Step 38c of the plan remediating the 2026-11-15 design review (request F40, 2026-11-17).
+From the 2026-11-15 design review (2026-11-17).
 
 **Daisy reads a member's text it cut on the forge whole, from the run's
-`out.md`, wherever it reads more of it than its first lines (Step 38c
-of the plan remediating the 2026-11-15 design review, 2026-11-17;
-request F40).** Item 148 gave the members a cut text whole and left
+`out.md`, wherever it reads more of it than its first lines (2026-11-17).** Item 148 gave the members a cut text whole and left
 Daisy's own reads on the forge's text, so a plan whose `## Steps` the
 cut reaches was read with fewer slices: none, so one slice, and the
 merge step closed the job after its first slice, or, with two
@@ -49,15 +47,14 @@ the maintainer did not ask for; recorded as a question). Tests:
 `TestRenderCutReviewFindingsWhole` and `TestOutputs`.
 
 **Amended by decision [158](0158-the-jobs-workspace-is-the-memory.md)
-(Steps R1-9 and R1-10b of the plan implementing the 2026-11-19 swarm
-roadmap, 2026-11-20).** The principle stands, a text Daisy cut reaches
+(2026-11-20).** The principle stands, a text Daisy cut reaches
 whoever acts on it whole, Daisy included, but the reads move to the
 job's workspace: the plan's slices and the plan gate's note read
-`plan.md` (`Outputs.JobPlan`, Step R1-9), and the merge gate's note,
+`plan.md` (`Outputs.JobPlan`), and the merge gate's note,
 the architect's text a `Start: base` line is looked for in and every
 member text a prompt shows, a review's `[blocking]` lines and their
-count among them, read `texts/` (`Job.text`; the prompt's at Step
-R1-10b, through `Job.shownText`). A run's `out.md` is read, by the rules
+count among them, read `texts/` (`Job.text`; the prompt's through
+`Job.shownText`). A run's `out.md` is read, by the rules
 above, only for a text with no file in `texts/`. `Job.readWhole`, which
 read every cut text on the threads once per pass, is retired, and with
 it this record's "the one place a read can fail", which was not true

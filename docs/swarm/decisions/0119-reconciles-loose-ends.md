@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 119, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Reconcile's loose ends (Step 19 of the plan that clears the
-Deferred list, 2026-11-13).** **A bold `Status:`** (section 4): the
+**Reconcile's loose ends (2026-11-13).** **A bold `Status:`** (section 4): the
 maintainer decided (2026-11-12) that the brief reader takes
 `**Status:** <…>`, the form Daisy's own plan and project templates
 write, rather than leave such a file silently a resource;

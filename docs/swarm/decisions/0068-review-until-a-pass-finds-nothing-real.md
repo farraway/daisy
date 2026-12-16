@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 68, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Review until a pass finds nothing real (Step 11 of the swarm
-build).** The code changed where a review or an attack showed it
+**Review until a pass finds nothing real (2026-11-07).** The code changed where a review or an attack showed it
 against this document, and the document where it was wrong:
 **`forge.token_env` may not name `DAISY_MAINTAINER_TOKEN`** (section
 3), or `apply` would act with the maintainer's token; **`apply` takes

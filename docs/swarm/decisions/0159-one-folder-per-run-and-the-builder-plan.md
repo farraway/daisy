@@ -1,12 +1,12 @@
 # 0159. One folder per run, `/job`, and the builder plan
 
-From Step 9b of the plan implementing the 2026-11-19 swarm roadmap (R1, the job's workspace is the memory, 2026-11-19). Specified before its build, as decision [158](0158-the-jobs-workspace-is-the-memory.md) is: `docs/swarm.md` section 7.8, with the changes it makes marked in sections 1, 2, 7.1 to 7.6, 8, 9 and 11. Built at Steps R1-1 to R1-10 of that plan (section 7.8), but for `amendments/`, which R5 builds.
+From the 2026-11-19 swarm roadmap's phase "the job's workspace is the memory" (2026-11-19). Specified before its build, as decision [158](0158-the-jobs-workspace-is-the-memory.md) is: `docs/swarm.md` section 7.8, with the changes it makes marked in sections 1, 2, 7.1 to 7.6, 8, 9 and 11. Built on 2026-11-19 and 2026-11-20 (section 7.8), but for `amendments/`, which the later amendments work builds (decision [191](0191-a-plans-correction-is-a-numbered-amendment.md)).
 
 Decision 158 put the job's workspace at `/work/.job`, beside the
 checkouts in a `/work` that held them, and asked the architect for a
 `## For the builder` section inside its plan, a `### Slice <s>`
 subsection per slice, from which each `slice.md` was cut. The
-maintainer's answers at the stop of Step 9 (2026-11-19) replace both,
+maintainer's answers when decision 158 was specified (2026-11-19) replace both,
 add a refusal and widen the start rule:
 
 1. **One folder per run, `/job`**, with the checkout or checkouts at
@@ -57,7 +57,7 @@ repository's own instructions are read from the working directory as
 now. Their `D` is `/job` alone, which holds the checkout too: one
 argument for every role in place of a list per role. The check and the
 dependency step, which are not members and have no job, keep `/work`
-as their clone: R3 decides whether the check's paths follow the
+as their clone: the one declared environment (decision 160) decides whether the check's paths follow the
 worker's.
 
 **The builder plan reaches Daisy as a second file**, `<run>/io/builder.md`
@@ -77,11 +77,11 @@ have to tell apart. Whether the maintainer should see it at G2 is open.
 
 **Kept consolidated by re-issue.** `builder.md` is never edited or
 appended to: a revised plan comes with its own builder plan, which
-replaces it, and an amendment (R5) leaves it as it is unless the
+replaces it, and an amendment (decision 191) leaves it as it is unless the
 amendment's run, the architect's, writes a re-issued builder plan
 beside its `out.md`, which replaces it the same way; each replacement
 cuts every slice's `slice.md` again. When an amendment calls for a
-re-issue is R5's rule; this decision fixes only the slot. Applying the
+re-issue is the amendments work's rule; this decision fixes only the slot. Applying the
 amendments to the builder plan in order, as to `plan.md`, was the
 alternative: the builder plan would then stop being consolidated, the
 one property the maintainer asked of it.
@@ -108,16 +108,15 @@ member text and a reviewer still never finds its pair's review of the
 round it reviews.
 
 **Amended by decision [160](0160-one-declared-check-environment.md)
-(Step 10 of the plan implementing the 2026-11-19 swarm roadmap, R3),
+(2026-11-19),
 before any of it was built.** The check and the dependency step take
 their clone at `/job/work/<name>`, the path a member's checkout has,
 with nothing beside it but the dependency cache, once the members are
-at `/job`; R3 adopts this decision's layout for the resources and the
+at `/job`; it adopts this decision's layout for the resources and the
 notes as it stands.
 
 **Amended by the maintainer's answer of 2026-11-20 to the question left open
-above (Open Question 7 of the plan implementing the 2026-11-19 swarm
-roadmap; built at its Step R1-11).** The maintainer sees at G2 where the
+above (built that day).** The maintainer sees at G2 where the
 builder plan is, not the builder plan itself: the plan gate's note
 gains a line naming its file on the swarm's host, `<state>` written for
 the state directory so that no host path is posted, and its size, or

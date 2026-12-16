@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 82, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**A third provider: `xai`, the `grok` CLI (Step 22 of the swarm
-build, 2026-11-08).** The first two days ran the Anthropic quota
+**A third provider: `xai`, the `grok` CLI (2026-11-08).** The first two days ran the Anthropic quota
 down with the owner, architect, worker and sympathetic all on it,
 and one `codex` slot serialised the adversaries; the sympathetic
 moves to xAI and `openai` takes a second slot. The adapter is read

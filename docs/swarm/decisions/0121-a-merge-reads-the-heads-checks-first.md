@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 121, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**A merge reads the head's checks first (Step 1 of the plan for
-the inbox requests F27–F35, 2026-11-14; request F27).** Gitea
+**A merge reads the head's checks first (2026-11-14).** Gitea
 reports a pull request whose required checks are still running as
 mergeable and refuses its merge (`405 Not all required status checks
 successful`), so with one runner every merge that beat the CI was
@@ -16,7 +15,7 @@ pending one waits for the next pass, as an unsettled mergeability
 does; only a refusal with no check failed or pending stays T16 (or
 T25). **No status at all** was the choice between three readings:
 merging as before (a head whose checks have not started is then
-blocked, F27's failure in a narrower window), waiting always (a
+blocked, the same failure in a narrower window), waiting always (a
 repository with no checks would never merge), or waiting only where
 the base requires checks. The third is taken, its requirement read
 from the branch (`enable_status_check`), which a reader of the

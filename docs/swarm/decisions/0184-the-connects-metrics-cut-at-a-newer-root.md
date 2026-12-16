@@ -1,7 +1,6 @@
 # 0184. The connect's metrics cut at a newer root
 
-From Step S11 of the plan implementing the 2026-11-19 swarm roadmap (the
-backlog item L476). Built in `docs/swarm.md` section 11 (`daisy swarm
+From a backlog item, built on 2026-11-27. Built in `docs/swarm.md` section 11 (`daisy swarm
 connect`'s Metrics part), `prompts/swarm-connect.md` rule 2 and
 `docs/cli.md`'s connect.
 

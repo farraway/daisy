@@ -1,8 +1,8 @@
 # 0156. A scorecard per merged slice, computed when read
 
-From Step 7 of the plan implementing the 2026-11-19 swarm roadmap (R0, measure first, 2026-11-19).
+From the 2026-11-19 swarm roadmap's measure-first phase (2026-11-19).
 
-The maintainer adopted R0 (2026-11-19): a scorecard row per merged
+The maintainer adopted the roadmap's measure-first phase (2026-11-19): a scorecard row per merged
 slice, with runs by role, uncached, cached and output tokens, a
 billed-equivalent cost, the wall-clock from proposal to merge, review
 rounds, stops by cause and maintainer interventions, and `daisy swarm
@@ -43,7 +43,7 @@ record. The cost: a run recorded after its slice merged lands in the
 next slice of the issue (none, for the last), and a row dated by its
 collection rather than its end (before this step) can cross a merge by
 the collection's delay. A run's row is now dated by the run's end, as a
-backfill already dated it (backlog L329), which narrows that delay to
+backfill already dated it (a backlog item), which narrows that delay to
 none for a row written from now on.
 
 **The wall-clock runs from the issue's opening on the forge**, for the
@@ -86,19 +86,19 @@ is fractional days, from `--since` (else the first record or merge) to
 now. Only `--since`: the baseline's per-day figures need an end too,
 which the step did not ask for (an open question).
 
-**Folded in.** Backlog L425, the maintainer's yes of 2026-11-18: a revert that a
+**Folded in.** From the backlog, the maintainer's yes of 2026-11-18: a revert that a
 later revert in effect names (a reapply) no longer counts, the chain
 followed newest first (`git log --topo-order`, so a revert's reverters
 are settled before it); `metrics.Reverted` serves `daisy metrics`'
 steps, `status`'s and `daisy metrics`' pull requests and the
-scorecard's merges alike (0141 amended). L362: `status`'s Throughput
+scorecard's merges alike (0141 amended). `status`'s Throughput
 counts a run ending in a question under `questions`, not `other`; the
 trigger rule's answering role is `Turn.Answerer` (the backlog's
 "rename it `Asker`" would name the role that asked, the opposite of
 what the field holds; the name follows `Answerer`, the function that
-fills it). L329: a row is dated by the run's end; a journal line with
+fills it). A row is dated by the run's end; a journal line with
 no persona says `unknown persona`; Throughput's cost adds the runs'
-estimate at list price. L381: an effect the runs read unknown never
+estimate at list price. An effect the runs read unknown never
 supersedes a row (in `--reprice`, in a collection's earlier effects,
 and in `--backfill`, which now supersedes the earlier reviews' rows a
 backfilled review decides), so an effect set by hand stays; a repriced
@@ -113,24 +113,22 @@ Tests: `TestScorecardRowPerMergedSlice`, `TestScorecardRefusals`,
 `TestSwarmMetricsReprice`, `TestSwarmMetricsRepriceReviewEffect`.
 
 **Amended by decision [157](0157-the-scorecard-window-ends-at-until.md)
-(Step 8a of the plan implementing the 2026-11-19 swarm roadmap).** The
+(2026-11-19).** The
 open question of the window's end is answered: `--until <time>`,
 inclusive as `--since` is, leaves out every record and merge after it,
 of the slices' lines as of the summary, and the window ends at it or
 now, whichever is earlier.
 
-**Amended by Step R3-12 of the plan implementing the 2026-11-19 swarm
-roadmap (2026-11-21).** The scorecard adds, after its summary, the
+**Amended on 2026-11-21.** The scorecard adds, after its summary, the
 window's runs by role and configuration (the rows' `provider`,
 `model`, `effort` and `prompt_hash`), a line each with its runs,
 tokens, estimate, stops and, for a reviewer, its review effect, so two
 setups of one role compare side by side (section 11, The scorecard, By
 configuration). Test: `TestScorecardByConfiguration`.
 
-**Amended by decision [165](0165-a-configuration-hash.md) (Step R3-12b
-of the plan implementing the 2026-11-19 swarm roadmap).** The
+**Amended by decision [165](0165-a-configuration-hash.md) (2026-11-21).** The
 configuration is the rows' `config_hash`, not their `prompt_hash`,
 which is a run's own: a role's runs of one setup are one line, rows
 without the hash one line, `config unknown`.
 
-**Amended by decision [171](0171-review-by-risk-with-an-end.md)** (R6, Step R6-design of the plan implementing the 2026-11-19 swarm roadmap; built at its Step R6-C): a slice's line, the summary and By configuration read the escaped-defect side beside the cost: the slice's merge reverted, each issue whose body holds `Defect in: <name>#<m>` for its pull request, each hand commit on `base` whose message holds it, and its follow-up items a merged job names; escapes count against the reviewer runs that approved the merged head, follow-up items against those that raised them; the summary counts the window's blocking findings by kind (`docs/swarm.md` section 7.11).
+**Amended by decision [171](0171-review-by-risk-with-an-end.md)** (2026-11-22, the review-by-risk work; built on 2026-11-23): a slice's line, the summary and By configuration read the escaped-defect side beside the cost: the slice's merge reverted, each issue whose body holds `Defect in: <name>#<m>` for its pull request, each hand commit on `base` whose message holds it, and its follow-up items a merged job names; escapes count against the reviewer runs that approved the merged head, follow-up items against those that raised them; the summary counts the window's blocking findings by kind (`docs/swarm.md` section 7.11).

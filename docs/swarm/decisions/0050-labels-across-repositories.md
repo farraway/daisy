@@ -6,8 +6,8 @@ Moved verbatim from `docs/swarm.md` section 14, item 50, on 2026-11-16. In the t
 organization's, so one `EnsureLabels` covers every repository, and a
 repository's own label of the same name shadows one; on GitHub, which
 has none, `EnsureLabels` covers each repository. A team member with
-Write may not create organization labels (Step 1's smoke of the swarm
-build: `403`), so a refused create fails `EnsureLabels` with the
+Write may not create organization labels (the smoke of
+2026-11-06: `403`), so a refused create fails `EnsureLabels` with the
 missing names (`init` exits 1, its files written), and the maintainer, an
 organization owner, creates the eight once; `init` and `apply` then
 find them and create nothing. Alternative: repository labels on Gitea

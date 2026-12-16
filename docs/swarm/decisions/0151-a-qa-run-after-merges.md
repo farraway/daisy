@@ -1,12 +1,11 @@
 # 0151. A QA run after merges
 
-From Step 39 of the plan remediating the 2026-11-15 design review (talk A17, 2026-11-17). Its wording was approved by the maintainer on 2026-11-17, the role named `qa`.
+From the 2026-11-15 design review (2026-11-17). Its wording was approved by the maintainer on 2026-11-17, the role named `qa`.
 
 **After a set number of merges on the product's base, or a release
 tag, a QA run uses the product as its users do and files what fails
 as proposals, which the gates then handle as they handle the owner's
-(Step 39 of the plan remediating the 2026-11-15 design review,
-2026-11-17; talk A17, from the talk's outer loop, which the
+(2026-11-17; from the design review talk's outer loop, which the
 2026-11-14 reading recorded as: after each release, fuzz the whole app
 as a user).** Until now nothing in the swarm used
 the product once a change merged: the reviewers read the diff, the
@@ -94,9 +93,10 @@ own in `swarm.json` (a format Daisy would read for nothing it does).
 
 **Bounded.** The trigger watches the first repository, the product,
 alone: a library's merges reach the product when it takes them in. The
-QA saves no screenshot: Step 38's attachment goes to one pull
+QA saves no screenshot: the screenshot attachment of decision
+[147](0147-screenshots-reach-the-pull-request-and-the-reviewers.md) goes to one pull
 request or issue, and matching a run's screenshots to several of its
-proposals wants a naming contract of its own (the plan's Deferred).
+proposals wants a naming contract of its own (deferred).
 The role is named `qa`, not the talk's "explorer", so that it is not
 taken for the lifecycle's model checker, "the explorer" of decision
 [146](0146-the-lifecycle-is-explored.md) and its test.

@@ -24,7 +24,6 @@ time the same pull request reaches the limit, told by a round-limit
 note for the limit on it from an earlier run (a retried collection
 finding its own note is still the first time), the issue is `blocked`
 (G4). No new state and no new forge call: the count and the
-first-or-second are read from the threads. Step 1 built the default
-as 3, and Step 4 of the swarm build changed it to 5 with the wizard's
-test. Alternative: `blocked` at the first limit (revisions 1–4),
+first-or-second are read from the threads. The default was set
+as 3 and changed to 5, with the wizard's test, on 2026-11-06. Alternative: `blocked` at the first limit (revisions 1–4),
 under which every hard slice was the maintainer's to resume.

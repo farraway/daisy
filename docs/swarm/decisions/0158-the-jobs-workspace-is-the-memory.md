@@ -1,6 +1,6 @@
 # 0158. The job's workspace is the memory
 
-From Step 9 of the plan implementing the 2026-11-19 swarm roadmap (R1, the job's workspace is the memory, 2026-11-19). Specified before its build: `docs/swarm.md` section 7.8, with the changes it makes marked in sections 1, 2, 7.1 to 7.6, 9 and 11. Built at Steps R1-1 to R1-10 of that plan (section 7.8), but for `amendments/`, which R5 builds.
+From the 2026-11-19 swarm roadmap's phase "the job's workspace is the memory" (2026-11-19). Specified before its build: `docs/swarm.md` section 7.8, with the changes it makes marked in sections 1, 2, 7.1 to 7.6, 9 and 11. Built on 2026-11-19 and 2026-11-20 (section 7.8), but for `amendments/`, which the later amendments work builds (decision [191](0191-a-plans-correction-is-a-numbered-amendment.md)).
 
 **The principle, amended by the maintainer's ruling of 2026-11-19:**
 Members have no memory, but each job has a workspace Daisy keeps, and
@@ -30,7 +30,7 @@ jobs' pushes and merges change them and no collection of this job sees
 them, so `branches.md` is written into the run's own io at its launch
 rather than into the workspace at every launch. The CI job's log is
 later work: no forge call reads it (section 10's `Status` gives a
-context's state and URL), and R3's one declared environment makes
+context's state and URL), and the one declared environment (decision 160) makes
 Daisy's check the CI's.
 
 **The files**, beyond the six the roadmap names (`plan.md`, `slice.md`,
@@ -38,7 +38,7 @@ Daisy's check the CI's.
 files sit under `slices/<s>/`, since a job's slices are built one after
 another and each keeps its own kept commit and rounds; amendments have
 their slot, `amendments/<a>.md`, applied after the plan in the order
-collected, R5's rule deciding what an amendment is; and `texts/` holds
+collected, the amendments work's rule deciding what an amendment is; and `texts/` holds
 every member text the job posted, whole. The roadmap's six leave the
 worker's report and the answers on the forge alone, where a reviewer
 checks the report's claims and `Not established:` list; with `texts/`
@@ -69,7 +69,7 @@ none; a `Confined` CLI starts in `/work`, every other in its checkout
 with the mounts given by `--add-dir`. This reads the ruling's `/work` as
 the checkout it names: the checkout moves down a level instead of the
 mounts out of `/work`, so the mounts keep their paths, nothing is under
-any checkout (intervention I14), R3 reuses the layout with nothing more,
+any checkout (intervention I14), the one declared environment reuses the layout with nothing more,
 and `grok`'s layout is the one its reviewers have run in since decision
 87, a working directory holding dot-folders. Alternatives: the mounts at
 `/job`, `/resources` and `/notes` with `grok` started in `/` (the one
@@ -122,7 +122,7 @@ continuations stay, as the human record's, the maintainer having chosen
 them for the forge's readers.
 
 **Amended by decision [159](0159-one-folder-per-run-and-the-builder-plan.md)
-(Step 9b of the plan implementing the 2026-11-19 swarm roadmap), before
+(2026-11-19), before
 any of it was built.** The run's folder and the mount above are
 replaced: every member run is one folder, `/job` (`<run>/job`, the
 run's own), its checkouts at `/job/work/<name>`, its io at `/job/io`,
@@ -137,9 +137,8 @@ merge` refuses a job with no workspace yet whose cut plan's `out.md` is
 gone, and a revised plan's `Start: base` line resets the start as an
 answer's does.
 
-**Amended by the maintainer's answer of 2026-11-20 (Open Question 12 of
-the plan implementing the 2026-11-19 swarm roadmap; built at its Step
-R1-12).** The rollout replays a worker's report with the check block its
+**Amended by the maintainer's answer of 2026-11-20 (an open
+question of the roadmap's work; built that day).** The rollout replays a worker's report with the check block its
 run's records give, the one it was posted with: a run that records no
 check result posted `**Check:** none declared.`, and is replayed with it
 though its repository has declared a check since. It no longer blocks
@@ -149,9 +148,8 @@ kept the replay from writing a block the repository no longer declares,
 at the cost of a stop whose remedy discards the run's own text. Test:
 `TestReplayOfAReportWithNoCheck`.
 
-**Amended by the maintainer's answer of 2026-11-20 (Open Question 16 of
-the plan implementing the 2026-11-19 swarm roadmap; built at its Step
-R1-13).** `swarm unblock <n> --start base <comment...>`, and the
+**Amended by the maintainer's answer of 2026-11-20 (an open
+question of the roadmap's work; built that day).** `swarm unblock <n> --start base <comment...>`, and the
 comment command `/swarm unblock --start base <comment...>`, write the
 line `Start: base` for the maintainer, first in the comment the verb
 posts and followed by a blank line, so that the start's reset needs no

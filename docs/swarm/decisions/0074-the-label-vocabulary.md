@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 74, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The label vocabulary (Step 15 of the swarm build, 2026-11-07).**
+**The label vocabulary (2026-11-07).**
 The maintainer's request: the forge should read in stage groups,
 each stage numbered by how far it has got. **Nine stages**
 (`swarm:proposal-posted`, `swarm:proposal-accepted`,
@@ -43,7 +43,7 @@ note says `(at swarm:<stage>)`); the round limit's second time keeps
 `review-1-in-progress`, the stage as it was, where no role runs, so
 `unblock` still refuses there and names the relabels to make first
 (alternative: `review-3-changes-requested`, which would make
-`unblock`'s default one more fix round, a change to Step 10's
+`unblock`'s default one more fix round, a change to item 67's
 refusal the request did not ask for). A verb's relabel leaves
 `swarm:blocked` and `swarm:paused` as they are, only `unblock` and
 `resume <n>` clearing them; a close clears every flag. The merge
@@ -75,8 +75,7 @@ already means the default, so none is `-`, as the list questions
 take it, and a file's empty value is offered as `-` while the role's
 provider and model are the file's.
 
-**As built: a hold placed before an unblock (Step SF-3 of the plan
-implementing the 2026-11-19 swarm roadmap, 2026-11-22).** `swarm block
+**As built: a hold placed before an unblock (2026-11-22).** `swarm block
 <n> --by <m>` placed before `swarm unblock <n>` did not hold: the
 unblock's comment became #n's newest maintainer comment, which ends a
 `Blocked by #<m>` as any later one does, and on the live swarm an

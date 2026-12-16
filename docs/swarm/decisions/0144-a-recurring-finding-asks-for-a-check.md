@@ -1,11 +1,9 @@
 # 0144. A recurring finding asks for a check
 
-From Step 34 of the plan remediating the 2026-11-15 design review (talk A4, 2026-11-16; wording approved by the maintainer 2026-11-17).
+From the 2026-11-15 design review (2026-11-16; wording approved by the maintainer 2026-11-17).
 
 **The default reviewers name a check for a finding new code can
-repeat, and the owner may propose the job that adds it (Step 34 of
-the plan remediating the 2026-11-15 design review, 2026-11-16; talk
-A4).** A correction the swarm's reviews made stayed a correction:
+repeat, and the owner may propose the job that adds it (2026-11-16).** A correction the swarm's reviews made stayed a correction:
 nothing asked whether a check could stop the next instance, and the
 owner proposed only milestone work, so removing a pattern the
 reviewers kept flagging fell to the maintainer. Root-side, testing
@@ -55,4 +53,4 @@ owner's batch prompt, a change to 7.3 and its code left for later.
 Tests: `TestDefaultPromptsAreSectionFours` and
 `TestDefaultHistoryHoldsEachCurrentDefault`.
 
-**Amended by decision [171](0171-review-by-risk-with-an-end.md)** (R6, specified ahead of its build, Step R6-design of the plan implementing the 2026-11-19 swarm roadmap): the non-blocking check finding is no longer only offered: with every other non-blocking finding of a merged pull request's reviews, Daisy files it in a follow-up issue (`swarm:follow-up`), which the owner's batch reads under `# Follow-ups` and proposes from, a job naming its items on a `Follow-up:` line (`docs/swarm.md` section 7.11).
+**Amended by decision [171](0171-review-by-risk-with-an-end.md)** (specified ahead of its build, 2026-11-22): the non-blocking check finding is no longer only offered: with every other non-blocking finding of a merged pull request's reviews, Daisy files it in a follow-up issue (`swarm:follow-up`), which the owner's batch reads under `# Follow-ups` and proposes from, a job naming its items on a `Follow-up:` line (`docs/swarm.md` section 7.11).

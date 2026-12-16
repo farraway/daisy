@@ -2,8 +2,8 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 117, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**`swarm prompt build` reseeds the prompts from the defaults (Step
-7 of the plan that clears the Deferred list, 2026-11-12; the
+**`swarm prompt build` reseeds the prompts from the defaults (2026-11-12;
+the
 maintainer's decision of that day).** `init` never overwrites a
 prompt (section 2), so a change to a default (item 113's) reached
 no running swarm, and a maintainer could not tell an untouched

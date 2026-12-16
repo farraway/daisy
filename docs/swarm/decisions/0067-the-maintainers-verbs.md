@@ -2,7 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 67, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The maintainer's verbs (Step 10 of the swarm build; the
+**The maintainer's verbs (the
 maintainer, 2026-11-07).** The maintainer's writes, made by hand with
 the maintainer's token during the first real run (triage, accept,
 the merge with `do: merge` and the approved head, T13's relabel and

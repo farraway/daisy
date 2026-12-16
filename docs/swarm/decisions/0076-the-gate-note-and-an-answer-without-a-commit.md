@@ -2,11 +2,10 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 76, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The gate note, and an answer without a commit (Step 16 of the
-swarm build, 2026-11-08).** The flag says that an issue waits; the
+**The gate note, and an answer without a commit (2026-11-08).** The flag says that an issue waits; the
 gate note says why and what to decide, so the maintainer does not
 reconstruct it from the thread. It is posted by the flag step when
-it adds the flag (and, from Step 27 of the swarm build, when the
+it adds the flag (and, from 2026-11-09, when the
 issue is gated again with the flag on: item 89), after the relabel,
 so a gating event has at most
 one note (the alternative, the note first, would post it again on
@@ -29,7 +28,7 @@ are cut at 120 characters; a block at a gated stage posts no note,
 the flag being on already. **An answer without a commit:** a worker
 on `review-3-changes-requested` that ends with no commit and
 `NO CHANGE: <reason>` as its first line is collected as posted (T12)
-rather than failed, as the first day after Step 15 asked (a revision
+rather than failed, as the first day after item 74 asked (a revision
 run that honestly needed none was blocked as *no commits*). For the
 reviewers to judge it against the unchanged head, a review counts as
 on the head only when it came after the newest answer: the trigger
@@ -39,8 +38,7 @@ as it bounds a loop of pushes. The alternative, an empty commit
 pushed by Daisy, would have changed the head with no change and put
 a commit of Daisy's own on the swarm's branch.
 
-**As built: a link kept whole by the cut (Step S7a of the plan
-implementing the 2026-11-19 swarm roadmap, 2026-11-22).** A long quoted
+**As built: a link kept whole by the cut (2026-11-22).** A long quoted
 line was cut at its 119th character and `…`, so a Markdown link in it
 could end mid-link, its text or its target broken on the forge. The
 pull request the blocked gate names, `[<owner>/<name>#<m>](<url>)`, is
@@ -61,8 +59,7 @@ is cut before its `[`, leaving a stray `!` before the `…`; and a line
 that opens with a link the cut would straddle is cut to `…` alone. Test:
 `TestCutKeepsALinkWhole`.
 
-**As built: a block at a gated stage gets the blocked gate's note (Step
-S7b of the plan implementing the 2026-11-19 swarm roadmap, 2026-11-22).**
+**As built: a block at a gated stage gets the blocked gate's note (2026-11-22).**
 "A block at a gated stage posts no note" left an issue flagged at the
 triage, plan or merge gate and then blocked with its newest gate note
 the stage's, whose `Decide:` line names the gate's verbs and not

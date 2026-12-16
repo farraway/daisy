@@ -2,9 +2,9 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 105, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**Finding the swarm and its secrets, as built (Step 2 of revision
-6's plan, 2026-11-10).** One function, `declare.Find`, decides the
-layout (the plan's risk R4): the clone first, wherever a workspace
+**Finding the swarm and its secrets, as built (2026-11-10).** One
+function, `declare.Find`, decides the
+layout: the clone first, wherever a workspace
 lies, then the old layout's (section 11, Moving a swarm into its
 repository); the cli's
 `swarm` rows no longer resolve a workspace, each verb reading
@@ -12,9 +12,9 @@ repository); the cli's
 layout is found by the binding's folder alone, no home or identity,
 and a workspace whose `swarm/` holds no `swarm.json` is no swarm for any verb
 but `init`, which writes it there (and, outside a workspace, keeps
-the workspace lookup's refusal) until Step 6 makes a clone; a
+the workspace lookup's refusal) until item 109 makes a clone; a
 broken binding is passed over, not reported, as no swarm. Until
-Steps 3 and 4 replace them, a clone's `repos[].path` and
+items 106 and 107 replace them, a clone's `repos[].path` and
 `resources` are read relative to the clone, the base the old layout
 gave the workspace, so the smallest seam that runs every verb from
 a clone is a product's clone inside it; their messages still say

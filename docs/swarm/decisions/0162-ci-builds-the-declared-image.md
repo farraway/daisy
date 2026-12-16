@@ -1,6 +1,6 @@
 # 0162. CI builds the declared image, and a touched package's failure is the worker's
 
-From Step 10b of the plan implementing the 2026-11-19 swarm roadmap (R3, the maintainer's answers at the checkpoint of 2026-11-19). Specified before its build: `docs/swarm.md` section 7.9 (CI builds the image, The comparison with CI, The classification), with the changes it makes marked in sections 1, 3, 7.6 and 7.7. Amends decisions [160](0160-one-declared-check-environment.md) and [161](0161-a-check-failure-classified-before-anyone-sees-it.md). Built at Steps R3-1b, R3-4, R3-5, R3-6 and R3-7 of that plan (each *As built* below, and decision 161's); the CI workflow and the Dockerfile are the product's. Amended by decision [166](0166-the-services-file-protected-and-the-credential-last.md) (Step R3-3c): the test services file protected by default beside the Dockerfile, and both paths refusing a NUL, a `.git` element and a space at either end.
+From the maintainer's answers at the checkpoint of 2026-11-19, in the 2026-11-19 swarm roadmap's phase "one check, one environment, failures classified". Specified before its build: `docs/swarm.md` section 7.9 (CI builds the image, The comparison with CI, The classification), with the changes it makes marked in sections 1, 3, 7.6 and 7.7. Amends decisions [160](0160-one-declared-check-environment.md) and [161](0161-a-check-failure-classified-before-anyone-sees-it.md). Built on 2026-11-20 and 2026-11-21 (each *As built* below, and decision 161's); the CI workflow and the Dockerfile are the product's. Amended by decision [166](0166-the-services-file-protected-and-the-credential-last.md) (2026-11-21): the test services file protected by default beside the Dockerfile, and both paths refusing a NUL, a `.git` element and a space at either end.
 
 **The maintainer's answers of 2026-11-19.** Decision 160 left CI out
 of the image ("CI can run in it only from a registry its runner
@@ -28,8 +28,7 @@ swarm's host, its jobs given the host's Docker socket, so a job's
   the runner itself starts, a job's `container:`, its `services` and a
   Docker action, before the job's steps, and a failed pull fails the
   job (read in act's source, its Docker pull executor; the Gitea
-  fork's, confirmed at Step L-E of the plan implementing the
-  2026-11-19 swarm roadmap: with `force_pull` on, a step's build from a
+  fork's, confirmed live on 2026-11-21: with `force_pull` on, a step's build from a
   base only the host holds succeeded); a step's `docker build` is the docker
   CLI's own call to the daemon, which `force_pull` does not reach. A
   local-only tag named as `container:` would be pulled and fail, and a
@@ -53,7 +52,7 @@ swarm's host, its jobs given the host's Docker socket, so a job's
   joins the job container's network (`--network container:$HOSTNAME`),
   where the job's `services` answer by their names. That `$HOSTNAME` is
   the job container's id holds because the runner sets no hostname
-  (act's source; confirmed at Step L-E: the job container's
+  (act's source; confirmed live on 2026-11-21: the job container's
   `$HOSTNAME` is its short id, and the check reached the services). Running the services in steps
   with `docker run`, on a network the step makes, as Daisy's check
   does, was the alternative: it depends on no runner's internals, but
@@ -123,10 +122,10 @@ output that names no failing package (another language, a `gofmt` or
 `vet` step, the dependency step, a timeout before any package ended)
 has none touched, so a signature alone classifies it as before; a
 timeout whose output already names a touched failing package is the
-worker's. (*Amended at Step R3-7, on the maintainer's answer of
+worker's. (*Amended on the maintainer's answer of
 2026-11-21: for a Go head, one holding a `go.mod`, a `go.work` or a
 `.go` file, an output naming no failing package is not classified,
-whatever signature it holds (a dependency step's failure excepted since Step R3-3c, decision [166](0166-the-services-file-protected-and-the-credential-last.md), classified by a signature whatever the head); decision
+whatever signature it holds (a dependency step's failure excepted since 2026-11-21, decision [166](0166-the-services-file-protected-and-the-credential-last.md), classified by a signature whatever the head); decision
 [161](0161-a-check-failure-classified-before-anyone-sees-it.md)'s As
 built.*) A Go module below the root, or a `go.work`, names packages
 outside the root module, which count as touched, so its failures,
@@ -138,9 +137,8 @@ failure the change's (an untouched package failing through a coupling
 no import shows) and retag the row when lifting the block.
 
 **Amended: the declared Dockerfile is protected by default (the
-maintainer's answer of 2026-11-20 to Open Question 8 of the plan
-implementing the 2026-11-19 swarm roadmap; as built at its Step
-R3-1b).** Where "Where the Dockerfile lives" left the path to the
+maintainer's answer of 2026-11-20 to an open question; as built that
+day).** Where "Where the Dockerfile lives" left the path to the
 maintainer's `protected` list, a default being a new stop for a
 worker's change, the maintainer has made that stop: a worker's change
 to the file `repos[].dockerfile` names (changed, deleted, renamed
@@ -167,13 +165,12 @@ refused for a path it was never told of). Tests:
 `TestDeclaredDockerfileIsProtected`, `TestValidateNamesTheField`,
 `TestFormatDeps`, `TestWizardKeepsTheFilesDeps`.
 
-**As built: the comparison as a function (Step R3-4 of the plan
-implementing the 2026-11-19 swarm roadmap).** `declare.CompareCI`
+**As built: the comparison as a function (2026-11-20).** `declare.CompareCI`
 compares, from what it is given alone (the forge's kind, the
 repository's declaration, its test services file or none, and the
 workflow files' paths and contents as read), and returns section
 7.9's lines; telling them (`apply`, `status`, notify, `init`) and
-reading the files from the mirrors at `<base>` are Step R3-5's (its
+reading the files from the mirrors at `<base>` are the next step's (its
 As built, below). Which
 files the kind reads is `declare.WorkflowFiles`, so the step that
 reads them can read those alone. Where 7.9 is silent, the smallest
@@ -215,8 +212,7 @@ reference job, verbatim from 7.9, gives none), `TestCompareCIMutations`,
 `TestCompareCITwoImageJobs`, `TestCompareCICheckNotMake`,
 `TestCompareCIRealistic`.
 
-**As built: the comparison told (Step R3-5 of the plan implementing
-the 2026-11-19 swarm roadmap).** `reconcile.CIDiffers` reads, for each
+**As built: the comparison told (2026-11-20).** `reconcile.CIDiffers` reads, for each
 declared repository, its mirror at `<base>` with git's read commands
 alone (the kind's workflow directories, `declare.WorkflowDirs`, and
 the test services file at the same commit) and is the one source of

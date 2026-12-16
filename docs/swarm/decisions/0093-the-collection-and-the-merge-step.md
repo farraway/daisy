@@ -2,8 +2,7 @@
 
 Moved verbatim from `docs/swarm.md` section 14, item 93, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
-**The collection and the merge step (Step 32 of the swarm build,
-2026-11-09).** Three kept lines, by the maintainer's numbers.
+**The collection and the merge step (2026-11-09).** Three kept lines, by the maintainer's numbers.
 **A failed fetch retried for good**: a worker run's fetch from its
 clone (7.6, step 1) that failed returned the error, and every pass
 retried it with no end, the issue held at its in-progress stage.
@@ -45,4 +44,4 @@ comment being the direction, now matches any direction on the head
 by the swarm rather than the exact text, since the files named may
 differ between the two readings. No other limit was added.
 
-**Amended by decision [169](0169-integration-control.md)** (R2, specified ahead of its build, Step 12 of the plan implementing the 2026-11-19 swarm roadmap): the merge step merges only a head whose merge check, the repository's check on the commit that merges it into `base`, has passed on `base` as it is now, the first such head of each repository at each pass; a failed one is T32 (`docs/swarm.md` section 12.1).
+**Amended by decision [169](0169-integration-control.md)** (specified ahead of its build, 2026-11-21): the merge step merges only a head whose merge check, the repository's check on the commit that merges it into `base`, has passed on `base` as it is now, the first such head of each repository at each pass; a failed one is T32 (`docs/swarm.md` section 12.1).

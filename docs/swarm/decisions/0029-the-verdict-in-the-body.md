@@ -10,5 +10,5 @@ the pull request it reviews, the fallback is the expected case.
 Alternative: one forge account per persona, a Non-goal. A consequence
 for the merge step: a branch protection rule requiring approvals
 refuses `Merge` (T16) unless the maintainer has approved the head
-(section 12). Step 39 ran its
+(section 12). The hand-run trial before revision 3 ran its
 reviews as comments on Gitea and read every verdict from the body.

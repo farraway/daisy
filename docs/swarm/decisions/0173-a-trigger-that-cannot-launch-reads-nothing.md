@@ -1,6 +1,6 @@
 # 0173. A batch trigger that cannot launch reads nothing
 
-From Step D7 of the plan implementing the 2026-11-19 swarm roadmap (the swarm meets its exit criteria: merges a day, few interventions). Built in that step: `docs/swarm.md` section 11 (apply, A pass, step 7, and its As built). Amends no decision: it orders the checks of step (7)'s two triggers, the owner's (section 6, G0) and the QA's (decision [151](0151-a-qa-run-after-merges.md)), and changes no condition of either.
+From the work toward the swarm's exit criteria (merges a day, few interventions), 2026-11-25. Built on that date: `docs/swarm.md` section 11 (apply, A pass, step 7, and its As built). Amends no decision: it orders the checks of step (7)'s two triggers, the owner's (section 6, G0) and the QA's (decision [151](0151-a-qa-run-after-merges.md)), and changes no condition of either.
 
 **Why.** A pass's step (7) read everything its trigger's prompt needs
 (the open swarm issues, the class of each accepted one, the follow-ups,
@@ -37,8 +37,7 @@ the cost of the pass that does launch; both are outside this step.
 role's runner is chosen inside the launch. The pass that does launch
 the owner still reads one full pull request listing per closed issue.
 
-**As built (Step D7 of the plan implementing the 2026-11-19 swarm
-roadmap).** `launchesNothing` on the pass holds the condition the
+**As built (2026-11-25).** `launchesNothing` on the pass holds the condition the
 launch closure in `Pass` held inline, the running count now the pass's
 field `mine`; the closure, `batch` and `qa` call it, the triggers before
 their first read of any kind (the hold's file, the runs, the fetch).

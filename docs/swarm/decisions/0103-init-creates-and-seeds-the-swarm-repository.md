@@ -3,7 +3,7 @@
 Moved verbatim from `docs/swarm.md` section 14, item 103, on 2026-11-16. In the text, "item N" is decision N of this directory and "section N" is `docs/swarm.md` section N.
 
 **`init` creates and seeds the swarm repository (the maintainer's
-D7, and the plan's derived decision on the tokens).** The
+decision, and a derived decision on the tokens).** The
 maintainer's token reads, creates and opens the repository to the
 swarm's account (an organization's repository: `<owner>` is one on
 Gitea, section 3, so the user's namespace is not offered); the

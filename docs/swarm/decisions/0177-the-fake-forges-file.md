@@ -1,6 +1,6 @@
 # 0177. The fake forge's file
 
-From Step T8a of the plan implementing the 2026-11-19 swarm roadmap (the maintainer's answer of 2026-11-18: a bash route to a fake forge, so that the acceptance suite covers `swarm init` and `swarm status`). Built in `docs/swarm.md` section 10 (`forge.Fake`; The fake forge's file, from Step T8b) and `docs/cli.md` (Environment read).
+From the maintainer's answer of 2026-11-18: a bash route to a fake forge, so that the acceptance suite covers `swarm init` and `swarm status`. Built in `docs/swarm.md` section 10 (`forge.Fake`; The fake forge's file, from 2026-11-27) and `docs/cli.md` (Environment read).
 
 **Why.** `forge.Fake` lived in memory, so only a Go test holding it could
 reach it: no run of the binary could, and the acceptance suite, which
@@ -17,18 +17,18 @@ commit, the protections by repository and branch) are lists in the file,
 sorted, so that a case can write one by hand, and a field the file does
 not name is the Fake's zero.
 
-From Step T8b, `DAISY_FORGE=<file>` is the test seam: set, every swarm
+From 2026-11-27, `DAISY_FORGE=<file>` is the test seam: set, every swarm
 verb opens the file's forge in place of the declared one, under the
 token it reads, the file's `tokens` mapping each token to its account,
 loading the file at each call and saving it after a write. `swarm.json`
 never names it, and unset, nothing changes.
 
-From the maintainer's ruling of 2026-11-27 on Step T8b's open question
+From the maintainer's ruling of 2026-11-27 on the open question of that build
 ("refuse a mismatch"): the file must hold the forge `swarm.json`
 declares, its `forge.repo` and its `repos` in their order. A file that
 does not is refused when a verb opens it, the error naming the file's
 forge and the declared one; a file that does works as before. Not
-comparing them, as T8b built it, was the alternative: a case whose file
+comparing them, as first built, was the alternative: a case whose file
 named another forge ran against it silently.
 
 **Alternatives.** Go's gob encoding would round-trip the state with

@@ -1,10 +1,9 @@
 # 0145. A merge with no check is warned of
 
-From Step 35 of the plan remediating the 2026-11-15 design review (talk A6, 2026-11-16; wording approved by the maintainer 2026-11-16).
+From the 2026-11-15 design review (2026-11-16; wording approved by the maintainer 2026-11-16).
 
 **With the merge gate off, a repository with no check is warned of and
-listed as waiting, never refused (Step 35 of the plan remediating the
-2026-11-15 design review, 2026-11-16; talk A6).** With `gates.merge`
+listed as waiting, never refused (2026-11-16).** With `gates.merge`
 false the merge step merges each approved pull request itself (section
 12), and a repository whose `check` is `[]` has no check of Daisy's run
 on the head first: two model reviews, and whatever checks the forge
