@@ -28,8 +28,8 @@ import (
 // Daisy reads built (the replay), kept (the worker's launch, start.go),
 // plan.md (its slices and the plan gate's note, Outputs.JobPlan),
 // texts/ (past a text's first lines, Job.text, and every member text a
-// prompt shows, Job.shownText), and what the prompt's # Job summarises
-// (job.go); a member reads them all, mounted at /job/memory.
+// prompt shows, Launch.shownText), and what the prompt's # Job summarises
+// (memory.go); a member reads them all, mounted at /job/memory.
 
 // writeWorkspace writes data to the file rel of issue n's workspace,
 // whole under a temporary name in its directory and then renamed into
