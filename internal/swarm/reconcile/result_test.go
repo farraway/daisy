@@ -326,7 +326,7 @@ func readResult(t *testing.T, r Run) string {
 	put("span", from.Format(time.RFC3339)+" "+to.Format(time.RFC3339))
 	from, to = res.CheckSpan()
 	put("check span", from.Format(time.RFC3339)+" "+to.Format(time.RFC3339))
-	usd, ok := res.CostUSD()
+	usd, ok := res.LastCostUSD()
 	put("cost usd", fmt.Sprint(usd, " ", ok))
 	put("relabels", res.Relabels())
 	put("services up", fmt.Sprint(res.ServicesUp("worker"), res.ServicesUp("check")))

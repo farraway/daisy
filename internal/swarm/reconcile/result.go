@@ -488,16 +488,72 @@ func (res Result) Cost() (costUsage, bool) {
 	return readCost(l)
 }
 
-// CostUSD is the cost its cost line reports, ok false for none or `-`,
-// a cost the CLI did not report.
-func (res Result) CostUSD() (float64, bool) {
-	l, _ := res.find(keyCost)
-	if f := strings.Fields(l); len(f) >= 2 {
-		if v, err := strconv.ParseFloat(f[1], 64); err == nil {
-			return v, true
+// The status's throughput reads a run's lines as they were first read
+// there, each key's last line of its form, a line of another form
+// passed over: a run's later outcome, label, persona or cost line
+// stands for the earlier. (The methods above read the first line, as
+// the collection and the launch do.)
+
+// lastFields is the fields of the result's last line of key k that has n
+// of them (n < 0: two or more), nil when it holds none.
+func (res Result) lastFields(k key, ok func(n int) bool) []string {
+	var got []string
+	for _, l := range res {
+		if f := strings.Fields(l); len(f) > 0 && f[0] == k.word && ok(len(f)) {
+			got = f
 		}
 	}
-	return 0, false
+	return got
+}
+
+// LastOutcome is the outcome of the result's last `outcome <outcome>`
+// line, "" when it holds none.
+func (res Result) LastOutcome() string {
+	if f := res.lastFields(keyOutcome, func(n int) bool { return n == 2 }); f != nil {
+		return f[1]
+	}
+	return ""
+}
+
+// LastLabel is the stage of the result's last `label <stage>` line, by
+// its current name, "" when it holds none.
+func (res Result) LastLabel() string {
+	if f := res.lastFields(keyLabel, func(n int) bool { return n == 2 }); f != nil {
+		return forge.Current(f[1])
+	}
+	return ""
+}
+
+// LastModel is the model of the result's last persona line of its form,
+// "" when it holds none.
+func (res Result) LastModel() string {
+	if f := res.lastFields(keyPersona, func(n int) bool { return n == 4 }); f != nil {
+		return f[2]
+	}
+	return ""
+}
+
+// LastCostUSD is the cost of the last cost line that reports one, ok
+// false when none does: a line with `-`, or of another form, leaves the
+// one before it.
+func (res Result) LastCostUSD() (float64, bool) {
+	var usd float64
+	var ok bool
+	for _, l := range res {
+		if f := strings.Fields(l); len(f) >= 2 && f[0] == keyCost.word {
+			if v, err := strconv.ParseFloat(f[1], 64); err == nil {
+				usd, ok = v, true
+			}
+		}
+	}
+	return usd, ok
+}
+
+// LastCost is the usage of the result's last cost line (readCost), ok
+// false when that line is of another form or there is none.
+func (res Result) LastCost() (costUsage, bool) {
+	f := res.lastFields(keyCost, func(n int) bool { return n >= 2 })
+	return readCost(strings.Join(f, " "))
 }
 
 // Branch is a worker run's branch, swarm/<n>-<s>.
@@ -541,6 +597,12 @@ func (res Result) CreatedPull() (int, bool) {
 	v, ok := res.value(keyCreatedPR)
 	m, _ := strconv.Atoi(v)
 	return m, ok
+}
+
+// StartedFrom: the run's start line is `start <sha>`, whatever sha, "" too.
+func (res Result) StartedFrom(sha string) bool {
+	l, _ := res.find(keyStart)
+	return l == string(keyStart.line(sha))
 }
 
 // Stale: the run's pull request moved on during it.

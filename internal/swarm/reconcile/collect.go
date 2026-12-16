@@ -116,7 +116,7 @@ func (s *Swarm) collect(r Run) error {
 			}
 			return c.end("discarded")
 		}
-		if !worker && pull != nil && pull.HeadSHA != res.Start() {
+		if !worker && pull != nil && !res.StartedFrom(pull.HeadSHA) {
 			if !c.res.Stale() {
 				if err := c.step(keyStale.line(pull.HeadSHA)); err != nil {
 					return err

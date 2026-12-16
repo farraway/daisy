@@ -831,15 +831,15 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 			continue
 		}
 		t.Runs.Total++
-		outcome := res.Outcome()
+		outcome := res.LastOutcome()
 		stage := "batch"
-		if l := res.Label(); l != "" {
+		if l := res.LastLabel(); l != "" {
 			stage = strings.TrimPrefix(l, "swarm:")
 		}
 		started, ended := res.Span()
 		checkStarted, checkEnded := res.CheckSpan()
-		cost, costed := res.CostUSD()
-		_, model, _, _ := res.Persona()
+		cost, costed := res.LastCostUSD()
+		model := res.LastModel()
 		for _, span := range []struct {
 			stage    string
 			from, to time.Time
@@ -871,7 +871,7 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 		// none for a run with no persona line, which names the model, or
 		// no cached count.
 		est := metrics.Row{Model: model}
-		if u, ok := res.Cost(); ok && model != "" {
+		if u, ok := res.LastCost(); ok && model != "" {
 			usage(&est, u.in, u.out, u.cached)
 		}
 		if v, err := strconv.ParseFloat(est.CostEstimated, 64); err == nil {
