@@ -176,7 +176,7 @@ func (l *Launch) notesTask() string {
 	}
 	date := l.Time.UTC().Format("2006-01-02")
 	t := fmt.Sprintf(`Before you research a source, read its note if "# Research notes" lists one: the note names the commit or tag it describes and, for a declared repository, how many commits it has moved since; trust it as far as that and its date allow, and check what changed rather than research it again. When you research a source other jobs may need (a library, an upstream release, a part of a declared repository this job does not change) and no note covers it at the commit you read, write what you found as a note: a file %s/<Subject-with-dashes>.md beginning with the lines "Subject: <what it describes>", "Source: <a declared repository's name, one of %s, or a URL> <the commit or tag you read>", "Written: %s by %s" and "Checked: %s", then a blank line and your findings under "## " headings. When you re-check a note, update its findings, its Source pin and its Checked line in place, keeping its Written line.`,
-		NotesMount, strings.Join(l.names(), ", "), date, by, date)
+		NotesMount, strings.Join(l.Cfg.RepoNames(), ", "), date, by, date)
 	if l.Role == declare.ArchitectRole {
 		t += ` Your plan's "## Research" then names the note rather than repeating it.`
 	}

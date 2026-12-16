@@ -217,7 +217,7 @@ func (l *Launch) task() string {
 	// with it.
 	builderPlan := func() { para(probesSentence); para(dependsSentence); add("%s", builderSentence); end = planClosing }
 	cur, open := l.current()
-	names := strings.Join(l.names(), ", ")
+	names := strings.Join(l.Cfg.RepoNames(), ", ")
 	switch {
 	case l.Batch != nil && l.Role == declare.QARole:
 		product := l.Cfg.Repos[0].Name
@@ -431,16 +431,6 @@ func (l *Launch) task() string {
 // 7.10, rule 5): the run's deadline and its timeout, and the file Daisy
 // writes at 80% of it.
 const deadlineSentence = `Your run is stopped at %s (%s after its start). If /job/io/deadline appears, 80%% of that time is used: write your output now, or, if the work cannot finish in the time left, write what you have and propose how to split it.`
-
-// commented: the issue has a counted comment (section 6).
-func (j *Job) commented() bool {
-	for _, c := range j.Issue.Comments {
-		if counted(commentEntry(c), j.SwarmLogin, j.Cfg.Trusted) {
-			return true
-		}
-	}
-	return false
-}
 
 // protected is the Task text's list: the run's repository's protected
 // paths for the worker, each declared repository's as `<name>: <paths>`
