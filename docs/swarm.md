@@ -1092,8 +1092,7 @@ removes one (it is reachable by a relabel interrupted between its two
 calls, section 10, or by the maintainer relabelling in the instant
 between Daisy's read of the labels, made right before each of its
 relabels, and its write: the forges have no compare-and-set).
-**The pull request carries the stage too** (the maintainer's instruction
-at Step 39): each pass of `apply`, an issue's current pull request, while
+**The pull request carries the stage too**: each pass of `apply`, an issue's current pull request, while
 open, is given the issue's stage label: when its own stage labels are
 not exactly that one,
 `Relabel(m, <one of its own other than the issue's, or "">, <the issue's>)`,
@@ -1119,9 +1118,7 @@ or changed by the copy, and no flag is copied.
 | `swarm:review-2-approved` | both reviews of the head approve: merge it | nobody (with the merge gate off, Daisy's merge step, section 12) |
 | `swarm:review-3-changes-requested` | a review of the head requested changes, or the approved head does not merge into `base` (T25) or failed its checks (T26) | worker |
 
-The seventh flag, `swarm:follow-up` (7.11, rule 6; built at Step R6-B
-of the plan implementing the 2026-11-19 swarm roadmap, before which
-there were six flags and seventeen labels), marks an issue Daisy files
+The seventh flag, `swarm:follow-up` (7.11, rule 6), marks an issue Daisy files
 with a merged pull request's non-blocking review findings; it is the
 only `swarm:*` label such an issue carries, so no role runs on it, and
 it is kept when the issue closes, so the scorecard finds it (7.11,
@@ -1156,10 +1153,8 @@ bullets of what the maintainer examines, drawn from the issue as it is
 then, the first `- Class: <class>.` (the job's class, below), a blank
 line and `Decide: <the verbs>.`; each bullet's quoted line
 is cut at 120 characters, `…` after the 119th, or before a Markdown
-link that would straddle it, so a link is kept whole or left out (Step
-S7a of the plan implementing the 2026-11-19 swarm roadmap; a link whose
-text holds `]` or whose target holds `)` excepted, decision 76's As
-built). With `swarm:blocked` it is the blocked gate,
+link that would straddle it, so a link is kept whole or left out (a link whose
+text holds `]` or whose target holds `)` excepted, decision [76](swarm/decisions/0076-the-gate-note-and-an-answer-without-a-commit.md)). With `swarm:blocked` it is the blocked gate,
 at whatever stage, its `<why>` `it is blocked, and only the maintainer
 unblocks it`, followed, while the issue's current pull request is open,
 by `; its pull request is [<owner>/<name>#<m>](<url>)` (The pull
@@ -1189,15 +1184,15 @@ or, with the plan read in memory, its run's `runs/<run>/io/builder.md`,
 is given its step alone.`; its `## Open Questions` as
 written, and the first line of each unindented line of its `## Risks`;
 deciding `swarm accept <n>`, `swarm class <n> routine` (after which Daisy
-accepts it), or a comment the architect revises from. *R2* (12.1,
-What `status` shows), *built at Step R2-A of the plan implementing the 2026-11-19 swarm roadmap*: the triage and plan gates' bullets gain
+accepts it), or a comment the architect revises from. The triage and plan gates'
+bullets (12.1, What `status` shows) also hold
 `- Depends:`, each dependency with where it stands, `#<m> (open,
 <stage>)`, `#<m> (open)` for an issue at no stage, `#<m> (closed)` or
 `#<m> (no issue)`, and `- Touches:`, the proposal's patterns at the
 triage gate and, at the plan gate (where both follow `- Class:`), each
 slice's as rule 2 reads them, each pattern once in slice order, either
-`none declared` when there is none. *R2*
-(12.1, rule 3), *built at Step R2-C of the plan implementing the 2026-11-19 swarm roadmap*: the merge gate's gain `- Merge check:
+`none declared` when there is none. The merge gate's
+bullets (12.1, rule 3) also hold `- Merge check:
 <passed|running|failed|queued> on <base> at <short sha>.`, read from the
 records on `base` as the mirror holds it (`queued` when none started),
 after `- Review rounds:`, for a repository with a check.
@@ -1217,8 +1212,7 @@ step posts it when it adds the flag, and a flag cleared and added again
 posts a new one; while the flag is on, it posts one only on an issue
 that was gated again since its newest gate note: blocked, that note not
 being the blocked gate's (an issue blocked at a gated stage, its flag
-already on, gets the blocked gate's note; Step S7b of the plan
-implementing the 2026-11-19 swarm roadmap, before which it got none);
+already on, gets the blocked gate's note, decision [76](swarm/decisions/0076-the-gate-note-and-an-answer-without-a-commit.md));
 not blocked, that note
 naming another stage (the issue moved by hand with the flag left on, or
 through two transitions within one `--once` pass), or being the blocked
@@ -1272,13 +1266,12 @@ The bare `swarm pause` and `swarm resume` still hold the whole swarm
 while that comment is among #n's newest by a maintainer (a login in
 `trusted` other than the swarm's: every `Blocked by` since the
 maintainer's newest other comment, so `block` run twice in a row holds
-by both, section 12.1, rule 1, *built at Step R2-A of the plan implementing the 2026-11-19 swarm roadmap*) and #m is open, nothing
+by both, section 12.1, rule 1) and #m is open, nothing
 launches on #n (section 6, rule 1). #m's close lifts its hold, and any
 later comment of the maintainer's on #n lifts them all but `swarm
 unblock`'s, after which the verb posts each `Blocked by #<m>` again
 while its #m is open, so the hold stands whether it
-was placed before the unblock or after it (Step SF-3 of the plan
-implementing the 2026-11-19 swarm roadmap); no rule reads `swarm:blocking` itself, which
+was placed before the unblock or after it; no rule reads `swarm:blocking` itself, which
 says on the forge which issues hold others. *Question:* set beside the
 stage by a worker's or a reviewer's question (T28), it makes the
 question's answerer, not the stage's role, the role that runs, until an
@@ -1303,8 +1296,8 @@ maintainer may relabel them by hand). An open issue carrying no stage,
 only a flag or a terminal, is no swarm issue: no rule launches on it,
 `status` counts it nowhere, and the pass only clears its `swarm:gated`.
 
-**The maintainer's mention** (Step 18 of the plan for the inbox
-requests F27–F35). Each reconciler note that puts its issue in
+**The maintainer's mention** (decision
+[136](swarm/decisions/0136-notify-not-poll.md)). Each reconciler note that puts its issue in
 `status`'s Waiting for you (section 11) ends with a blank line and `cc
 @<maintainer>`, the maintainer being the first login of `trusted` that
 is not the swarm's (section 3), so the forge notifies the maintainer
@@ -1338,8 +1331,7 @@ item `status`'s Waiting for you names it by (`triage`, `plan`,
 the code's one function both call), each notes branch `status` lists,
 each repository it lists under `no check` (section 3, A merge with no
 check), each it lists under `ci differs` (7.9, The comparison with
-CI; from Step R3-5 of the plan implementing the 2026-11-19 swarm
-roadmap), and a pause the swarm took on two faults in a row (7.7), its
+CI), and a pause the swarm took on two faults in a row (7.7), its
 `<state>/paused` line holding `: swarm fault: ` (a pause of the
 maintainer's is his own, and tells nothing). An issue's item is known
 by the issue, the item and the comment id of the reconciler's note
@@ -1369,10 +1361,10 @@ together) shown then only, and the item is not told again: it stays in
 `status` and, for an issue, in the forge's notification of its
 mention. A read that fails (the forge's lists or an issue, the
 mirror's branches, `<state>/notified`) is `⚠ notify: <error>; nothing
-told this pass`, the record kept. *R4* (7.10, rule 1), *built at Step R4-A of the plan implementing the 2026-11-19 swarm roadmap*: each line of `<state>/capacity` is an item too, known by the line, told as `<owner>/<repo> capacity: <provider>/<credential> <model> unavailable until <time>: <reason>`. Notify runs paused or not, and not
+told this pass`, the record kept. Each line of `<state>/capacity` (7.10, rule 1) is an item too, known by the line, told as `<owner>/<repo> capacity: <provider>/<credential> <model> unavailable until <time>: <reason>`. Notify runs paused or not, and not
 in a pass a signal ended. Without `notify` nothing is read or written;
-added later, it tells what waits at its first pass. For ntfy, the
-plan's example is `"notify": ["ntfy", "publish", "<topic>"]`, the CLI
+added later, it tells what waits at its first pass. For ntfy, an
+example is `"notify": ["ntfy", "publish", "<topic>"]`, the CLI
 publishing the line piped to it (*not established as of 2026-11-15*:
 no recorded run has used it); `["curl", "-sS", "-d", "@-",
 "https://ntfy.sh/<topic>"]` posts its stdin as the message with curl
@@ -1471,7 +1463,7 @@ review-1-in-progress again; the adversary's failure takes it back there
 too, and the adversary is launched again, the sympathetic reviewer
 still waiting for its approval.
 
-**The rename (Step 15 of the swarm build).** Until then the stages were
+**The rename.** Before 2026-11-07 the stages were
 `swarm:proposed`, `swarm:ready`, `swarm:planning`, `swarm:planned`,
 `swarm:in-review`, `swarm:approved` and `swarm:reviewed`, now
 `swarm:proposal-posted`, `swarm:proposal-accepted`,
@@ -1510,8 +1502,7 @@ moves a consumer's pin to an upstream slice's change comes after it and
 names its merged commit, listed with each earlier pull request (section
 7.3; decision [51](swarm/decisions/0051-dependency-order-and-pins.md)).
 
-**The pull requests on the issue** (Step 7 of the plan for the inbox
-requests F27–F35; decision [126](swarm/decisions/0126-the-pull-requests-on-the-issue.md)). Daisy keeps one block in the
+**The pull requests on the issue** (decision [126](swarm/decisions/0126-the-pull-requests-on-the-issue.md)). Daisy keeps one block in the
 issue body listing the issue's swarm pull requests, a view for the
 maintainer, which the forge does not give across repositories:
 
@@ -1614,11 +1605,11 @@ nothing: their trigger is the maintainer's decision.
 | T34 | `swarm:blocked` set, at `swarm:plan-1-accepted` with an accepted plan or at a review stage (`swarm:review-0-ready`, `swarm:review-1-in-progress`, `swarm:review-2-approved`, `swarm:review-3-changes-requested`), the round limit's second note among them | `swarm:blocked` cleared, the stage kept | G4 | the maintainer amends the plan of a blocked issue (section 6, The amendment): at the next pass the architect, not the stage's role, runs on the pending amendment request, and its amendment, posted on the open pull request, reopens the head, so at the round limit's second note the adversary reviews it again against the amended plan | the maintainer: `daisy swarm amend <n> <text>`, `Comment(n, "Amendment: <text>")` first, then `Blocked by #<m>` again when the comment would end an open #m's hold, as T18's `unblock` posts it, then `Relabel(n, "swarm:blocked", "")` |
 | T35 | `swarm:review-2-approved` | `swarm:review-0-ready` | — | the architect's run on a pending amendment request (section 6, The amendment) succeeds with an amendment while the current pull request is open: its post there reopens the approved head, which merges only once both reviewers approve it again (the maintainer's ruling of 2026-12-03), so the pair reviews it again from the next pass, no block and no maintainer's step | Daisy: `Comment(n, <the amendment>)`, `Comment(m, <the amendment>)`, then `Relabel(n, "swarm:review-2-approved", "swarm:review-0-ready")` |
 
-*R2* (12.1, rule 3), *built at Step R2-B of the plan implementing the 2026-11-19 swarm roadmap*: one transition is added, **T32**, `swarm:review-2-approved` to `swarm:review-3-changes-requested`, its row joining this table, and the explorer's, when it is built: the merge check of the approved head, the repository's check on the commit that merges it into `base` as it is now, fails, after 7.9's one rerun of a classified failure; Daisy's merge queue, under either gate, posts `Comment(m, <reconciler note naming the log>)` and relabels the issue; the worker merges `base`, fixes what fails, and the pair reviews the new head as any revision (T12, then T9 or T10); no block, each round counted towards the round limit (T11). A conflict the queue's merge finds is T25, sent back before the check, whichever the merge gate. A merge check that fails in the environment after its rerun is T17 from `swarm:review-2-approved`, which T17's row does not list as a from-stage until the build: the issue blocked, the stage kept, the note naming the reason, nothing posted on the pull request.
+**T32** (12.1, rule 3), `swarm:review-2-approved` to `swarm:review-3-changes-requested`, is Daisy's merge queue's, its row not yet in this table nor in the explorer's: the merge check of the approved head, the repository's check on the commit that merges it into `base` as it is now, fails, after 7.9's one rerun of a classified failure; Daisy's merge queue, under either gate, posts `Comment(m, <reconciler note naming the log>)` and relabels the issue; the worker merges `base`, fixes what fails, and the pair reviews the new head as any revision (T12, then T9 or T10); no block, each round counted towards the round limit (T11). A conflict the queue's merge finds is T25, sent back before the check, whichever the merge gate. A merge check that fails in the environment after its rerun is T17 from `swarm:review-2-approved`, which T17's row does not list as a from-stage: the issue blocked, the stage kept, the note naming the reason, nothing posted on the pull request.
 
-*R6* (7.11, rule 8; *built at Step R6-D of the plan implementing the 2026-11-19 swarm roadmap*): one transition is added, **T33**, its row in this table and in the explorer's: the architect's `OVERRULED:` at the round limit's first time returns the issue from the stage T11 gave it to `swarm:review-1-in-progress`, the head standing as the adversary's approval would; T11's moves are unchanged, its architect judging the last round before it revises (7.11, The round limit). T32's number is R2's, not yet built. A swarm pull request the forge reports merged, which T13, T14, T15 and a merge on the forge all lead to, has its non-blocking review findings filed as a follow-up issue as the issue's pull requests are listed (The pull requests on the issue, below), before the block's write that shows it merged, by `swarm merge`, under the maintainer's token, where the verb merged it (7.11, rule 6, Follow-ups; built at Step R6-B of the plan implementing the 2026-11-19 swarm roadmap).
+**T33** (7.11, rule 8) has its row in this table and in the explorer's: the architect's `OVERRULED:` at the round limit's first time returns the issue from the stage T11 gave it to `swarm:review-1-in-progress`, the head standing as the adversary's approval would; T11's moves are as its row gives them, its architect judging the last round before it revises (7.11, The round limit). A swarm pull request the forge reports merged, which T13, T14, T15 and a merge on the forge all lead to, has its non-blocking review findings filed as a follow-up issue as the issue's pull requests are listed (The pull requests on the issue, above), before the block's write that shows it merged, by `swarm merge`, under the maintainer's token, where the verb merged it (7.11, rule 6, Follow-ups).
 
-*R5(c)* (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but for T17's widening and the amendment's own collection, built at Step O7-B4 of the plan implementing the 2026-11-19 swarm roadmap, its post on the pull request reopening the head since Step O7-B5, and T34, built at Step O7-B7): one transition is added, **T34**, its row in this table and in the explorer's: `daisy swarm amend` on a blocked issue lifts the block as `unblock` does, at the round limit's second note too (the maintainer's ruling of 2026-12-03, reversing decision 191's refusal there), the pending request then running the architect, not the stage's role. Two rows widen at the build: T17, from the stage the architect's run on a pending request was launched on, which no in-progress stage replaced (its `BLOCKED:`, or its failure); and T29, whose answer beginning `AMENDMENT:` is also collected as an amendment and posted on the current pull request while it is open, `Comment(m, <the amendment>)`. An amendment's own collection moves no label but at `swarm:review-2-approved`, so it is no row elsewhere: `Comment(n, <the amendment>)`, then `Comment(m, <the amendment>)` while the current pull request is open; there it is **T35**, built at Step O7-B11, its row in this table and in the explorer's: the amendment posted on the open pull request sends the approved head back to `swarm:review-0-ready` (the maintainer's ruling of 2026-12-03), where Step O7-B10 left it to the merge step's refusal (T16) and the maintainer's relabel.
+**T34** (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md)) has its row in this table and in the explorer's: `daisy swarm amend` on a blocked issue lifts the block as `unblock` does, at the round limit's second note too (the maintainer's ruling of 2026-12-03, reversing decision 191's refusal there), the pending request then running the architect, not the stage's role. Two rows are wider for the amendment: T17, from the stage the architect's run on a pending request was launched on, which no in-progress stage replaced (its `BLOCKED:`, or its failure); and T29, whose answer beginning `AMENDMENT:` is also collected as an amendment (its post on the current pull request while it is open, `Comment(m, <the amendment>)`, not yet built: section 6, The amendment). An amendment's own collection moves no label but at `swarm:review-2-approved`, so it is no row elsewhere: `Comment(n, <the amendment>)`, then `Comment(m, <the amendment>)` while the current pull request is open; there it is **T35**, its row in this table and in the explorer's: the amendment posted on the open pull request sends the approved head back to `swarm:review-0-ready` (the maintainer's ruling of 2026-12-03).
 
 The maintainer may also relabel any issue to any stage at any time; the
 next pass reads the new label and the role rule decides from there. That
@@ -1721,9 +1712,8 @@ note (section 5) reports on no run: its first line is
 5, The job class), `<!-- daisy-swarm role=reconciler kind=auto -->`
 then `**reconciler:** auto at …`; nor does a continuation (7.5, The
 posting rule), `<!-- daisy-swarm role=reconciler kind=continued -->`
-then `Continued from …`; nor does the capacity note (R4, 7.10, The
-note; built at Step R4-A of the plan implementing the 2026-11-19 swarm
-roadmap), `<!-- daisy-swarm role=reconciler kind=capacity -->` then
+then `Continued from …`; nor does the capacity note (7.10, The
+note), `<!-- daisy-swarm role=reconciler kind=capacity -->` then
 `**reconciler:** the <role> runs on …`; nor does a command's answer (The
 comment commands, below), whose first line,
 `<!-- daisy-swarm role=reconciler kind=command of=<id> -->`, names the
@@ -1741,10 +1731,9 @@ own forge account, never the maintainer's (section 8, rule 5), so
 authorship tells the swarm's entries from the maintainer's at a glance;
 the marker names the role and run, and the author check keeps any other
 login's text, a maintainer's included, from passing as the swarm's. A
-table test asserts both (Step 28).
+table test asserts both.
 
-A follow-up issue's (7.11, rule 6; built at Step R6-B of the plan
-implementing the 2026-11-19 swarm roadmap) body reports on no run
+A follow-up issue's (7.11, rule 6) body reports on no run
 either: its first line is `<!-- daisy-swarm
 role=reconciler kind=follow-up -->` and its second `**reconciler:**
 follow-up of …`, the swarm's when its author is `<swarm-login>`, as the
@@ -1765,8 +1754,7 @@ is never "the newest entry" either. The maintainer's comments are counted throug
 holds the maintainer's logins and the swarm's. A body, a review or a
 line comment holding a command line is no command comment, since
 commands are read from comments alone (The comment commands), and is
-counted as any entry is (Step S10 of the plan implementing the 2026-11-19 swarm roadmap, decision [183](swarm/decisions/0183-a-command-is-a-comments.md); before it, every entry holding a
-command line was left uncounted).
+counted as any entry is (decision [183](swarm/decisions/0183-a-command-is-a-comments.md)).
 
 `<k>`, a run's number, counts per issue and role: one more than the
 largest among `<state>/runs/<n>-<role>-*` and the markers `role=<role>` in
@@ -1793,8 +1781,8 @@ when all of these hold:
    only a flag or a terminal is no swarm issue); n carries neither
    `swarm:blocked` (which the maintainer's comment answering it lifts
    first, in the same pass: The maintainer's word, below) nor
-   `swarm:paused`; and n has no open dependency (section 12.1, rule 1,
-   *built at Step R2-A of the plan implementing the 2026-11-19 swarm roadmap*): no issue `<m>` of `forge.repo` that is open
+   `swarm:paused`; and n has no open dependency (section 12.1, rule 1):
+   no issue `<m>` of `forge.repo` that is open
    (`Issue(m)`) is named by n's newest `Depends:` declaration or by a
    `Blocked by #<m>` (the comment `swarm block` posts, whitespace at
    either end aside) among n's newest comments by a login in `trusted`
@@ -1805,9 +1793,8 @@ when all of these hold:
    by #<m> names no issue; not held` (or `Depends: #<m>`), in the pass
    and in `status`, so one mistyped number does not stop every launch;
    a worker's first build of a slice does not overlap an open slice of
-   another issue, unless marked `Safe with:` (rule 2, built at that
-   step too); and, *R2* (12.1, rule 4), *built at Step R2-C of the plan implementing the 2026-11-19 swarm roadmap*, no
-   worker launches on a repository whose `base` is red, but on the
+   another issue, unless marked `Safe with:` (rule 2); and
+   (12.1, rule 4) no worker launches on a repository whose `base` is red, but on the
    fix's issue;
 2. no container labelled `daisy.swarm=<owner>/<repo>#<n>/…` is running,
    whatever its role (a worker run's check included), and no run on n has
@@ -1822,7 +1809,7 @@ when all of these hold:
    credential is `slots`, one of its slots is free: its lock is not
    held and no running container is labelled
    `daisy.credential=<provider>/<j>` (7.2), so a container whose `apply`
-   died keeps its slot. *R4* (7.10, rules 1, 3 and 4; rule 1's part built at Step R4-A of the plan implementing the 2026-11-19 swarm roadmap, rules 3's and 4's at Step R4-C): R has a credential
+   died keeps its slot. R has a credential (7.10, rules 1, 3 and 4)
    for one of its persona's entries, the persona then its `fallback`s,
    whose model `<state>/capacity` does not name on it, that the entry's
    `slots` allow and whose token budget is not reached; with none, R
@@ -1887,8 +1874,7 @@ request, The maintainer's word, below), counting only reviews submitted after th
 posted on the pull request reopens the head too (The amendment, below)
 but is no round: the pair completing on the head again after it
 completes the head's round, which the amendment never adds to (the
-maintainer's ruling of 2026-12-03; Step O7-B9 of the plan implementing
-the 2026-11-19 swarm roadmap). An answer without a commit is
+maintainer's ruling of 2026-12-03). An answer without a commit is
 a comment of the swarm's on the pull request marked `role=worker` whose
 text begins `NO CHANGE:` (7.6): the worker's revision that needs no
 change to the code (a run from kept commits not yet on the branch
@@ -1908,16 +1894,14 @@ its own `max_rounds`, and a plan revised after the limit (T11) starts
 the count again.
 
 What blocks in a round is a fixed list in the reviewers' Task text
-(7.11, rule 1; built at Step R6-A of the plan implementing the
-2026-11-19 swarm roadmap). A blocking finding is *closed* when its own
+(7.11, rule 1). A blocking finding is *closed* when its own
 reproduction passes on the head, or it is answered with a reason the
 reviewer accepts; from round 2 only an earlier blocking finding not
 closed, a fault the revision introduced or a claim the head fails blocks
-(7.11, rule 5; the same step). The count of rounds, what completes one
-and `max_rounds` are unchanged.
+(7.11, rule 5). The count of rounds, what completes one
+and `max_rounds` are as above.
 
-**The rulings** (Step 9 of the plan for the inbox requests F27–F35;
-decision [128](swarm/decisions/0128-a-ruling-re-opens-a-plan.md)). A ruling (an ADR) that lands while a job is
+**The rulings** (decision [128](swarm/decisions/0128-a-ruling-re-opens-a-plan.md)). A ruling (an ADR) that lands while a job is
 built can make the rest of its plan wrong, which a worker otherwise
 finds only by blocking on it. At step 5 of each pass (section 11), the
 swarm not paused, an open issue at `swarm:plan-1-accepted` that rule 1
@@ -1982,8 +1966,7 @@ the slice after the largest with a pull request, by the revised plan.
 `rulings` `[]` on every repository, or no ruling changed, leaves the
 pass as it was.
 
-**The re-plan** (Step 20 of the plan for the inbox requests F27–F35;
-decision [138](swarm/decisions/0138-re-plan-on-request.md)). The maintainer may want the rest of a plan
+**The re-plan** (decision [138](swarm/decisions/0138-re-plan-on-request.md)). The maintainer may want the rest of a plan
 written again without a ruling having changed (a direction that came
 up while slices were built), and without blocking the issue to get a
 comment read. A *re-plan request* is the maintainer's word (The
@@ -1997,9 +1980,8 @@ rulings, above: rule 1 not holding it, no `swarm:question`, nothing on
 it under rule 2, its current pull request not open) whose thread holds
 an accepted plan and a re-plan request after the basis (the
 architect's newest word on the plan, The rulings) in the thread's
-order, so that one posted in the basis's second counts (Step S5 of the
-plan implementing the 2026-11-19 swarm roadmap; before it, a request
-had to be posted at a later time), runs the architect
+order, so that one posted in the basis's second counts (decision
+[180](swarm/decisions/0180-three-reconcile-edges.md)), runs the architect
 in the worker's place, with no note of Daisy's (the request is the
 counted entry rule 3 reads, so the architect runs once its own word is
 not the newest), launched on `swarm:plan-1-accepted`, its Task text
@@ -2021,8 +2003,7 @@ the worker reads it under `# Direction` as any comment (which is why
 comment as any other, the architect planning or revising from it as
 the newest counted entry.
 
-**The question** (Step 12 of the plan for the inbox requests F27–F35;
-decision [130](swarm/decisions/0130-swarm-question.md)). A member that cannot go on without a fact the
+**The question** (decision [130](swarm/decisions/0130-swarm-question.md)). A member that cannot go on without a fact the
 plan and the thread do not give asks for it rather than guessing, and
 the swarm answers from what it holds before the maintainer is asked. A
 worker's or a reviewer's run whose output's first line begins
@@ -2087,26 +2068,13 @@ pass after the answer, the architect answering the question first.
 has reached the maintainer, as `question #<n> (<class>)` in place of
 `blocked` (section 11); below that it waits for no one but the swarm.
 
-**The amendment** (Step O7-design of the plan implementing the
-2026-11-19 swarm roadmap, R5(c); the maintainer's rulings of
-2026-12-03; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but
-for the plan-changing answer, built at Step O7-B1 of that plan (offered
-to the architect by its Task text since Step O7-B8), and the
-reads of it, `# Job`'s count, `# Questions` and the owner's
-`AMENDMENT:` off its stage, built at Step O7-B2, the pending
-request's launch and its absence from `# Direction` and `# Questions`,
-built at Step O7-B3, and the request's amendment collected and posted
-on the issue and the open pull request, built at Step O7-B4, and the
-post's reopening of the head and the builder plan's re-issue, built at
-Step O7-B5, the reopening counting no round since Step O7-B9,
-holding the merge of a head it reopened since Step O7-B10 and sending
-an approved head back to review since Step O7-B11, and the
-verb, built at Steps O7-B6 and O7-B7; the
-plan-changing answer's post on the pull request remains ahead of its
-build).
+**The amendment** (the maintainer's rulings of 2026-12-03; decision
+[191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md);
+all of it built but the plan-changing answer's post on the pull
+request).
 A plan is corrected between plans by a numbered *amendment*: a text of
-the architect's, checked as a plan is (its claims and their probes,
-R5(a)), that Daisy collects into the job's workspace as
+the architect's, checked as a plan is (its claims and their probes),
+that Daisy collects into the job's workspace as
 `amendments/<a>.md` and applies to `plan.md` after the accepted plan
 (7.8), so every role reads it there, and posts on the issue and, while
 it is open, on the current pull request. Two runs write one, and no
@@ -2170,8 +2138,7 @@ as any other (`daisy swarm amend` refuses there). With the current pull
 request open, `replan` still refuses (The re-plan, above): the plan is
 corrected meanwhile by an amendment.
 
-**The comment commands** (Step 13 of the plan for the inbox requests
-F27–F35; decision [131](swarm/decisions/0131-the-comment-commands.md)). The maintainer steers the swarm from
+**The comment commands** (decision [131](swarm/decisions/0131-the-comment-commands.md)). The maintainer steers the swarm from
 the forge with section 11's verbs. A **command** is a line of a comment
 that is `/swarm` alone or followed by a space or a tab and its words,
 whitespace at its ends aside, indented at most three spaces and outside
@@ -2193,8 +2160,7 @@ from `<state>/env` or the environment (section 8, rule 5): `triage`,
 `accept`, `class routine|architecture`, `approve`, `merge`, `unblock
 [--cause <word>] [--start base] <comment...>`, `block --by <m>`, `pause`, `resume`, `replan
 [direction...]`, `amend [--cause <word>] <text...>` (section 11, daisy
-swarm amend; built at Step O7-B7 of the plan implementing the
-2026-11-19 swarm roadmap) and `close [comment...]`, none taking `<n>`, each also
+swarm amend) and `close [comment...]`, none taking `<n>`, each also
 taking `--type <type>` right after its name (`/swarm unblock --type I2
 <comment...>`), which records the intervention once the verb's writes
 are made, the answer's last line saying so (section 11, The
@@ -2260,8 +2226,7 @@ commands come before the role rule, so the pass reads what they wrote:
 the issue and its pull requests are read again once one ran, an issue
 moved to a stage later in section 5's order is decided there in the
 same pass (`/swarm accept` runs the worker in it), and one held is held
-(`/swarm pause` launches no one on it). **No member answers a command
-(R4):** neither a command comment nor its answer is counted (Trust,
+(`/swarm pause` launches no one on it). **No member answers a command:** neither a command comment nor its answer is counted (Trust,
 above), and neither is a `Blocked by #<m>` nor a maintainer's word that
 lifts a block (rule 1; section 5's blocked gate note); a comment a verb
 posts, `unblock`'s, `close`'s or `replan`'s, is the maintainer's as at
@@ -2274,14 +2239,13 @@ pull request `## Thread` as any trusted comment does (not under `#
 Questions`, which shows counted comments alone); an answer shows in no
 prompt.
 
-**The maintainer's word** (Step 14 of the plan for the inbox requests
-F27–F35; decision [132](swarm/decisions/0132-the-maintainers-word.md)). A plain comment of the maintainer's
+**The maintainer's word** (decision [132](swarm/decisions/0132-the-maintainers-word.md)). A plain comment of the maintainer's
 reaches the swarm wherever a member will read it. The *maintainer's
 word* is a counted entry (Trust, above) by a login in `trusted` other
 than the swarm's, so no class statement and no command comment, that
 is no `Blocked by #<m>`, which keeps its meaning (rule 1). Nothing of
 the swarm's, its notes, gate notes and answers among them, is ever one,
-so no note of Daisy's lifts a block or wakes a member (R4).
+so no note of Daisy's lifts a block or wakes a member.
 
 *A block answered.* At step 5 of each pass (section 11), paused or not
 and at any stage, after the comment commands and before rule 1, an open
@@ -2356,8 +2320,8 @@ the issue thread again: the next slice's worker under `# Direction`, or
 the architect after T11). At `swarm:review-2-approved` a comment wakes
 no member and does not hold the merge step: to hold a merge, the
 maintainer pauses the issue (`/swarm pause`, `swarm pause <n>`) or
-relabels it. Which role a comment there should wake is open (the plan's
-Open Questions): the worker or the reviewers would each need a
+relabels it. Which role a comment there should wake is open:
+the worker or the reviewers would each need a
 transition out of `swarm:review-2-approved`, which changes what the
 merge gate decides.
 
@@ -2370,8 +2334,7 @@ no issue to wait on: it runs as issue 0 when no container labelled
 condition holds. Unless a member slot is free (rule 4: `max_members`
 running, those the pass started counted), the swarm unpaused and no
 signal come, the trigger reads nothing: no brief, no pacing reading and
-no prompt reading (section 11, apply, step 7; from Step D7 of the plan
-implementing the 2026-11-19 swarm roadmap, decision
+no prompt reading (section 11, apply, step 7; decision
 [173](swarm/decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md)).
 While no brief is `active` the trigger is held, as it is
 by `owner-held`, and nothing is written: the owner proposes toward a
@@ -2397,8 +2360,8 @@ backlog with nothing left to propose does not relaunch the owner every
 pass. So the owner cannot propose past a milestone whose remaining jobs
 are all open issues: its Task text (7.4) never proposes what an open
 issue already covers, so the run writes `BLOCKED:`. **The hold
-released by its issues** (Step 17 of the plan for the inbox requests
-F27–F35): the Task text asks a run whose remaining work waits on open
+released by its issues** (decision
+[135](swarm/decisions/0135-the-owners-hold-released-by-its-issues.md)): the Task text asks a run whose remaining work waits on open
 issues to write `BLOCKED: waiting on #<n>, #<m>: <why>` (`waiting on`
 in either case, the numbers separated by commas, then a colon); its
 collection reads each named issue (`Issue(m)`) and records those the
@@ -2418,23 +2381,23 @@ itself: it waits for `swarm resume`, as before, so a run that names
 only closed issues is not run again into the same `BLOCKED:`. An
 issue a hold waits on that later names no issue holds nothing, as a
 dependency the forge does not hold holds nothing (section 12.1, rule
-1; the maintainer's ruling of 2026-11-26, built at Step R2-A): a warning
+1; the maintainer's ruling of 2026-11-26): a warning
 at each pass, `⚠ owner batch: #<m>, which its hold waits on, names no
 issue; not waited on`, and the hold released once every other issue it
 waits on is closed. The release lifts no
 pause: `<state>/paused`, the maintainer's or a fault's, stays until
 `swarm resume`, and while it does the trigger stays held though
 `owner-held` is gone. A swarm fault (7.7) in a batch run writes no
-`owner-held`. *R2* (12.1, rule 5), *built at Step R2-A of the plan implementing the 2026-11-19 swarm roadmap*: the owner proposes work that waits on
+`owner-held`. The owner (12.1, rule 5) proposes work that waits on
 open issues with a `Depends:` line, the job held until they close,
 rather than holding its batch; a hold's `waits` line is read as issue
 0's dependencies, by the one test an issue's dependencies are read by
 (`openIssues`), an issue the forge does not hold holding nothing in
-either. *R2* (12.1, The red main), *built at Step R2-C of the plan implementing the 2026-11-19 swarm roadmap*: a red
-`base` releases `owner-held` once per red commit, the batch's first
+either. A red `base` (12.1, The red main)
+releases `owner-held` once per red commit, the batch's first
 proposals being the fixes.
 
-**The QA trigger** (talk A17; decision [151](swarm/decisions/0151-a-qa-run-after-merges.md)). The
+**The QA trigger** (decision [151](swarm/decisions/0151-a-qa-run-after-merges.md)). The
 QA (section 4) runs only when `swarm.json` declares it
 (`qa`, section 3): it uses the product as its users do after its
 changes land, and reports what fails as proposals, which the gates then
@@ -2453,10 +2416,8 @@ off, so the mirror may hold it off the branch or not at all; `git
 merge-base --is-ancestor`), which `apply` warns of on stderr once a
 process, `⚠ qa: <name>'s <base> no longer holds <short sha>, the commit
 the last exploration explored (it was force-pushed): its merges are
-counted from the branch's start` (Step S4 of the plan implementing the
-2026-11-19 swarm roadmap, decision
-[179](swarm/decisions/0179-the-qa-after-a-force-push.md); before it, `rev-list` failed the pass while
-the mirror lacked the commit):
+counted from the branch's start` (decision
+[179](swarm/decisions/0179-the-qa-after-a-force-push.md)):
 `qa.merges` commits or more on the branch's first-parent line
 (`git rev-list --count --first-parent <base> ^<explored>` in the
 mirror, so a merge commit, a squash or a fast-forward counts as the
@@ -2487,8 +2448,7 @@ when they still number enough. A swarm fault (7.7) writes no
 `qa` declared no QA runs: Daisy picks no number of merges
 and no tag. Unless a member slot is free (rule 4), the swarm unpaused
 and no signal come, the QA trigger reads nothing, as the owner's: no
-mirror's commits and no prompt reading (section 11, apply, step 7; from
-Step D7 of the plan implementing the 2026-11-19 swarm roadmap, decision
+mirror's commits and no prompt reading (section 11, apply, step 7; decision
 [173](swarm/decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md)).
 
 ## 7. Members
