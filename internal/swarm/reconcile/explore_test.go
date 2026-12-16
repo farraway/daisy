@@ -37,7 +37,7 @@ var exploreDepth = flag.Int("explore.depth", 5, "the lifecycle explorer's bound,
 // pull request merged with a check failed or pending on its head, that
 // no member launched on an issue blocked, paused or held by a `Blocked
 // by #<m>`, and that every label Daisy wrote is a row of section 5's
-// table (sectionFive). The first violation fails the test with the
+// table (lifecycle.Transitions). The first violation fails the test with the
 // shortest sequence that reaches it.
 func TestExploreLifecycle(t *testing.T) {
 	start := time.Now()
@@ -820,4 +820,54 @@ func TestReviewerBlockedPostsOnThePull(t *testing.T) {
 		}
 	}
 	t.Errorf("the adversary's BLOCKED: is not on the pull request: %v", cs)
+}
+
+// allowed matches the write that took an issue from before to after
+// against section 5's table: each move it makes (the stage left for the
+// stage or terminal written, a close, each flag set or cleared) is
+// matched alone with the rows of Daisy's that make it under the gates,
+// and taken is each move with those rows; why is "" when every move has
+// one. swarm:gated is step 8's, by the predicate (section 5, Gated), and
+// is no row; the flags removed from a closed issue are the close's (T15,
+// T19).
+func (w *world) allowed(before, after forge.Issue) (taken map[string]string, why string) {
+	from, _ := StageOf(before)
+	to, _ := StageOf(after)
+	if from == "" {
+		from = "no stage"
+	}
+	if to == "" {
+		to = "no stage"
+	}
+	var moves []string
+	if before.Open && !after.Open {
+		moves = append(moves, lifecycle.Closed)
+	}
+	for _, l := range after.Labels {
+		if !slices.Contains(before.Labels, l) && (l == lifecycle.Done || l == lifecycle.Rejected) {
+			to = l
+		}
+	}
+	if from != to {
+		moves = append(moves, to)
+	}
+	for _, l := range after.Labels {
+		if !slices.Contains(before.Labels, l) && slices.Contains(lifecycle.Flags, l) && l != lifecycle.Gated {
+			moves = append(moves, lifecycle.Set(l))
+		}
+	}
+	for _, l := range before.Labels {
+		if !slices.Contains(after.Labels, l) && slices.Contains(lifecycle.Flags, l) && l != lifecycle.Gated && after.Open {
+			moves = append(moves, lifecycle.Clear(l))
+		}
+	}
+	taken = map[string]string{}
+	for _, m := range moves {
+		rows := lifecycle.Rows(from, m, lifecycle.Gates(w.s.Cfg.Gates))
+		if len(rows) == 0 {
+			return taken, "no row of section 5's table moves " + from + " to " + m + " by Daisy"
+		}
+		taken[from+" → "+m] = strings.Join(rows, "/")
+	}
+	return taken, ""
 }

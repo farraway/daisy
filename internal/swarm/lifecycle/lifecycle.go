@@ -1,11 +1,12 @@
 // Package lifecycle is the swarm's state machine on the forge
 // (docs/swarm.md section 5): the stage labels an open swarm issue carries
-// one of, the flags beside the stage and the terminals that replace it at
-// the close. It is the vocabulary alone, importing nothing of the swarm:
+// one of, the flags beside the stage, the terminals that replace it at
+// the close, and the table of transitions between them, T1–T35, with its
+// one lookup (Rows). It is data alone, importing nothing of the swarm:
 // the forge adapter ensures the labels, the reconciler and the
 // maintainer's verbs write them, and the guards that decide when a
-// stage moves (the gates, the rounds, the holds) are the reconciler's
-// code.
+// transition is made (the gates' reads, the rounds, the holds) are the
+// reconciler's code.
 package lifecycle
 
 import (
