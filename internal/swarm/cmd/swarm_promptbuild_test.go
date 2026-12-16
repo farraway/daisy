@@ -167,7 +167,7 @@ func TestSwarmPromptBuild(t *testing.T) {
 	}
 	want = ""
 	for _, r := range declare.Roles {
-		want += "  Unchanged prompts/" + r + ".md\n"
+		want += "  Unchanged prompts/" + string(r) + ".md\n"
 	}
 	if want += "  Nothing to commit\n"; s.stdout.String() != want || gitIn(t, up, "rev-parse", "main") != head {
 		t.Errorf("current:\n%s", s.stdout.String())
@@ -234,24 +234,24 @@ func TestSwarmPromptBuildRewritesTheDefaultsBeforeTheRunsFolder(t *testing.T) {
 	git(t, s.root, "init", "-q")
 	git(t, s.root, "commit", "-q", "--allow-empty", "-m", "the root")
 	for _, r := range declare.Roles {
-		b, err := os.ReadFile(filepath.Join("testdata", "prompts-8fbb98a", r+".md"))
+		b, err := os.ReadFile(filepath.Join("testdata", "prompts-8fbb98a", string(r)+".md"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !strings.Contains(string(b), " /work") {
 			t.Fatalf("testdata %s.md names no /work: not the earlier default", r)
 		}
-		s.write("prompts/"+r+".md", string(b))
+		s.write("prompts/"+string(r)+".md", string(b))
 	}
 	s.publish("the defaults of 8fbb98a")
 	if err := s.promptBuild(); err != nil {
 		t.Fatalf("prompt build: %v\n%s", err, s.stdout.String())
 	}
 	for _, r := range declare.Roles {
-		if line := "✓ Rebuilt prompts/" + r + ".md (an earlier default)\n"; !strings.Contains(s.stdout.String(), line) {
+		if line := "✓ Rebuilt prompts/" + string(r) + ".md (an earlier default)\n"; !strings.Contains(s.stdout.String(), line) {
 			t.Errorf("no %q in:\n%s", line, s.stdout.String())
 		}
-		if got := s.read("prompts/" + r + ".md"); got != declare.DefaultPrompts[r] || strings.Contains(got, " /work") {
+		if got := s.read("prompts/" + string(r) + ".md"); got != declare.DefaultPrompts[r] || strings.Contains(got, " /work") {
 			t.Errorf("prompts/%s.md:\n%s", r, got)
 		}
 	}

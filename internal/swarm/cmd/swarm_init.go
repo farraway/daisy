@@ -197,7 +197,7 @@ func writeSeeds(c *Context, at declare.Place, cfg declare.Config) (written []str
 func initFiles(cfg declare.Config) []string {
 	files := []string{"swarm.json"}
 	for _, role := range cfg.DeclaredRoles() {
-		files = append(files, filepath.Join("prompts", role+".md"))
+		files = append(files, declare.PromptFile("", role))
 	}
 	for _, r := range cfg.Repos {
 		files = append(files, reconcile.RepoNotesFile(r.Name))

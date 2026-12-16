@@ -36,7 +36,7 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Job) error) error {
 		return nil
 	}
 	fs := s.O.FS()
-	if _, err := fs.Stat(s.state().Held("owner")); err == nil {
+	if _, err := fs.Stat(s.state().Held(string(declare.OwnerRole))); err == nil {
 		return nil
 	}
 	runs, err := Runs(fs, s.state())
@@ -96,11 +96,11 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Job) error) error {
 	if b.Closed, err = s.recentlyClosed(b.active()); err != nil {
 		return err
 	}
-	persona, parts, err := s.persona("owner")
+	persona, parts, err := s.persona(declare.OwnerRole)
 	if err != nil {
 		return err
 	}
-	return launch(&Job{Cfg: s.Cfg, Host: s.Cfg.Forge.ForgeHost(), SwarmLogin: s.SwarmLogin, Role: "owner", K: NextK(runs, 0, "owner", nil),
+	return launch(&Job{Cfg: s.Cfg, Host: s.Cfg.Forge.ForgeHost(), SwarmLogin: s.SwarmLogin, Role: declare.OwnerRole, K: NextK(runs, 0, declare.OwnerRole, nil),
 		Time: s.O.Now(), Persona: persona, Parts: parts, Batch: b})
 }
 
@@ -117,7 +117,7 @@ func (s *Swarm) qa(running []runner.Running, launch func(*Job) error) error {
 		return nil
 	}
 	fs := s.O.FS()
-	if _, err := fs.Stat(s.state().Held(declare.QARole)); err == nil {
+	if _, err := fs.Stat(s.state().Held(string(declare.QARole))); err == nil {
 		return nil
 	}
 	runs, err := Runs(fs, s.state())
@@ -544,7 +544,7 @@ func HoldWaits(held []byte) (k int, waits []int) {
 // nothing, as a dependency the forge does not hold (section 12.1, rule 1).
 func (s *Swarm) release() error {
 	fs := s.O.FS()
-	path := s.state().Held("owner")
+	path := s.state().Held(string(declare.OwnerRole))
 	held, err := fs.ReadFile(path)
 	if errors.Is(err, iofs.ErrNotExist) {
 		return nil
@@ -614,7 +614,7 @@ func (c *collection) batch() error {
 		return c.end("fault")
 	}
 	hold := func(reason, outcome string, waits []int) error {
-		path := s.state().Held(c.r.Role)
+		path := s.state().Held(string(c.r.Role))
 		body, until := "held "+stamp(s.O.Now())+": "+reason+"\n", ""
 		if len(waits) > 0 {
 			body += fmt.Sprintf("0-owner-%d waits %s\n", c.r.K, issueList(waits))
@@ -625,7 +625,7 @@ func (c *collection) batch() error {
 		}
 		what := "batch"
 		if qa {
-			what = "qa"
+			what = string(declare.QARole)
 		}
 		fmt.Fprintf(s.Out, "%s%s; %s held%s (%s)\n", c.head, reason, what, until, path)
 		return c.end(outcome)
@@ -785,7 +785,7 @@ func (c *collection) triage(out string, ps []Proposal) error {
 		if len(titles) > 0 {
 			proposed = "proposed for it: " + strings.Join(titles, ", ")
 		}
-		note := marker("reconciler", c.r.K) + fmt.Sprintf("The owner triaged this follow-up in its batch run %d: %s; %s.", c.r.K, tr.Why, proposed)
+		note := marker(reconciler, c.r.K) + fmt.Sprintf("The owner triaged this follow-up in its batch run %d: %s; %s.", c.r.K, tr.Why, proposed)
 		if k := len(is.Comments); k == 0 || is.Comments[k-1].Body != note {
 			if err := s.Forge.Comment(s.issueRef(tr.N), note); err != nil {
 				return err

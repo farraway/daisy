@@ -25,7 +25,7 @@ type Job struct {
 	Host       string // <forge-host>
 	SwarmLogin string
 	N, K       int
-	Role       string
+	Role       declare.Role
 	Label      string // the stage the run is launched on
 	Time       time.Time
 	Deadline   time.Time     // when the run is stopped, its start plus timeout, which its Task text names (section 7.10, rule 5)
@@ -43,7 +43,7 @@ type Job struct {
 	Notes []Note       // the research notes in the run's copy, with `notes`
 	Repos []RepoNote   // the swarm's notes about each repository the run works in (section 4), in a swarm repository's clone
 
-	Praxis  string // PraxisFile in the installed root, as read, for the roles that readsPraxis
+	Praxis  string // PraxisFile in the installed root, as read, for the roles that build (declare.Role.Builds)
 	Testing string // TestingFile there, as read
 
 	Resources []Listed   // each resource and reference path, as # Resources lists them (section 7.3)
@@ -58,7 +58,7 @@ type Job struct {
 	Question bool     // the architect's or the owner's run answers the issue's question (swarm:question, section 6)
 	Requests []Entry  // the architect's run checks these pending amendment requests (section 6, The amendment)
 	Start    Start    // a worker's: where its clone starts and why (section 7.8, The start)
-	Branches int      // the lines of the run's branches.md, for the roles that readsBranches (section 7.8, The open branches)
+	Branches int      // the lines of the run's branches.md, for the roles that read them (declare.Role.ReadsBranches) (section 7.8, The open branches)
 	mem      memory   // what # Job points to in the job's workspace, as readMemory read it
 	blocked  bool     // the launch blocked the issue on a file of the job's it cannot use, so the pair's second reviewer is not launched
 
@@ -124,7 +124,7 @@ func Render(j *Job) (system, prompt string) {
 	for _, p := range j.Parts {
 		sys = append(sys, "# Prompt part: "+p.Path, Shift(trim(p.Text), 1))
 	}
-	if readsPraxis(j.Role) {
+	if j.Role.Builds() {
 		for _, b := range [][2]string{{"# Praxis", j.Praxis}, {"# Testing", skillBody(j.Testing)}} {
 			if text := trim(b[1]); strings.TrimSpace(text) != "" {
 				sys = append(sys, b[0], Shift(text, 1))
@@ -140,7 +140,7 @@ func Render(j *Job) (system, prompt string) {
 // prompt is the run's prompt.md.
 func (j *Job) prompt(head string) string {
 	blocks := []string{"<!-- daisy-swarm prompt: " + head, j.repository()}
-	if j.Cfg.Notes && writesNotes(j.Role) {
+	if j.Cfg.Notes && j.Role.WritesNotes() {
 		blocks = append(blocks, "# Research notes", j.notes())
 	}
 	if j.Batch != nil {
@@ -148,18 +148,18 @@ func (j *Job) prompt(head string) string {
 	}
 	blocks = append(blocks, j.issue(), j.jobSection())
 	cur, open := j.current()
-	reviewer := j.Role == "adversary" || j.Role == "sympathetic"
+	reviewer := j.Role.Reviews()
 	switch {
-	case j.Role == "owner" || j.Role == "architect":
+	case j.Role.Answers():
 		blocks = append(blocks, "# Thread", j.thread())
 		switch {
-		case j.Role == "architect" && open:
+		case j.Role == declare.ArchitectRole && open:
 			blocks = append(blocks, j.earlier(), j.pullRequest(cur), "# Check", j.Check)
-		case j.Role == "architect" && j.Label == forge.PlanAccepted:
+		case j.Role == declare.ArchitectRole && j.Label == forge.PlanAccepted:
 			blocks = append(blocks, j.earlier())
 		}
 	default:
-		if j.Role == "worker" && j.Label == forge.PlanAccepted {
+		if j.Role == declare.WorkerRole && j.Label == forge.PlanAccepted {
 			blocks = append(blocks, "# Direction", j.direction())
 		}
 		blocks = append(blocks, j.questions(), j.earlier())
@@ -181,10 +181,6 @@ const (
 	TestingFile = "skills/testing/SKILL.md"
 )
 
-// readsPraxis is whether role's system.md carries praxis and the testing
-// skill: the roles that plan and build, the architect and the worker.
-func readsPraxis(role string) bool { return role == "architect" || role == "worker" }
-
 // praxis is PraxisFile and TestingFile read in the installed root.
 func (s *Swarm) praxis() (praxis, testing string, err error) {
 	var text [2]string
@@ -201,7 +197,7 @@ func (s *Swarm) praxis() (praxis, testing string, err error) {
 // persona is role's prompt, prompts/<role>.md, and the prompt parts
 // swarm.json adds to it, in its order, each read in the swarm
 // repository's clone (section 7.3).
-func (s *Swarm) persona(role string) (string, []PromptPart, error) {
+func (s *Swarm) persona(role declare.Role) (string, []PromptPart, error) {
 	fs := s.O.FS()
 	b, err := fs.ReadFile(declare.PromptFile(s.Place.Root, role))
 	if err != nil {
@@ -309,7 +305,7 @@ func (j *Job) newestArchitect(keep func(text string) bool) (Entry, Mark, bool) {
 	for _, c := range j.Issue.Comments {
 		ce := commentEntry(c)
 		text := swarmText(c.Body)
-		if mk, ok := Swarms(ce, j.SwarmLogin); ok && mk.Role == "architect" && onThePlan(text) && keep(text) {
+		if mk, ok := Swarms(ce, j.SwarmLogin); ok && mk.Role == declare.ArchitectRole && onThePlan(text) && keep(text) {
 			if !found || !c.Created.Before(e.Created) {
 				e, m, found = ce, mk, true
 			}
@@ -376,7 +372,7 @@ func (j *Job) repo(name string) declare.Repo {
 
 // RunRepo is the repository a worker or reviewer run works in.
 func (j *Job) RunRepo() string {
-	if j.Role == "worker" {
+	if j.Role == declare.WorkerRole {
 		_, r, _ := j.WorkerSlice()
 		return r
 	}
@@ -386,9 +382,9 @@ func (j *Job) RunRepo() string {
 
 // workRepo is the repository whose checkout is the member's working
 // directory (section 7.2's <W>): the run's, the first declared for a role
-// that clonesEvery repository; "" when none is declared.
+// that clones every repository (declare.Role.ClonesEvery); "" when none is declared.
 func (j *Job) workRepo() string {
-	if !clonesEvery(j.Role) {
+	if !j.Role.ClonesEvery() {
 		return j.RunRepo()
 	}
 	if names := j.names(); len(names) > 0 {
@@ -408,11 +404,11 @@ func (j *Job) repository() string {
 		lines = append(lines, fmt.Sprintf("- Clone %s: %s/%s, branch %s, base %s, %s", path, owner(j.Cfg), name, branch, j.Cfg.Base, check))
 	}
 	switch {
-	case clonesEvery(j.Role):
+	case j.Role.ClonesEvery():
 		for _, n := range j.names() {
 			clone(WorkMount+"/"+n, n, j.Cfg.Base)
 		}
-	case j.Role == "worker":
+	case j.Role == declare.WorkerRole:
 		s, r, _ := j.WorkerSlice()
 		clone(WorkMount+"/"+r, r, fmt.Sprintf("swarm/%d-%d", j.N, s))
 	default:
@@ -426,7 +422,7 @@ func (j *Job) repository() string {
 		lines = append(lines, "- Job workspace (read-only): "+MemoryMount)
 	}
 	switch {
-	case j.Cfg.Notes && writesNotes(j.Role):
+	case j.Cfg.Notes && j.Role.WritesNotes():
 		lines = append(lines, "- Research notes: "+NotesMount+", "+notesHome(j.Cfg)+", pushed by Daisy after the run")
 	case j.Cfg.Notes:
 		lines = append(lines, "- Research notes (read-only): "+NotesMount)
@@ -473,16 +469,9 @@ const ResourcesMount = JobMount + "/resources"
 // <state>/jobs/<n>, read-only (section 7.8, The mount).
 const MemoryMount = JobMount + "/memory"
 
-// clonesEvery: role works over every declared repository, each cloned at
-// base under /job/work/<name> (section 7.1, step 3): the owner, the
-// architect and the QA.
-func clonesEvery(role string) bool {
-	return role == "owner" || role == "architect" || role == declare.QARole
-}
-
 // Workdir is the member's working directory, section 7.2's <W>: its
 // checkout of repo, /job/work/<repo> (repo the run's repository, the
-// first declared for a role that clonesEvery repository), unless its
+// first declared for a role that clones every repository), unless its
 // provider, prov, the entry's it launches on, is Confined to its working
 // directory (section 9): then /job, which holds every checkout and all
 // else the run is given.
@@ -550,8 +539,8 @@ func orNone(blocks []string) string {
 // whole, and every older one its heading alone, so that a prompt stops
 // growing with the plan's revisions.
 func (j *Job) thread() string {
-	newest := map[string]Entry{}
-	runs := map[string]int{}
+	newest := map[declare.Role]Entry{}
+	runs := map[declare.Role]int{}
 	for _, c := range j.Issue.Comments {
 		e := commentEntry(c)
 		if m, ok := Swarms(e, j.SwarmLogin); ok && m.Kind == "" && !e.Created.Before(newest[m.Role].Created) {
@@ -799,7 +788,7 @@ const (
 func (j *Job) shown(rounds []round, current roundKey) []int {
 	modes := make([]int, len(rounds))
 	switch j.Role {
-	case "adversary", "sympathetic":
+	case declare.AdversaryRole, declare.SympatheticRole:
 		prev := -1
 		for i, rd := range rounds {
 			if rd.roundKey == current {
@@ -811,7 +800,7 @@ func (j *Job) shown(rounds []round, current roundKey) []int {
 		if prev >= 0 {
 			modes[prev] = roundFindings
 		}
-	case "worker":
+	case declare.WorkerRole:
 		for i := range rounds {
 			modes[i] = roundLine
 		}
@@ -890,7 +879,7 @@ func (j *Job) pullRequest(p forge.Pull) string {
 		// line (section 7.8, The prompt).
 		omitted := func(e Entry) bool {
 			m, swarm := Swarms(e, j.SwarmLogin)
-			return swarm && (e.Created.Before(report) || m.Kind != "" || m.Role == "worker" && j.Role != "architect")
+			return swarm && (e.Created.Before(report) || m.Kind != "" || m.Role == declare.WorkerRole && j.Role != declare.ArchitectRole)
 		}
 		for _, c := range j.Pull.Comments {
 			if e := (commentEntry(c)); !omitted(e) {
@@ -906,7 +895,7 @@ func (j *Job) pullRequest(p forge.Pull) string {
 			}
 			suffix := fmt.Sprintf(", on %s: %s", r.Commit, verdict)
 			md := roundFull // a review not the swarm's reviewers' is in no round
-			if swarm && (m.Role == "adversary" || m.Role == "sympathetic") {
+			if swarm && (m.Role.Reviews()) {
 				md = mode[keyOf(r, answers)]
 			}
 			switch md {
@@ -935,7 +924,7 @@ func (j *Job) pullRequest(p forge.Pull) string {
 	// the job's workspace (# Job's Report); a trusted login's as written;
 	// anyone else's omitted.
 	body := p.Body
-	if m, ok := Swarms(pullEntry(p), j.SwarmLogin); ok && j.Role != "architect" {
+	if m, ok := Swarms(pullEntry(p), j.SwarmLogin); ok && j.Role != declare.ArchitectRole {
 		body = ""
 	} else if ok {
 		body = j.shownText(m, swarmText(p.Body))
@@ -961,7 +950,7 @@ func (j *Job) newestReport(p forge.Pull) (at time.Time, m Mark, ok bool) {
 		entries = append(entries, pullComments(j.Pull.Comments)...)
 	}
 	for _, e := range entries {
-		if mk, swarm := Swarms(e, j.SwarmLogin); swarm && mk.Role == "worker" && !e.Created.Before(at) {
+		if mk, swarm := Swarms(e, j.SwarmLogin); swarm && mk.Role == declare.WorkerRole && !e.Created.Before(at) {
 			at, m, ok = e.Created, mk, true
 		}
 	}

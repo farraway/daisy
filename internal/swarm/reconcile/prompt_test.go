@@ -51,11 +51,11 @@ func fixture() (*forge.Fake, forge.Ref) {
 	return f, at
 }
 
-func job(f *forge.Fake, n int, role, label string) *Job {
+func job[R ~string](f *forge.Fake, n int, role R, label string) *Job {
 	is, _ := f.Issue(n)
 	pulls, _ := f.Pulls(n, []string{"swarm-bot"})
-	j := &Job{Cfg: cfg(), Host: "forge.example.net", SwarmLogin: "swarm-bot", N: n, K: 1, Role: role, Label: label, Time: t0,
-		Persona: "# " + role + "\n\nYou do it.\n\n```\n# not a heading\n```\n", Issue: is, Pulls: pulls,
+	j := &Job{Cfg: cfg(), Host: "forge.example.net", SwarmLogin: "swarm-bot", N: n, K: 1, Role: declare.Role(role), Label: label, Time: t0,
+		Persona: "# " + string(role) + "\n\nYou do it.\n\n```\n# not a heading\n```\n", Issue: is, Pulls: pulls,
 		Resources: []Listed{{Mount: "/job/resources/app/docs"}}}
 	// The accepted plan as its collection would have written plan.md
 	// (readPlan): the thread's, none of these fixtures' cut.
@@ -420,7 +420,7 @@ func reviewed(t *testing.T, n int) (*forge.Fake, forge.Ref, forge.Ref) {
 }
 
 // jobOn is the role's job on the reviewed fixture.
-func jobOn(f *forge.Fake, at forge.Ref, pr forge.Ref, role, label string) *Job {
+func jobOn[R ~string](f *forge.Fake, at forge.Ref, pr forge.Ref, role R, label string) *Job {
 	pulls, _ := f.Pulls(at.N, []string{"swarm-bot"})
 	j := job(f, at.N, role, label)
 	j.Pulls, j.Pull, j.Check = pulls, thread(f, pr), "No check result for this head."

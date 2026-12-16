@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"bytes"
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	iofs "io/fs"
@@ -124,7 +125,7 @@ func (o Outputs) jobRuns(n int, swarmLogin string, posts []post) ([]jobRun, erro
 	for i := range posts {
 		p := &posts[i]
 		m, ok := Swarms(p.Entry, swarmLogin)
-		if !ok || m.Kind != "" || m.Role == "reconciler" {
+		if !ok || m.Kind != "" || m.Role == reconciler {
 			continue
 		}
 		name := outputRun(n, m)
@@ -160,7 +161,7 @@ func (o Outputs) planOf(n int, jr jobRun) (text string, builder []byte, plan, cu
 		}
 		questionRun = jr.res.Question()
 	}
-	if jr.Role != "architect" || questionRun {
+	if jr.Role != declare.ArchitectRole || questionRun {
 		return "", nil, false, false, nil
 	}
 	b, err := o.FS.ReadFile(o.State.Job(n, "texts", jr.name()+".md"))
@@ -339,7 +340,7 @@ func (s *Swarm) replay(is forge.Issue, pulls []forge.Pull) (blocked bool, err er
 		if err := col.replayedWork(); err != nil {
 			return false, err
 		}
-		if (jr.Role == "adversary" || jr.Role == "sympathetic") && jr.outcome() == "posted" {
+		if (jr.Role.Reviews()) && jr.outcome() == "posted" {
 			for i, p := range pulls {
 				if slices.ContainsFunc(threads[i].reviews, func(rv forge.Review) bool {
 					m, ok := Swarms(reviewEntry(rv), s.SwarmLogin)
@@ -411,9 +412,9 @@ func (c *collection) textOf(out string) (string, bool) {
 		return out, true
 	}
 	switch c.r.Role {
-	case "adversary", "sympathetic":
+	case declare.AdversaryRole, declare.SympatheticRole:
 		return "", false
-	case "worker":
+	case declare.WorkerRole:
 	default:
 		return out, true
 	}
@@ -443,7 +444,7 @@ func (c *collection) textOf(out string) (string, bool) {
 // or, not pushed, they fail the secret check or change a protected path
 // (refused).
 func (c *collection) replayedWork() error {
-	if c.r.Role != "worker" || c.res.End() == "launch-failed" || c.res.Fetched() == "" {
+	if c.r.Role != declare.WorkerRole || c.res.End() == "launch-failed" || c.res.Fetched() == "" {
 		return nil
 	}
 	s, name, sha := c.s, c.res.Repo(), c.res.Fetched()
@@ -506,7 +507,7 @@ func (s *Swarm) blockUnusable(is forge.Issue, err error) (blocked bool, _ error)
 // stage, and swarm:question cleared.
 func (s *Swarm) block(is forge.Issue, k int, text string) error {
 	at := s.issueRef(is.Number)
-	body := marker("reconciler", k) + text + s.mention()
+	body := marker(reconciler, k) + text + s.mention()
 	if !slices.ContainsFunc(is.Comments, func(c forge.Comment) bool { return c.Body == body && strings.EqualFold(c.Author, s.SwarmLogin) }) {
 		if err := s.Forge.Comment(at, body); err != nil {
 			return err

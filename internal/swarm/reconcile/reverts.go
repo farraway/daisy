@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -95,7 +96,7 @@ func ReadMerges(o ops.Ops, state state.Dir, base string, until time.Time) ([]Mer
 	heads := map[string]map[string]push{} // a repository's pushed heads
 	pulls := map[string]int{}             // a branch's pull request, by `<name> <branch>`
 	for _, r := range runs {
-		if r.Role != "worker" {
+		if r.Role != declare.WorkerRole {
 			continue
 		}
 		res, err := r.Result(o.FS())

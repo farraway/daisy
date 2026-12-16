@@ -79,7 +79,7 @@ func TestRunRowCostLineForms(t *testing.T) {
 // the one its persona line names, not the role's persona's; the persona's
 // only for a run with no record of its own.
 func TestLaunchedCoAuthor(t *testing.T) {
-	s := &Swarm{O: ops.Real(), Cfg: declare.Config{Personas: map[string]declare.Persona{
+	s := &Swarm{O: ops.Real(), Cfg: declare.Config{Personas: map[declare.Role]declare.Persona{
 		"worker": {Provider: "anthropic", Model: "claude-sonnet-5-5", Effort: "medium"},
 	}}}
 	r := Run{Role: "worker", Dir: t.TempDir()}

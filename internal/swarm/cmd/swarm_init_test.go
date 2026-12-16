@@ -41,7 +41,7 @@ func TestSwarmInitCreatesTheSwarmRepository(t *testing.T) {
 	want := "✓ Maintainer jane: acme/swarm-app created\n✓ Maintainer jane: swarm-bot may write to acme/swarm-app\n✓ Cloned acme/swarm-app into " + s.ws +
 		"\n✓ Token $GITEA_TOKEN reads acme/swarm-app as swarm-bot\n✓ Wrote swarm.json\n"
 	for _, r := range declare.Roles {
-		want += "✓ Wrote prompts/" + r + ".md\n"
+		want += "✓ Wrote prompts/" + string(r) + ".md\n"
 	}
 	for _, f := range seeded {
 		want += "✓ Wrote " + f + "\n"
@@ -74,7 +74,7 @@ func TestSwarmInitCreatesTheSwarmRepository(t *testing.T) {
 	}
 	files := "swarm.json"
 	for _, r := range declare.Roles {
-		files += "\nprompts/" + r + ".md"
+		files += "\nprompts/" + string(r) + ".md"
 	}
 	files += "\n" + strings.Join(seeded, "\n")
 	if got := gitIn(t, up, "ls-tree", "-r", "--name-only", "main"); sortedLines(got) != sortedLines(files) {

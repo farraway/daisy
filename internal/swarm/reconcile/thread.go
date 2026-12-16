@@ -7,6 +7,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"regexp"
 	"slices"
 	"strconv"
@@ -17,7 +18,7 @@ import (
 )
 
 // markerRe is an entry's first line when Daisy posted it (section 6).
-var markerRe = regexp.MustCompile(`^<!-- daisy-swarm role=(owner|architect|worker|adversary|sympathetic|qa|reconciler) run=([1-9][0-9]*) -->$`)
+var markerRe = regexp.MustCompile(`^<!-- daisy-swarm role=(` + declare.RoleNames(declare.AllRoles, "|") + `|reconciler) run=([1-9][0-9]*) -->$`)
 
 // gateMarker and autoMarker are the first lines of the gate note and the
 // auto note (section 5): the reconciler's, naming no run, since the notes
@@ -30,12 +31,16 @@ const (
 	followUpMarker = "<!-- daisy-swarm role=reconciler kind=follow-up -->"
 )
 
+// reconciler is the role a marker names on an entry Daisy writes itself,
+// which no member runs.
+const reconciler declare.Role = "reconciler"
+
 // Mark is what a marker names: the role and the run's number, or for a
 // gate note, an auto note or a continuation the reconciler and Kind,
 // `gate`, `auto` or `continued`, with no run, and for a command's answer
 // Kind `command` and Of, the id of the comment it answers.
 type Mark struct {
-	Role string
+	Role declare.Role // a role, or reconciler
 	Run  int
 	Kind string
 	Of   int64
@@ -97,25 +102,25 @@ func Marked(body string) (Mark, bool) {
 	first = strings.TrimSuffix(first, "\r")
 	switch first {
 	case gateMarker:
-		return Mark{Role: "reconciler", Kind: "gate"}, true
+		return Mark{Role: reconciler, Kind: "gate"}, true
 	case autoMarker:
-		return Mark{Role: "reconciler", Kind: "auto"}, true
+		return Mark{Role: reconciler, Kind: "auto"}, true
 	case followUpMarker:
-		return Mark{Role: "reconciler", Kind: "follow-up"}, true
+		return Mark{Role: reconciler, Kind: "follow-up"}, true
 	case continuedMarker:
-		return Mark{Role: "reconciler", Kind: "continued"}, true
+		return Mark{Role: reconciler, Kind: "continued"}, true
 	case capacityMarker:
-		return Mark{Role: "reconciler", Kind: "capacity"}, true
+		return Mark{Role: reconciler, Kind: "capacity"}, true
 	}
 	if m := answerRe.FindStringSubmatch(first); m != nil {
 		if of, err := strconv.ParseInt(m[1], 10, 64); err == nil {
-			return Mark{Role: "reconciler", Kind: "command", Of: of}, true
+			return Mark{Role: reconciler, Kind: "command", Of: of}, true
 		}
 		return Mark{}, false
 	}
 	if m := markerRe.FindStringSubmatch(first); m != nil {
 		if run, err := strconv.Atoi(m[2]); err == nil {
-			return Mark{Role: m[1], Run: run}, true
+			return Mark{Role: declare.Role(m[1]), Run: run}, true
 		}
 	}
 	return Mark{}, false
@@ -161,7 +166,7 @@ const noChange = "NO CHANGE:"
 func Answers(thread []Entry, swarmLogin string) []time.Time {
 	var out []time.Time
 	for _, e := range thread {
-		if m, ok := Swarms(e, swarmLogin); ok && m.Role == "worker" && strings.HasPrefix(swarmText(e.Body), noChange) {
+		if m, ok := Swarms(e, swarmLogin); ok && m.Role == declare.WorkerRole && strings.HasPrefix(swarmText(e.Body), noChange) {
 			out = append(out, e.Created)
 		}
 	}

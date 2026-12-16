@@ -207,7 +207,10 @@ func TestPullBodyIsItsOpenersEntry(t *testing.T) {
 // worker's report, is the architect's alone, the worker and the
 // reviewers reading it from the job's workspace (section 7.8, The prompt).
 func TestPullBodyInThePromptByItsOpener(t *testing.T) {
-	for _, tc := range []struct{ role, author, want, not string }{
+	for _, tc := range []struct {
+		role              declare.Role
+		author, want, not string
+	}{
 		{"architect", "mallory", "Opened by mallory, not trusted; content omitted.", "INJECTED"},
 		{"architect", "jane", "INJECTED", "content omitted"},
 		{"architect", "swarm-bot", "INJECTED", "daisy-swarm"},
@@ -273,7 +276,7 @@ func TestAtTheRoundLimit(t *testing.T) {
 // except leaves out the head's reviews since the newest answer only.
 func TestRoundsCountTheAnswers(t *testing.T) {
 	at := func(m int) time.Time { return time.Date(2026, 11, 6, 9, m, 0, 0, time.UTC) }
-	review := func(role, commit string, m int) forge.Review {
+	review := func(role declare.Role, commit string, m int) forge.Review {
 		return forge.Review{Author: "swarm-bot", Body: marker(role, m) + "VERDICT: approve", Commit: commit, Submitted: at(m)}
 	}
 	reviews := []forge.Review{review("adversary", "h1", 1), review("sympathetic", "h1", 2), review("adversary", "h2", 3), review("sympathetic", "h2", 4)}
@@ -331,7 +334,7 @@ func FuzzMarked(f *testing.F) {
 		if k < 1 {
 			return
 		}
-		role := []string{"owner", "architect", "worker", "adversary", "sympathetic", "reconciler"}[len(body)%6]
+		role := []declare.Role{"owner", "architect", "worker", "adversary", "sympathetic", "reconciler"}[len(body)%6]
 		if m, ok := Marked(marker(role, k) + body); !ok || m != (Mark{Role: role, Run: k}) {
 			t.Fatalf("Marked(marker(%s, %d) + %q) = %+v, %v", role, k, body, m, ok)
 		}

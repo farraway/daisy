@@ -98,7 +98,7 @@ func Dependencies(is forge.Issue, plan string, planned bool, planAt time.Time, s
 		}
 	}
 	body := bodyEntry(is)
-	if m, ok := Swarms(body, swarmLogin); ok && (m.Role == "owner" || m.Role == declare.QARole) {
+	if m, ok := Swarms(body, swarmLogin); ok && (m.Role.Proposes()) {
 		if deps, ok := declaredIn(swarmText(body.Body)); ok {
 			take(deps, is.Created)
 		}
@@ -222,7 +222,7 @@ func touchesIn(text string) (patterns []string, ok bool) {
 // for every slice of its job; none for another body.
 func ProposalTouches(is forge.Issue, swarmLogin string) []string {
 	body := bodyEntry(is)
-	if m, ok := Swarms(body, swarmLogin); ok && (m.Role == "owner" || m.Role == declare.QARole) {
+	if m, ok := Swarms(body, swarmLogin); ok && (m.Role.Proposes()) {
 		p, _ := touchesIn(swarmText(body.Body))
 		return p
 	}
@@ -464,7 +464,7 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 	}
 	newest := map[int]int{} // each issue's newest worker run
 	for _, r := range runs {
-		if r.Role == "worker" && r.K > newest[r.N] {
+		if r.Role == declare.WorkerRole && r.K > newest[r.N] {
 			newest[r.N] = r.K
 		}
 	}
@@ -472,7 +472,7 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 		return res.Outcome() == "question" && r.K == newest[r.N]
 	}
 	for _, r := range runs {
-		if r.Role != "worker" || r.N != j.N {
+		if r.Role != declare.WorkerRole || r.N != j.N {
 			continue
 		}
 		if res, _ := r.Result(t.out.FS); asked(r, res) {
@@ -480,7 +480,7 @@ func (t touchRead) overlapping(j *Job) (int, error) {
 		}
 	}
 	for _, r := range runs {
-		if r.Role != "worker" || r.N == j.N {
+		if r.Role != declare.WorkerRole || r.N == j.N {
 			continue
 		}
 		res, _ := r.Result(t.out.FS)

@@ -671,7 +671,7 @@ func TestSwarmApplyConfinedRoles(t *testing.T) {
 	env := "XAI_API_KEY"
 	a.edit(func(c *declare.Config) {
 		for _, role := range []string{"owner", "worker", "adversary", "sympathetic"} {
-			c.Personas[role] = declare.Persona{Provider: "xai", Model: "grok-4.5", Effort: "high"}
+			c.Personas[declare.Role(role)] = declare.Persona{Provider: "xai", Model: "grok-4.5", Effort: "high"}
 		}
 		c.Keys["xai"] = declare.Key{Env: &env}
 	})

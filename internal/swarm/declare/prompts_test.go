@@ -53,8 +53,9 @@ branch checked out in /work, and nothing else.
 
 func TestComparePrompt(t *testing.T) {
 	for _, c := range []struct {
-		role, text string
-		want       PromptKind
+		role Role
+		text string
+		want PromptKind
 	}{
 		{"worker", DefaultPrompts["worker"], PromptCurrent},
 		{"worker", workerAtB1021ce, PromptEarlier},
@@ -94,7 +95,7 @@ func TestDefaultPromptsNameNoResourcePath(t *testing.T) {
 	if seen == 0 {
 		t.Error("no default names a path")
 	}
-	for _, role := range []string{"owner", "architect", "qa"} {
+	for _, role := range []Role{"owner", "architect", "qa"} {
 		if !strings.Contains(DefaultPrompts[role], "the resources listed below") {
 			t.Errorf("%s's default does not read the resources listed below", role)
 		}
@@ -109,7 +110,7 @@ func TestDefaultPromptsNameNoResourcePath(t *testing.T) {
 // 7.4). A sentence that names the whole diff names round 1 too, and the
 // instruction reads what the Task names in a later round.
 func TestDefaultReviewersReadWhatTheTaskNames(t *testing.T) {
-	for _, role := range []string{"adversary", "sympathetic"} {
+	for _, role := range []Role{"adversary", "sympathetic"} {
 		text := strings.Join(strings.Fields(DefaultPrompts[role]), " ")
 		for _, s := range strings.SplitAfter(text, ". ") {
 			if strings.Contains(strings.ToLower(s), "whole diff") && !strings.Contains(s, "in round 1") {
@@ -159,8 +160,8 @@ func TestDefaultWorkerLeavesTheFullCheckToDaisy(t *testing.T) {
 // it gives an attacker something or corrupts data or behaviour, not
 // whatever it holds (section 7.11, rule 2).
 func TestReviewerDefaultsOQF(t *testing.T) {
-	flat := func(role string) string { return strings.Join(strings.Fields(DefaultPrompts[role]), " ") }
-	for _, role := range []string{"adversary", "sympathetic"} {
+	flat := func(role Role) string { return strings.Join(strings.Fields(DefaultPrompts[role]), " ") }
+	for _, role := range []Role{"adversary", "sympathetic"} {
 		if strings.Contains(flat(role), "check fails does not do the job") {
 			t.Errorf("%s: a failing check still requests changes", role)
 		}

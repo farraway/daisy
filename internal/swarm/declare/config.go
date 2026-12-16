@@ -19,18 +19,6 @@ import (
 	"daisy/internal/ops"
 )
 
-// Roles are the five personas every swarm declares, in the order the
-// file and the wizard list them.
-var Roles = []string{"owner", "architect", "worker", "adversary", "sympathetic"}
-
-// QARole is the sixth persona, which a swarm declares with the
-// QA trigger alone (section 3, qa).
-const QARole = "qa"
-
-// AllRoles is every persona swarm.json may declare, in the order the
-// file lists them.
-var AllRoles = append(slices.Clone(Roles), QARole)
-
 // RepoNames is the declared repositories' names, in order.
 func (c Config) RepoNames() []string {
 	var names []string
@@ -42,7 +30,7 @@ func (c Config) RepoNames() []string {
 
 // DeclaredRoles is the personas c declares: the five, and the QA
 // with its trigger.
-func (c Config) DeclaredRoles() []string {
+func (c Config) DeclaredRoles() []Role {
 	if c.QA != nil {
 		return AllRoles
 	}
@@ -56,25 +44,25 @@ const MaintainerTokenEnv = "DAISY_MAINTAINER_TOKEN"
 // Config is swarm.json. Its field order is section 3's, which is the
 // order Format writes; a field without omitempty is required.
 type Config struct {
-	Forge       Forge              `json:"forge"`
-	Repos       []Repo             `json:"repos"`
-	Base        string             `json:"base"`
-	MaxMembers  int                `json:"max_members"`
-	MaxRounds   int                `json:"max_rounds"`
-	Timeout     string             `json:"timeout"`
-	Interval    string             `json:"interval"`
-	Owner       Owner              `json:"owner"`
-	QA          *QA                `json:"qa,omitempty"`
-	Resources   []Resource         `json:"resources"`
-	References  []Reference        `json:"references,omitempty"`
-	Notes       bool               `json:"notes,omitempty"`
-	Trusted     []string           `json:"trusted"`
-	Notify      []string           `json:"notify,omitempty"`
-	Gates       Gates              `json:"gates"`
-	Budget      *Budget            `json:"budget,omitempty"`
-	Keys        map[string]Key     `json:"keys"`
-	Personas    map[string]Persona `json:"personas"`
-	PromptParts []PromptPart       `json:"prompt_parts,omitempty"`
+	Forge       Forge            `json:"forge"`
+	Repos       []Repo           `json:"repos"`
+	Base        string           `json:"base"`
+	MaxMembers  int              `json:"max_members"`
+	MaxRounds   int              `json:"max_rounds"`
+	Timeout     string           `json:"timeout"`
+	Interval    string           `json:"interval"`
+	Owner       Owner            `json:"owner"`
+	QA          *QA              `json:"qa,omitempty"`
+	Resources   []Resource       `json:"resources"`
+	References  []Reference      `json:"references,omitempty"`
+	Notes       bool             `json:"notes,omitempty"`
+	Trusted     []string         `json:"trusted"`
+	Notify      []string         `json:"notify,omitempty"`
+	Gates       Gates            `json:"gates"`
+	Budget      *Budget          `json:"budget,omitempty"`
+	Keys        map[string]Key   `json:"keys"`
+	Personas    map[Role]Persona `json:"personas"`
+	PromptParts []PromptPart     `json:"prompt_parts,omitempty"`
 }
 
 // Secret is one of the swarm's variables (section 3, Secret values):
@@ -399,8 +387,8 @@ func (p Persona) All() []Entry {
 // prompts/<role>.md, as its own section, to the system.md of every run
 // of each role it names (section 7.3).
 type PromptPart struct {
-	Path  string   `json:"path"`
-	Roles []string `json:"roles"`
+	Path  string `json:"path"`
+	Roles []Role `json:"roles"`
 }
 
 // Error is a swarm.json problem: the dotted path of the field and what is
@@ -591,7 +579,7 @@ func decode(path string, raw json.RawMessage, v reflect.Value, drop map[string]i
 			if err := decode(join(path, k), obj[k], e, drop); err != nil {
 				return err
 			}
-			m.SetMapIndex(reflect.ValueOf(k), e)
+			m.SetMapIndex(reflect.ValueOf(k).Convert(v.Type().Key()), e) // a key of a string type, Role
 		}
 		v.Set(m)
 		return nil
@@ -706,8 +694,8 @@ func Format(c Config) []byte {
 
 // personaLines is one line per role, its key and each field padded so the
 // next field starts in the same column on every line.
-func personaLines(personas map[string]Persona) string {
-	var roles []string
+func personaLines(personas map[Role]Persona) string {
+	var roles []Role
 	for _, r := range AllRoles {
 		if _, ok := personas[r]; ok {
 			roles = append(roles, r)
@@ -717,7 +705,7 @@ func personaLines(personas map[string]Persona) string {
 	width := make([]int, 4)
 	for i, r := range roles {
 		p := personas[r]
-		cells[i] = []string{inline(r) + ":", `"provider": ` + inline(p.Provider) + ",", `"model": ` + inline(p.Model) + ",", `"effort": ` + inline(p.Effort)}
+		cells[i] = []string{inline(string(r)) + ":", `"provider": ` + inline(p.Provider) + ",", `"model": ` + inline(p.Model) + ",", `"effort": ` + inline(p.Effort)}
 		if len(p.Slots) > 0 {
 			cells[i][3] += `, "slots": ` + inline(p.Slots)
 		}

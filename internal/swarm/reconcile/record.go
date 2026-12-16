@@ -51,7 +51,7 @@ func (c *collection) record(outcome string) error {
 		return err
 	}
 	s.central(c.head, row)
-	if isReviewer(c.r.Role) && outcome == "posted" {
+	if c.r.Role.Reviews() && outcome == "posted" {
 		c.earlierEffects(outcome)
 	}
 	return c.step("recorded")
@@ -65,7 +65,7 @@ func (c *collection) row(outcome string, now time.Time) (metrics.Row, string) {
 	r.When, r.Outcome = now.Format(time.RFC3339), outcome
 	r.Provider, r.Model, r.Effort = s.launched(c.r, c.res)
 	r.ReviewRounds = c.res.Round()
-	if isReviewer(c.r.Role) {
+	if c.r.Role.Reviews() {
 		r.ReviewEffect = c.reviewEffect(outcome)
 	}
 	r.Cause = c.cause(outcome)
@@ -85,7 +85,7 @@ func (c *collection) row(outcome string, now time.Time) (metrics.Row, string) {
 	// A worker's lines are its pushed commits', start to pushed, counted
 	// in its repository's mirror.
 	var uncounted bool
-	if start := c.res.Start(); start != "" && c.r.Role == "worker" {
+	if start := c.res.Start(); start != "" && c.r.Role == declare.WorkerRole {
 		if pushed := c.res.Pushed(); pushed != "" {
 			rng := start + ".." + pushed
 			if lines, err := metrics.Measure(s.O, s.git().Mirror(c.res.Repo()), rng); err != nil {
@@ -217,7 +217,7 @@ func usage(r *metrics.Row, in, out, cached string) {
 // runKey is the run's row with its key's cells alone (metrics.Row.Key):
 // its kind, the swarm, the run and its role.
 func (s *Swarm) runKey(r Run) metrics.Row {
-	return metrics.Row{Kind: metrics.SwarmRun, Source: s.Cfg.Forge.Repo, Unit: filepath.Base(r.Dir), Role: r.Role}
+	return metrics.Row{Kind: metrics.SwarmRun, Source: s.Cfg.Forge.Repo, Unit: filepath.Base(r.Dir), Role: string(r.Role)}
 }
 
 // journalLine is the run's line in its day's journal file, as `daisy
@@ -447,7 +447,7 @@ func (s *Swarm) Backfill() (Backfilled, error) {
 		if err != nil {
 			return b, err
 		}
-		if !res.Collected() || noMember(r) {
+		if !res.Collected() || r.Check() {
 			continue // a merge or main check has no member, and no row (section 12.1)
 		}
 		b.Collected++
@@ -464,7 +464,7 @@ func (s *Swarm) Backfill() (Backfilled, error) {
 		row, _ := c.row(res.Outcome(), when)
 		row.Notes += ", backfilled"
 		rows = append(rows, row)
-		if isReviewer(r.Role) {
+		if r.Role.Reviews() {
 			reviewed[fmt.Sprintf("%d-%s", r.N, r.Role)] = r
 		}
 	}
@@ -558,7 +558,7 @@ func (s *Swarm) Reprice(dryRun bool) (Repriced, error) {
 		if err != nil {
 			return p, err
 		}
-		if !res.Collected() || noMember(r) {
+		if !res.Collected() || r.Check() {
 			continue // a merge or main check has no member, and no row (section 12.1)
 		}
 		p.Collected++
@@ -595,7 +595,7 @@ func (s *Swarm) Reprice(dryRun bool) (Repriced, error) {
 		} else if !errors.Is(err, iofs.ErrNotExist) {
 			return p, err
 		}
-		if isReviewer(r.Role) {
+		if r.Role.Reviews() {
 			k := fmt.Sprintf("%d-%s", r.N, r.Role)
 			if effects[k] == nil {
 				if effects[k], err = s.reviewEffects(r, ""); err != nil {

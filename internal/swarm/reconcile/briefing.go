@@ -25,18 +25,18 @@ type Briefing struct {
 // question): the role that answers it (Answerer) and the newest of the
 // swarm's questions on it, nil when none is (the flag set by hand).
 type Question struct {
-	Issue    int    `json:"issue"`
-	Answerer string `json:"answerer"`
-	Asked    *Asked `json:"asked"`
+	Issue    int          `json:"issue"`
+	Answerer declare.Role `json:"answerer"`
+	Asked    *Asked       `json:"asked"`
 }
 
 // Asked is a member's question: its role, its run, when it was posted
 // (RFC 3339) and its text after the marker and role lines.
 type Asked struct {
-	Role string `json:"role"`
-	Run  int    `json:"run"`
-	At   string `json:"at"`
-	Text string `json:"text"`
+	Role declare.Role `json:"role"`
+	Run  int          `json:"run"`
+	At   string       `json:"at"`
+	Text string       `json:"text"`
 }
 
 // ReadBriefing makes the reads ReadStatus makes and returns the briefing

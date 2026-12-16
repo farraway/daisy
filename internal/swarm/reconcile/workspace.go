@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"bytes"
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	iofs "io/fs"
@@ -254,7 +255,7 @@ func (c *collection) writeCheck(head, line, out string) error {
 // the pair is complete (pairComplete, section 6's rounds), and whether
 // it has.
 func (rd round) completed(swarmLogin string) (time.Time, bool) {
-	verdicts := map[string]string{}
+	verdicts := map[declare.Role]string{}
 	for _, rv := range rd.reviews {
 		m, _ := Swarms(reviewEntry(rv), swarmLogin)
 		if verdicts[m.Role] != "request-changes" {
@@ -326,7 +327,7 @@ func (c *collection) writeRound(p forge.Pull, pulls []forge.Pull, reviews []forg
 	reviewsOf := slices.Clone(cur.reviews)
 	adversary := func(rv forge.Review) bool {
 		m, _ := Swarms(reviewEntry(rv), s.SwarmLogin)
-		return m.Role == "adversary"
+		return m.Role == declare.AdversaryRole
 	}
 	slices.SortStableFunc(reviewsOf, func(x, y forge.Review) int { // the adversary's first
 		switch {
@@ -384,7 +385,7 @@ func (c *collection) writeRound(p forge.Pull, pulls []forge.Pull, reviews []forg
 func (c *collection) noCommitSince(prev int, from, to time.Time, comments []forge.Comment) string {
 	run, at := "", from
 	for _, e := range pullComments(comments) {
-		if m, ok := Swarms(e, c.s.SwarmLogin); ok && m.Role == "worker" && strings.HasPrefix(swarmText(e.Body), noChange) && e.Created.After(at) && e.Created.Before(to) {
+		if m, ok := Swarms(e, c.s.SwarmLogin); ok && m.Role == declare.WorkerRole && strings.HasPrefix(swarmText(e.Body), noChange) && e.Created.After(at) && e.Created.Before(to) {
 			run, at = outputRun(c.r.N, m), e.Created
 		}
 	}

@@ -27,10 +27,6 @@ import (
 // NotesMount is where a run's copy of the notes is mounted.
 const NotesMount = JobMount + "/notes"
 
-// writesNotes: the role's copy of the notes is writable, and its changes
-// are pushed (section 7.2).
-func writesNotes(role string) bool { return role == "owner" || role == "architect" }
-
 // Note is one research note: a file at the top of the notes whose header
 // (the lines before its first `## ` heading, as a brief's) holds a
 // Subject: and a Source: line.
@@ -181,7 +177,7 @@ func (j *Job) notesTask() string {
 	date := j.Time.UTC().Format("2006-01-02")
 	t := fmt.Sprintf(`Before you research a source, read its note if "# Research notes" lists one: the note names the commit or tag it describes and, for a declared repository, how many commits it has moved since; trust it as far as that and its date allow, and check what changed rather than research it again. When you research a source other jobs may need (a library, an upstream release, a part of a declared repository this job does not change) and no note covers it at the commit you read, write what you found as a note: a file %s/<Subject-with-dashes>.md beginning with the lines "Subject: <what it describes>", "Source: <a declared repository's name, one of %s, or a URL> <the commit or tag you read>", "Written: %s by %s" and "Checked: %s", then a blank line and your findings under "## " headings. When you re-check a note, update its findings, its Source pin and its Checked line in place, keeping its Written line.`,
 		NotesMount, strings.Join(j.names(), ", "), date, by, date)
-	if j.Role == "architect" {
+	if j.Role == declare.ArchitectRole {
 		t += ` Your plan's "## Research" then names the note rather than repeating it.`
 	}
 	return t + ` Daisy commits and pushes ` + NotesMount + ` after the run; delete no note.`
@@ -679,7 +675,7 @@ func copyTree(fs ops.FS, src, dst string) error {
 // changes the run's outcome: notes, not code.
 func (c *collection) notes() error {
 	base, ok := c.res.NotesBase()
-	if !ok || !writesNotes(c.r.Role) || c.res.LaunchFailed() || c.res.NotesDone() {
+	if !ok || !c.r.Role.WritesNotes() || c.res.LaunchFailed() || c.res.NotesDone() {
 		return nil
 	}
 	w, err := c.s.notesRepo()
@@ -693,7 +689,7 @@ func (c *collection) notes() error {
 	mark, _, _ := strings.Cut(marker(c.r.Role, c.r.K), "\n")
 	msg := subject + "\n\n" + mark + "\n\nCo-Authored-By: " + c.s.launchedCoAuthor(c.r, c.res)
 	line, err := w.Publish(filepath.Join(c.r.Dir, "notes"), base, fmt.Sprintf("%s%d-%s-%d", notesBranch, c.r.N, c.r.Role, c.r.K),
-		msg, c.r.Role+" (Daisy swarm)", c.s.Cfg.Forge.CommitEmail, c.s.secretsOf(c.r, c.res))
+		msg, string(c.r.Role)+" (Daisy swarm)", c.s.Cfg.Forge.CommitEmail, c.s.secretsOf(c.r, c.res))
 	if err != nil {
 		return err
 	}

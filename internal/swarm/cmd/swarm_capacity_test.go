@@ -64,9 +64,9 @@ func TestSwarmCollectsWithTheLaunchedPersona(t *testing.T) {
 func (a *applyWS) withFallback(role string, entries ...declare.Entry) {
 	a.t.Helper()
 	a.edit(func(c *declare.Config) {
-		p := c.Personas[role]
+		p := c.Personas[declare.Role(role)]
 		p.Fallback = entries
-		c.Personas[role] = p
+		c.Personas[declare.Role(role)] = p
 	})
 }
 
@@ -364,7 +364,7 @@ func (a *applyWS) withSlots(count int, role string, slots ...int) {
 	a.t.Helper()
 	a.edit(func(c *declare.Config) {
 		c.Keys["openai"] = declare.Key{Slots: &count}
-		c.Personas[role] = declare.Persona{Provider: "openai", Model: "gpt-6.1-sol", Effort: "high", Slots: slots}
+		c.Personas[declare.Role(role)] = declare.Persona{Provider: "openai", Model: "gpt-6.1-sol", Effort: "high", Slots: slots}
 	})
 	for j := 1; j <= count; j++ {
 		slot := filepath.Join(a.local, "swarm", "credentials", "openai", strconv.Itoa(j))

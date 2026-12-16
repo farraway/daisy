@@ -192,7 +192,7 @@ type world struct {
 var explorerGates = declare.Gates{Triage: true, Plan: true, Merge: false}
 
 // explorerRoles are the roles whose prompts the swarm holds.
-var explorerRoles = []string{"owner", "architect", "worker", "adversary", "sympathetic"}
+var explorerRoles = []declare.Role{"owner", "architect", "worker", "adversary", "sympathetic"}
 
 // newWorld is the explorer's first state: #1 approved by both reviewers
 // at its head, its plan one slice; #2 ready for review, its plan two;
@@ -222,7 +222,7 @@ func newWorld(t *testing.T) *world {
 		}
 		w.f.Push(forge.Ref{Repo: "app", N: m}, sha(n, 1))
 		if is.stage == forge.ReviewApproved {
-			for _, role := range []string{"adversary", "sympathetic"} {
+			for _, role := range []declare.Role{"adversary", "sympathetic"} {
 				w.f.Review(forge.Ref{Repo: "app", N: m}, forge.Approve, marker(role, 1)+outputs["approve"])
 			}
 		}
@@ -254,7 +254,7 @@ const explorerClone = "/clone"
 // app, the merge gate off, two review rounds, jane its maintainer.
 func (w *world) attach() {
 	w.jane = w.f.As(forge.Account{Login: "jane"})
-	personas := map[string]declare.Persona{}
+	personas := map[declare.Role]declare.Persona{}
 	for _, role := range explorerRoles {
 		personas[role] = declare.Persona{Provider: "claude", Model: "m", Effort: "high"}
 	}
@@ -473,7 +473,7 @@ func (w *world) launch(j *Job) error {
 	if err := r.Append(s.O.FS(), lines...); err != nil {
 		return err
 	}
-	w.run.Others = append(w.run.Others, runner.Running{Name: s.containerName(j.N, j.Role, j.K), Swarm: fmt.Sprintf("%s#%d/%s", s.Cfg.Forge.Repo, j.N, j.Role)})
+	w.run.Others = append(w.run.Others, runner.Running{Name: s.containerName(j.N, string(j.Role), j.K), Swarm: fmt.Sprintf("%s#%d/%s", s.Cfg.Forge.Repo, j.N, j.Role)})
 	return s.inProgress(j, r)
 }
 
@@ -513,7 +513,7 @@ func (w *world) end(n int, role, outcome string) {
 			break
 		}
 	}
-	r := Run{Dir: filepath.Join(string(s.state()), "runs", fmt.Sprintf("%d-%s-%d", n, role, k)), N: n, K: k, Role: role}
+	r := Run{Dir: filepath.Join(string(s.state()), "runs", fmt.Sprintf("%d-%s-%d", n, role, k)), N: n, K: k, Role: declare.Role(role)}
 	if role != "worker" {
 		w.must(w.fs.WriteFile(filepath.Join(r.Dir, "io", "out.md"), []byte(outputs[outcome]), 0o644))
 		w.must(w.fs.WriteFile(filepath.Join(r.Dir, "io", "exit"), []byte("0\n"), 0o644))

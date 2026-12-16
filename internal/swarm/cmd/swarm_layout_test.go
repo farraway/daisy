@@ -41,7 +41,7 @@ func TestSwarmVerbsFromAClone(t *testing.T) {
 	}
 	wantOut := "  Maintainer jane: acme/swarm-app exists\n✓ Maintainer jane: swarm-bot may write to acme/swarm-app\n✓ Token $GITEA_TOKEN reads acme/swarm-app as swarm-bot\n  Unchanged swarm.json\n"
 	for _, r := range declare.Roles {
-		wantOut += "  Kept prompts/" + r + ".md (exists)\n"
+		wantOut += "  Kept prompts/" + string(r) + ".md (exists)\n"
 	}
 	for _, f := range []string{"repos/app.md", "repos/lib.md", "README.md", "briefs/README.md", "notes/README.md", "docs/README.md", ".gitignore"} {
 		wantOut += "  Kept " + f + " (exists)\n"

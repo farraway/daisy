@@ -354,11 +354,11 @@ func TestFormatQA(t *testing.T) {
 var opus = Entry{"anthropic", "claude-opus-5-5", "high", nil}
 
 // fallback gives role's persona the fallback entries.
-func fallback(c *Config, role string, entries ...Entry) {
+func fallback(c *Config, role Role, entries ...Entry) {
 	setPersona(c, role, func(p *Persona) { p.Fallback = entries })
 }
 
-func setPersona(c *Config, role string, edit func(*Persona)) {
+func setPersona(c *Config, role Role, edit func(*Persona)) {
 	p := c.Personas[role]
 	edit(&p)
 	c.Personas[role] = p
@@ -627,7 +627,7 @@ func TestDefaultPromptsAreSectionFours(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range AllRoles {
-		m := regexp.MustCompile("(?s)\n### " + r + "\n\n```markdown\n(.*?)```").FindSubmatch(doc)
+		m := regexp.MustCompile("(?s)\n### " + string(r) + "\n\n```markdown\n(.*?)```").FindSubmatch(doc)
 		if m == nil || string(m[1]) != DefaultPrompts[r] {
 			t.Errorf("%s's prompt differs from section 4", r)
 		}

@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -299,16 +298,6 @@ func (s *Swarm) Drain() error {
 	return errors.Join(errs...)
 }
 
-func runOf(dir string) (Run, bool) {
-	m := runName.FindStringSubmatch(filepath.Base(dir))
-	if m == nil {
-		return Run{}, false
-	}
-	n, _ := strconv.Atoi(m[1])
-	k, _ := strconv.Atoi(m[3])
-	return Run{Dir: dir, N: n, K: k, Role: m[2]}, true
-}
-
 // collectAll is pass steps (2) and (3): each container of this process
 // that has ended recorded, each run left uncollected collected, each
 // check whose apply died started again, and of the runs another apply
@@ -343,7 +332,7 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 				// Its wait has not returned: collected all the same once
 				// its container is gone and its status written (section
 				// 7.10, rule 2; request F36), else left to its wait.
-				name, status := s.containerName(r.N, r.Role, r.K), r.exitStatus
+				name, status := s.containerName(r.N, r.Word(), r.K), r.exitStatus
 				if l.step != "" {
 					name, status = s.containerName(r.N, stepName(r, l.step), r.K), r.stepStatus
 				}
@@ -361,12 +350,12 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 			continue
 		}
 		now := endStamp(s.O.Now())
-		if res.End() == "" && !noMember(r) { // a merge or main check has no member, its steps alone (section 12.1)
+		if res.End() == "" && !r.Check() { // a merge or main check has no member, its steps alone (section 12.1)
 			started, ok := res.Started()
 			if !ok {
 				continue
 			}
-			name := s.containerName(r.N, r.Role, r.K)
+			name := s.containerName(r.N, r.Word(), r.K)
 			end, more := "abandoned ", []string(nil)
 			detached := res.Detached() // launched detached, by this build (section 7.10, rule 2)
 			code, exited := r.exitStatus(fs)
@@ -539,9 +528,9 @@ func (s *Swarm) faultPause() {
 	}
 }
 
-func (s *Swarm) containerName(n int, role string, k int) string {
+func (s *Swarm) containerName(n int, word string, k int) string {
 	o, repo, _ := strings.Cut(s.Cfg.Forge.Repo, "/")
-	return fmt.Sprintf("daisy-swarm.%s.%s.%d.%s.%d", o, repo, n, role, k)
+	return fmt.Sprintf("daisy-swarm.%s.%s.%d.%s.%d", o, repo, n, word, k)
 }
 
 // StageOf is the issue's one stage label (forge.IsStage: the flag and
@@ -697,13 +686,13 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 				// the question is, at any stage (section 6).
 				turn.Answerer, j.Question = Answerer(is, s.SwarmLogin), true
 			case amending:
-				turn.Answerer, j.Requests = "architect", j.requests()
+				turn.Answerer, j.Requests = declare.ArchitectRole, j.requests()
 			case review:
 				turn.Thread, turn.Reviews, turn.Head = j.roleThread(cur), j.Pull.Reviews, cur.HeadSHA
 			}
 			decided[n] = true
 			roles = Launch(turn, s.SwarmLogin, s.Cfg.Trusted)
-			if label == forge.PlanAccepted && !open && slices.Contains(roles, "worker") && !s.launchesNothing() {
+			if label == forge.PlanAccepted && !open && slices.Contains(roles, declare.WorkerRole) && !s.launchesNothing() {
 				// Rule 2 of section 12.1: a slice's first build waits
 				// while it overlaps another issue's open slice (read
 				// from the mirror as the launch would fetch it, and not
@@ -717,7 +706,7 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 					continue
 				}
 			}
-			if slices.Contains(roles, "worker") && !s.launchesNothing() {
+			if slices.Contains(roles, declare.WorkerRole) && !s.launchesNothing() {
 				// Rule 4 of section 12.1: no worker launches on a
 				// repository whose base is red, but on the fix's issue.
 				repo := cur.Repo
@@ -727,7 +716,7 @@ func (s *Swarm) stages(running []runner.Running, launch func(*Job) error) error 
 				if held, err := s.redHolds(j, repo); err != nil {
 					return fmt.Errorf("#%d: %w", n, err)
 				} else if held {
-					roles = slices.DeleteFunc(roles, func(r string) bool { return r == "worker" })
+					roles = slices.DeleteFunc(roles, func(r declare.Role) bool { return r == declare.WorkerRole })
 				}
 			}
 			for _, role := range roles {
@@ -830,10 +819,11 @@ func (s *Swarm) busy(running []runner.Running, runs []Run, n int) []string {
 	roles := busyOn(s.O.FS(), s.Cfg.Forge.Repo, running, runs, n)
 	for dir, l := range s.live {
 		if r, ok := runOf(dir); ok && r.N == n {
+			word := r.Word()
 			if l.step != "" {
-				r.Role = stepName(r, l.step)
+				word = stepName(r, l.step)
 			}
-			roles = append(roles, r.Role)
+			roles = append(roles, word)
 		}
 	}
 	return roles
@@ -856,8 +846,8 @@ func busyOn(fs ops.FS, repo string, running []runner.Running, runs []Run, n int)
 			continue
 		}
 		res, _ := r.Result(fs)
-		if done := res.Collected(); res.End() != "" && !done {
-			roles = append(roles, r.Role)
+		if res.Ended() && !res.Collected() {
+			roles = append(roles, r.Word())
 		}
 	}
 	return roles
@@ -949,7 +939,7 @@ func CheckSection(fs ops.FS, runs []Run, n int, head string, check []string, tim
 		return "No check is declared."
 	}
 	for _, r := range runs {
-		if r.N != n || r.Role != "worker" {
+		if r.N != n || r.Role != declare.WorkerRole {
 			continue
 		}
 		res, _ := r.Result(fs)

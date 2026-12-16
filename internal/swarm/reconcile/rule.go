@@ -16,14 +16,14 @@ import (
 
 // stageRoles is each stage's roles in the order they are taken (section
 // 5); plan-2-in-progress (a worker runs) and review-2-approved run nobody.
-var stageRoles = map[string][]string{
-	forge.ProposalPosted:   {"owner"},
-	forge.ProposalAccepted: {"architect"},
-	forge.PlanPosted:       {"architect"},
-	forge.PlanAccepted:     {"worker"},
-	forge.ReviewReady:      {"adversary", "sympathetic"},
-	forge.ReviewInProgress: {"adversary", "sympathetic"},
-	forge.ChangesRequested: {"worker"},
+var stageRoles = map[string][]declare.Role{
+	forge.ProposalPosted:   {declare.OwnerRole},
+	forge.ProposalAccepted: {declare.ArchitectRole},
+	forge.PlanPosted:       {declare.ArchitectRole},
+	forge.PlanAccepted:     {declare.WorkerRole},
+	forge.ReviewReady:      {declare.AdversaryRole, declare.SympatheticRole},
+	forge.ReviewInProgress: {declare.AdversaryRole, declare.SympatheticRole},
+	forge.ChangesRequested: {declare.WorkerRole},
 }
 
 // reviewing: the stage's roles are the reviewers, who read the current
@@ -39,11 +39,11 @@ func onPull(stage string) bool { return reviewing(stage) || stage == forge.Chang
 // container has started (section 5): plan-2-in-progress for every worker
 // run, review-1-in-progress for a reviewer launched on review-0-ready;
 // "" when the launch writes none.
-func InProgress(role, stage string) string {
+func InProgress(role declare.Role, stage string) string {
 	switch {
-	case role == "worker" && (stage == forge.PlanAccepted || stage == forge.ChangesRequested):
+	case role == declare.WorkerRole && (stage == forge.PlanAccepted || stage == forge.ChangesRequested):
 		return forge.PlanInProgress
-	case (role == "adversary" || role == "sympathetic") && stage == forge.ReviewReady:
+	case role.Reviews() && stage == forge.ReviewReady:
 		return forge.ReviewInProgress
 	}
 	return ""
@@ -69,9 +69,9 @@ type Turn struct {
 	Thread   []Entry
 	Reviews  []forge.Review
 	Head     string
-	Running  []string
+	Running  []string // what runs on the issue: a run's role, or its step's or check's word (busy)
 	Replan   bool
-	Answerer string
+	Answerer declare.Role
 }
 
 // Launch is the roles the trigger rule launches (section 6, rules 1–3):
@@ -87,7 +87,7 @@ type Turn struct {
 // Anything running on the issue holds every role, but in a review
 // stage the other reviewer's run, which holds only itself. Rule 1's holds
 // (Held) and rule 4 (paused, max_members, a free slot) are the caller's.
-func Launch(t Turn, swarmLogin string, trusted []string) []string {
+func Launch(t Turn, swarmLogin string, trusted []string) []declare.Role {
 	if !reviewing(t.Label) || t.Answerer != "" {
 		if len(t.Running) > 0 {
 			return nil
@@ -95,25 +95,27 @@ func Launch(t Turn, swarmLogin string, trusted []string) []string {
 		roles := stageRoles[t.Label]
 		switch {
 		case t.Answerer != "":
-			roles = []string{t.Answerer}
+			roles = []declare.Role{t.Answerer}
 		case t.Replan && t.Label == forge.PlanAccepted:
-			roles = []string{"architect"}
+			roles = []declare.Role{declare.ArchitectRole}
 		}
 		e, ok := NewestCounted(t.Thread, swarmLogin, trusted)
 		for _, role := range roles {
 			if m, swarm := Swarms(e, swarmLogin); !ok || !swarm || !answered(role, m.Role) {
-				return []string{role}
+				return []declare.Role{role}
 			}
 		}
 		return nil
 	}
 	verdicts := headVerdicts(t.Reviews, t.Head, Reopenings(t.Thread, swarmLogin, trusted), overruledAt(t.Thread, swarmLogin), swarmLogin)
-	var out []string
+	var out []declare.Role
 	for _, role := range stageRoles[t.Label] {
-		if slices.ContainsFunc(t.Running, func(r string) bool { return r == role || !slices.Contains(stageRoles[t.Label], r) }) {
+		if slices.ContainsFunc(t.Running, func(r string) bool {
+			return r == string(role) || !slices.Contains(stageRoles[t.Label], declare.Role(r))
+		}) {
 			continue
 		}
-		if _, reviewed := verdicts[role]; reviewed || role == "sympathetic" && verdicts["adversary"] != "approve" {
+		if _, reviewed := verdicts[role]; reviewed || role == declare.SympatheticRole && verdicts[declare.AdversaryRole] != "approve" {
 			continue
 		}
 		out = append(out, role)
@@ -125,11 +127,11 @@ func Launch(t Turn, swarmLogin string, trusted []string) []string {
 // head standing since the head's newest reopening (answers), by role, an
 // adversary's request the architect overruled at over standing as its
 // approval would (standing).
-func headVerdicts(reviews []forge.Review, head string, answers []time.Time, over time.Time, swarmLogin string) map[string]string {
-	verdicts, at := map[string]string{}, map[string]time.Time{}
+func headVerdicts(reviews []forge.Review, head string, answers []time.Time, over time.Time, swarmLogin string) map[declare.Role]string {
+	verdicts, at := map[declare.Role]string{}, map[declare.Role]time.Time{}
 	for _, rv := range reviews {
 		m, ok := Swarms(reviewEntry(rv), swarmLogin)
-		if ok && isReviewer(m.Role) && rv.Commit == head && standsOnHead(answers, rv.Submitted) && !rv.Submitted.Before(at[m.Role]) {
+		if ok && m.Role.Reviews() && rv.Commit == head && standsOnHead(answers, rv.Submitted) && !rv.Submitted.Before(at[m.Role]) {
 			verdicts[m.Role], at[m.Role] = standing(m.Role, verdictOf(swarmText(rv.Body)), rv.Submitted, over), rv.Submitted
 		}
 	}
@@ -142,7 +144,7 @@ func headVerdicts(reviews []forge.Review, head string, answers []time.Time, over
 func overruledAt(thread []Entry, swarmLogin string) time.Time {
 	var at time.Time
 	for _, e := range thread {
-		if m, ok := Swarms(e, swarmLogin); ok && m.Role == "architect" && strings.HasPrefix(swarmText(e.Body), overruled) && e.Created.After(at) {
+		if m, ok := Swarms(e, swarmLogin); ok && m.Role == declare.ArchitectRole && strings.HasPrefix(swarmText(e.Body), overruled) && e.Created.After(at) {
 			at = e.Created
 		}
 	}
@@ -153,8 +155,8 @@ func overruledAt(thread []Entry, swarmLogin string) time.Time {
 // request for changes submitted at or before over, the architect's
 // overruling (overruledAt), stands as its approval would (section 7.11,
 // rule 8).
-func standing(role, verdict string, submitted, over time.Time) string {
-	if role == "adversary" && verdict == "request-changes" && !over.IsZero() && !submitted.After(over) {
+func standing(role declare.Role, verdict string, submitted, over time.Time) string {
+	if role == declare.AdversaryRole && verdict == "request-changes" && !over.IsZero() && !submitted.After(over) {
 		return "approve"
 	}
 	return verdict
@@ -164,8 +166,8 @@ func standing(role, verdict string, submitted, over time.Time) string {
 // to answer (section 6, rule 3): role's own, or for the owner the
 // QA's proposal, which stands at proposal-posted as the owner's
 // would.
-func answered(role, by string) bool {
-	return by == role || role == "owner" && by == declare.QARole
+func answered(role, by declare.Role) bool {
+	return by == role || role == declare.OwnerRole && by == declare.QARole
 }
 
 // Held is the flag that holds an issue whatever its stage (section 6,
@@ -233,8 +235,9 @@ func Blocker(f forge.Adapter, n, m int, warn io.Writer) (bool, error) {
 }
 
 // marker is the two lines every swarm entry begins with (section 6).
-func marker(role string, k int) string {
-	return "<!-- daisy-swarm role=" + role + " run=" + itoa(k) + " -->\n**" + role + ":**\n\n"
+func marker(role declare.Role, k int) string {
+	r := string(role)
+	return "<!-- daisy-swarm role=" + r + " run=" + itoa(k) + " -->\n**" + r + ":**\n\n"
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

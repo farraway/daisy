@@ -254,8 +254,8 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 	for _, r := range recs {
 		if i, ok := sliceOfRecord(r, merges, byIssue[r.n]); ok {
 			rows[i].add(r)
-			if r.Kind == metrics.SwarmRun && isReviewer(r.Role) && r.Outcome == "posted" {
-				k := slotOf{i, r.Role}
+			if r.Kind == metrics.SwarmRun && declare.Role(r.Role).Reviews() && r.Outcome == "posted" {
+				k := slotOf{i, declare.Role(r.Role)}
 				if last, ok := reviews[k]; !ok || runNumber(last.Unit) < runNumber(r.Unit) {
 					reviews[k] = r
 				}
@@ -282,7 +282,7 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 			}
 			c.Summary.Runs++
 			c.Summary.Input += atoi(r.TokensIn)
-			if r.Role == "worker" {
+			if declare.Role(r.Role) == declare.WorkerRole {
 				c.Summary.WorkerRuns++
 				if r.Outcome == "blocked" || r.Outcome == "question" {
 					c.Summary.WorkerStops++
@@ -311,13 +311,13 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 	}
 	// The roles in their order, the QA's last and any other after it;
 	// each role's configurations in the order of their first run.
-	order := func(role string) int {
+	order := func(role declare.Role) int {
 		if i := slices.Index(declare.AllRoles, role); i >= 0 {
 			return i
 		}
 		return len(declare.AllRoles)
 	}
-	slices.SortStableFunc(c.Configs, func(a, b ConfigScore) int { return order(a.Role) - order(b.Role) })
+	slices.SortStableFunc(c.Configs, func(a, b ConfigScore) int { return order(declare.Role(a.Role)) - order(declare.Role(b.Role)) })
 	opened := map[int]time.Time{}
 	for i, m := range merges {
 		if m.At.Before(since) {
@@ -468,7 +468,7 @@ func followUps(rows []SliceScore, issues []forge.Issue, owner string) {
 // slotOf is a merged slice, by its index, and a reviewer role.
 type slotOf struct {
 	i    int
-	role string
+	role declare.Role
 }
 
 // approvers fills each merged slice's Approvers from reviews, its newest
@@ -479,7 +479,7 @@ func (s *Swarm) approvers(rows []SliceScore, reviews map[slotOf]scoreRecord) err
 	fs := s.O.FS()
 	for k, r := range reviews {
 		i := k.i
-		run := Run{Dir: s.state().Run(r.Unit), N: r.n, K: runNumber(r.Unit), Role: r.Role}
+		run := Run{Dir: s.state().Run(r.Unit), N: r.n, K: runNumber(r.Unit), Role: declare.Role(r.Role)}
 		res, err := run.Result(fs)
 		if err != nil {
 			return err
@@ -507,7 +507,7 @@ var BlockingKinds = []string{"claim", "test", "defect", "introduced", "unclosed"
 // a posted review: each `[blocking]` line of its run's out.md by its kind
 // (blockingKind; section 7.11; a run whose out.md is gone counts none).
 func (s *Swarm) countBlocking(r scoreRecord, kinds map[string]int) error {
-	if !isReviewer(r.Role) || r.Outcome != "posted" {
+	if !declare.Role(r.Role).Reviews() || r.Outcome != "posted" {
 		return nil
 	}
 	out, err := Run{Dir: s.state().Run(r.Unit)}.Output(s.O.FS())

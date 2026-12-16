@@ -69,7 +69,7 @@ func MergeChecked(fs ops.FS, state state.Dir, n int, head, base string) (string,
 	}
 	got, newest := "", 0
 	for _, r := range runs {
-		if r.Role != "merge" || r.N != n || r.K < newest {
+		if r.Kind != MergeCheck || r.N != n || r.K < newest {
 			continue
 		}
 		res, err := r.Result(fs)
@@ -109,7 +109,7 @@ func (s *Swarm) mergeBase(name string) string {
 func (s *Swarm) mergeChecking(runs []Run) (map[string]bool, error) {
 	busy := map[string]bool{}
 	for _, r := range runs {
-		if r.Role != "merge" {
+		if r.Kind != MergeCheck {
 			continue
 		}
 		res, err := r.Result(s.O.FS())
@@ -131,7 +131,7 @@ func pairCompleted(reviews []forge.Review, head, swarmLogin string) time.Time {
 	var at time.Time
 	for _, r := range reviews {
 		m, ok := Swarms(reviewEntry(r), swarmLogin)
-		if ok && (m.Role == "adversary" || m.Role == "sympathetic") && r.Commit == head && r.Submitted.After(at) {
+		if ok && (m.Role.Reviews()) && r.Commit == head && r.Submitted.After(at) {
 			at = r.Submitted
 		}
 	}
@@ -422,8 +422,8 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	if err != nil || by == "" && !launch {
 		return mergeWaits, err
 	}
-	k := NextK(runs, n, "merge", nil)
-	r := Run{Dir: s.state().Run(fmt.Sprintf("%d-merge-%d", n, k)), N: n, K: k, Role: "merge"}
+	k := nextCheckK(runs, n, MergeCheck)
+	r := Run{Dir: s.state().Run(fmt.Sprintf("%d-merge-%d", n, k)), N: n, K: k, Kind: MergeCheck}
 	fs := s.O.FS()
 	if err := fs.MkdirAll(r.Dir, 0o755); err != nil {
 		return mergeWaits, err
@@ -487,7 +487,7 @@ func (s *Swarm) passedBy(name, tree string, n int, head string, runs []Run) (str
 		return "", err
 	}
 	for _, r := range runs {
-		if r.Role != "worker" || r.N != n {
+		if r.Role != declare.WorkerRole || r.N != n {
 			continue
 		}
 		res, err := r.Result(fs)
@@ -626,7 +626,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 		return err
 	}
 	fmt.Fprintf(s.Out, "%smerge check failed (%s): back to the worker\n", c.head, result)
-	mk := marker("reconciler", c.r.K)
+	mk := marker(reconciler, c.r.K)
 	l := s.mergeNote(n, fmt.Sprintf("The merge check on pull request %s failed: its approved head %s merged into %s at %s fails `%s` (%s). The output is /job/memory/checks/%s.log.",
 		pullLink(s.owner(), cur), gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base), declare.ShellLine(check), result, m.sha),
 		fmt.Sprintf(" Merge %s into %s, fix what fails and commit; the reviewers then review the new head.", s.Cfg.Base, branch))
@@ -647,7 +647,7 @@ func (s *Swarm) heldFailure(q queued, base string, runs []Run) (bool, error) {
 	var held Run
 	var res Result
 	for _, r := range runs {
-		if r.Role != "merge" || r.N != q.is.Number || r.K < held.K {
+		if r.Kind != MergeCheck || r.N != q.is.Number || r.K < held.K {
 			continue
 		}
 		ls, err := r.Result(fs)
@@ -713,8 +713,8 @@ func (c *collection) mergeEnd() error {
 // its label: a worker run's "deps" or "check", a merge check's "merge"
 // and a main check's "main" (section 12.1, rules 3 and 4).
 func stepName(r Run, step string) string {
-	if noMember(r) {
-		return r.Role
+	if r.Check() {
+		return string(r.Kind)
 	}
 	return step
 }
@@ -723,10 +723,10 @@ func stepName(r Run, step string) string {
 // refs/swarm-runs/<n>-worker-<k>, a merge check's
 // refs/swarm-merge/<n>-<s>, a main check's refs/swarm-main.
 func stepRef(r Run, res Result) string {
-	switch r.Role {
-	case "merge":
+	switch r.Kind {
+	case MergeCheck:
 		return mergeRef(res.Branch())
-	case "main":
+	case MainCheck:
 		return mainRef
 	}
 	return runRef(r)

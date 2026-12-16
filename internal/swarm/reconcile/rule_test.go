@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +15,7 @@ import (
 // login is not the swarm's, an untrusted entry is never the newest, and
 // anything running on the issue launches nothing.
 func TestLaunch(t *testing.T) {
-	one := func(roles []string) string { return strings.Join(roles, ",") }
+	one := func(roles []declare.Role) string { return declare.RoleNames(roles, ",") }
 	body := func(role string) string {
 		return "<!-- daisy-swarm role=" + role + " run=1 -->\n**" + role + ":**\n\nx"
 	}
@@ -92,7 +93,7 @@ func TestLaunchInReview(t *testing.T) {
 		{"a worker's run uncollected", nil, []string{"worker"}, ""},
 	} {
 		for _, label := range []string{"swarm:review-0-ready", "swarm:review-1-in-progress"} {
-			if got := strings.Join(Launch(Turn{Label: label, Reviews: tc.reviews, Head: "h2", Running: tc.running}, "swarm-bot", []string{"jane"}), ","); got != tc.want {
+			if got := declare.RoleNames(Launch(Turn{Label: label, Reviews: tc.reviews, Head: "h2", Running: tc.running}, "swarm-bot", []string{"jane"}), ","); got != tc.want {
 				t.Errorf("%s at %s: %q, want %q", tc.name, label, got, tc.want)
 			}
 		}
@@ -130,7 +131,7 @@ func TestLaunchInReview(t *testing.T) {
 		{"jane's command", []Entry{{"jane", "/swarm approve", answer.Created, true}}, before, ""},
 		{"jane's Blocked by", []Entry{{"jane", "Blocked by #4", answer.Created, true}}, before, ""},
 	} {
-		if got := strings.Join(Launch(Turn{Label: "swarm:review-0-ready", Thread: tc.thread, Reviews: tc.reviews, Head: "h2"}, "swarm-bot", []string{"jane", "swarm-bot"}), ","); got != tc.want {
+		if got := declare.RoleNames(Launch(Turn{Label: "swarm:review-0-ready", Thread: tc.thread, Reviews: tc.reviews, Head: "h2"}, "swarm-bot", []string{"jane", "swarm-bot"}), ","); got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
 	}

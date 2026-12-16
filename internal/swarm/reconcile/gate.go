@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"cmp"
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	"regexp"
@@ -318,7 +319,7 @@ func (s *Swarm) mergeItems(is forge.Issue) (string, []string, error) {
 		}
 	}
 	var findings []string
-	for _, role := range []string{"adversary", "sympathetic"} {
+	for _, role := range []declare.Role{declare.AdversaryRole, declare.SympatheticRole} {
 		var last forge.Review
 		var mark Mark
 		for _, r := range reviews {
@@ -335,7 +336,7 @@ func (s *Swarm) mergeItems(is forge.Issue) (string, []string, error) {
 		}
 		for _, l := range strings.Split(text, "\n") {
 			if l = strings.TrimRight(l, "\r "); strings.HasPrefix(l, "[non-blocking]") {
-				findings = append(findings, "  - "+role+": "+cut(l))
+				findings = append(findings, "  - "+string(role)+": "+cut(l))
 			}
 		}
 	}

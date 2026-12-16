@@ -69,7 +69,7 @@ func (s *Swarm) kept(n, sl int) (run Run, sha string, ok bool, err error) {
 	}
 	k, _ := strconv.Atoi(m[2])
 	name := fmt.Sprintf("%d-worker-%d", n, k)
-	return Run{Dir: s.state().Run(name), N: n, K: k, Role: "worker"}, m[3], true, nil
+	return Run{Dir: s.state().Run(name), N: n, K: k, Role: declare.WorkerRole}, m[3], true, nil
 }
 
 // start is where worker run j on slice sl of repository repo, on branch,
@@ -153,7 +153,7 @@ func (j *Job) startBase(ended time.Time) (by string, at time.Time, ok bool, err 
 		}
 		who, text := "", ""
 		if m, swarm := Swarms(e, j.SwarmLogin); swarm {
-			if m.Role != "architect" || m.Kind != "" {
+			if m.Role != declare.ArchitectRole || m.Kind != "" {
 				continue
 			}
 			t, err := j.text(m, swarmText(e.Body))

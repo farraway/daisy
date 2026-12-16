@@ -80,7 +80,7 @@ func TestWizardAsksInOrder(t *testing.T) {
 	}
 	for _, r := range Roles {
 		p := examplePersonas[r]
-		want = append(want, r+" provider (anthropic, openai, xai) ["+p.Provider+"]: ", r+" model ["+p.Model+"]: ", r+" effort ["+p.Effort+"]: ")
+		want = append(want, string(r)+" provider (anthropic, openai, xai) ["+p.Provider+"]: ", string(r)+" model ["+p.Model+"]: ", string(r)+" effort ["+p.Effort+"]: ")
 	}
 	want = append(want, "app image [daisy-member:1]: ", "lib image [daisy-member:1]: ", "Max members [3]: ", "Max rounds [5]: ",
 		"Timeout [45m]: ", "Interval [5m]: ", "Resources (comma-separated: paths in the swarm repository, or <name>:<path> in a declared one; - for none) [briefs/, docs/]: ",
@@ -97,7 +97,7 @@ func TestWizardHonoursEachOverride(t *testing.T) {
 	dir, _ := cloneFolder(t)
 	answers := []string{"acme/lib, acme/app", "gitea", "https://forge.example.net:3000/api/v1", "acme/swarm-x", "SWARM_TOKEN", "trunk"}
 	for _, r := range Roles {
-		answers = append(answers, "openai", r+"-model", "low")
+		answers = append(answers, "openai", string(r)+"-model", "low")
 	}
 	answers = append(answers, "lib-image:2", "app-image:3", "4", "6", "1h", "2m", "-", "jane, joe", "commits@example.net")
 	o, _ := scripted(answers...)
@@ -122,7 +122,7 @@ func TestWizardHonoursEachOverride(t *testing.T) {
 		t.Errorf("trusted %q", c.Trusted)
 	}
 	for _, r := range Roles {
-		if !reflect.DeepEqual(c.Personas[r], Persona{Provider: "openai", Model: r + "-model", Effort: "low"}) {
+		if !reflect.DeepEqual(c.Personas[r], Persona{Provider: "openai", Model: string(r) + "-model", Effort: "low"}) {
 			t.Errorf("%s: %+v", r, c.Personas[r])
 		}
 	}
@@ -281,7 +281,7 @@ func TestProviderDefaults(t *testing.T) {
 		if !ok || d.model == "" {
 			t.Errorf("%s: no default model", name)
 		}
-		personas := map[string]Persona{}
+		personas := map[Role]Persona{}
 		for _, r := range Roles {
 			personas[r] = Persona{Provider: name}
 		}

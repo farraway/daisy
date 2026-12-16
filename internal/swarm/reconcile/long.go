@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"fmt"
 	"slices"
 	"strings"
@@ -225,9 +226,9 @@ func (s *Swarm) noteFile(n int, kind string) string {
 // runText is the run's text as the collection posts it, by role: a
 // member's output, whole in runs/<run>, attached as <run>.md; the
 // reconciler's note on the run, Daisy's own, as <run>-note.md.
-func (c *collection) runText(role, text, tail string) long {
+func (c *collection) runText(role declare.Role, text, tail string) long {
 	run := outputRun(c.r.N, Mark{Role: c.r.Role, Run: c.r.K})
-	if role == "reconciler" {
+	if role == reconciler {
 		return long{text: text, tail: tail, file: run + "-note.md", what: fmt.Sprintf("the note on %s run %d", c.r.Role, c.r.K)}
 	}
 	return long{text: text, tail: tail, file: run + ".md", run: run, what: fmt.Sprintf("%s run %d's text", c.r.Role, c.r.K)}

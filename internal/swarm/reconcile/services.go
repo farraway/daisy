@@ -84,7 +84,7 @@ func (s *Swarm) servicesUp(r Run, step string, sv runner.Services) (fault string
 // a check whose apply died is started again. It returns the result's
 // lines with each `services <step> down` it wrote.
 func (s *Swarm) servicesDown(r Run, res Result) (Result, error) {
-	for _, step := range []string{r.Role, "check"} {
+	for _, step := range []string{r.Word(), "check"} {
 		if !res.ServicesUp(step) {
 			continue
 		}

@@ -208,7 +208,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 		if err := c.keep(); err != nil { // the run's ref dropped
 			return err
 		}
-		if err := c.onPull(*pull, c.runText("worker", out, "")); err != nil {
+		if err := c.onPull(*pull, c.runText(declare.WorkerRole, out, "")); err != nil {
 			return err
 		}
 		if err := c.relabel(forge.ReviewReady); err != nil {
@@ -285,7 +285,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 		}
 	}
 	text, tail := report(out, block)
-	l := c.runText("worker", text, tail)
+	l := c.runText(declare.WorkerRole, text, tail)
 	var pr forge.Ref
 	if c.label == forge.ChangesRequested || pull != nil && pull.Open {
 		if err := c.onPull(*pull, l); err != nil {
@@ -305,7 +305,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 		if err != nil {
 			return err
 		}
-		mark := marker("worker", c.r.K)
+		mark := marker(declare.WorkerRole, c.r.K)
 		created := false
 		for _, p := range pulls {
 			if p.Open && p.Head == branch && strings.HasPrefix(p.Body, mark) && strings.EqualFold(p.Author, s.SwarmLogin) {
@@ -403,7 +403,7 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 	} else {
 		name, sha := c.res.Repo(), c.res.Fetched()
 		changed, err := s.git().Changed(name, s.Cfg.Base, sha)
-		if c.r.Role == "main" {
+		if c.r.Kind == MainCheck {
 			changed, err = s.mainChanged(name, sha)
 		}
 		if err != nil {
@@ -426,10 +426,10 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 		}
 	}
 	if c.res.Rerun() {
-		switch c.r.Role {
-		case "merge":
+		switch c.r.Kind {
+		case MergeCheck:
 			return true, c.mergeEnvironment(reason)
-		case "main":
+		case MainCheck:
 			return true, c.mainEnvironment(reason)
 		}
 		return true, c.fail(checkEnvironment + reason)
@@ -502,14 +502,14 @@ func (c *collection) onPull(p forge.Pull, l long) error {
 	if err != nil {
 		return err
 	}
-	if strings.HasPrefix(p.Body, marker("worker", c.r.K)) && strings.EqualFold(p.Author, c.s.SwarmLogin) {
+	if strings.HasPrefix(p.Body, marker(declare.WorkerRole, c.r.K)) && strings.EqualFold(p.Author, c.s.SwarmLogin) {
 		_, more, err := c.prepare(l)
 		if err != nil {
 			return err
 		}
 		return c.continued(ref, existing, l, more)
 	}
-	return c.sayLong(ref, existing, "worker", l)
+	return c.sayLong(ref, existing, declare.WorkerRole, l)
 }
 
 // review is a reviewer run's steps (section 7.6): its verdict read and
@@ -588,7 +588,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	if !pairComplete(pair) {
 		return c.end("posted")
 	}
-	if pair["adversary"] == "approve" && pair["sympathetic"] == "approve" {
+	if pair[declare.AdversaryRole] == "approve" && pair[declare.SympatheticRole] == "approve" {
 		if err := c.relabel(forge.ReviewApproved); err != nil {
 			return err
 		}
@@ -611,12 +611,12 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	first := fmt.Sprintf("Review round %d of %d on %s requested changes (was %s). "+architectRevises, rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress)
 	second := fmt.Sprintf("Review round %d of %d on %s "+roundLimitAgain+" (at %s). Relabel the issue %s for one more fix round or %s to re-plan, then remove %s.",
 		rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress, forge.ChangesRequested, forge.PlanPosted, forge.Blocked) + s.mention()
-	own := []string{marker("reconciler", c.r.K) + first, marker("reconciler", c.r.K) + second}
+	own := []string{marker(reconciler, c.r.K) + first, marker(reconciler, c.r.K) + second}
 	again := false
 	for _, cm := range c.is.Comments {
 		m, ok := Swarms(commentEntry(cm), s.SwarmLogin)
 		t := swarmText(cm.Body)
-		again = again || ok && m.Role == "reconciler" && strings.HasPrefix(t, "Review round ") &&
+		again = again || ok && m.Role == reconciler && strings.HasPrefix(t, "Review round ") &&
 			(strings.Contains(t, " on "+on+" requested changes") || strings.Contains(t, " on "+unlinked+" requested changes")) && !c.ownNote(cm, own[0]) && !c.ownNote(cm, own[1])
 	}
 	if again {
@@ -628,7 +628,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 		} else if moved {
 			second = fmt.Sprintf("Review round %d of %d on %s "+roundLimitAgain+" (at %s). %s", rounds, s.Cfg.MaxRounds, on, forge.ReviewInProgress, notBlocked(now))
 		}
-		if err := c.comment("reconciler", second); err != nil {
+		if err := c.comment(reconciler, second); err != nil {
 			return err
 		}
 		if err := c.flag(forge.Blocked, false); err != nil {
@@ -640,7 +640,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	if !s.Cfg.Gates.Plan {
 		to = forge.ProposalAccepted
 	}
-	if err := c.comment("reconciler", first); err != nil {
+	if err := c.comment(reconciler, first); err != nil {
 		return err
 	}
 	if err := c.relabel(to); err != nil {
@@ -661,7 +661,7 @@ func AtTheLimitsFirst(is forge.Issue, p forge.Pull, owner, swarmLogin string, tr
 	e, ok := NewestCounted(IssueThread(is), swarmLogin, trusted)
 	m, swarm := Swarms(e, swarmLogin)
 	t := swarmText(e.Body)
-	return ok && swarm && m.Role == "reconciler" && strings.HasPrefix(t, "Review round ") && strings.Contains(t, " on "+pullLink(owner, p)+" requested changes (was ")
+	return ok && swarm && m.Role == reconciler && strings.HasPrefix(t, "Review round ") && strings.Contains(t, " on "+pullLink(owner, p)+" requested changes (was ")
 }
 
 // overruled begins the architect's output that overrules every blocking
@@ -682,10 +682,10 @@ const roundLimitAgain = "requested changes again"
 // [163](docs/swarm/decisions/0163-the-sympathetic-reviewer-after-the-adversary-approves.md)):
 // the adversary requested changes, its one review completing it, or
 // both reviewers reviewed.
-func pairComplete(verdicts map[string]string) bool {
-	_, adversary := verdicts["adversary"]
-	_, sympathetic := verdicts["sympathetic"]
-	return verdicts["adversary"] == "request-changes" || adversary && sympathetic
+func pairComplete(verdicts map[declare.Role]string) bool {
+	_, adversary := verdicts[declare.AdversaryRole]
+	_, sympathetic := verdicts[declare.SympatheticRole]
+	return verdicts[declare.AdversaryRole] == "request-changes" || adversary && sympathetic
 }
 
 // Rounds is a pull request's review rounds (section 6): the heads on
@@ -697,15 +697,15 @@ func pairComplete(verdicts map[string]string) bool {
 // zero), and not except's since the newest of answers, the head as it
 // stands.
 func Rounds(reviews []forge.Review, answers []time.Time, swarmLogin string, since time.Time, except string) int {
-	by := map[roundKey]map[string]string{}
+	by := map[roundKey]map[declare.Role]string{}
 	for _, r := range reviews {
 		m, ok := Swarms(reviewEntry(r), swarmLogin)
 		key := keyOf(r, answers)
-		if !ok || !isReviewer(m.Role) || !since.IsZero() && !r.Submitted.After(since) || r.Commit == except && key.answers == len(answers) {
+		if !ok || !m.Role.Reviews() || !since.IsZero() && !r.Submitted.After(since) || r.Commit == except && key.answers == len(answers) {
 			continue
 		}
 		if by[key] == nil {
-			by[key] = map[string]string{}
+			by[key] = map[declare.Role]string{}
 		}
 		if v := verdictOf(swarmText(r.Body)); by[key][m.Role] != "request-changes" {
 			by[key][m.Role] = v
@@ -751,7 +751,7 @@ func roundsOf(reviews []forge.Review, answers []time.Time, swarmLogin string) []
 	slices.SortStableFunc(sorted, func(a, b forge.Review) int { return a.Submitted.Compare(b.Submitted) })
 	var out []round
 	for _, r := range sorted {
-		if m, ok := Swarms(reviewEntry(r), swarmLogin); !ok || m.Role != "adversary" && m.Role != "sympathetic" {
+		if m, ok := Swarms(reviewEntry(r), swarmLogin); !ok || !m.Role.Reviews() {
 			continue
 		}
 		k := keyOf(r, answers)

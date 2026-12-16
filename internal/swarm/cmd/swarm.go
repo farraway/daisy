@@ -220,7 +220,7 @@ func writeDeclaration(c *Context, at declare.Place, cfg declare.Config, dropped 
 		written = append(written, "swarm.json")
 	}
 	for _, role := range cfg.DeclaredRoles() {
-		rel := filepath.Join("prompts", role+".md")
+		rel := declare.PromptFile("", role)
 		w, err := writeAbsent(c, at.Root, rel, declare.DefaultPrompts[role])
 		if err != nil {
 			return nil, err
@@ -776,11 +776,11 @@ func writeCapacity(out io.Writer, c reconcile.StatusCapacity) {
 
 // onLabel is a Capacity line's name: the role, and ` on <label>` for a
 // by_label entry's line (section 7.10, The model by label).
-func onLabel(role string, label *string) string {
+func onLabel(role declare.Role, label *string) string {
 	if label == nil {
-		return role
+		return string(role)
 	}
-	return role + " on " + *label
+	return string(role) + " on " + *label
 }
 
 // writeThroughput writes section 11's Throughput block.
@@ -1168,7 +1168,7 @@ func swarmReprice(c *Context, s *reconcile.Swarm, dryRun bool) error {
 	for _, ch := range p.Changes {
 		f, t := ch.From, ch.To
 		effect := ""
-		if t.Role == "adversary" || t.Role == "sympathetic" {
+		if declare.Role(t.Role).Reviews() {
 			effect = fmt.Sprintf(", review_effect %s → %s", cell(f.ReviewEffect), cell(t.ReviewEffect))
 		}
 		if f.ConfigHash != t.ConfigHash {
@@ -1320,7 +1320,7 @@ func writeScorecard(out io.Writer, repo string, sc reconcile.Scorecard) {
 			hash = g.ConfigHash[:min(12, len(g.ConfigHash))]
 		}
 		effect := ""
-		if g.Role == "adversary" || g.Role == "sympathetic" {
+		if declare.Role(g.Role).Reviews() {
 			effect = fmt.Sprintf("; review effect %d (%d of %d runs known); merged heads approved %d, escaped %d; follow-up items raised %d, %d proved real",
 				g.Effect, g.Known, g.Runs, g.Approved, g.Escaped, g.Raised, g.RaisedReal)
 		}
@@ -1377,8 +1377,8 @@ func followUpItems(r reconcile.SliceScore) string {
 // order, the QA's last.
 func roleCounts(runs map[string]int) string {
 	total, parts := 0, []string{}
-	for _, role := range append(slices.Clone(declare.Roles), "qa") {
-		if k := runs[role]; k > 0 {
+	for _, role := range declare.AllRoles {
+		if k := runs[string(role)]; k > 0 {
 			total += k
 			parts = append(parts, fmt.Sprintf("%s %d", role, k))
 		}
@@ -1422,10 +1422,11 @@ func SwarmPromptBuild(c *Context) error {
 
 // promptAction is what prompt build does with one role's prompt.
 type promptAction struct {
-	role, rel string
-	kind      declare.PromptKind
-	absent    bool
-	text      []byte // the prompt as the clone holds it
+	role   declare.Role
+	rel    string
+	kind   declare.PromptKind
+	absent bool
+	text   []byte // the prompt as the clone holds it
 }
 
 // promptBuild reads every prompt before it writes any: a role's prompt
@@ -1463,9 +1464,9 @@ func promptBuild(c *Context) error {
 	}
 
 	var actions []promptAction
-	var roles []string // the roles whose prompt is written
+	var roles []declare.Role // the roles whose prompt is written
 	for _, role := range cfg.DeclaredRoles() {
-		a := promptAction{role: role, rel: filepath.Join("prompts", role+".md")}
+		a := promptAction{role: role, rel: declare.PromptFile("", role)}
 		b, err := o.FS().ReadFile(filepath.Join(at.Root, a.rel))
 		switch {
 		case errors.Is(err, iofs.ErrNotExist):
@@ -1526,7 +1527,7 @@ func promptBuild(c *Context) error {
 		}
 	}
 
-	message := "swarm: prompts rebuilt from the root at " + built + " (" + strings.Join(roles, ", ") + ")"
+	message := "swarm: prompts rebuilt from the root at " + built + " (" + declare.RoleNames(roles, ", ") + ")"
 	switch {
 	case dry && len(roles) > 0:
 		fmt.Fprintf(c.Stdout, "  Dry run: nothing written; would commit %q and push it\n", message)

@@ -349,7 +349,7 @@ func TestSwarmInitDefaults(t *testing.T) {
 		t.Errorf("what init wrote does not validate: %v", err)
 	}
 	for _, r := range declare.Roles {
-		if s.read("prompts/"+r+".md") != declare.DefaultPrompts[r] {
+		if s.read("prompts/"+string(r)+".md") != declare.DefaultPrompts[r] {
 			t.Errorf("%s's prompt", r)
 		}
 	}

@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	"slices"
@@ -193,7 +194,7 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 				if head != "" {
 					onHead = " at " + gitx.Short(head)
 				}
-				mk := marker("reconciler", max(k, 1))
+				mk := marker(reconciler, max(k, 1))
 				l := s.mergeNote(n, fmt.Sprintf("merge of pull request %s%s refused: %s (at %s).", pullLink(s.owner(), cur), onHead, msg, forge.ReviewApproved),
 					fmt.Sprintf(" Resolve it, then remove %s.", forge.Blocked)+s.mention())
 				// Posted already only when it is the issue's last word and
@@ -245,7 +246,7 @@ func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, f
 	at := s.issueRef(is.Number)
 	if SentBack(comments, s.owner(), p, head, s.SwarmLogin, s.Cfg.Trusted) {
 		fmt.Fprintf(s.Out, "#%d not mergeable a second time at %s: blocked\n", is.Number, gitx.Short(head))
-		mk := marker("reconciler", max(k, 1))
+		mk := marker(reconciler, max(k, 1))
 		text, tail := sentBackAgainNote(s.owner(), s.Cfg.Base, is.Number, p, head, files)
 		l := s.mergeNote(is.Number, text, tail+s.mention())
 		if err := s.postNote(is.Number, at, is.Comments, mk, l, s.lastNote(is.Comments, mk, l), ""); err != nil {
@@ -259,7 +260,7 @@ func (s *Swarm) backToWorker(is forge.Issue, p forge.Pull, head string, k int, f
 		posted = &comments[last]
 	}
 	text, tail := directionNote(s.owner(), s.Cfg.Base, is.Number, p, head, files)
-	if err := s.postNote(is.Number, ref, comments, marker("reconciler", max(k, 1)), s.mergeNote(is.Number, text, tail), posted, ""); err != nil {
+	if err := s.postNote(is.Number, ref, comments, marker(reconciler, max(k, 1)), s.mergeNote(is.Number, text, tail), posted, ""); err != nil {
 		return err
 	}
 	return s.mergeRelabel(is.Number, at, forge.ChangesRequested)
@@ -379,7 +380,7 @@ func (s *Swarm) checksFailed(is forge.Issue, p forge.Pull, head string, k int, f
 		return err
 	}
 	fmt.Fprintf(s.Out, "#%d checks failed at %s: back to the worker\n", is.Number, gitx.Short(head))
-	mk := marker("reconciler", max(k, 1))
+	mk := marker(reconciler, max(k, 1))
 	text, tail := checksFailedNote(s.owner(), is.Number, p, head, failed)
 	l := s.mergeNote(is.Number, text, tail)
 	if err := s.postNote(is.Number, ref, comments, mk, l, s.lastNote(comments, mk, l), ""); err != nil {
@@ -580,15 +581,15 @@ func ApprovedHead(reviews []forge.Review, comments []forge.Comment, swarmLogin s
 		r forge.Review
 		k int
 	}
-	by := map[string]newest{}
+	by := map[declare.Role]newest{}
 	for _, r := range reviews {
 		m, ok := Swarms(reviewEntry(r), swarmLogin)
-		if ok && (m.Role == "adversary" || m.Role == "sympathetic") && !r.Submitted.Before(by[m.Role].r.Submitted) {
+		if ok && m.Role.Reviews() && !r.Submitted.Before(by[m.Role].r.Submitted) {
 			by[m.Role] = newest{r, m.Run}
 		}
 	}
-	a, b := by["adversary"], by["sympathetic"]
-	if a.k == 0 || b.k == 0 || a.r.Commit != b.r.Commit || !standsOnHead(amended, a.r.Submitted) || !standsOnHead(amended, b.r.Submitted) || standing("adversary", verdictOf(swarmText(a.r.Body)), a.r.Submitted, over) != "approve" || verdictOf(swarmText(b.r.Body)) != "approve" {
+	a, b := by[declare.AdversaryRole], by[declare.SympatheticRole]
+	if a.k == 0 || b.k == 0 || a.r.Commit != b.r.Commit || !standsOnHead(amended, a.r.Submitted) || !standsOnHead(amended, b.r.Submitted) || standing(declare.AdversaryRole, verdictOf(swarmText(a.r.Body)), a.r.Submitted, over) != "approve" || verdictOf(swarmText(b.r.Body)) != "approve" {
 		return "", max(a.k, b.k)
 	}
 	if a.r.Submitted.After(b.r.Submitted) {

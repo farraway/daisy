@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	"net/http"
@@ -132,7 +133,7 @@ type Artifact struct {
 // none when no such run exists.
 func Artifacts(fs ops.FS, runs []Run, n int, head string) []Artifact {
 	for _, r := range runs {
-		if r.N != n || r.Role != "worker" {
+		if r.N != n || r.Role != declare.WorkerRole {
 			continue
 		}
 		res, _ := r.Result(fs)

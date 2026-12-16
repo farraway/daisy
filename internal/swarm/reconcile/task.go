@@ -76,17 +76,17 @@ const (
 // its output may or must begin with, which Render writes right after
 // # Persona. Its text is the role's alone, never the run's, so that it
 // stays in the prefix every run of the role shares.
-var roleOutputs = map[string]string{
-	"owner": "Your output is what the Task asks for, and its first line is one of these only where the Task asks for it, alone on its line:\n\n" +
+var roleOutputs = map[declare.Role]string{
+	declare.OwnerRole: "Your output is what the Task asks for, and its first line is one of these only where the Task asks for it, alone on its line:\n\n" +
 		"- `ANSWER: <your answer>`, or `QUESTION: <the question>` when only the maintainer can settle it: on a question passed to you, one of the two is the required first line;\n" +
 		"- in a proposal run, any lines `Met: <path>` first, then each job from its line `## <title>`; or `BLOCKED: <why>` as the only line after any `Met:` lines;\n" +
 		"- `BLOCKED: <your question>`, only when you cannot do the Task without an answer from the maintainer.",
-	"architect": "Your output is what the Task asks for, and its first line is one of these only where the Task asks for it, alone on its line:\n\n" +
+	declare.ArchitectRole: "Your output is what the Task asks for, and its first line is one of these only where the Task asks for it, alone on its line:\n\n" +
 		"- `STANDS: <why>`, only when the Task asks you to revise an accepted plan or confirm it and its remaining slices stand;\n" +
 		"- `ANSWER: <your answer>`, or `QUESTION: <the question>` restated for the owner when the plan, the thread and the resources do not settle it: on a member's question, one of the two, or `AMENDMENT:` below, is the required first line;\n" +
 		"- `AMENDMENT: <the correction>`, on a member's question in place of `ANSWER:` when your answer changes the plan, and on the maintainer's amendment request, as the Task asks;\n" +
 		"- `BLOCKED: <your question>`, only when you cannot do the Task without an answer from the maintainer.",
-	"worker": "Your output is your report, which Daisy posts as the pull request's description or as your comment on it. Its first line is one of these only in the case the Task names for it, alone on its line, and none is required:\n\n" +
+	declare.WorkerRole: "Your output is your report, which Daisy posts as the pull request's description or as your comment on it. Its first line is one of these only in the case the Task names for it, alone on its line, and none is required:\n\n" +
 		"- `NO CHANGE: <why>`, only when you answer a pull request's thread and no point needs a change to the code;\n" +
 		"- `QUESTION: <one question>`, only when the plan, the issue and its thread leave open something your work depends on;\n" +
 		"- `BLOCKED: <why, or your question>`, only when you cannot go on without the maintainer, as the Task says.",
@@ -106,9 +106,9 @@ const reviewerOutput = "The first line of your output is exactly `VERDICT: appro
 	"Two other first lines replace the verdict, each only in the case the Task names for it: `QUESTION: <one question>`, when the plan, the issue and its thread leave open something your review depends on, and `BLOCKED: <your question>`, when you cannot review without an answer from the maintainer."
 
 // Output is role's # Output block, "" for a role that has none.
-func Output(role string) string {
+func Output(role declare.Role) string {
 	contract := roleOutputs[role]
-	if role == "adversary" || role == "sympathetic" {
+	if role.Reviews() {
 		contract = reviewerOutput
 	}
 	if contract == "" {
@@ -210,7 +210,7 @@ func (j *Job) task() string {
 	}
 	para := func(text string) { t, alone = append(t, text), true }
 	end, last := closing, outputReminder
-	if j.Role == "worker" {
+	if j.Role == declare.WorkerRole {
 		end = workerClosing
 	}
 	// A text that asks for a plan asks for its probes and its builder plan
@@ -236,11 +236,11 @@ func (j *Job) task() string {
 		if p := j.protected(); p != "" {
 			add(`The protected paths are %s.`, p)
 		}
-	case j.Question && j.Role == "architect":
+	case j.Question && j.Role == declare.ArchitectRole:
 		asker := "A member"
 		if e, ok := newestQuestion(j.Issue, j.SwarmLogin); ok {
 			m, _ := Swarms(e, j.SwarmLogin)
-			asker = fmt.Sprintf("%s run %d", strings.ToUpper(m.Role[:1])+m.Role[1:], m.Run)
+			asker = fmt.Sprintf("%s run %d", strings.ToUpper(string(m.Role[:1]))+string(m.Role[1:]), m.Run)
 		}
 		add(`%s asks a question on issue #%d, its comment beginning "QUESTION:" under "# Thread". Answer it from the plan, the thread and the resources, then write what the asker needs with it; do not revise the plan here. If your answer changes the plan (a claim, a step, a figure or a decision it states), write it as "AMENDMENT: <the correction>" in place of "ANSWER:": Daisy adds it to the plan every member reads as a numbered amendment. If they do not settle it, restate the question for the owner, who answers it from the briefs or passes it to the maintainer.`, asker, j.N)
 		last += " " + architectReminder
@@ -253,10 +253,10 @@ func (j *Job) task() string {
 		add("%s", reissueSentence)
 		end = planClosing
 		last += " " + amendReminder
-	case j.Question && j.Role == "owner":
+	case j.Question && j.Role == declare.OwnerRole:
 		add(`The architect passed you a question on issue #%d, its comment beginning "QUESTION:" under "# Thread", which the plan and the resources do not settle. Answer it from the briefs, the thread and the resources, then write what the asker needs with it. If only the maintainer can settle it, restate the question: Daisy blocks the issue with it for the maintainer.`, j.N)
 		last += " " + ownerReminder
-	case j.Role == "owner":
+	case j.Role == declare.OwnerRole:
 		if j.commented() {
 			add(`Answer the latest comment in the thread of issue #%d.`, j.N)
 		} else {
@@ -268,7 +268,7 @@ func (j *Job) task() string {
 		if p := j.protected(); p != "" {
 			add(`The protected paths are %s.`, p)
 		}
-	case j.Role == "architect" && j.Label == forge.PlanAccepted:
+	case j.Role == declare.ArchitectRole && j.Label == forge.PlanAccepted:
 		why := `for each changed ruling, why they agree with it`
 		if len(j.Rulings) > 0 {
 			add(`Rulings changed since your plan for issue #%d was written or last confirmed: %s; revise the remaining slices or confirm they stand.`, j.N, strings.Join(j.Rulings, ", "))
@@ -301,7 +301,7 @@ func (j *Job) task() string {
 		if len(j.Cfg.Repos) > 1 {
 			add(`A worker sees only its slice's repository: quote in the plan any text the worker must copy from another repository, since a plan that says to copy it from there cannot be followed.`)
 		}
-	case j.Role == "architect":
+	case j.Role == declare.ArchitectRole:
 		if _, _, planned := j.Plan(); j.Label == forge.PlanPosted && planned {
 			add(`Revise your plan for issue #%d in answer to the latest comment. Write the whole revised plan under the same "## " headings in the same order, not the changes to it, each slice beginning with the name of the repository it changes and a colon ("1. <name>: "), one of %s, a slice that moves a pin to another slice's change after that slice, a diagram where a slice touches more than one component.`, j.N, names)
 			builderPlan()
@@ -329,7 +329,7 @@ func (j *Job) task() string {
 				para(j.judgement(cur))
 			}
 		}
-	case j.Role == "worker":
+	case j.Role == declare.WorkerRole:
 		s, repo, _ := j.WorkerSlice()
 		_, _, planned := j.Plan()
 		switch {
@@ -373,7 +373,7 @@ func (j *Job) task() string {
 		// The sympathetic reviewer reads its clone and runs nothing (section
 		// 7.11, The defaults).
 		clone := "a throwaway clone you may build and test in"
-		if j.Role == "sympathetic" {
+		if j.Role == declare.SympatheticRole {
 			clone = "a throwaway clone"
 		}
 		delta := r > 1 && prev != "" && prev != cur.HeadSHA
@@ -396,7 +396,7 @@ func (j *Job) task() string {
 		if read := j.sliceSentence(); read != "" {
 			add("%s", read)
 		}
-		if j.Role == "adversary" {
+		if j.Role == declare.AdversaryRole {
 			add(`For each test that slice %d's item under the plan's Steps names, and for each Test Plan claim the worker's newest report (the description, or its comment when it continued the pull request) reports done, check that its test exists on this head and that it fails against %s's code: in /job/work/%s, a throwaway clone, put everything the change touches except its tests back as %s has it (check out %s's version of each path, deleting those %s lacks), run the test as the head has it (a build failure counts as failing), then restore the head ("git checkout HEAD -- ." and remove what it adds back). A test that is missing, or that passes against %s's code, is a "[blocking]" finding. Three cases that rollback cannot judge are checked another way, and are findings only when the test does not exercise its claim: a test whose subject the change keeps in test files (the rollback leaves them in place), and a claim met by a test the change does not touch (it passed against %s already), both checked by reading; and a test of behaviour the change keeps, where the plan or the report says the change removes code, restructures it or changes its cost but not its results (such a test passes against %s by design), checked by breaking the live path it exercises in the throwaway clone and seeing it fail, or by the worker's own report of that probe. A claim reported not in this slice is not checked here.`, s, j.Cfg.Base, cur.Repo, j.Cfg.Base, j.Cfg.Base, j.Cfg.Base, j.Cfg.Base, j.Cfg.Base, j.Cfg.Base)
 			para(`Then apply, for each such test, the probe its Test Plan claim names, run the test and restore the head, comparing the worker's report of it: a test that survives its named probe is a "[blocking]" finding of kind "claim". A test that survives a probe of your own is a "[non-blocking]" finding, unless the change that survives shows that the head itself is wrong, which is then a defect, judged as any other.`)
 		}
@@ -410,13 +410,13 @@ func (j *Job) task() string {
 			add(`This is round %d, on the head you reviewed before (%s): the worker answered in the thread with "NO CHANGE:" and no commit. First say, for each blocking finding of your previous review, whether the answer resolves it with a reason you accept; raise no new blocking finding, since the code has not changed.`, r, prev)
 		}
 	}
-	if j.Role == "worker" || j.Role == "adversary" || j.Role == "sympathetic" {
+	if j.Role.OnPull() {
 		add(`When the plan, the issue and its thread leave open something your work depends on, do not guess: write "QUESTION: <one question>" as the first line of your output instead; the architect answers it, and you run again with the answer under "# Questions".`)
 	}
-	if j.Cfg.Notes && writesNotes(j.Role) {
+	if j.Cfg.Notes && j.Role.WritesNotes() {
 		add("%s", j.notesTask())
 	}
-	if (j.Role == "architect" || j.Role == "worker") && j.Batch == nil {
+	if j.Role.Builds() && j.Batch == nil {
 		if p := j.protected(); p != "" {
 			add(`These paths are protected: %s. No change to them is pushed; the maintainer makes it. Leave such a change out and say so.`, p)
 		}
@@ -446,7 +446,7 @@ func (j *Job) commented() bool {
 // paths for the worker, each declared repository's as `<name>: <paths>`
 // for the architect.
 func (j *Job) protected() string {
-	if j.Role == "worker" {
+	if j.Role == declare.WorkerRole {
 		return strings.Join(protectedPaths(j.repo(j.RunRepo())), ", ")
 	}
 	var parts []string

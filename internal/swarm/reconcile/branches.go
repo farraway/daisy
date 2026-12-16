@@ -117,9 +117,3 @@ func (s *Swarm) writeBranches(ioDir, ownRepo, ownBranch string) (lines int, err 
 	}
 	return lines, s.O.FS().WriteFile(filepath.Join(ioDir, "branches.md"), []byte(strings.Join(out, "\n")+"\n"), 0o644)
 }
-
-// readsBranches: role's runs are given branches.md (section 7.8): the
-// worker, the reviewers and the architect.
-func readsBranches(role string) bool {
-	return role == "worker" || role == "adversary" || role == "sympathetic" || role == "architect"
-}

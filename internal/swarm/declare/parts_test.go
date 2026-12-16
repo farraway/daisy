@@ -20,18 +20,18 @@ func TestValidatePromptParts(t *testing.T) {
 	p := Clone(clone)
 	write(t, filepath.Join(clone, "prompts", "parts", "css.md"), "# CSS rules\n\nUse the grid.\n")
 	write(t, filepath.Join(clone, "prompts", "parts", "empty.md"), "")
-	ok := PromptPart{Path: "prompts/parts/css.md", Roles: []string{"worker", "adversary"}}
+	ok := PromptPart{Path: "prompts/parts/css.md", Roles: []Role{"worker", "adversary"}}
 	for _, tc := range []struct {
 		want string
 		part PromptPart
 	}{
-		{`swarm.json: prompt_parts[1].path: "/etc/passwd" is outside the clone`, PromptPart{Path: "/etc/passwd", Roles: []string{"worker"}}},
-		{`swarm.json: prompt_parts[1].path: "prompts/../../secret.md" is outside the clone`, PromptPart{Path: "prompts/../../secret.md", Roles: []string{"worker"}}},
-		{`swarm.json: prompt_parts[1].path: "" is outside the clone`, PromptPart{Path: "", Roles: []string{"worker"}}},
-		{`swarm.json: prompt_parts[1].path: prompts/parts/gone.md is missing or empty`, PromptPart{Path: "prompts/parts/gone.md", Roles: []string{"worker"}}},
-		{`swarm.json: prompt_parts[1].path: prompts/parts/empty.md is missing or empty`, PromptPart{Path: "prompts/parts/empty.md", Roles: []string{"worker"}}},
-		{`swarm.json: prompt_parts[1].roles[1]: "tester" is not a role (owner, architect, worker, adversary, sympathetic, qa)`, PromptPart{Path: "prompts/parts/css.md", Roles: []string{"worker", "tester"}}},
-		{`swarm.json: prompt_parts[1].roles: no role (at least one is required)`, PromptPart{Path: "prompts/parts/css.md", Roles: []string{}}},
+		{`swarm.json: prompt_parts[1].path: "/etc/passwd" is outside the clone`, PromptPart{Path: "/etc/passwd", Roles: []Role{"worker"}}},
+		{`swarm.json: prompt_parts[1].path: "prompts/../../secret.md" is outside the clone`, PromptPart{Path: "prompts/../../secret.md", Roles: []Role{"worker"}}},
+		{`swarm.json: prompt_parts[1].path: "" is outside the clone`, PromptPart{Path: "", Roles: []Role{"worker"}}},
+		{`swarm.json: prompt_parts[1].path: prompts/parts/gone.md is missing or empty`, PromptPart{Path: "prompts/parts/gone.md", Roles: []Role{"worker"}}},
+		{`swarm.json: prompt_parts[1].path: prompts/parts/empty.md is missing or empty`, PromptPart{Path: "prompts/parts/empty.md", Roles: []Role{"worker"}}},
+		{`swarm.json: prompt_parts[1].roles[1]: "tester" is not a role (owner, architect, worker, adversary, sympathetic, qa)`, PromptPart{Path: "prompts/parts/css.md", Roles: []Role{"worker", "tester"}}},
+		{`swarm.json: prompt_parts[1].roles: no role (at least one is required)`, PromptPart{Path: "prompts/parts/css.md", Roles: []Role{}}},
 	} {
 		c := valid()
 		c.PromptParts = []PromptPart{ok, tc.part}
@@ -40,11 +40,11 @@ func TestValidatePromptParts(t *testing.T) {
 		}
 	}
 	c := valid()
-	c.PromptParts = []PromptPart{ok, {Path: "prompts/parts/css.md", Roles: []string{"owner"}}}
+	c.PromptParts = []PromptPart{ok, {Path: "prompts/parts/css.md", Roles: []Role{"owner"}}}
 	if err := Validate(ops.Real(), p, c, 0); err != nil {
 		t.Errorf("a valid list: %v", err)
 	}
-	c.PromptParts = []PromptPart{{Path: "prompts/parts/gone.md", Roles: []string{"worker"}}}
+	c.PromptParts = []PromptPart{{Path: "prompts/parts/gone.md", Roles: []Role{"worker"}}}
 	if err := Validate(ops.Real(), p, c, SkipPrompts|SkipAccount); err != nil {
 		t.Errorf("init's first validation reads no part: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestValidatePromptParts(t *testing.T) {
 // and read back (section 3).
 func TestFormatPromptParts(t *testing.T) {
 	c := valid()
-	c.PromptParts = []PromptPart{{Path: "prompts/parts/css.md", Roles: []string{"worker", "adversary"}}, {Path: "prompts/parts/tokens.md", Roles: []string{"sympathetic"}}}
+	c.PromptParts = []PromptPart{{Path: "prompts/parts/css.md", Roles: []Role{"worker", "adversary"}}, {Path: "prompts/parts/tokens.md", Roles: []Role{"sympathetic"}}}
 	out := string(Format(c))
 	if want := "  },\n  \"prompt_parts\": [\n    {\"path\": \"prompts/parts/css.md\", \"roles\": [\"worker\", \"adversary\"]},\n    {\"path\": \"prompts/parts/tokens.md\", \"roles\": [\"sympathetic\"]}\n  ]\n}\n"; !strings.HasSuffix(out, want) {
 		t.Errorf("Format:\n%s\nwant ending:\n%s", out, want)

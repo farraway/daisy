@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"bytes"
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	iofs "io/fs"
@@ -40,10 +41,10 @@ func (s *Swarm) collect(r Run) error {
 	if res.Collected() {
 		return nil
 	}
-	switch r.Role { // no member ran (section 12.1, rules 3 and 4)
-	case "merge":
+	switch r.Kind { // no member ran (section 12.1, rules 3 and 4)
+	case MergeCheck:
 		return s.collectMerge(r, res)
-	case "main":
+	case MainCheck:
 		return s.collectMain(r, res)
 	}
 	if res.End() == "" {
@@ -67,7 +68,7 @@ func (s *Swarm) collect(r Run) error {
 	if r.N == 0 {
 		return c.batch()
 	}
-	worker := r.Role == "worker" && res.End() != "launch-failed"
+	worker := r.Role == declare.WorkerRole && res.End() != "launch-failed"
 	if worker {
 		if err := c.fetch(); err != nil {
 			return err
@@ -106,9 +107,9 @@ func (s *Swarm) collect(r Run) error {
 		return err
 	}
 	var pull *forge.Pull
-	if r.Role == "worker" || r.Role == "adversary" || r.Role == "sympathetic" {
+	if r.Role.OnPull() {
 		pull = c.runPull(pulls)
-		onPull := r.Role != "worker" || c.label == forge.ChangesRequested
+		onPull := r.Role != declare.WorkerRole || c.label == forge.ChangesRequested
 		if pull != nil && !pull.Open || pull == nil && onPull && res.End() != "launch-failed" {
 			if err := c.restore(); err != nil {
 				return err
@@ -158,7 +159,7 @@ func (s *Swarm) collect(r Run) error {
 	// the head as the adversary's approval would, and is no plan (section
 	// 7.11, rule 8; T33).
 	var over *forge.Pull
-	if cur := len(pulls) - 1; r.Role == "architect" && !questionRun && strings.HasPrefix(text, overruled) && cur >= 0 && pulls[cur].Open &&
+	if cur := len(pulls) - 1; r.Role == declare.ArchitectRole && !questionRun && strings.HasPrefix(text, overruled) && cur >= 0 && pulls[cur].Open &&
 		AtTheLimitsFirst(c.is, pulls[cur], s.owner(), s.SwarmLogin, s.Cfg.Trusted) {
 		over, plan = &pulls[cur], false
 	}
@@ -188,7 +189,7 @@ func (s *Swarm) collect(r Run) error {
 		return c.answer(text)
 	}
 	switch r.Role {
-	case "owner":
+	case declare.OwnerRole:
 		if err := c.comment(r.Role, text); err != nil {
 			return err
 		}
@@ -197,7 +198,7 @@ func (s *Swarm) collect(r Run) error {
 				return err
 			}
 		}
-	case "architect":
+	case declare.ArchitectRole:
 		if over != nil {
 			return c.overrule(text, *over)
 		}
@@ -230,7 +231,7 @@ func (s *Swarm) collect(r Run) error {
 				return err
 			}
 		}
-	case "worker":
+	case declare.WorkerRole:
 		return c.worker(text, pull)
 	default:
 		return c.review(text, *pull, pulls)
@@ -270,12 +271,12 @@ const (
 
 // textKind is the kind of role's text, out.md as the collection read it,
 // on a question run or not.
-func textKind(role, text string, questionRun bool) int {
+func textKind(role declare.Role, text string, questionRun bool) int {
 	first, _, _ := strings.Cut(text, "\n")
 	switch {
 	case strings.HasPrefix(strings.TrimRight(first, "\r "), "BLOCKED:"):
 		return textBlocked
-	case asks(role, first, questionRun) && role == "owner":
+	case asks(role, first, questionRun) && role == declare.OwnerRole:
 		return textPassedOn
 	case asks(role, first, questionRun):
 		return textAsked
@@ -293,7 +294,7 @@ func textKind(role, text string, questionRun bool) int {
 // request (the owner never amends); on an amendment request, the
 // architect's STANDS:, QUESTION:, ANSWER: and OVERRULED:; "" for any
 // other output.
-func offStage(role, first, label string, questionRun, amendmentRun bool) string {
+func offStage(role declare.Role, first, label string, questionRun, amendmentRun bool) string {
 	first = strings.TrimRight(first, "\r ")
 	if amendmentRun {
 		for _, w := range []string{stands, question, answer, overruled} {
@@ -304,12 +305,12 @@ func offStage(role, first, label string, questionRun, amendmentRun bool) string 
 		return ""
 	}
 	switch {
-	case (role == "owner" || role == "architect" && !questionRun) && strings.HasPrefix(first, amendment):
+	case (role == declare.OwnerRole || role == declare.ArchitectRole && !questionRun) && strings.HasPrefix(first, amendment):
 		return amendment
 	case questionRun:
-	case (role == "architect" || role == "owner") && strings.HasPrefix(first, question):
+	case role.Answers() && strings.HasPrefix(first, question):
 		return question
-	case role == "architect" && strings.HasPrefix(first, stands) && label != forge.PlanAccepted:
+	case role == declare.ArchitectRole && strings.HasPrefix(first, stands) && label != forge.PlanAccepted:
 		return stands
 	}
 	return ""
@@ -318,8 +319,8 @@ func offStage(role, first, label string, questionRun, amendmentRun bool) string 
 // isPlan: role's text, on a question run or not, is an architect's plan,
 // which its collection writes to the job's workspace with its builder
 // plan (section 7.8).
-func isPlan(role, text string, questionRun bool) bool {
-	return role == "architect" && !questionRun && onThePlan(text) && !strings.HasPrefix(text, stands)
+func isPlan(role declare.Role, text string, questionRun bool) bool {
+	return role == declare.ArchitectRole && !questionRun && onThePlan(text) && !strings.HasPrefix(text, stands)
 }
 
 func (c *collection) step(line string) error {
@@ -381,7 +382,7 @@ func (c *collection) dropNotes() error {
 }
 
 // say posts text marked for role and this run at at (sayLong).
-func (c *collection) say(at forge.Ref, existing []forge.Comment, role, text string) error {
+func (c *collection) say(at forge.Ref, existing []forge.Comment, role declare.Role, text string) error {
 	return c.sayLong(at, existing, role, c.runText(role, text, ""))
 }
 
@@ -389,7 +390,7 @@ func (c *collection) say(at forge.Ref, existing []forge.Comment, role, text stri
 // rule (prepare), unless existing (its comments) holds it: a reconciler
 // note is told by its whole body, since its marker carries the reported
 // run's number; then its continuations (continued).
-func (c *collection) sayLong(at forge.Ref, existing []forge.Comment, role string, l long) error {
+func (c *collection) sayLong(at forge.Ref, existing []forge.Comment, role declare.Role, l long) error {
 	text, more, err := c.prepare(l)
 	if err != nil {
 		return err
@@ -397,7 +398,7 @@ func (c *collection) sayLong(at forge.Ref, existing []forge.Comment, role string
 	body := marker(role, c.r.K) + text
 	if !slices.ContainsFunc(existing, func(e forge.Comment) bool {
 		m, ok := Swarms(commentEntry(e), c.s.SwarmLogin)
-		return ok && m.Role == role && m.Run == c.r.K && (role != "reconciler" || c.ownNote(e, body))
+		return ok && m.Role == role && m.Run == c.r.K && (role != reconciler || c.ownNote(e, body))
 	}) {
 		if err := c.s.Forge.Comment(at, body); err != nil {
 			return err
@@ -422,7 +423,9 @@ func (c *collection) ownNote(e forge.Comment, body string) bool {
 }
 
 // comment posts on the issue.
-func (c *collection) comment(role, text string) error { return c.say(c.at, c.is.Comments, role, text) }
+func (c *collection) comment(role declare.Role, text string) error {
+	return c.say(c.at, c.is.Comments, role, text)
+}
 
 // stage is the stage of the run the issue carries now: the in-progress
 // stage its launch wrote (InProgress), else the stage it was launched on;
@@ -510,7 +513,7 @@ const notBlockedTail = ", so it is not blocked."
 // 5, T22): review-0-ready for a reviewer, whichever of the pair it was,
 // and the stage it was launched on for every other role.
 func (c *collection) home() string {
-	if (c.r.Role == "adversary" || c.r.Role == "sympathetic") && reviewing(c.label) {
+	if (c.r.Role.Reviews()) && reviewing(c.label) {
 		return forge.ReviewReady
 	}
 	return c.label
@@ -530,7 +533,7 @@ func (c *collection) restore() error {
 // (section 7.7): a worker run's commits fetched and kept (7.6, steps 1
 // and 2), the issue restored, the run collected, its clone removed.
 func (c *collection) abandoned() error {
-	if c.r.Role == "worker" {
+	if c.r.Role == declare.WorkerRole {
 		if err := c.abandonedFetch(); err != nil {
 			return err
 		}
@@ -626,7 +629,7 @@ func (c *collection) note(head, resume, kept, outcome string) error {
 	}
 	// The head, which may name a member's paths, is cut by the rule; the
 	// note's end, which says what to do and whom it tells, never is.
-	if err := c.sayLong(c.at, c.is.Comments, "reconciler", c.runText("reconciler", head, tail)); err != nil {
+	if err := c.sayLong(c.at, c.is.Comments, reconciler, c.runText(reconciler, head, tail)); err != nil {
 		return err
 	}
 	if err := c.block(); err != nil {
@@ -684,7 +687,7 @@ func (c *collection) stoppedOutput() (string, error) {
 // worker in reviewed and the reviewers, else on the issue; then the note
 // and T17.
 func (c *collection) blocked(text string, pull *forge.Pull) error {
-	onPull := c.r.Role == "adversary" || c.r.Role == "sympathetic" || c.r.Role == "worker" && c.label == forge.ChangesRequested
+	onPull := c.r.Role.OnPull() && c.label == forge.ChangesRequested
 	if onPull && pull != nil {
 		ref := forge.Ref{Repo: pull.Repo, N: pull.Number}
 		existing, err := c.s.Forge.PullComments(ref)
@@ -707,7 +710,7 @@ func (c *collection) blocked(text string, pull *forge.Pull) error {
 // keptNote keeps a worker run's commits (section 7.6, step 2) and is the
 // note's sentence naming their ref; "" when there are none.
 func (c *collection) keptNote() (string, error) {
-	if c.r.Role != "worker" || c.res.End() == "launch-failed" {
+	if c.r.Role != declare.WorkerRole || c.res.End() == "launch-failed" {
 		return "", nil
 	}
 	if err := c.keep(); err != nil {
@@ -728,7 +731,7 @@ func (c *collection) keptNote() (string, error) {
 // runPull is the pull request the run works on: the worker's branch's,
 // a reviewer's the issue's current one; nil when there is none.
 func (c *collection) runPull(pulls []forge.Pull) *forge.Pull {
-	if c.r.Role != "worker" {
+	if c.r.Role != declare.WorkerRole {
 		if len(pulls) == 0 {
 			return nil
 		}

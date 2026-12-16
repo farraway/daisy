@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"regexp"
 	"slices"
 	"strings"
@@ -37,7 +38,7 @@ func Count(is forge.Issue, pulls []forge.Pull, threads []PullThread, swarmLogin 
 		m, ok := Swarms(commentEntry(cm), swarmLogin)
 		switch {
 		case !ok:
-		case m.Role == "architect" && onThePlan(swarmText(cm.Body)) && !strings.HasPrefix(swarmText(cm.Body), stands):
+		case m.Role == declare.ArchitectRole && onThePlan(swarmText(cm.Body)) && !strings.HasPrefix(swarmText(cm.Body), stands):
 			c.Plans++
 		case blocks(m, cm.Body):
 			c.Blocks++
@@ -80,7 +81,7 @@ var roundLimitNote = regexp.MustCompile(`^Review round [0-9]+ of [0-9]+ on \S+ (
 // notes, which say why it did not.
 func blocks(m Mark, body string) bool {
 	text := swarmText(body)
-	return m.Role == "reconciler" && m.Kind == "" && !slices.ContainsFunc(handsOn, func(tail string) bool { return strings.HasSuffix(text, tail) })
+	return m.Role == reconciler && m.Kind == "" && !slices.ContainsFunc(handsOn, func(tail string) bool { return strings.HasSuffix(text, tail) })
 }
 
 // handsOn is the ends of the reconciler's notes that block nothing: the

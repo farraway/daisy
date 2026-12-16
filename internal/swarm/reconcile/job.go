@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	iofs "io/fs"
@@ -55,14 +56,14 @@ func (j *Job) readMemory() error {
 		}
 		j.mem.noPlanFile = sz < 0
 	}
-	if j.Role == "owner" {
+	if j.Role == declare.OwnerRole {
 		return nil
 	}
 	cur, open := j.current()
 	switch j.Role {
-	case "worker":
+	case declare.WorkerRole:
 		j.mem.slice, j.mem.repo, _ = j.WorkerSlice()
-	case "architect":
+	case declare.ArchitectRole:
 		if open {
 			j.mem.slice = sliceOf(cur, j.N)
 		}
@@ -74,7 +75,7 @@ func (j *Job) readMemory() error {
 		return err
 	}
 	j.mem.hasBuilder = j.mem.builder >= 0
-	if j.Role == "architect" {
+	if j.Role == declare.ArchitectRole {
 		if j.mem.kept, err = j.keptLines(); err != nil {
 			return err
 		}
@@ -88,7 +89,7 @@ func (j *Job) readMemory() error {
 	if j.mem.slice == 0 || !open {
 		return nil
 	}
-	if j.Role != "architect" {
+	if j.Role != declare.ArchitectRole {
 		if _, m, ok := j.newestReport(cur); ok {
 			run := outputRun(j.N, m)
 			if sz, err := j.size(path.Join("texts", run+".md")); err != nil {
@@ -231,7 +232,7 @@ func (j *Job) jobSection() string {
 			line += ", " + plural(a, "amendment")
 		}
 		lines = append(lines, line)
-	case j.Role != "owner":
+	case j.Role != declare.OwnerRole:
 		lines = append(lines, "- Plan: none: there is no plan.")
 	}
 	if planned && j.mem.hasBuilder {
@@ -250,7 +251,7 @@ func (j *Job) jobSection() string {
 		}
 		lines = append(lines, line)
 	}
-	if j.Role == "worker" && j.Start.From != "" {
+	if j.Role == declare.WorkerRole && j.Start.From != "" {
 		lines = append(lines, "- Start: "+j.startLine())
 	}
 	if j.mem.report != "" {
@@ -268,7 +269,7 @@ func (j *Job) jobSection() string {
 	for _, k := range j.mem.kept {
 		lines = append(lines, "- Kept: "+k)
 	}
-	if readsBranches(j.Role) {
+	if j.Role.ReadsBranches() {
 		other := "other open swarm branches"
 		if j.Branches == 1 {
 			other = "other open swarm branch"

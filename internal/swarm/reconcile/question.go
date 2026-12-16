@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"fmt"
 	"regexp"
 	"slices"
@@ -21,11 +22,11 @@ const (
 // asks: role's output, whose first line is first, is a question to pass
 // up (section 6, The question): any worker's or reviewer's, and the
 // architect's or the owner's on a question run.
-func asks(role, first string, questionRun bool) bool {
+func asks(role declare.Role, first string, questionRun bool) bool {
 	if !strings.HasPrefix(strings.TrimRight(first, "\r "), question) {
 		return false
 	}
-	return role == "worker" || role == "adversary" || role == "sympathetic" || questionRun && (role == "architect" || role == "owner")
+	return role.OnPull() || questionRun && role.Answers()
 }
 
 // onThePlan: an architect's text is its word on the plan, the plan or a
@@ -39,13 +40,13 @@ func onThePlan(text string) bool {
 // swarm:question (section 6, The question), derived from its thread: the
 // owner when the newest of the swarm's questions on it is the
 // architect's, the architect otherwise.
-func Answerer(is forge.Issue, swarmLogin string) string {
+func Answerer(is forge.Issue, swarmLogin string) declare.Role {
 	if e, ok := newestQuestion(is, swarmLogin); ok {
-		if m, _ := Swarms(e, swarmLogin); m.Role == "architect" {
-			return "owner"
+		if m, _ := Swarms(e, swarmLogin); m.Role == declare.ArchitectRole {
+			return declare.OwnerRole
 		}
 	}
-	return "architect"
+	return declare.ArchitectRole
 }
 
 // newestQuestion is the newest of the swarm's issue comments whose text

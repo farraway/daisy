@@ -26,12 +26,12 @@ const defaultImage = "daisy-member:1"
 var defaultProtected = []string{".github/", ".gitea/", ".forgejo/", ".claude/", ".grok/", "AGENTS.md", "CLAUDE.md"}
 
 // examplePersonas are section 3's example: the defaults without a file.
-var examplePersonas = map[string]Persona{
-	"owner":       {Provider: "anthropic", Model: "claude-opus-5-5", Effort: "high"},
-	"architect":   {Provider: "anthropic", Model: "claude-fable-5-1", Effort: "high"},
-	"worker":      {Provider: "anthropic", Model: "claude-sonnet-5-5", Effort: "medium"},
-	"adversary":   {Provider: "openai", Model: "gpt-6.1-sol", Effort: "high"},
-	"sympathetic": {Provider: "anthropic", Model: "claude-opus-5-5", Effort: "high"},
+var examplePersonas = map[Role]Persona{
+	OwnerRole:       {Provider: "anthropic", Model: "claude-opus-5-5", Effort: "high"},
+	ArchitectRole:   {Provider: "anthropic", Model: "claude-fable-5-1", Effort: "high"},
+	WorkerRole:      {Provider: "anthropic", Model: "claude-sonnet-5-5", Effort: "medium"},
+	AdversaryRole:   {Provider: "openai", Model: "gpt-6.1-sol", Effort: "high"},
+	SympatheticRole: {Provider: "anthropic", Model: "claude-opus-5-5", Effort: "high"},
 }
 
 // providerDefaults are each provider's model, a role's default when the
@@ -278,7 +278,7 @@ func (w *Wizard) AskNotes(c *Config) error {
 func (w *Wizard) unasked() Config {
 	if w.File != nil {
 		c := *w.File
-		c.Personas = map[string]Persona{}
+		c.Personas = map[Role]Persona{}
 		for r, p := range w.File.Personas {
 			c.Personas[r] = p
 		}
@@ -290,7 +290,7 @@ func (w *Wizard) unasked() Config {
 		Resources: Paths("briefs/", "docs/"), // the directories init seeds (section 3)
 		Gates:     Gates{Triage: true, Plan: true, Merge: true},
 		Keys:      map[string]Key{"anthropic": defaultKey("anthropic"), "openai": defaultKey("openai")},
-		Personas:  map[string]Persona{},
+		Personas:  map[Role]Persona{},
 	}
 }
 
@@ -478,17 +478,17 @@ func (w *Wizard) personas(c *Config) error {
 		if !ok {
 			p = examplePersonas[role]
 		}
-		was := p
-		at := "personas." + role
-		err := w.ask(role+" provider ("+strings.Join(slices.Sorted(maps.Keys(providers)), ", ")+")", p.Provider, func(a string) *Error { p.Provider = a; return checkProvider(at+".provider", a) })
+		was, name := p, string(role)
+		at := "personas." + name
+		err := w.ask(name+" provider ("+strings.Join(slices.Sorted(maps.Keys(providers)), ", ")+")", p.Provider, func(a string) *Error { p.Provider = a; return checkProvider(at+".provider", a) })
 		if err == nil && p.Provider != was.Provider {
 			p.Model = providerDefaults[p.Provider].model
 		}
 		if err == nil {
-			err = w.ask(role+" model", p.Model, func(a string) *Error { p.Model = a; return checkModel(at+".model", a) })
+			err = w.ask(name+" model", p.Model, func(a string) *Error { p.Model = a; return checkModel(at+".model", a) })
 		}
 		if err == nil {
-			err = w.ask(role+" effort", p.Effort, func(a string) *Error {
+			err = w.ask(name+" effort", p.Effort, func(a string) *Error {
 				if p.Effort = a; !effortShape.MatchString(a) {
 					return fieldErr(at+".effort", "%q is not one lowercase word", a)
 				}

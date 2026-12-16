@@ -42,7 +42,7 @@ func classOfText(text string) string {
 // with, the QA's, which names no brief, on its first line; "" when
 // that line is no class statement, or the owner's opens with no Brief:
 // line.
-func ProposalClass(role, text string) string {
+func ProposalClass(role declare.Role, text string) string {
 	lines := strings.SplitN(strings.TrimLeft(text, "\n"), "\n", 3)
 	if role == declare.QARole {
 		return classOfText(lines[0])
@@ -65,7 +65,7 @@ func ClassOf(is forge.Issue, swarmLogin string, trusted []string) string {
 	}
 	class := ""
 	body := bodyEntry(is)
-	if m, ok := Swarms(body, swarmLogin); ok && (m.Role == "owner" || m.Role == declare.QARole) {
+	if m, ok := Swarms(body, swarmLogin); ok && (m.Role.Proposes()) {
 		class = ProposalClass(m.Role, swarmText(body.Body))
 	}
 	for _, c := range is.Comments {

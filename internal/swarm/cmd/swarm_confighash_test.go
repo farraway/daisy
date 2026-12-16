@@ -69,7 +69,7 @@ func TestSwarmConfigHash(t *testing.T) {
 	home := a.metricsHome()
 	a.write("prompts/parts/style.md", "# Style\n\nShort plans.\n")
 	a.edit(func(c *declare.Config) {
-		c.PromptParts = []declare.PromptPart{{Path: "prompts/parts/style.md", Roles: []string{"architect"}}}
+		c.PromptParts = []declare.PromptPart{{Path: "prompts/parts/style.md", Roles: []declare.Role{"architect"}}}
 	})
 	a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:proposal-accepted"})
 	a.forge.CreateIssue("Lint check", "Check the lint.", []string{"swarm:proposal-accepted"})

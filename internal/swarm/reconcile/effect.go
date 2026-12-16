@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	iofs "io/fs"
@@ -42,9 +43,6 @@ type reviewRun struct {
 	head             string
 	blocking         int
 }
-
-// isReviewer is whether role reviews a pull request.
-func isReviewer(role string) bool { return role == "adversary" || role == "sympathetic" }
 
 // reviewEffects is the effect of each run of r's role on r's issue under
 // the state, in the order of their numbers; outcome, when not "", is r's
@@ -154,7 +152,7 @@ func (c *collection) earlierEffects(outcome string) {
 // holds no row of is left to its own record. An unknown effect never
 // supersedes a row, so one set by hand stays. The caller holds the
 // metrics lock.
-func (s *Swarm) supersedeEffects(fsys ops.FS, file, role string, effects []runEffect) (int, error) {
+func (s *Swarm) supersedeEffects(fsys ops.FS, file string, role declare.Role, effects []runEffect) (int, error) {
 	b, err := fsys.ReadFile(file)
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return 0, err
@@ -165,7 +163,7 @@ func (s *Swarm) supersedeEffects(fsys ops.FS, file, role string, effects []runEf
 	}
 	var rows []metrics.Row
 	for _, e := range effects {
-		held, ok := latest[metrics.Row{Kind: metrics.SwarmRun, Source: s.Cfg.Forge.Repo, Unit: e.run, Role: role}.Key()]
+		held, ok := latest[metrics.Row{Kind: metrics.SwarmRun, Source: s.Cfg.Forge.Repo, Unit: e.run, Role: string(role)}.Key()]
 		if ok && e.effect != "" && held.ReviewEffect != e.effect {
 			held.ReviewEffect = e.effect
 			rows = append(rows, held)

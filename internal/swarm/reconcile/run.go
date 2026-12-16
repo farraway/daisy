@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	iofs "io/fs"
@@ -16,14 +17,38 @@ import (
 
 // Run is one role run's directory, `<state>/runs/<n>-<role>-<k>` (section 2),
 // or a merge check's, `<n>-merge-<k>`, or a main check's, `0-main-<k>`,
-// which no member runs (section 12.1).
+// which no member runs (section 12.1): its Kind, with no role.
 type Run struct {
 	Dir  string
 	N, K int
-	Role string
+	Role declare.Role // a member's run's role, "" for a check
+	Kind Kind
 }
 
-var runName = regexp.MustCompile(`^(0|[1-9][0-9]*)-(owner|architect|worker|adversary|sympathetic|qa|merge|main)-([1-9][0-9]*)$`)
+// A Kind is what a run is: a member's, or a check no member runs
+// (section 12.1), whose name its kind's word takes a role's place in.
+type Kind string
+
+const (
+	Member     Kind = ""
+	MergeCheck Kind = "merge"
+	MainCheck  Kind = "main"
+)
+
+// Check: the run is one no member runs, a merge check or a main check
+// (section 12.1): its steps alone, no metrics row, no cause.
+func (r Run) Check() bool { return r.Kind != Member }
+
+// Word is the word of the run's name between its issue and its number:
+// its role, or its kind for a check.
+func (r Run) Word() string {
+	if r.Check() {
+		return string(r.Kind)
+	}
+	return string(r.Role)
+}
+
+var runName = regexp.MustCompile(`^(0|[1-9][0-9]*)-(` + declare.RoleNames(declare.AllRoles, "|") + `|merge|main)-([1-9][0-9]*)$`)
 
 // Runs is every run directory under state, in no particular order.
 func Runs(fs ops.FS, state state.Dir) ([]Run, error) {
@@ -36,15 +61,27 @@ func Runs(fs ops.FS, state state.Dir) ([]Run, error) {
 	}
 	var out []Run
 	for _, e := range entries {
-		m := runName.FindStringSubmatch(e.Name())
-		if !e.IsDir() || m == nil {
-			continue
+		if r, ok := runOf(state.Run(e.Name())); ok && e.IsDir() {
+			out = append(out, r)
 		}
-		n, _ := strconv.Atoi(m[1])
-		k, _ := strconv.Atoi(m[3])
-		out = append(out, Run{state.Run(e.Name()), n, k, m[2]})
 	}
 	return out, nil
+}
+
+// runOf is the run whose directory is dir, ok false when its name is no
+// run's.
+func runOf(dir string) (Run, bool) {
+	m := runName.FindStringSubmatch(filepath.Base(dir))
+	if m == nil {
+		return Run{}, false
+	}
+	n, _ := strconv.Atoi(m[1])
+	k, _ := strconv.Atoi(m[3])
+	r := Run{Dir: dir, N: n, K: k, Role: declare.Role(m[2])}
+	if w := Kind(m[2]); w == MergeCheck || w == MainCheck {
+		r.Role, r.Kind = "", w
+	}
+	return r, true
 }
 
 // Output is the run's `io/out.md`, read only when it is a regular file
@@ -164,16 +201,28 @@ func (r Run) exitStatus(fs ops.FS) (code int, ok bool) {
 // NextK is a run's number (section 6): one more than the largest among
 // the role's runs on n under state and the marks on the issue and its pull
 // requests.
-func NextK(runs []Run, n int, role string, marks []Mark) int {
+func NextK(runs []Run, n int, role declare.Role, marks []Mark) int {
 	k := 0
 	for _, r := range runs {
-		if r.N == n && r.Role == role {
+		if r.N == n && !r.Check() && r.Role == role {
 			k = max(k, r.K)
 		}
 	}
 	for _, m := range marks {
 		if m.Role == role {
 			k = max(k, m.Run)
+		}
+	}
+	return k + 1
+}
+
+// nextCheckK is a check's number: one more than the largest among the
+// kind's checks on n under state.
+func nextCheckK(runs []Run, n int, kind Kind) int {
+	k := 0
+	for _, r := range runs {
+		if r.N == n && r.Kind == kind {
+			k = max(k, r.K)
 		}
 	}
 	return k + 1

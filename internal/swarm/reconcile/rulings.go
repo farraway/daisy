@@ -83,7 +83,7 @@ func (s *Swarm) replan(j *Job) ([]string, error) {
 	l := long{text: fmt.Sprintf("%s (architect run %d): `%s`.", rulingsHead, m.Run, strings.Join(files, "`, `")), tail: " " + rulingsTail,
 		file: s.noteFile(j.N, "rulings"), what: "the rulings note"}
 	at := s.issueRef(j.N)
-	if err := s.postNote(j.N, at, j.Issue.Comments, marker("reconciler", m.Run), l, noted, fmt.Sprintf("#%d rulings note posted", j.N)); err != nil || noted != nil {
+	if err := s.postNote(j.N, at, j.Issue.Comments, marker(reconciler, m.Run), l, noted, fmt.Sprintf("#%d rulings note posted", j.N)); err != nil || noted != nil {
 		return files, err
 	}
 	if j.Issue, err = s.Forge.Issue(j.N); err != nil {
@@ -98,7 +98,7 @@ func (s *Swarm) replan(j *Job) ([]string, error) {
 func (s *Swarm) rulingsNoted(is forge.Issue, basis Entry) *forge.Comment {
 	for i, c := range is.Comments {
 		m, ok := Swarms(commentEntry(c), s.SwarmLogin)
-		if ok && m.Role == "reconciler" && c.Created.After(basis.Created) && strings.HasPrefix(swarmText(c.Body), rulingsHead) && strings.HasSuffix(swarmText(c.Body), rulingsTail) {
+		if ok && m.Role == reconciler && c.Created.After(basis.Created) && strings.HasPrefix(swarmText(c.Body), rulingsHead) && strings.HasSuffix(swarmText(c.Body), rulingsTail) {
 			return &is.Comments[i]
 		}
 	}

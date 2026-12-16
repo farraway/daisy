@@ -17,9 +17,9 @@ import (
 func (a *applyWS) withByLabel(role string, entries ...declare.ByLabel) {
 	a.t.Helper()
 	a.edit(func(c *declare.Config) {
-		p := c.Personas[role]
+		p := c.Personas[declare.Role(role)]
 		p.ByLabel = entries
-		c.Personas[role] = p
+		c.Personas[declare.Role(role)] = p
 	})
 }
 

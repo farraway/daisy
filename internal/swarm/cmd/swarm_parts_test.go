@@ -20,8 +20,8 @@ func TestSwarmPromptParts(t *testing.T) {
 	a.write("prompts/parts/tokens.md", "Spend few tokens.\n")
 	a.edit(func(c *declare.Config) {
 		c.PromptParts = []declare.PromptPart{
-			{Path: "prompts/parts/css.md", Roles: []string{"worker", "adversary"}},
-			{Path: "prompts/parts/tokens.md", Roles: []string{"worker"}},
+			{Path: "prompts/parts/css.md", Roles: []declare.Role{"worker", "adversary"}},
+			{Path: "prompts/parts/tokens.md", Roles: []declare.Role{"worker"}},
 		}
 	})
 	a.inReview(oneSlice)

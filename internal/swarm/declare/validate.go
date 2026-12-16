@@ -605,23 +605,24 @@ func checkPersonas(o ops.Ops, at Place, c Config, skip Skip) *Error {
 	var extra []string
 	for r := range personas {
 		if !slices.Contains(AllRoles, r) {
-			extra = append(extra, r)
+			extra = append(extra, string(r))
 		}
 	}
 	if len(extra) > 0 {
 		slices.Sort(extra)
-		return fieldErr("personas."+extra[0], "not a role (%s)", strings.Join(AllRoles, ", "))
+		return fieldErr("personas."+extra[0], "not a role (%s)", RoleNames(AllRoles, ", "))
 	}
 	if _, ok := personas[QARole]; ok && c.QA == nil {
-		return fieldErr("personas."+QARole, "no trigger runs it; declare qa, or remove personas.qa")
+		return fieldErr("personas."+string(QARole), "no trigger runs it; declare qa, or remove personas.qa")
 	}
 	for _, r := range c.DeclaredRoles() {
 		p, ok := personas[r]
+		field := "personas." + string(r)
 		if !ok && r == QARole {
-			return fieldErr("personas."+r, "missing (required when qa is declared)")
+			return fieldErr(field, "missing (required when qa is declared)")
 		}
 		if !ok {
-			return fieldErr("personas."+r, "missing")
+			return fieldErr(field, "missing")
 		}
 		if err := checkPersona(r, p, c.Keys); err != nil {
 			return err
@@ -629,7 +630,7 @@ func checkPersonas(o ops.Ops, at Place, c Config, skip Skip) *Error {
 		if skip&SkipPrompts == 0 {
 			b, err := o.FS().ReadFile(PromptFile(at.Root, r))
 			if err != nil || len(b) == 0 {
-				return fieldErr("personas."+r, "prompt %s is missing or empty", filepath.Join("prompts", r+".md"))
+				return fieldErr(field, "prompt %s is missing or empty", filepath.Join("prompts", string(r)+".md"))
 			}
 		}
 	}
@@ -652,7 +653,7 @@ func checkPromptParts(o ops.Ops, at Place, c Config, skip Skip) *Error {
 		}
 		for j, r := range part.Roles {
 			if !slices.Contains(AllRoles, r) {
-				return fieldErr(fmt.Sprintf("%s.roles[%d]", field, j), "%q is not a role (%s)", r, strings.Join(AllRoles, ", "))
+				return fieldErr(fmt.Sprintf("%s.roles[%d]", field, j), "%q is not a role (%s)", r, RoleNames(AllRoles, ", "))
 			}
 		}
 		if skip&SkipPrompts == 0 {
@@ -675,8 +676,8 @@ func checkPromptParts(o ops.Ops, at Place, c Config, skip Skip) *Error {
 // of the persona or of an earlier by_label entry (personas.<role>.by_label;
 // the maintainer's ruling of 2026-11-26); one the same as a fallback
 // entry is valid, the chain holding it once.
-func checkPersona(role string, p Persona, keys map[string]Key) *Error {
-	at := "personas." + role
+func checkPersona(role Role, p Persona, keys map[string]Key) *Error {
+	at := "personas." + string(role)
 	entries := p.Entries()
 	for i, e := range entries {
 		field := at
@@ -798,7 +799,7 @@ func isAddress(v string) bool {
 
 // checkKeys runs before checkPersonas (section 3's order), so a persona
 // missing or naming a provider without an adapter is left to it.
-func checkKeys(keys map[string]Key, personas map[string]Persona, roles []string) *Error {
+func checkKeys(keys map[string]Key, personas map[Role]Persona, roles []Role) *Error {
 	names := make([]string, 0, len(keys))
 	for k := range keys {
 		names = append(names, k)
@@ -857,4 +858,6 @@ func checkKeys(keys map[string]Key, personas map[string]Persona, roles []string)
 
 // PromptFile is the prompt of role in dir, the swarm repository's clone
 // (Place.Root).
-func PromptFile(dir, role string) string { return filepath.Join(dir, "prompts", role+".md") }
+func PromptFile(dir string, role Role) string {
+	return filepath.Join(dir, "prompts", string(role)+".md")
+}

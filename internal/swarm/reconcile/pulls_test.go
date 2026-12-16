@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"strings"
 	"testing"
 	"time"
@@ -85,7 +86,7 @@ func TestPullsBlockKeepsTheReaders(t *testing.T) {
 // request for changes completing one alone (section 6).
 func TestPullState(t *testing.T) {
 	t0 := time.Date(2026, 11, 14, 9, 0, 0, 0, time.UTC)
-	review := func(role, verdict, commit string, h int) forge.Review {
+	review := func(role declare.Role, verdict, commit string, h int) forge.Review {
 		return forge.Review{Author: "swarm-bot", Body: marker(role, h) + "VERDICT: " + verdict + "\n", Commit: commit, Submitted: t0.Add(time.Duration(h) * time.Hour)}
 	}
 	open := forge.Pull{Open: true, HeadSHA: "c2"}

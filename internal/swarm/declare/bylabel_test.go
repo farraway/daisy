@@ -10,7 +10,7 @@ import (
 )
 
 // byLabel gives role's persona the by_label entries.
-func byLabel(c *Config, role string, entries ...ByLabel) {
+func byLabel(c *Config, role Role, entries ...ByLabel) {
 	setPersona(c, role, func(p *Persona) { p.ByLabel = entries })
 }
 

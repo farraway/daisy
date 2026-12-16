@@ -39,10 +39,6 @@ type mainLine struct{ name, sha, tree string }
 
 func (m mainLine) String() string { return fmt.Sprintf("main %s %s tree %s", m.name, m.sha, m.tree) }
 
-// noMember: the run is one no member runs, a merge check or a main check
-// (section 12.1): its steps alone, no metrics row, no cause.
-func noMember(r Run) bool { return r.Role == "merge" || r.Role == "main" }
-
 // Verdicts is what the checks under <state> found of each repository's
 // trees (section 12.1, rule 4): the trees a merge check or a main check
 // passed on, by `<name> <tree>` with the run that passed it; the trees a
@@ -65,7 +61,7 @@ func ReadVerdicts(fs ops.FS, state state.Dir) (Verdicts, error) {
 		return v, err
 	}
 	for _, r := range runs {
-		if !noMember(r) {
+		if !r.Check() {
 			continue
 		}
 		res, err := r.Result(fs)
@@ -74,7 +70,7 @@ func ReadVerdicts(fs ops.FS, state state.Dir) (Verdicts, error) {
 		}
 		passed := res.Passed()
 		var key string
-		if r.Role == "merge" {
+		if r.Kind == MergeCheck {
 			m, ok := res.Merge()
 			if ok {
 				v.Recorded[m.name+" "+m.base] = true
@@ -228,7 +224,7 @@ func (st *MainState) breaking(fs ops.FS, state state.Dir, line []parentCommit, v
 		}
 		pushed := map[string]Run{}
 		for _, r := range runs {
-			if r.Role != "worker" {
+			if r.Role != declare.WorkerRole {
 				continue
 			}
 			res, err := r.Result(fs)
@@ -389,7 +385,7 @@ func (s *Swarm) mainChecks(merged map[string]bool) (int, error) {
 // line), once: `<n>-merge-<k>: <name> green at <short sha>`, the run
 // then recording `green <sha>`.
 func (s *Swarm) greenAgain(st MainState) error {
-	if st.By.Role != "merge" {
+	if st.By.Kind != MergeCheck {
 		return nil
 	}
 	fs := s.O.FS()
@@ -424,8 +420,8 @@ func (s *Swarm) startMain(st MainState) (bool, error) {
 	if _, err := g.Run(g.Mirror(st.Name), "update-ref", mainRef, st.SHA); err != nil {
 		return false, err
 	}
-	k := NextK(runs, 0, "main", nil)
-	r := Run{Dir: s.state().Run(fmt.Sprintf("0-main-%d", k)), N: 0, K: k, Role: "main"}
+	k := nextCheckK(runs, 0, MainCheck)
+	r := Run{Dir: s.state().Run(fmt.Sprintf("0-main-%d", k)), N: 0, K: k, Kind: MainCheck}
 	if err := fs.MkdirAll(r.Dir, 0o755); err != nil {
 		return false, err
 	}
@@ -619,7 +615,7 @@ func (s *Swarm) fixes(st MainState, is forge.Issue) (bool, error) {
 // 12.1, The red main).
 func FixesLine(is forge.Issue, swarmLogin, name string) bool {
 	body := bodyEntry(is)
-	if m, ok := Swarms(body, swarmLogin); !ok || m.Role != "owner" {
+	if m, ok := Swarms(body, swarmLogin); !ok || m.Role != declare.OwnerRole {
 		return false
 	}
 	var fences fence.Scan
@@ -732,7 +728,7 @@ func (c *collection) routeToJob(m mainLine, st MainState, log []byte) error {
 	repo, _ := s.repo(m.name)
 	text := fmt.Sprintf("%s of %s is red at %s, after the merge of %s (slice %d): `%s` fails; its output is /job/memory/checks/%s.log. This job's next worker run fixes it first.",
 		s.Cfg.Base, m.name, gitx.Short(m.sha), link, b.Slice, declare.ShellLine(repo.Check), m.sha)
-	if err := s.Forge.Comment(s.issueRef(n), marker("reconciler", c.r.K)+text+s.mention()); err != nil {
+	if err := s.Forge.Comment(s.issueRef(n), marker(reconciler, c.r.K)+text+s.mention()); err != nil {
 		return err
 	}
 	fmt.Fprintf(s.Out, "%s%s red at %s: the fix is #%d's, whose merge broke it\n", c.head, m.name, gitx.Short(m.sha), n)
@@ -745,7 +741,7 @@ func (c *collection) routeToJob(m mainLine, st MainState, log []byte) error {
 // <short sha>`.
 func (c *collection) routeToOwner(m mainLine) error {
 	s, fs := c.s, c.s.O.FS()
-	path := s.state().Held("owner")
+	path := s.state().Held(string(declare.OwnerRole))
 	held, err := fs.ReadFile(path)
 	switch {
 	case errors.Is(err, iofs.ErrNotExist):
@@ -758,7 +754,7 @@ func (c *collection) routeToOwner(m mainLine) error {
 			if err != nil {
 				return err
 			}
-			k = NextK(runs, 0, "owner", nil) - 1
+			k = NextK(runs, 0, declare.OwnerRole, nil) - 1
 		}
 		if err := fs.Remove(path); err != nil {
 			return err
@@ -847,7 +843,7 @@ func (s *Swarm) newestFailed(name string) (Run, error) {
 	}
 	var newest Run
 	for _, r := range runs {
-		if r.Role != "main" || r.K < newest.K {
+		if r.Kind != MainCheck || r.K < newest.K {
 			continue
 		}
 		res, err := r.Result(s.O.FS())

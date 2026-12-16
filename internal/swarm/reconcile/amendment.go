@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	iofs "io/fs"
@@ -149,8 +150,8 @@ func (c *collection) amended(text string, builder []byte, pulls []forge.Pull) er
 
 // amends: role's text, on a question run, is an answer that changes the
 // plan, the architect's alone (section 6, The amendment).
-func amends(role, text string) bool {
-	return role == "architect" && strings.HasPrefix(text, amendment)
+func amends(role declare.Role, text string) bool {
+	return role == declare.ArchitectRole && strings.HasPrefix(text, amendment)
 }
 
 // isAmendmentRequest: text, a maintainer's comment, is an amendment
@@ -166,7 +167,7 @@ func isAmendmentRequest(text string) bool {
 func (j *Job) requests() []Entry {
 	var out []Entry
 	for _, e := range IssueThread(j.Issue)[1:] {
-		if m, ok := Swarms(e, j.SwarmLogin); ok && m.Role == "architect" && m.Kind == "" {
+		if m, ok := Swarms(e, j.SwarmLogin); ok && m.Role == declare.ArchitectRole && m.Kind == "" {
 			out = nil
 		} else if maintainerWord(e, j.SwarmLogin, j.Cfg.Trusted) && isAmendmentRequest(e.Body) {
 			out = append(out, e)

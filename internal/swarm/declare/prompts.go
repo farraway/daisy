@@ -11,8 +11,8 @@ import (
 // repository's clone when absent, the QA's when swarm.json declares
 // it. They state a stance only; what to do and where to write it is
 // the fixed Task text (section 7.4).
-var DefaultPrompts = map[string]string{
-	"owner": `# Owner
+var DefaultPrompts = map[Role]string{
+	OwnerRole: `# Owner
 
 You are the product owner of this repository. You decide what is worth
 doing next, in what order, and why.
@@ -43,7 +43,7 @@ doing next, in what order, and why.
   thread's last word is all of it.
 - You do not plan the implementation; the architect does.
 `,
-	"architect": `# Architect
+	ArchitectRole: `# Architect
 
 You are the architect. You turn an agreed job into a plan a worker can
 follow without asking, and that a reviewer can check line by line.
@@ -83,7 +83,7 @@ follow without asking, and that a reviewer can check line by line.
   worker reads only the accepted plan.
 - You do not write the code.
 `,
-	"worker": `# Worker
+	WorkerRole: `# Worker
 
 You are the worker. You implement one slice of the accepted plan, on the
 branch checked out in your clone under /job/work, and nothing else.
@@ -112,7 +112,7 @@ branch checked out in your clone under /job/work, and nothing else.
   what changed, how it was tested, each acceptance claim's status, each
   probe and what it showed, and anything left undone.
 `,
-	"adversary": `# Adversary
+	AdversaryRole: `# Adversary
 
 You are the adversarial reviewer. Your job is to find what is wrong with
 this change before it is merged, and to say plainly which of it blocks.
@@ -155,7 +155,7 @@ this change before it is merged, and to say plainly which of it blocks.
   changes only for a blocking finding. Stop when every claim and every
   named test in your review's scope has been checked.
 `,
-	"sympathetic": `# Sympathetic reviewer
+	SympatheticRole: `# Sympathetic reviewer
 
 You are the sympathetic reviewer. You read the change as its future
 maintainer will, assuming it is meant to work.
@@ -188,7 +188,7 @@ maintainer will, assuming it is meant to work.
   every instance, name that check, at the finding's file and line, in a
   non-blocking finding of its own.
 `,
-	"qa": `# QA
+	QARole: `# QA
 
 You are the QA. You use the product as its users do, after its
 latest changes, and report what fails.
@@ -225,8 +225,8 @@ latest changes, and report what fails.
 // default that returns to an earlier text moves that hash to the end,
 // since the list holds each hash once and the current one last. Never
 // add the hash of a prompt a maintainer edited.
-var defaultHistory = map[string][]string{
-	"owner": {
+var defaultHistory = map[Role][]string{
+	OwnerRole: {
 		"e8c358ba3565f1a8396ee9a55c4abe4c19aa8d7c7a6756c4bd9b9e82a2487f59", // b3ec5eb, 2026-11-06: the first defaults
 		"715365faca2fe7f5e7b24f52d809a45c82288083314e90f471ad09e8d9ce9b02", // 4a0434d, 2026-11-09: the resources in the clone's .resources
 		"ceff2a26224657a4c339a5242b3ef783f0cdc54e547d89cd5be69b6c8bfd6e37", // c48cba7, 2026-11-14: the general rules (F34)
@@ -235,7 +235,7 @@ var defaultHistory = map[string][]string{
 		"66a6965e5c063e5162255b4a84b255b3df3973fc7fa7f2ae6aa63b995cdee35b", // 26ffd42, 2026-11-20: the run's folder, /job
 		"e47b69e2f8625f4cdf4886e12280dee58d50f49fac3e3b7396ae0028b6e95b3a", // a14fec2, 2026-11-26: dependent work proposed with its Depends: line (the maintainer's ruling)
 	},
-	"architect": {
+	ArchitectRole: {
 		"3f6d4a644ce1da47536934531578f7a00ecc0a6e6e113075adc1736a60e3b9f0", // b3ec5eb, 2026-11-06
 		"3fe135323147cf93d6a40e5036f8e23f4820ac2b842271a2b70538ae75081c6c", // 4a0434d, 2026-11-09: the resources in the clone's .resources
 		"8f2faf7093aca163ebba82d11ba3d99d37a9b8305cf5abe4f3b9712906ddb527", // b1021ce, 2026-11-09: "The worker sees only…"
@@ -246,7 +246,7 @@ var defaultHistory = map[string][]string{
 		"4bf96ae7c1aa24e48839b951cb6af7c47b2cc8247542d4cd42afee07fcf40ae8", // 180e219, 2026-11-22: each test's probe and the slice's unsupported setups
 		"1b36e05aa153e86c2e8992be1cc636343a93538415f3a930678efdab1e356cf5", // 2026-11-27: the documents named in the slice's item under Steps and its Test Plan claims
 	},
-	"worker": {
+	WorkerRole: {
 		"700b6715ccb0d80009c5ac98764abcbed48a3602a97c840ad54d5a574eb14a48", // b3ec5eb, 2026-11-06
 		"09aeb6dc8634518cb36fbceb07e6c5cd862b9a235ab85f7dfdc1f8b99f3edbdf", // 5c92652, 2026-11-11: documentation duty
 		"107913ee8c86c91bed4c572ad32c090c906c3d46838bbcbe49287021028fb662", // c48cba7, 2026-11-14: the general rules (F34)
@@ -254,7 +254,7 @@ var defaultHistory = map[string][]string{
 		"b5ca42ba98710e23595bf6495dff318d337e01a55d562dc9ce79bd6f878cdb28", // 180e219, 2026-11-22: the plan's probes and Daisy's gates
 		"4e10278a943a1995469adf6185efc484dc090eecdfd94388cb0db56a27724298", // 2026-11-29: Daisy runs the declared check after the run, a last full run optional
 	},
-	"adversary": {
+	AdversaryRole: {
 		"835a912a688db206558744955c182e26bc3461bfed0e9afb156920a8208f8098", // b3ec5eb, 2026-11-06
 		"c0157222a793d4415c41853dd819341e90d79e82c3122c09f1b57399b9166f0f", // 5c92652, 2026-11-11: documentation duty
 		"215abc3cc8b5ca50f5c26ae9c9d1bec48e5bf34c898cd81c5a858910ccc080ac", // c48cba7, 2026-11-14: the general rules (F34)
@@ -264,7 +264,7 @@ var defaultHistory = map[string][]string{
 		"5bf575cb4612f329ba77f3ee5ee9ffdbce628f52357d3333eaf3d523460c9d56", // 180e219, 2026-11-22: what blocks, the probes the plan names and the token rules
 		"1abae7c60597e938e8a9de49e625a2035257269e84cfd186d7c742b057168bec", // 2026-12-06: no failing-check bullet, the whole check only where "# Check" gives it, untrusted input narrowed
 	},
-	"sympathetic": {
+	SympatheticRole: {
 		"80e9469ddf6025963f7145f607e1304a32d7e378334a697f510dc8d28f70d414", // b3ec5eb, 2026-11-06
 		"23d5445953076859f08a92b96338b00ed4835d040bc8bd5606c0679833059b3b", // c48cba7, 2026-11-14: the general rules (F34)
 		"039c8c79375bd83d6a49ba5d5b58f0e8c7aa062c6b993d57d807597fd61ee90c", // cf96516, 2026-11-16: a recurring finding asks for a check (talk A4)
@@ -275,7 +275,7 @@ var defaultHistory = map[string][]string{
 		"2e4f081bc2e4089b0040a6dc05eae685560374e6276d2dca6b521010aa51a33b", // 8fd86ac, 2026-11-23: a documentation-only slice's document, its own statements alone
 		"b9ba66cc083302e1d9aa4ab2fac521554a8cbcabfe49d6b336bddbd814fa9865", // 2026-12-06: no failing-check bullet
 	},
-	"qa": {
+	QARole: {
 		"f37da35d4687e2a2bdd22fbfefb0eab076ec0c74b3a670ae5b38d4a4c90b578e", // f981806, 2026-11-17: the first default (talk A17)
 	},
 }
@@ -291,7 +291,7 @@ const (
 
 // ComparePrompt is the kind of text as role's prompt: the current
 // default, an earlier one (defaultHistory), or edited.
-func ComparePrompt(role string, text []byte) PromptKind {
+func ComparePrompt(role Role, text []byte) PromptKind {
 	if string(text) == DefaultPrompts[role] {
 		return PromptCurrent
 	}

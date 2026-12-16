@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"os"
 	"regexp"
 	"slices"
@@ -73,7 +74,7 @@ func reviewerRuns(t *testing.T) map[string]string {
 			return sys
 		}
 		runs[role+", round 1"] = render()
-		f.Review(pr, forge.Commented, marker(role, 1)+"VERDICT: request-changes\n[blocking] x.go:1 wrong")
+		f.Review(pr, forge.Commented, marker(declare.Role(role), 1)+"VERDICT: request-changes\n[blocking] x.go:1 wrong")
 		f.Push(pr, "bbb")
 		runs[role+", round 2"] = render()
 	}
@@ -135,7 +136,7 @@ func TestReviewerOutputAsksForCheckedLines(t *testing.T) {
 		closed  = `From this round it also holds a line "[closed] <the finding's file:line or kind>: <how its reproduction now passes>" for each earlier blocking finding you judge closed.`
 	)
 	for _, role := range []string{"adversary", "sympathetic"} {
-		out := Output(role)
+		out := Output(declare.Role(role))
 		_, approval, ok := strings.Cut(out, "```text\nVERDICT: approve\n")
 		if !ok {
 			t.Fatalf("%s's # Output has no approval template:\n%s", role, out)
@@ -234,7 +235,7 @@ func TestRenderOutputContractsEveryRole(t *testing.T) {
 			t.Errorf("%s: two runs' # Output differ:\n%s\n----\n%s", j.role, prev, out)
 		}
 		seen[j.role] = out
-		if strings.TrimSpace(out) != Output(j.role) {
+		if strings.TrimSpace(out) != Output(declare.Role(j.role)) {
 			t.Errorf("%s %s: # Output is not Output(%q), the role's alone:\n%s", j.role, j.label, j.role, out)
 		}
 		has(t, j.role+"'s # Output", out, contracts[j.role])
@@ -304,7 +305,7 @@ func TestRenderNamesTheOutputFile(t *testing.T) {
 	on := func(name string, j *Job, reminder string) {
 		t.Helper()
 		sys, _ := Render(j)
-		check(name, j.Role, sys, reminder)
+		check(name, string(j.Role), sys, reminder)
 	}
 
 	f, at := fixture()
@@ -368,12 +369,12 @@ func TestRenderNamesTheOutputFile(t *testing.T) {
 func TestOutputTextsHoldNoHeadingLine(t *testing.T) {
 	roles := []string{"owner", "architect", "worker", "adversary", "sympathetic", "qa"}
 	for role := range roleOutputs {
-		if !slices.Contains(roles, role) {
+		if !slices.Contains(roles, string(role)) {
 			t.Errorf("%s has an # Output text this test does not check", role)
 		}
 	}
 	for _, role := range roles {
-		out := Output(role)
+		out := Output(declare.Role(role))
 		if out == "" {
 			t.Errorf("%s has no # Output text", role)
 		}

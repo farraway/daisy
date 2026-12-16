@@ -23,21 +23,21 @@ import (
 // Status is `daisy swarm status`'s report (docs/swarm.md section 11):
 // the facts its text prints, issues by number, stages by their labels.
 type Status struct {
-	Repository   string                   `json:"repository"`
-	Forge        StatusForge              `json:"forge"`
-	Repositories []string                 `json:"repositories"`
-	State        StatusState              `json:"state"`
-	Gates        StatusGates              `json:"gates"`
-	Stages       map[string][]int         `json:"stages"` // each of the nine stage labels, its open issues
-	Waiting      StatusWaiting            `json:"waiting"`
-	Held         StatusHeld               `json:"held"`
-	Running      StatusRunning            `json:"running"`
-	Queue        []StatusQueue            `json:"queue"` // each repository with a check: its base and its merge queue (section 12.1)
-	Personas     map[string]StatusPersona `json:"personas"`
-	Capacity     StatusCapacity           `json:"capacity"`
-	Throughput   StatusThroughput         `json:"throughput"`
-	Corrections  []StatusCorrections      `json:"corrections"`
-	Briefs       []StatusBrief            `json:"briefs"` // the active ones, in path order
+	Repository   string                         `json:"repository"`
+	Forge        StatusForge                    `json:"forge"`
+	Repositories []string                       `json:"repositories"`
+	State        StatusState                    `json:"state"`
+	Gates        StatusGates                    `json:"gates"`
+	Stages       map[string][]int               `json:"stages"` // each of the nine stage labels, its open issues
+	Waiting      StatusWaiting                  `json:"waiting"`
+	Held         StatusHeld                     `json:"held"`
+	Running      StatusRunning                  `json:"running"`
+	Queue        []StatusQueue                  `json:"queue"` // each repository with a check: its base and its merge queue (section 12.1)
+	Personas     map[declare.Role]StatusPersona `json:"personas"`
+	Capacity     StatusCapacity                 `json:"capacity"`
+	Throughput   StatusThroughput               `json:"throughput"`
+	Corrections  []StatusCorrections            `json:"corrections"`
+	Briefs       []StatusBrief                  `json:"briefs"` // the active ones, in path order
 }
 
 type StatusForge struct {
@@ -136,8 +136,8 @@ type StatusRunning struct {
 }
 
 type StatusMember struct {
-	Issue int    `json:"issue"`
-	Role  string `json:"role"`
+	Issue int          `json:"issue"`
+	Role  declare.Role `json:"role"`
 }
 
 // StatusPersona is a role's persona, and each by_label entry that takes
@@ -187,17 +187,17 @@ type StatusTokens struct {
 // with the issues and members whose labels choose it (section 7.10, The
 // model by label).
 type StatusRoleCapacity struct {
-	Role    string  `json:"role"`
-	Label   *string `json:"label"`
-	Queue   []int   `json:"queue"`
-	Running int     `json:"running"`
-	Why     *string `json:"why"`
+	Role    declare.Role `json:"role"`
+	Label   *string      `json:"label"`
+	Queue   []int        `json:"queue"`
+	Running int          `json:"running"`
+	Why     *string      `json:"why"`
 }
 
 type StatusBottleneck struct {
-	Role  string  `json:"role"`
-	Label *string `json:"label"`
-	Why   string  `json:"why"`
+	Role  declare.Role `json:"role"`
+	Label *string      `json:"label"`
+	Why   string       `json:"why"`
 }
 
 // StatusRuns is the runs line of Throughput: the runs collected, by
@@ -421,7 +421,7 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 	if err := heldByOverlaps(o, cfg, acct.Login, f, mirror.Git{O: o, WS: ws, State: state}, outputs, issues, &r.Held, running); err != nil {
 		return nil, statusRead{}, err
 	}
-	r.Personas = map[string]StatusPersona{}
+	r.Personas = map[declare.Role]StatusPersona{}
 	for _, role := range cfg.DeclaredRoles() {
 		p := cfg.Personas[role]
 		sp := StatusPersona{p.Provider, p.Model, p.Effort, []StatusByLabel{}}
@@ -566,7 +566,7 @@ func lastMet(fs ops.FS, state state.Dir) (int, []string, error) {
 	}
 	slices.SortFunc(runs, func(a, b Run) int { return b.K - a.K })
 	for _, r := range runs {
-		if r.N != 0 || r.Role != "owner" {
+		if r.N != 0 || r.Role != declare.OwnerRole {
 			continue
 		}
 		out, err := r.Output(fs)
@@ -596,12 +596,12 @@ func readStateNotes(fs ops.FS, state state.Dir, noBrief bool) StatusState {
 		at := strings.TrimPrefix(FirstLine(b), "restart ")
 		s.RestartRequestedAt = &at
 	}
-	if b, err := fs.ReadFile(state.Held("owner")); err == nil {
+	if b, err := fs.ReadFile(state.Held(string(declare.OwnerRole))); err == nil {
 		s.OwnerHeld = readHold(b)
 		_, waits := HoldWaits(b)
 		s.OwnerHeld.Waits = append(s.OwnerHeld.Waits, waits...)
 	}
-	if b, err := fs.ReadFile(state.Held(declare.QARole)); err == nil {
+	if b, err := fs.ReadFile(state.Held(string(declare.QARole))); err == nil {
 		s.QAHeld = readHold(b)
 	}
 	return s
@@ -682,8 +682,11 @@ func capacityOf(fs ops.FS, now time.Time, cfg declare.Config, login string, issu
 	}
 	// A line is a role and the by_label entry an issue's labels choose,
 	// "" for the persona (section 7.10, The model by label).
-	type line struct{ role, label string }
-	chosen := func(role string, n int) string {
+	type line struct {
+		role  declare.Role
+		label string
+	}
+	chosen := func(role declare.Role, n int) string {
 		if b, ok := cfg.Personas[role].Override(issues[n].Issue.Labels); ok && n != 0 {
 			return b.Label
 		}
@@ -752,7 +755,7 @@ func capacityOf(fs ops.FS, now time.Time, cfg declare.Config, login string, issu
 // open, or with a run on it, none; else Launch over the thread its roles
 // read. The re-plan between slices, which reads the rulings from the
 // mirrors, is not read: the worker stands for the architect there.
-func launches(fs ops.FS, cfg declare.Config, login string, si statusIssue, held StatusHeld, running []runner.Running, runs []Run, n int) []string {
+func launches(fs ops.FS, cfg declare.Config, login string, si statusIssue, held StatusHeld, running []runner.Running, runs []Run, n int) []declare.Role {
 	is := si.Issue
 	label, ok := StageOf(is)
 	holds := func(b StatusBlock) bool { return b.Issue == n }
@@ -798,7 +801,7 @@ func Members(all []runner.Running, repo string) []StatusMember {
 		num, role, slash := strings.Cut(rest, "/")
 		n, err := strconv.Atoi(num)
 		if ok && slash && err == nil {
-			ms = append(ms, StatusMember{n, role})
+			ms = append(ms, StatusMember{n, declare.Role(role)})
 		}
 	}
 	slices.SortStableFunc(ms, func(a, b StatusMember) int { return a.Issue - b.Issue })
@@ -817,7 +820,7 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 		return t, err
 	}
 	for _, e := range entries {
-		if m := runName.FindStringSubmatch(e.Name()); !e.IsDir() || m != nil && (m[2] == "merge" || m[2] == "main") {
+		if m := runName.FindStringSubmatch(e.Name()); !e.IsDir() || m != nil && (Kind(m[2]) == MergeCheck || Kind(m[2]) == MainCheck) {
 			continue // a merge or main check is no member's run (section 12.1)
 		}
 		res, err := Run{Dir: state.Run(e.Name())}.Result(o.FS())
@@ -943,7 +946,7 @@ func heldByOverlaps(o ops.Ops, cfg declare.Config, login string, f forge.Adapter
 		if label, ok := StageOf(si.Issue); !ok || label != forge.PlanAccepted {
 			continue
 		}
-		if !slices.Contains(launches(o.FS(), cfg, login, si, *held, running, runs, n), "worker") {
+		if !slices.Contains(launches(o.FS(), cfg, login, si, *held, running, runs, n), declare.WorkerRole) {
 			continue
 		}
 		j := &Job{Cfg: cfg, SwarmLogin: login, N: n, Label: forge.PlanAccepted, Issue: si.Issue, Pulls: si.Pulls, Outputs: outputs}

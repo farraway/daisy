@@ -1,6 +1,7 @@
 package reconcile
 
 import (
+	"daisy/internal/swarm/declare"
 	"testing"
 	"time"
 
@@ -10,7 +11,10 @@ import (
 // A proposal's class is the line right after the owner's opening Brief:
 // line, and the QA's first line, and nothing else (section 7.5).
 func TestProposalClass(t *testing.T) {
-	for _, tc := range []struct{ role, text, want string }{
+	for _, tc := range []struct {
+		role       declare.Role
+		text, want string
+	}{
 		{"", "Brief: docs/briefs/a.md — M1\nClass: routine\nDo it.", Routine},
 		{"", "\nBrief: docs/briefs/a.md — M1\r\nClass: architecture  \nDo it.", Architecture},
 		{"", "Brief: docs/briefs/a.md — M1\nDo it.\nClass: routine", ""},

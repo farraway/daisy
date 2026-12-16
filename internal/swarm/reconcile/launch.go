@@ -67,7 +67,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	var round []string // a reviewer's round, which its record reads (section 7.6)
 	branch, newBranch := s.Cfg.Base, false
 	switch j.Role {
-	case "worker":
+	case declare.WorkerRole:
 		sl, name, bad := j.WorkerSlice()
 		rp, declared := s.repo(name)
 		if len(bad) == 0 && !declared {
@@ -89,7 +89,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			return false, err
 		}
 		j.Start = st
-	case "adversary", "sympathetic":
+	case declare.AdversaryRole, declare.SympatheticRole:
 		cur, _ := j.current()
 		repo, _ = s.repo(cur.Repo)
 		branch = cur.Head
@@ -129,7 +129,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 
 	// Praxis and the testing skill from the installed root (section 7.3);
 	// one that cannot be read is the swarm fault prompt refused (7.7).
-	if readsPraxis(j.Role) {
+	if j.Role.Builds() {
 		if j.Praxis, j.Testing, err = s.praxis(); err != nil {
 			return failed("launch-failed "+ended(), "fault: prompt: system.md: "+err.Error())
 		}
@@ -153,9 +153,9 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	// The open branches, from the mirrors as the pass fetched them
 	// (section 7.8): the architect has no branch of its own. Written
 	// before the prompt, whose # Job counts them.
-	if readsBranches(j.Role) {
+	if j.Role.ReadsBranches() {
 		ownRepo, ownBranch := repo.Name, branch
-		if j.Role == "architect" {
+		if j.Role == declare.ArchitectRole {
 			ownRepo, ownBranch = "", ""
 		}
 		if j.Branches, err = s.writeBranches(ioDir, ownRepo, ownBranch); err != nil {
@@ -198,7 +198,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	if emptyField(prompt) {
 		return failed("launch-failed "+ended(), "fault: prompt: prompt.md: empty field")
 	}
-	if j.Role == "adversary" || j.Role == "sympathetic" {
+	if j.Role.Reviews() {
 		// The screenshots # Artifacts lists, where the reviewer opens
 		// them (section 7.3).
 		if err := copyArtifacts(fs, ioDir, j.Artifacts); err != nil {
@@ -232,18 +232,18 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		return failed("launch-failed "+ended(), "fault: clone: "+err.Error())
 	}
 	clone := func(rp declare.Repo, branch, dir string, also ...string) (string, error) {
-		return s.git().Clone(rp, branch, s.Cfg.Base, dir, j.Role, s.Cfg.Forge.CommitEmail, declare.CoAuthor(persona.Provider, persona.Model), also...)
+		return s.git().Clone(rp, branch, s.Cfg.Base, dir, string(j.Role), s.Cfg.Forge.CommitEmail, declare.CoAuthor(persona.Provider, persona.Model), also...)
 	}
-	if clonesEvery(j.Role) {
+	if j.Role.ClonesEvery() {
 		// The architect revising with the issue's pull request open sees
 		// its head, a branch of that repository's clone (section 7.1).
 		cur, open := j.current()
-		if j.Role == "architect" && open && !j.declared(cur.Repo) {
+		if j.Role == declare.ArchitectRole && open && !j.declared(cur.Repo) {
 			fmt.Fprintf(s.Err, "⚠ #%d architect run %d: pull %s#%d's repository is not in repos; its head is not cloned\n", j.N, j.K, cur.Repo, cur.Number)
 		}
 		for _, rp := range s.Cfg.Repos {
 			var also []string
-			if j.Role == "architect" && open && cur.Repo == rp.Name {
+			if j.Role == declare.ArchitectRole && open && cur.Repo == rp.Name {
 				also = []string{cur.Head}
 			}
 			sha, err := clone(rp, s.Cfg.Base, filepath.Join(work, rp.Name), also...)
@@ -268,7 +268,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			}
 		}
 		unpushed := false
-		if j.Role == "worker" && j.Start.SHA != "" && j.Start.SHA != sha {
+		if j.Role == declare.WorkerRole && j.Start.SHA != "" && j.Start.SHA != sha {
 			// The branch made or moved to the kept commit, or to the
 			// branch's head past it, fetched from the mirror's run ref
 			// while it names the commit, else from the branch, once
@@ -280,7 +280,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			unpushed = j.Start.Unpushed
 		}
 		startLines = append(startLines, "start "+sha)
-		if j.Role == "worker" {
+		if j.Role == declare.WorkerRole {
 			startLines = append(startLines, "branch "+branch+" in "+repo.Name)
 		}
 		if unpushed {
@@ -302,9 +302,9 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			return false, err
 		case refused != "":
 			fmt.Fprintf(s.Err, "⚠ %stest services refused (%s): launched without them\n", runHead(r), refused)
-			startLines = append(startLines, "services "+j.Role+" refused: "+refused)
+			startLines = append(startLines, "services "+string(j.Role)+" refused: "+refused)
 		case ok:
-			v := s.services(r, j.Role, ts)
+			v := s.services(r, string(j.Role), ts)
 			svc, env = &v, append(env, ts.Env...)
 		}
 	}
@@ -315,7 +315,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	jobDir := filepath.Join(r.Dir, "job")
 	mounts := []runner.Mount{{Src: jobDir, Dst: JobMount}, {Src: work, Dst: WorkMount}, {Src: ioDir, Dst: IOMount}}
 	if s.Cfg.Notes {
-		mounts = append(mounts, runner.Mount{Src: notesDir, Dst: NotesMount, ReadOnly: !writesNotes(j.Role)})
+		mounts = append(mounts, runner.Mount{Src: notesDir, Dst: NotesMount, ReadOnly: !j.Role.WritesNotes()})
 		startLines = append(startLines, "notes-base "+notesSHA)
 	}
 	if len(resourceLines) > 0 {
@@ -341,7 +341,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		reads = []string{JobMount}
 	}
 	o, rp, _ := strings.Cut(s.Cfg.Forge.Repo, "/")
-	spec := runner.Spec{Name: s.containerName(j.N, j.Role, j.K), Label: fmt.Sprintf("%s/%s#%d/%s", o, rp, j.N, j.Role), User: s.User,
+	spec := runner.Spec{Name: s.containerName(j.N, string(j.Role), j.K), Label: fmt.Sprintf("%s/%s#%d/%s", o, rp, j.N, j.Role), User: s.User,
 		Mounts: mounts, Workdir: workdir, Image: image,
 		Argv: exitMarked(provider.Providers[persona.Provider].Adapter.Command(persona.Model, persona.Effort, workdir, IOMount+"/system.md", IOMount+"/prompt.md", reads)),
 		Env:  env}
@@ -417,7 +417,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		return false, err
 	}
 	if svc != nil {
-		fault, err := s.servicesUp(r, j.Role, *svc)
+		fault, err := s.servicesUp(r, string(j.Role), *svc)
 		if err != nil || fault != "" {
 			if slot != nil {
 				slot.Release()
@@ -499,9 +499,9 @@ func exitMarked(argv []string) []string {
 // batch run's `<role> run <k>: ` (the owner's, the QA's).
 func runHead(r Run) string {
 	if r.N == 0 {
-		return fmt.Sprintf("%s run %d: ", r.Role, r.K)
+		return fmt.Sprintf("%s run %d: ", r.Word(), r.K)
 	}
-	return fmt.Sprintf("#%d %s run %d: ", r.N, r.Role, r.K)
+	return fmt.Sprintf("#%d %s run %d: ", r.N, r.Word(), r.K)
 }
 
 func (s *Swarm) slotDir(p string) string { return filepath.Join(s.Local, "swarm", "credentials", p) }

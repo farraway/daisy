@@ -21,7 +21,7 @@ func RepoNotesFile(name string) string { return "repos/" + name + ".md" }
 // one, in repos' order; the worker's and a reviewer's the one it works
 // in.
 func (s *Swarm) noteRepos(j *Job, repo declare.Repo) []string {
-	if clonesEvery(j.Role) {
+	if j.Role.ClonesEvery() {
 		return s.Cfg.RepoNames()
 	}
 	if repo.Name == "" {
