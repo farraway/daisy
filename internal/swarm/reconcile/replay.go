@@ -444,7 +444,7 @@ func (c *collection) textOf(out string) (string, bool) {
 // or, not pushed, they fail the secret check or change a protected path
 // (refused).
 func (c *collection) replayedWork() error {
-	if c.r.Role != declare.WorkerRole || c.res.End() == "launch-failed" || c.res.Fetched() == "" {
+	if c.r.Role != declare.WorkerRole || c.res.LaunchFailed() || c.res.Fetched() == "" {
 		return nil
 	}
 	s, name, sha := c.s, c.res.Repo(), c.res.Fetched()

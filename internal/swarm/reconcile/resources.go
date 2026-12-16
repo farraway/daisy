@@ -132,7 +132,7 @@ var forbidden = []string{".env.sh", ".daisy"}
 // one per repository read, or the fault that refuses the run (*resource
 // refused*, section 7.7: `swarm.json: <field>: <problem>`); err is any
 // other failure.
-func (s *Swarm) checkout(dir string) (lines []string, refused string, err error) {
+func (s *Swarm) checkout(dir string) (lines []entry, refused string, err error) {
 	g := s.git()
 	fs := s.O.FS()
 	var done []string
@@ -175,7 +175,7 @@ func (s *Swarm) checkout(dir string) (lines []string, refused string, err error)
 		}
 		if !slices.Contains(done, src.Repo) {
 			done = append(done, src.Repo)
-			lines = append(lines, "resource "+src.Repo+" "+commit)
+			lines = append(lines, keyResource.line(src.Repo, commit))
 		}
 	}
 	return lines, "", nil

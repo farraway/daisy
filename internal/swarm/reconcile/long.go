@@ -254,9 +254,9 @@ func (c *collection) prepare(l long) (string, []string, error) {
 	url, known := c.res.Attached(l.file)
 	if !known {
 		u, refused := c.s.attachWhole(c.at, l)
-		line := "attached " + l.file + " " + u
+		line := keyAttached.line(l.file, u)
 		if refused != nil {
-			line = "not attached " + l.file + ": " + oneLine.Replace(refused.Error())
+			line = notAttachedKey(l.file).line(oneLine.Replace(refused.Error()))
 			fmt.Fprintf(c.s.Err, "⚠ #%d %s run %d: %s not attached: %s; the rest follows in comments\n", c.r.N, c.r.Role, c.r.K, l.file, oneLine.Replace(refused.Error()))
 		} else {
 			fmt.Fprintf(c.s.Out, "%sattached %s\n", c.head, l.file)
@@ -276,7 +276,7 @@ func (c *collection) prepare(l long) (string, []string, error) {
 // posted again.
 func (c *collection) continued(at forge.Ref, existing []forge.Comment, l long, more []string) error {
 	for i, body := range more {
-		line := fmt.Sprintf("continued %s %d of %d", l.file, i+1, len(more))
+		line := continuedLine(l.file, i+1, len(more))
 		if c.res.Done(line) {
 			continue
 		}

@@ -6,6 +6,7 @@ import (
 	iofs "io/fs"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"daisy/internal/gitx"
@@ -32,12 +33,6 @@ import (
 // checks, set as it starts, so that a rerun clones that commit whatever
 // base has moved to since.
 const mainRef = "refs/swarm-main"
-
-// mainLine is a main check's first result line, `main <name> <sha> tree
-// <tree>` (section 2).
-type mainLine struct{ name, sha, tree string }
-
-func (m mainLine) String() string { return fmt.Sprintf("main %s %s tree %s", m.name, m.sha, m.tree) }
 
 // Verdicts is what the checks under <state> found of each repository's
 // trees (section 12.1, rule 4): the trees a merge check or a main check
@@ -397,7 +392,7 @@ func (s *Swarm) greenAgain(st MainState) error {
 	if told := res.Green(); !red || told {
 		return nil
 	}
-	if err := st.By.Append(fs, "green "+st.SHA); err != nil {
+	if err := st.By.Append(fs, keyGreen.line(st.SHA)); err != nil {
 		return err
 	}
 	fmt.Fprintf(s.Out, "%s of %s green at %s: its merge check passed\n", s.Cfg.Base, st.Name, gitx.Short(st.SHA))
@@ -425,9 +420,9 @@ func (s *Swarm) startMain(st MainState) (bool, error) {
 	if err := fs.MkdirAll(r.Dir, 0o755); err != nil {
 		return false, err
 	}
-	lines := []string{mainLine{st.Name, st.SHA, st.Tree}.String(), "branch " + s.Cfg.Base + " in " + st.Name, "fetched " + st.SHA}
+	lines := []entry{mainLine{st.Name, st.SHA, st.Tree}.entry(), branchLine(s.Cfg.Base, st.Name), keyFetched.line(st.SHA)}
 	if st.Red {
-		lines = append(lines, "red")
+		lines = append(lines, keyRed.line())
 	}
 	if err := r.Append(fs, lines...); err != nil {
 		return false, err
@@ -435,7 +430,8 @@ func (s *Swarm) startMain(st MainState) (bool, error) {
 	s.mainsChanged()
 	fmt.Fprintf(s.Out, "main check of %s: %s at %s\n", st.Name, s.Cfg.Base, gitx.Short(st.SHA))
 	repo, _ := s.repo(st.Name)
-	if err := s.startStep(r, lines, nextStep(repo, lines)); err != nil {
+	res := resultOf(lines...)
+	if err := s.startStep(r, res, nextStep(repo, res)); err != nil {
 		return false, err
 	}
 	if s.live[r.Dir] == nil {
@@ -480,7 +476,7 @@ func (s *Swarm) collectMain(r Run, res Result) error {
 	result, out, _, _ := checkResult(s.O.FS(), r, res, s.Cfg.Timeout)
 	if result == "exit 0" {
 		fmt.Fprintf(s.Out, "%smain check of %s passed (%s at %s)\n", c.head, m.name, s.Cfg.Base, gitx.Short(m.sha))
-		if err := c.step("passed"); err != nil {
+		if err := c.step(keyPassed.line()); err != nil {
 			return err
 		}
 		if res.Red() {
@@ -500,7 +496,7 @@ func (s *Swarm) collectMain(r Run, res Result) error {
 	if err := s.O.FS().WriteFile(filepath.Join(r.Dir, mainLog), []byte(text), 0o644); err != nil {
 		return err
 	}
-	if err := c.step("failed: main check: " + result); err != nil {
+	if err := c.step(keyFailed.line("main check: " + result)); err != nil {
 		return err
 	}
 	return c.mainFailed(m)
@@ -532,7 +528,7 @@ const mainLog = "check.log"
 func (c *collection) mainEnvironment(reason string) error {
 	s, fs := c.s, c.s.O.FS()
 	if _, ok := c.res.Failed(); !ok {
-		if err := c.step("failed: " + checkEnvironment + reason); err != nil {
+		if err := c.step(keyFailed.line(checkEnvironment + reason)); err != nil {
 			return err
 		}
 	}
@@ -732,7 +728,7 @@ func (c *collection) routeToJob(m mainLine, st MainState, log []byte) error {
 		return err
 	}
 	fmt.Fprintf(s.Out, "%s%s red at %s: the fix is #%d's, whose merge broke it\n", c.head, m.name, gitx.Short(m.sha), n)
-	return c.step(fmt.Sprintf("routed #%d", n))
+	return c.step(keyRouted.line("#" + strconv.Itoa(n)))
 }
 
 // routeToOwner makes the fix the owner's next proposal: the owner's
@@ -766,7 +762,7 @@ func (c *collection) routeToOwner(m mainLine) error {
 		}
 	}
 	fmt.Fprintf(s.Out, "%s%s red at %s: the fix is the owner's next proposal\n", c.head, m.name, gitx.Short(m.sha))
-	return c.step("routed owner")
+	return c.step(keyRouted.line(string(declare.OwnerRole)))
 }
 
 // RedMain is a red repository whose fix is the owner's (section 12.1, The

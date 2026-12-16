@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -356,7 +357,7 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 				continue
 			}
 			name := s.containerName(r.N, r.Word(), r.K)
-			end, more := "abandoned ", []string(nil)
+			end, more, own := keyAbandoned, []entry(nil), true
 			detached := res.Detached() // launched detached, by this build (section 7.10, rule 2)
 			code, exited := r.exitStatus(fs)
 			deadline, _ := res.Deadline()
@@ -378,8 +379,8 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 					errs = append(errs, err)
 					continue
 				}
-				end = ""
-				if err := s.exited(r, "timeout "+now, 0, true); err != nil {
+				own = false // its end line is exited's
+				if err := s.exited(r, keyTimeout.line(now), 0, true); err != nil {
 					return err
 				}
 			case isRunning(name):
@@ -393,20 +394,20 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 			case detached && exited:
 				// Collected from its files, with its cost and its
 				// provider's fault, whichever apply launched it.
-				end = ""
-				if err := s.exited(r, fmt.Sprintf("exited %d %s", code, now), code, false); err != nil {
+				own = false // its end line is exited's
+				if err := s.exited(r, keyExited.line(strconv.Itoa(code), now), code, false); err != nil {
 					return err
 				}
 			case detached:
 			default:
 				if ended, res := r.Finished(fs); ended {
-					end, more = "ended ", res // its member finished: collected from out.md as its own pass would
+					end, more = keyEnded, res // its member finished: collected from out.md as its own pass would
 				}
 			}
 			// The end line first: collect restores the issue's stage and
 			// only then records `collected`, so a forge error is retried.
-			if end != "" {
-				if err := r.Append(fs, append([]string{end + now}, more...)...); err != nil {
+			if own {
+				if err := r.Append(fs, append([]entry{end.line(now)}, more...)...); err != nil {
 					return err
 				}
 			}
@@ -426,7 +427,7 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 					errs = append(errs, err)
 					continue
 				}
-				if err := s.stepEnded(r, step, step+" timeout", 0, now); err != nil {
+				if err := s.stepEnded(r, step, stepKey(step, "timeout").line(), 0, now); err != nil {
 					return err
 				}
 			case isRunning(name):
@@ -441,7 +442,7 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 					}
 					continue
 				}
-				if err := s.stepEnded(r, step, fmt.Sprintf("%s exited %d", step, code), code, now); err != nil {
+				if err := s.stepEnded(r, step, stepKey(step, "exited").line(strconv.Itoa(code)), code, now); err != nil {
 					return err
 				}
 			}

@@ -45,14 +45,6 @@ type queued struct {
 	review bool
 }
 
-// mergeLine is a merge check's first result line, `merge <name> <head>
-// into <base sha> at <merge sha>` (section 2).
-type mergeLine struct{ name, head, base, sha string }
-
-func (m mergeLine) String() string {
-	return fmt.Sprintf("merge %s %s into %s at %s", m.name, m.head, m.base, m.sha)
-}
-
 // mergeRef is the mirror's ref of the merge check of branch
 // swarm/<n>-<s>, refs/swarm-merge/<n>-<s>, which its check clones.
 func mergeRef(branch string) string {
@@ -430,14 +422,14 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	}
 	// The merge's tree, green once the check passes, and `red` when base
 	// is red, its head the fix's (section 12.1, rule 4).
-	lines := []string{mergeLine{name, q.head, base, sha}.String(), "branch " + branch + " in " + name, "fetched " + sha, "tree " + tree}
+	lines := []entry{mergeLine{name, q.head, base, sha}.entry(), branchLine(branch, name), keyFetched.line(sha), keyTree.line(tree)}
 	if st, err := s.mainState(name); err != nil {
 		return mergeWaits, err
 	} else if st.Red {
-		lines = append(lines, "red")
+		lines = append(lines, keyRed.line())
 	}
 	if by != "" {
-		lines = append(lines, "passed", "already "+by, "collected")
+		lines = append(lines, keyPassed.line(), keyAlready.line(by), keyCollected.line())
 	}
 	if err := r.Append(fs, lines...); err != nil {
 		return mergeWaits, err
@@ -449,7 +441,8 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	}
 	fmt.Fprintf(s.Out, "#%d merge check of pull %s#%d: %s merged into %s at %s\n", n, name, q.cur.Number, gitx.Short(q.head), s.Cfg.Base, gitx.Short(base))
 	repo, _ := s.repo(name)
-	if err := s.startStep(r, lines, nextStep(repo, lines)); err != nil {
+	res := resultOf(lines...)
+	if err := s.startStep(r, res, nextStep(repo, res)); err != nil {
 		return mergeEnded, err
 	}
 	if s.live[r.Dir] == nil {
@@ -535,7 +528,7 @@ func (s *Swarm) collectMerge(r Run, res Result) error {
 		result, out, _, _ := checkResult(fs, r, res, s.Cfg.Timeout)
 		if result == "exit 0" {
 			fmt.Fprintf(s.Out, "%smerge check passed (%s on %s at %s)\n", c.head, gitx.Short(m.head), s.Cfg.Base, gitx.Short(m.base))
-			if err := c.step("passed"); err != nil {
+			if err := c.step(keyPassed.line()); err != nil {
 				return err
 			}
 			return c.mergeEnd()
@@ -546,7 +539,7 @@ func (s *Swarm) collectMerge(r Run, res Result) error {
 		if err := c.writeCheck(m.sha, fmt.Sprintf("%s (%s merged into %s at %s)", checkLine(repo.Check, m.sha, result), m.head, s.Cfg.Base, m.base), out); err != nil {
 			return err
 		}
-		if err := c.step("failed: merge check: " + result); err != nil {
+		if err := c.step(keyFailed.line("merge check: " + result)); err != nil {
 			return err
 		}
 	}
@@ -564,7 +557,7 @@ func (s *Swarm) collectMerge(r Run, res Result) error {
 		if now := s.mergeBase(m.name); now != "" && now != m.base {
 			fl, _ := c.res.Failed()
 			fmt.Fprintf(s.Out, "%smerge check failed (%s) on %s at %s, which has moved to %s: checked again\n", c.head, strings.TrimPrefix(fl, "merge check: "), s.Cfg.Base, gitx.Short(m.base), gitx.Short(now))
-			if err := c.step("stale " + now); err != nil {
+			if err := c.step(keyStale.line(now)); err != nil {
 				return err
 			}
 		}
@@ -615,7 +608,7 @@ func (c *collection) sendBack(m mergeLine, check []string, hold bool) error {
 	switch {
 	case hold && (stage == forge.ReviewReady || stage == forge.ReviewInProgress) && cur.HeadSHA == m.head:
 		fmt.Fprintf(s.Out, "%smerge check failed (%s) while the pair reviews %s: held to the approval\n", c.head, result, gitx.Short(m.head))
-		return c.step("held")
+		return c.step(keyHeld.line())
 	case stage != forge.ReviewApproved:
 		fmt.Fprintf(s.Out, "%smerge check failed (%s); the issue has moved since: nothing posted\n", c.head, result)
 		return nil
@@ -667,7 +660,7 @@ func (s *Swarm) heldFailure(q queued, base string, runs []Run) (bool, error) {
 	if err := c.sendBack(m, repo.Check, false); err != nil {
 		return false, err
 	}
-	return true, c.step("sent back")
+	return true, c.step(keySentBack.line())
 }
 
 // mergeEnvironment is a merge check whose failure is classified again on
@@ -677,7 +670,7 @@ func (s *Swarm) heldFailure(q queued, base string, runs []Run) (bool, error) {
 func (c *collection) mergeEnvironment(reason string) error {
 	s := c.s
 	if _, ok := c.res.Failed(); !ok {
-		if err := c.step("failed: " + checkEnvironment + reason); err != nil {
+		if err := c.step(keyFailed.line(checkEnvironment + reason)); err != nil {
 			return err
 		}
 	}
@@ -701,7 +694,7 @@ func (c *collection) mergeEnvironment(reason string) error {
 // MainStates (section 12.1, rule 4).
 func (c *collection) mergeEnd() error {
 	fs := c.s.O.FS()
-	if err := c.r.Append(fs, "collected"); err != nil {
+	if err := c.r.Append(fs, keyCollected.line()); err != nil {
 		return err
 	}
 	c.s.collected++

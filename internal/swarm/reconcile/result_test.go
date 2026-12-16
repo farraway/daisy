@@ -4,11 +4,15 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/constant"
+	"go/importer"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -20,142 +24,143 @@ import (
 var updateResults = flag.Bool("update-results", false, "rewrite testdata/results from the records below")
 
 // resultRecords are representative results (section 2), each as the
-// groups of lines its writers append, in order: a member's run of each
+// groups of entries its writers append, in order, made by the keys as the
+// writers make them: a member's run of each
 // kind, a merge check, a main check, and the records of older Daisy
 // builds the readers still take (compat.go and forge.Renamed). The golden
 // test pins the file's bytes they make and what each is read as.
 var resultRecords = []struct {
 	name   string
-	groups [][]string
+	groups [][]entry
 }{
-	{"worker-posted", [][]string{
-		{"label swarm:plan-accepted", "start aaa111", "branch swarm/7-1 in app"},
-		{"services worker refused: no compose file"},
-		{"started 2026-12-01T10:00:00Z", "deadline 2026-12-01T11:00:00Z"},
-		{"credential claude slot 2", "persona claude opus high"},
-		{"relabelled swarm:plan-accepted swarm:in-progress"},
-		{"warned 2026-12-01T10:48:00Z"},
-		{"exited 0 2026-12-01T10:50:00.123456789Z"},
-		{"cost 1.25 tokens 120000/3400 turns 31 cached 90000"},
-		{"fetched bbb222"},
-		{"deps started 2026-12-01T10:51:00Z", "deps deadline 2026-12-01T11:01:00Z"},
-		{"deps exited 0 2026-12-01T10:52:00Z"},
-		{"services check up db cache"},
-		{"check started 2026-12-01T10:52:00Z", "check deadline 2026-12-01T11:02:00Z"},
-		{"check exited 0 2026-12-01T10:55:00Z"},
-		{"services check down"},
-		{"pushed bbb222"},
-		{"artifact shot.png attached https://forge.example.net/attachments/1"},
-		{"artifact wide.png not attached: too large"},
-		{`artifact "x y.png" skipped: not a name the collection reads`},
-		{"created pull 12"},
-		{"relabelled swarm:in-progress swarm:review-0-ready"},
-		{"recorded"},
-		{"outcome posted", "collected"},
+	{"worker-posted", [][]entry{
+		{keyLabel.line("swarm:plan-accepted"), keyStart.line("aaa111"), branchLine("swarm/7-1", "app")},
+		{servicesKey("worker", "refused").line("no compose file")},
+		{keyStarted.line("2026-12-01T10:00:00Z"), keyDeadline.line("2026-12-01T11:00:00Z")},
+		{credentialLine("claude", "slot", "2"), keyPersona.line("claude", "opus", "high")},
+		{keyRelabelled.line("swarm:plan-accepted", "swarm:in-progress")},
+		{keyWarned.line("2026-12-01T10:48:00Z")},
+		{keyExited.line("0", "2026-12-01T10:50:00.123456789Z")},
+		{costLine("1.25", 120000, 3400, 31, "90000")},
+		{keyFetched.line("bbb222")},
+		{stepKey("deps", "started").line("2026-12-01T10:51:00Z"), stepKey("deps", "deadline").line("2026-12-01T11:01:00Z")},
+		{stepKey("deps", "exited").line("0").at("2026-12-01T10:52:00Z")},
+		{servicesKey("check", "up").line("db cache")},
+		{stepKey("check", "started").line("2026-12-01T10:52:00Z"), stepKey("check", "deadline").line("2026-12-01T11:02:00Z")},
+		{stepKey("check", "exited").line("0").at("2026-12-01T10:55:00Z")},
+		{servicesKey("check", "down").line()},
+		{keyPushed.line("bbb222")},
+		{artifactKey("shot.png", "attached").line("https://forge.example.net/attachments/1")},
+		{artifactKey("wide.png", "not attached").line("too large")},
+		{artifactKey(strconv.Quote("x y.png"), "skipped").line("not a name the collection reads")},
+		{keyCreatedPR.line("12")},
+		{keyRelabelled.line("swarm:in-progress", "swarm:review-0-ready")},
+		{keyRecorded.line()},
+		{keyOutcome.line("posted"), keyCollected.line()},
 	}},
-	{"worker-rerun", [][]string{
-		{"label swarm:changes-requested", "start ccc333", "branch swarm/7-2 in app", "unpushed ccc333"},
-		{"started 2026-12-02T09:00:00Z", "deadline 2026-12-02T10:00:00Z"},
-		{"credential codex env OPENAI_API_KEY", "persona codex gpt-5 medium"},
-		{"exited 0 2026-12-02T09:30:00.5Z"},
-		{"cost - tokens 5000/700 turns 4"},
-		{"fetch failed: cannot read <state>/runs/7-worker-2/job/work/app"},
-		{"fetched ddd444"},
-		{"deps started 2026-12-02T09:31:00Z"},
-		{"deps exited 0 2026-12-02T09:32:00Z"},
-		{"check started 2026-12-02T09:32:00Z"},
-		{"check exited 2 2026-12-02T09:40:00Z"},
-		{"check rerun: environment: no space left on device"},
-		{"check started 2026-12-02T09:41:00Z", "check deadline 2026-12-02T09:51:00Z"},
-		{"check timeout 2026-12-02T09:51:00Z"},
-		{"failed: check environment: no space left on device"},
-		{"kept refs/swarm-runs/7-worker-2"},
-		{"recorded"},
-		{"outcome failed", "collected"},
+	{"worker-rerun", [][]entry{
+		{keyLabel.line("swarm:changes-requested"), keyStart.line("ccc333"), branchLine("swarm/7-2", "app"), keyUnpushed.line("ccc333")},
+		{keyStarted.line("2026-12-02T09:00:00Z"), keyDeadline.line("2026-12-02T10:00:00Z")},
+		{credentialLine("codex", "env", "OPENAI_API_KEY"), keyPersona.line("codex", "gpt-5", "medium")},
+		{keyExited.line("0", "2026-12-02T09:30:00.5Z")},
+		{costLine("-", 5000, 700, 4, "")},
+		{keyFetchFailed.line("cannot read <state>/runs/7-worker-2/job/work/app")},
+		{keyFetched.line("ddd444")},
+		{stepKey("deps", "started").line("2026-12-02T09:31:00Z")},
+		{stepKey("deps", "exited").line("0").at("2026-12-02T09:32:00Z")},
+		{stepKey("check", "started").line("2026-12-02T09:32:00Z")},
+		{stepKey("check", "exited").line("2").at("2026-12-02T09:40:00Z")},
+		{keyRerun.line("environment: no space left on device")},
+		{stepKey("check", "started").line("2026-12-02T09:41:00Z"), stepKey("check", "deadline").line("2026-12-02T09:51:00Z")},
+		{stepKey("check", "timeout").line().at("2026-12-02T09:51:00Z")},
+		{keyFailed.line("check environment: no space left on device")},
+		{keyKept.line("refs/swarm-runs/7-worker-2")},
+		{keyRecorded.line()},
+		{keyOutcome.line("failed"), keyCollected.line()},
 	}},
-	{"reviewer-stale", [][]string{
-		{"label swarm:review-1-ready", "start eee555", "round 2"},
-		{"started 2026-12-03T08:00:00Z", "deadline 2026-12-03T08:30:00Z"},
-		{"credential grok env XAI_API_KEY", "persona grok grok-4.7 high"},
-		{"exited 0 2026-12-03T08:20:00Z"},
-		{"stale fff666"},
-		{"recorded"},
-		{"outcome stale", "collected"},
+	{"reviewer-stale", [][]entry{
+		{keyLabel.line("swarm:review-1-ready"), keyStart.line("eee555"), keyRound.line("2")},
+		{keyStarted.line("2026-12-03T08:00:00Z"), keyDeadline.line("2026-12-03T08:30:00Z")},
+		{credentialLine("grok", "env", "XAI_API_KEY"), keyPersona.line("grok", "grok-4.7", "high")},
+		{keyExited.line("0", "2026-12-03T08:20:00Z")},
+		{keyStale.line("fff666")},
+		{keyRecorded.line()},
+		{keyOutcome.line("stale"), keyCollected.line()},
 	}},
-	{"owner-question", [][]string{
-		{"start app 111aaa", "start lib 222bbb", "notes-base 333ccc", "resource lib 222bbb"},
-		{"label swarm:proposal-posted", "question", "follow-ups #3 #4"},
-		{"started 2026-12-04T07:00:00Z", "deadline 2026-12-04T07:20:00Z"},
-		{"credential claude slot 1", "persona claude sonnet low"},
-		{"exited 1 2026-12-04T07:10:00Z"},
-		{"failed: exit 1"},
-		{"notes unchanged"},
-		{"flagged swarm:question"},
-		{"recorded"},
-		{"outcome question", "collected"},
+	{"owner-question", [][]entry{
+		{keyStart.line("app", "111aaa"), keyStart.line("lib", "222bbb"), keyNotesBase.line("333ccc"), keyResource.line("lib", "222bbb")},
+		{keyLabel.line("swarm:proposal-posted"), keyQuestion.line(), keyFollowUps.line("#3 #4")},
+		{keyStarted.line("2026-12-04T07:00:00Z"), keyDeadline.line("2026-12-04T07:20:00Z")},
+		{credentialLine("claude", "slot", "1"), keyPersona.line("claude", "sonnet", "low")},
+		{keyExited.line("1", "2026-12-04T07:10:00Z")},
+		{keyFailed.line("exit 1")},
+		{notesUnchanged},
+		{keyFlagged.line("swarm:question")},
+		{keyRecorded.line()},
+		{keyOutcome.line("question"), keyCollected.line()},
 	}},
-	{"qa-batch", [][]string{
-		{"start app 444ddd", "propose 2"},
-		{"started 2026-12-05T06:00:00Z", "deadline 2026-12-05T06:40:00Z"},
-		{"credential claude slot 1", "persona claude opus high"},
-		{"timeout 2026-12-05T06:40:00Z"},
-		{"fault: provider: overloaded\nretry later"},
-		{"creating 1"},
-		{"created 1 #21"},
-		{"recorded"},
-		{"outcome fault", "collected"},
+	{"qa-batch", [][]entry{
+		{keyStart.line("app", "444ddd"), keyPropose.line("2")},
+		{keyStarted.line("2026-12-05T06:00:00Z"), keyDeadline.line("2026-12-05T06:40:00Z")},
+		{credentialLine("claude", "slot", "1"), keyPersona.line("claude", "opus", "high")},
+		{keyTimeout.line("2026-12-05T06:40:00Z")},
+		{keyFault.line("provider: overloaded\nretry later")},
+		{keyCreating.line("1")},
+		{createdLine(1, 21)},
+		{keyRecorded.line()},
+		{keyOutcome.line("fault"), keyCollected.line()},
 	}},
-	{"merge-check", [][]string{
-		{"merge app 555eee into 666fff at 777aaa", "tree 888bbb"},
-		{"check started 2026-12-06T05:00:00Z", "check deadline 2026-12-06T05:10:00Z"},
-		{"check exited 0 2026-12-06T05:05:00Z"},
-		{"passed"},
-		{"collected"},
+	{"merge-check", [][]entry{
+		{mergeLine{"app", "555eee", "666fff", "777aaa"}.entry(), keyTree.line("888bbb")},
+		{stepKey("check", "started").line("2026-12-06T05:00:00Z"), stepKey("check", "deadline").line("2026-12-06T05:10:00Z")},
+		{stepKey("check", "exited").line("0").at("2026-12-06T05:05:00Z")},
+		{keyPassed.line()},
+		{keyCollected.line()},
 	}},
-	{"main-check", [][]string{
-		{"main app 999ccc tree aaa000"},
-		{"check started 2026-12-07T04:00:00Z"},
-		{"check exited 1 2026-12-07T04:05:00Z"},
-		{"red"},
-		{"failed: main check: exit 1"},
-		{"collected"},
+	{"main-check", [][]entry{
+		{mainLine{"app", "999ccc", "aaa000"}.entry()},
+		{stepKey("check", "started").line("2026-12-07T04:00:00Z")},
+		{stepKey("check", "exited").line("1").at("2026-12-07T04:05:00Z")},
+		{keyRed.line()},
+		{keyFailed.line("main check: exit 1")},
+		{keyCollected.line()},
 	}},
-	{"launch-failed", [][]string{
-		{"label swarm:plan-accepted", "start bbb000", "branch swarm/8-1 in app"},
-		{"launch-failed 2026-12-08T03:00:00.000000001Z", "fault: launch: docker: not found"},
-		{"outcome fault", "collected"},
+	{"launch-failed", [][]entry{
+		{keyLabel.line("swarm:plan-accepted"), keyStart.line("bbb000"), branchLine("swarm/8-1", "app")},
+		{keyLaunchFailed.line("2026-12-08T03:00:00.000000001Z"), keyFault.line("launch: docker: not found")},
+		{keyOutcome.line("fault"), keyCollected.line()},
 	}},
-	{"abandoned", [][]string{
-		{"label swarm:review-0-ready", "start ccc000", "round 1"},
-		{"started 2026-12-09T02:00:00Z"},
-		{"abandoned 2026-12-09T03:00:00Z"},
-		{"outcome abandoned", "collected"},
+	{"abandoned", [][]entry{
+		{keyLabel.line("swarm:review-0-ready"), keyStart.line("ccc000"), keyRound.line("1")},
+		{keyStarted.line("2026-12-09T02:00:00Z")},
+		{keyAbandoned.line("2026-12-09T03:00:00Z")},
+		{keyOutcome.line("abandoned"), keyCollected.line()},
 	}},
 	// Before the stages' rename (forge.Renamed), the persona line, the
 	// deadline line and the end line's fraction: an attached run of an
 	// older build, its unreported cost written 0.
-	{"old-format", [][]string{
-		{"label swarm:planning", "start ddd000"},
-		{"started 2026-11-01T01:00:00Z"},
-		{"exited 0 2026-11-01T01:30:00Z"},
-		{"cost 0 tokens 800/90 turns 3"},
-		{"posted comment"},
-		{"relabelled swarm:in-review swarm:approved"},
-		{"attached 1-worker-1.md https://forge.example.net/attachments/2", "continued 1-worker-1.md 1 of 2"},
-		{"recorded"},
-		{"outcome posted", "collected"},
+	{"old-format", [][]entry{
+		{keyLabel.line("swarm:planning"), keyStart.line("ddd000")},
+		{keyStarted.line("2026-11-01T01:00:00Z")},
+		{keyExited.line("0", "2026-11-01T01:30:00Z")},
+		{costLine("0", 800, 90, 3, "")},
+		{keyPosted.line("comment")},
+		{keyRelabelled.line("swarm:in-review", "swarm:approved")},
+		{keyAttached.line("1-worker-1.md", "https://forge.example.net/attachments/2"), continuedLine("1-worker-1.md", 1, 2)},
+		{keyRecorded.line()},
+		{keyOutcome.line("posted"), keyCollected.line()},
 	}},
-	{"in-flight", [][]string{
-		{"label swarm:plan-accepted", "start eee000", "branch swarm/9-1 in app"},
-		{"started 2026-12-10T01:00:00Z", "deadline 2026-12-10T02:00:00Z"},
-		{"exited 0 2026-12-10T01:40:00Z"},
-		{"fetched fff000"},
-		{"deps started 2026-12-10T01:41:00Z", "deps deadline 2026-12-10T01:51:00Z"},
+	{"in-flight", [][]entry{
+		{keyLabel.line("swarm:plan-accepted"), keyStart.line("eee000"), branchLine("swarm/9-1", "app")},
+		{keyStarted.line("2026-12-10T01:00:00Z"), keyDeadline.line("2026-12-10T02:00:00Z")},
+		{keyExited.line("0", "2026-12-10T01:40:00Z")},
+		{keyFetched.line("fff000")},
+		{stepKey("deps", "started").line("2026-12-10T01:41:00Z"), stepKey("deps", "deadline").line("2026-12-10T01:51:00Z")},
 	}},
 }
 
 // The result file's bytes and how they read are pinned: each record's
-// lines, appended in its groups, make the bytes of its
+// entries, made by the keys and appended in its groups, make the bytes of its
 // testdata/results/<name>, and those bytes read back as its lines and as
 // the values in <name>.read. A change to the format fails here first.
 func TestResultFileFormat(t *testing.T) {
@@ -169,7 +174,7 @@ func TestResultFileFormat(t *testing.T) {
 					t.Fatal(err)
 				}
 				for _, l := range g {
-					want = append(want, oneLine.Replace(l))
+					want = append(want, oneLine.Replace(string(l)))
 				}
 			}
 			got, err := os.ReadFile(filepath.Join(r.Dir, "result"))
@@ -280,7 +285,10 @@ func readResult(t *testing.T, r Run) string {
 	put("tree", as("tree", " ", res.Tree(), res.Tree() != ""))
 	already, ok := res.Already()
 	put("already", as("already", " ", already, ok))
-	amended, _ := res.Amended()
+	amended := ""
+	if a, at, ok := res.Amended(); ok {
+		amended = string(amendedLine(a, at))
+	}
 	put("amended", amended)
 	refused := res.ServicesRefused()
 	put("services check refused", as("services check refused", ": ", refused, refused != ""))
@@ -329,26 +337,55 @@ func readResult(t *testing.T, r Run) string {
 	return b.String()
 }
 
-// A result's keys are made in result.go alone, so that the file's
-// vocabulary reads in one place: a key literal elsewhere fails here.
+// A result's keys are made in result.go alone, and so is each line it
+// is written with, so that the file's vocabulary and its lines' forms
+// read in one place: outside result.go, a key literal, a conversion to
+// entry, or a string constant used as an entry (the untyped "pushed "
+// Append would take) fails here. The package's files are type-checked
+// for it, its tests left out.
 func TestResultKeysMadeInResultGo(t *testing.T) {
 	fset := token.NewFileSet()
-	files, err := filepath.Glob("*.go")
+	names, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range files {
-		if name == "result.go" {
+	var files []*ast.File
+	for _, name := range names {
+		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
 		f, err := parser.ParseFile(fset, name, nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
+		files = append(files, f)
+	}
+	info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Uses: map[*ast.Ident]types.Object{}}
+	conf := types.Config{Importer: importer.ForCompiler(fset, "source", nil)}
+	pkg, err := conf.Check("daisy/internal/swarm/reconcile", fset, files, info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entryType := pkg.Scope().Lookup("entry").Type()
+	for _, f := range files {
+		if filepath.Base(fset.Position(f.Pos()).Filename) == "result.go" {
+			continue
+		}
 		ast.Inspect(f, func(n ast.Node) bool {
-			if lit, ok := n.(*ast.CompositeLit); ok {
-				if id, ok := lit.Type.(*ast.Ident); ok && id.Name == "key" {
-					t.Errorf("%s: a result key made outside result.go", fset.Position(lit.Pos()))
+			switch n := n.(type) {
+			case *ast.CompositeLit:
+				if id, ok := n.Type.(*ast.Ident); ok && id.Name == "key" {
+					t.Errorf("%s: a result key made outside result.go", fset.Position(n.Pos()))
+				}
+			case *ast.CallExpr:
+				if id, ok := n.Fun.(*ast.Ident); ok && info.Uses[id] != nil && info.Uses[id].Type() == entryType {
+					if _, ok := info.Uses[id].(*types.TypeName); ok {
+						t.Errorf("%s: a result line converted outside result.go", fset.Position(n.Pos()))
+					}
+				}
+			case ast.Expr:
+				if tv, ok := info.Types[n]; ok && tv.Type == entryType && tv.Value != nil && constant.StringVal(tv.Value) != "" {
+					t.Errorf("%s: a result line spelt outside result.go: %s", fset.Position(n.Pos()), tv.Value)
 				}
 			}
 			return true

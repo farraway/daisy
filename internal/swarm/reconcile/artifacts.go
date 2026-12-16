@@ -88,7 +88,7 @@ func (c *collection) artifacts(secrets []string) (out []artifact, ok bool, err e
 // skip warns of an entry under io/artifacts the collection does not take,
 // and records it, once.
 func (c *collection) skip(name, reason string) error {
-	line := fmt.Sprintf("artifact %s skipped: %s", strconv.Quote(name), reason)
+	line := artifactKey(strconv.Quote(name), "skipped").line(reason)
 	if c.res.Done(line) {
 		return nil
 	}
@@ -107,9 +107,9 @@ func (c *collection) attach(pr forge.Ref, arts []artifact) error {
 			continue
 		}
 		u, err := c.s.Forge.Attach(pr, a.name, a.data)
-		line := "artifact " + a.name + " attached " + u
+		line := artifactKey(a.name, "attached").line(u)
 		if errors.Is(err, forge.ErrNotAttached) {
-			line = "artifact " + a.name + " not attached: " + oneLine.Replace(err.Error())
+			line = artifactKey(a.name, "not attached").line(oneLine.Replace(err.Error()))
 			fmt.Fprintf(c.s.Err, "⚠ #%d worker run %d: %s\n", c.r.N, c.r.K, line)
 		} else if err != nil {
 			return err

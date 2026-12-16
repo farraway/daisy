@@ -632,7 +632,7 @@ func (c *collection) batch() error {
 	}
 	failed := func(reason string) error {
 		if _, ok := c.res.Failed(); !ok {
-			if err := c.step("failed: " + reason); err != nil {
+			if err := c.step(keyFailed.line(reason)); err != nil {
 				return err
 			}
 		}
@@ -709,12 +709,12 @@ func (c *collection) batch() error {
 // followUpsLine is the owner's batch run's result line naming the
 // follow-ups under its prompt's "# Follow-ups", `follow-ups #<f> …`,
 // which its Retitled: lines may name (badRetitle).
-func followUpsLine(followUps []forge.Issue) string {
+func followUpsLine(followUps []forge.Issue) entry {
 	ns := make([]int, len(followUps))
 	for i, is := range followUps {
 		ns[i] = is.Number
 	}
-	return "follow-ups " + issueList(ns)
+	return keyFollowUps.line(issueList(ns))
 }
 
 // badRetitle is the failure of the owner's batch run whose Retitled:
@@ -760,7 +760,7 @@ func (c *collection) retitle(out string) error {
 func (c *collection) triage(out string, ps []Proposal) error {
 	s := c.s
 	for _, tr := range Triaged(out) {
-		done := fmt.Sprintf("triaged #%d", tr.N)
+		done := keyTriaged.line("#" + strconv.Itoa(tr.N))
 		if c.res.Done(done) {
 			continue
 		}
@@ -817,7 +817,7 @@ func (c *collection) propose(i int, pr Proposal, label string) error {
 	run := filepath.Base(c.r.Dir)
 	l := long{text: pr.Body, run: run, file: fmt.Sprintf("%s-%d.md", run, i), what: fmt.Sprintf("proposal %d of %s run %d", i, c.r.Role, c.r.K)}
 	body, more := l.posted("")
-	creating, created := fmt.Sprintf("creating %d", i), fmt.Sprintf("created %d", i)
+	creating := keyCreating.line(strconv.Itoa(i))
 	retried := c.res.Done(creating)
 	if !retried {
 		if err := c.step(creating); err != nil {
@@ -833,7 +833,7 @@ func (c *collection) propose(i int, pr Proposal, label string) error {
 		}
 		fmt.Fprintf(s.Out, "%sproposed #%d %s\n", c.head, n, pr.Title)
 		if len(more) > 0 {
-			if err := c.step(fmt.Sprintf("%s #%d", created, n)); err != nil {
+			if err := c.step(createdLine(i, n)); err != nil {
 				return err
 			}
 		}

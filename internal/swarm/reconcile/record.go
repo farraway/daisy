@@ -54,7 +54,7 @@ func (c *collection) record(outcome string) error {
 	if c.r.Role.Reviews() && outcome == "posted" {
 		c.earlierEffects(outcome)
 	}
-	return c.step("recorded")
+	return c.step(keyRecorded.line())
 }
 
 // row is the run as a metrics row (section 7.6, The run's record) and
@@ -170,24 +170,6 @@ func configHash(system []byte) string {
 		}
 	}
 	return ""
-}
-
-// costUsage is a result's cost line read: `cost <usd|-> tokens
-// <in>/<out> turns <t>[ cached <c>]` (section 2), cached "" when the
-// line has no count.
-type costUsage struct{ usd, in, out, turns, cached string }
-
-func readCost(line string) (costUsage, bool) {
-	f := strings.Fields(line)
-	if !((len(f) == 6 || len(f) == 8 && f[6] == "cached") && f[0] == "cost" && f[2] == "tokens" && f[4] == "turns") {
-		return costUsage{}, false
-	}
-	u := costUsage{usd: f[1], turns: f[5]}
-	u.in, u.out, _ = strings.Cut(f[3], "/")
-	if len(f) == 8 {
-		u.cached = f[7]
-	}
-	return u, true
 }
 
 // usage sets the row's usage cells from in input tokens, out output

@@ -62,16 +62,16 @@ func (s *Swarm) services(r Run, step string, ts declare.TestServices) runner.Ser
 // up <names>` first, so a pass after an apply that died mid-way takes
 // them down; a failure is the run's fault, `fault: services: <error>`,
 // returned as the reason with no error.
-func (s *Swarm) servicesUp(r Run, step string, sv runner.Services) (fault string, err error) {
+func (s *Swarm) servicesUp(r Run, step string, sv runner.Services) (fault entry, err error) {
 	var names []string
 	for _, v := range sv.List {
 		names = append(names, v.Name)
 	}
-	if err := r.Append(s.O.FS(), "services "+step+" up "+strings.Join(names, " ")); err != nil {
+	if err := r.Append(s.O.FS(), servicesKey(step, "up").line(strings.Join(names, " "))); err != nil {
 		return "", err
 	}
 	if err := s.Runner.Up(sv); err != nil {
-		return "fault: services: " + err.Error(), nil
+		return keyFault.line("services: " + err.Error()), nil
 	}
 	fmt.Fprintf(s.Out, "%sservices %s up %s\n", runHead(r), step, strings.Join(names, " "))
 	return "", nil
@@ -91,12 +91,12 @@ func (s *Swarm) servicesDown(r Run, res Result) (Result, error) {
 		if err := s.Runner.Down(s.containerName(r.N, stepName(r, step), r.K)); err != nil {
 			return res, err
 		}
-		line := "services " + step + " down"
+		line := servicesKey(step, "down").line()
 		if err := r.Append(s.O.FS(), line); err != nil {
 			return res, err
 		}
 		fmt.Fprintf(s.Out, "%s%s\n", runHead(r), line)
-		res = append(res, line)
+		res = append(res, string(line))
 	}
 	return res, nil
 }

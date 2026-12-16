@@ -450,23 +450,23 @@ func (w *world) launch(j *Job) error {
 	if err := w.fs.MkdirAll(filepath.Join(r.Dir, "io"), 0o755); err != nil {
 		return err
 	}
-	var lines, round []string
+	var lines, round []entry
 	switch j.Role {
 	case "worker":
 		sl, name, _ := j.WorkerSlice()
-		lines = []string{"start " + sha(0, 0), fmt.Sprintf("branch swarm/%d-%d in %s", j.N, sl, name)}
+		lines = []entry{keyStart.line(sha(0, 0)), branchLine(fmt.Sprintf("swarm/%d-%d", j.N, sl), name)}
 	case "adversary", "sympathetic":
 		cur, _ := j.current()
 		rd, _ := j.round(cur)
-		lines, round = []string{"start " + cur.HeadSHA}, []string{"round " + strconv.Itoa(rd)}
+		lines, round = []entry{keyStart.line(cur.HeadSHA)}, []entry{keyRound.line(strconv.Itoa(rd))}
 	default:
-		lines = []string{"start app " + sha(0, 0)}
+		lines = []entry{keyStart.line("app", sha(0, 0))}
 	}
-	lines = append(lines, "label "+j.Label)
+	lines = append(lines, keyLabel.line(j.Label))
 	if j.Question {
-		lines = append(lines, "question")
+		lines = append(lines, keyQuestion.line())
 	}
-	lines = append(append(lines, "started "+stamp(s.O.Now()), "credential claude env CLAUDE_CODE_OAUTH_TOKEN", "persona claude m high"), round...)
+	lines = append(append(lines, keyStarted.line(stamp(s.O.Now())), credentialLine("claude", "env", "CLAUDE_CODE_OAUTH_TOKEN"), keyPersona.line("claude", "m", "high")), round...)
 	if err := w.fs.WriteFile(filepath.Join(r.Dir, "argv"), []byte("docker\nsh\n-c\n"+exitScript+"\n"), 0o644); err != nil {
 		return err
 	}
@@ -520,7 +520,7 @@ func (w *world) end(n int, role, outcome string) {
 		return
 	}
 	fs := s.O.FS()
-	w.must(r.Append(fs, "ended "+endStamp(s.O.Now())))
+	w.must(r.Append(fs, keyEnded.line(endStamp(s.O.Now()))))
 	res, err := r.Result(fs)
 	w.must(err)
 	branch, head := res.Branch(), sha(n, k)

@@ -59,7 +59,7 @@ func (s *Swarm) collect(r Run) error {
 		return err
 	}
 	c := &collection{s: s, r: r, res: res, head: runHead(r), label: res.Label(), at: s.issueRef(r.N)}
-	if res.End() == "abandoned" {
+	if res.Abandoned() {
 		return c.abandoned()
 	}
 	if err := c.notes(); err != nil {
@@ -68,7 +68,7 @@ func (s *Swarm) collect(r Run) error {
 	if r.N == 0 {
 		return c.batch()
 	}
-	worker := r.Role == declare.WorkerRole && res.End() != "launch-failed"
+	worker := r.Role == declare.WorkerRole && !res.LaunchFailed()
 	if worker {
 		if err := c.fetch(); err != nil {
 			return err
@@ -110,7 +110,7 @@ func (s *Swarm) collect(r Run) error {
 	if r.Role.OnPull() {
 		pull = c.runPull(pulls)
 		onPull := r.Role != declare.WorkerRole || c.label == forge.ChangesRequested
-		if pull != nil && !pull.Open || pull == nil && onPull && res.End() != "launch-failed" {
+		if pull != nil && !pull.Open || pull == nil && onPull && !res.LaunchFailed() {
 			if err := c.restore(); err != nil {
 				return err
 			}
@@ -118,7 +118,7 @@ func (s *Swarm) collect(r Run) error {
 		}
 		if !worker && pull != nil && pull.HeadSHA != res.Start() {
 			if !c.res.Stale() {
-				if err := c.step("stale " + pull.HeadSHA); err != nil {
+				if err := c.step(keyStale.line(pull.HeadSHA)); err != nil {
 					return err
 				}
 			}
@@ -323,11 +323,11 @@ func isPlan(role declare.Role, text string, questionRun bool) bool {
 	return role == declare.ArchitectRole && !questionRun && onThePlan(text) && !strings.HasPrefix(text, stands)
 }
 
-func (c *collection) step(line string) error {
+func (c *collection) step(line entry) error {
 	if err := c.r.Append(c.s.O.FS(), line); err != nil {
 		return err
 	}
-	c.res = append(c.res, line)
+	c.res = append(c.res, string(line))
 	return nil
 }
 
@@ -338,7 +338,7 @@ func (c *collection) end(outcome string) error {
 	if err := c.record(outcome); err != nil {
 		return err
 	}
-	if err := c.r.Append(fs, "outcome "+outcome, "collected"); err != nil {
+	if err := c.r.Append(fs, keyOutcome.line(outcome), keyCollected.line()); err != nil {
 		return err
 	}
 	c.s.collected++
@@ -404,7 +404,7 @@ func (c *collection) sayLong(at forge.Ref, existing []forge.Comment, role declar
 			return err
 		}
 		fmt.Fprintln(c.s.Out, c.head+"posted comment")
-		if err := c.step("posted comment"); err != nil {
+		if err := c.step(keyPosted.line("comment")); err != nil {
 			return err
 		}
 	}
@@ -466,7 +466,7 @@ func (c *collection) relabel(to string) error {
 		c.s.moved(c.r.N, to)
 		c.is.Labels = append(slices.DeleteFunc(slices.Clone(c.is.Labels), func(l string) bool { return l == from }), to)
 		fmt.Fprintf(c.s.Out, "%s%s → %s\n", c.head, from, to)
-		return c.step("relabelled " + from + " " + to)
+		return c.step(keyRelabelled.line(from, to))
 	case slices.Contains(c.is.Labels, to):
 		return nil
 	}
@@ -547,7 +547,7 @@ func (c *collection) abandoned() error {
 	if err := c.record("abandoned"); err != nil {
 		return err
 	}
-	if err := c.r.Append(fs, "outcome abandoned", "collected"); err != nil {
+	if err := c.r.Append(fs, keyOutcome.line("abandoned"), keyCollected.line()); err != nil {
 		return err
 	}
 	return errors.Join(removeTree(fs, filepath.Join(c.r.Dir, "work")), removeTree(fs, filepath.Join(c.r.Dir, "job")), removeTree(fs, filepath.Join(c.r.Dir, "resources")), c.dropNotes())
@@ -565,7 +565,7 @@ func (c *collection) abandonedFetch() error {
 		return errors.Join(err, c.keep())
 	}
 	if !errors.Is(err, mirror.ErrForeignClone) && !errors.Is(err, mirror.ErrNoBranch) {
-		if err := c.step("fetch failed: " + c.fetchReason(err)); err != nil {
+		if err := c.step(keyFetchFailed.line(c.fetchReason(err))); err != nil {
 			return err
 		}
 		if len(c.res.FetchFailures()) < 2 {
@@ -608,7 +608,7 @@ func (c *collection) flag(flag string, home bool) error {
 	}
 	c.is.Labels = append(slices.Clone(c.is.Labels), flag)
 	fmt.Fprintln(c.s.Out, c.head+strings.TrimPrefix(flag, "swarm:"))
-	return c.step("flagged " + flag)
+	return c.step(keyFlagged.line(flag))
 }
 
 // note posts the reconciler's note on the issue, head then resume and
@@ -643,7 +643,7 @@ func (c *collection) note(head, resume, kept, outcome string) error {
 func (c *collection) fail(reason string) error {
 	reason = oneLine.Replace(reason) // as the result holds it, on stdout and in the note alike
 	if _, ok := c.res.Failed(); !ok {
-		if err := c.step("failed: " + reason); err != nil {
+		if err := c.step(keyFailed.line(reason)); err != nil {
 			return err
 		}
 	}
@@ -710,7 +710,7 @@ func (c *collection) blocked(text string, pull *forge.Pull) error {
 // keptNote keeps a worker run's commits (section 7.6, step 2) and is the
 // note's sentence naming their ref; "" when there are none.
 func (c *collection) keptNote() (string, error) {
-	if c.r.Role != declare.WorkerRole || c.res.End() == "launch-failed" {
+	if c.r.Role != declare.WorkerRole || c.res.LaunchFailed() {
 		return "", nil
 	}
 	if err := c.keep(); err != nil {

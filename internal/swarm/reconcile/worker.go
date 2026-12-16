@@ -33,13 +33,13 @@ func (c *collection) fetch() error {
 		if _, failed := c.res.Failed(); failed {
 			return nil
 		}
-		return c.step("failed: " + err.Error())
+		return c.step(keyFailed.line(err.Error()))
 	}
 	if fetched := c.res.Fetched() != ""; err == nil || fetched {
 		return err // fetched, or an error past the fetch (the trailer's log)
 	}
 	reason := c.fetchReason(err)
-	if err := c.step("fetch failed: " + reason); err != nil {
+	if err := c.step(keyFetchFailed.line(reason)); err != nil {
 		return err
 	}
 	if len(c.res.FetchFailures()) < 2 {
@@ -48,7 +48,7 @@ func (c *collection) fetch() error {
 	if _, failed := c.res.Failed(); failed {
 		return nil // the run's own failure; its note names the fetch's too (keptNote)
 	}
-	return c.step("failed: fetch: " + reason)
+	return c.step(keyFailed.line("fetch: " + reason))
 }
 
 // fetchReason is a failed fetch's error as the result and the note hold
@@ -85,7 +85,7 @@ func (c *collection) fetchRef() error {
 	if err != nil {
 		return err
 	}
-	if err := c.step("fetched " + sha); err != nil {
+	if err := c.step(keyFetched.line(sha)); err != nil {
 		return err
 	}
 	coAuthor := c.s.launchedCoAuthor(c.r, c.res) // the launched model's (section 7.6, The trailer)
@@ -98,7 +98,7 @@ func (c *collection) fetchRef() error {
 	}
 	for _, h := range bad {
 		fmt.Fprintf(c.s.Err, "⚠ #%d worker run %d: commit %s has no Co-Authored-By: %s\n", c.r.N, c.r.K, gitx.Short(h), coAuthor)
-		if err := c.step("unstamped " + h); err != nil {
+		if err := c.step(keyUnstamped.line(h)); err != nil {
 			return err
 		}
 	}
@@ -134,7 +134,7 @@ func (c *collection) keep() error {
 		return c.s.git().DropRef(c.res.Repo(), runRef(c.r))
 	}
 	if !c.res.Kept() {
-		if err := c.step("kept " + runRef(c.r)); err != nil {
+		if err := c.step(keyKept.line(runRef(c.r))); err != nil {
 			return err
 		}
 	}
@@ -269,7 +269,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 			return err
 		}
 		fmt.Fprintf(s.Out, "%spushed %s %s\n", c.head, branch, gitx.Short(sha))
-		if err := c.step("pushed " + sha); err != nil {
+		if err := c.step(keyPushed.line(sha)); err != nil {
 			return err
 		}
 		if passed {
@@ -319,7 +319,7 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 				return err
 			}
 			fmt.Fprintf(s.Out, "%screated pull %s#%d\n", c.head, name, m)
-			if err := c.step(fmt.Sprintf("created pull %d", m)); err != nil {
+			if err := c.step(keyCreatedPR.line(strconv.Itoa(m))); err != nil {
 				return err
 			}
 			pr = forge.Ref{Repo: name, N: m}
@@ -434,20 +434,16 @@ func (c *collection) classify(repo declare.Repo, out string) (held bool, err err
 		}
 		return true, c.fail(checkEnvironment + reason)
 	}
-	if err := c.step(rerun + ": " + reason); err != nil {
+	if err := c.step(keyRerun.line(reason)); err != nil {
 		return true, err
 	}
 	fmt.Fprintf(s.Out, "%scheck failed in the environment (%s): run again\n", c.head, reason)
 	return true, c.startCheck(nextStep(repo, c.res))
 }
 
-// rerun begins the line that records a classified failure's one rerun,
-// and checkEnvironment the reason of a failure classified again (section
-// 7.9).
-const (
-	rerun            = "check rerun"
-	checkEnvironment = "check environment: "
-)
+// checkEnvironment begins the reason of a failure classified again
+// (section 7.9).
+const checkEnvironment = "check environment: "
 
 // checkLines is the worker run's lines its check is read from: those
 // after its rerun (Result.SinceRerun).
@@ -565,7 +561,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 			return err
 		}
 		fmt.Fprintf(s.Out, "%sposted review (%s)\n", c.head, verdict)
-		if err := c.step("posted review"); err != nil {
+		if err := c.step(keyPosted.line("review")); err != nil {
 			return err
 		}
 		if reviews, err = s.Forge.Reviews(ref); err != nil {

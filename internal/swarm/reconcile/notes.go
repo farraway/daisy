@@ -302,12 +302,12 @@ func (w NotesRepo) Export(dst string) (string, error) {
 // host's clone is made again when it is absent, and left at base after
 // `notes kept`, the run's pages out of its tree. Its result is that line;
 // an error is one that did not reach the forge, to retry.
-func (w NotesRepo) Publish(src, base, conflict, msg, name, email string, secrets []string) (string, error) {
+func (w NotesRepo) Publish(src, base, conflict, msg, name, email string, secrets []string) (entry, error) {
 	if err := w.ensure(); err != nil {
 		return "", err
 	}
 	line, err := w.publish(src, base, conflict, msg, name, email, secrets)
-	if err == nil && strings.HasPrefix(line, "notes kept") {
+	if err == nil && keyNotesKept.of(string(line)) {
 		if err := w.reset(base); err != nil {
 			return "", err
 		}
@@ -315,7 +315,7 @@ func (w NotesRepo) Publish(src, base, conflict, msg, name, email string, secrets
 	return line, err
 }
 
-func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets []string) (string, error) {
+func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets []string) (entry, error) {
 	fs := w.O.FS()
 	b, err := w.branch()
 	if err != nil {
@@ -331,9 +331,9 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 		case err != nil:
 			return unreadableNotes, nil
 		case !wrote:
-			return "notes unchanged", nil
+			return notesUnchanged, nil
 		}
-		return "notes kept: notes/ is not a directory", nil
+		return keyNotesKept.line("notes/ is not a directory"), nil
 	}
 	if err := copyTree(fs, src, w.notes()); errors.Is(err, errUnreadable) {
 		return unreadableNotes, nil
@@ -348,7 +348,7 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 		return "", err
 	}
 	if changed == "" {
-		return "notes unchanged", nil
+		return notesUnchanged, nil
 	}
 	for _, p := range strings.Split(changed, "\x00") {
 		if p == "" {
@@ -359,7 +359,7 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 			return "", err
 		}
 		if hit(data, secrets) {
-			return "notes kept: secret in a note", nil
+			return keyNotesKept.line("secret in a note"), nil
 		}
 	}
 	ident := []string{"-c", "user.name=" + name, "-c", "user.email=" + email, "-c", "commit.gpgsign=false"}
@@ -385,7 +385,7 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 			return "", err
 		}
 		if head == onto {
-			return "notes kept: push rejected", nil
+			return notesRejected, nil
 		}
 		onto = head
 		top := commit
@@ -398,12 +398,12 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 				if err := w.reset(head); err != nil {
 					return "", err
 				}
-				return w.push(commit, conflict, "notes branch "+conflict+" "+commit)
+				return w.push(commit, conflict, keyNotes.line("branch", conflict, commit))
 			}
 			if same, err := w.Run(w.Dir(), "diff", "--cached", "--name-only"); err != nil {
 				return "", err
 			} else if same == "" {
-				return "notes unchanged", nil // the head holds them already: a push whose record was lost
+				return notesUnchanged, nil // the head holds them already: a push whose record was lost
 			}
 			if _, err := w.Run(w.Dir(), append(ident, "commit", "--quiet", "--no-verify", "-C", commit)...); err != nil {
 				return "", err
@@ -412,8 +412,8 @@ func (w NotesRepo) publish(src, base, conflict, msg, name, email string, secrets
 				return "", err
 			}
 		}
-		line, err := w.push(top, b, "notes pushed "+top)
-		if err != nil || line != "notes kept: push rejected" {
+		line, err := w.push(top, b, keyNotes.line("pushed", top))
+		if err != nil || line != notesRejected {
 			return line, err
 		}
 	}
@@ -551,13 +551,13 @@ func conflictMarker(l string) byte {
 
 // push sends commit to branch, never forced: done is the
 // result line; a refusal is `notes kept: push rejected`.
-func (w NotesRepo) push(commit, branch, done string) (string, error) {
+func (w NotesRepo) push(commit, branch string, done entry) (entry, error) {
 	err := w.PushTo(w.Dir(), w.Opts, w.URL, commit+":refs/heads/"+branch)
 	switch {
 	case err == nil:
 		return done, nil
 	case errors.Is(err, mirror.ErrPushRejected):
-		return "notes kept: push rejected", nil
+		return notesRejected, nil
 	}
 	return "", err
 }
@@ -586,7 +586,15 @@ func NotesBranches(g mirror.Git, repo string) ([]string, error) {
 // that cannot be read (a directory or a file the member closed): kept for
 // the maintainer, as a refused push is, rather than failing the
 // collection at each pass.
-const unreadableNotes = "notes kept: the run's copy cannot be read"
+var unreadableNotes = keyNotesKept.line("the run's copy cannot be read")
+
+// notesUnchanged is the notes step's line for a run that wrote no note,
+// or whose notes the head holds already; notesRejected a push refused
+// while the head did not move.
+var (
+	notesUnchanged = keyNotes.line("unchanged")
+	notesRejected  = keyNotesKept.line("push rejected")
+)
 
 // errUnreadable is a file or directory of the tree copyTree copies from,
 // or holdsFile reads, that cannot be read.
@@ -693,14 +701,13 @@ func (c *collection) notes() error {
 	if err != nil {
 		return err
 	}
-	f := strings.Fields(line)
-	switch f[1] {
+	switch what, v := line.notes(); what {
 	case "pushed":
-		fmt.Fprintf(c.s.Out, "%spushed notes %s\n", c.head, gitx.Short(f[2]))
+		fmt.Fprintf(c.s.Out, "%spushed notes %s\n", c.head, gitx.Short(v))
 	case "branch":
-		fmt.Fprintf(c.s.Err, "⚠ %snotes conflict with %s's head; pushed to %s\n", c.head, w.Name, f[2])
-	case "kept:":
-		fmt.Fprintf(c.s.Err, "⚠ %snotes not pushed (%s); kept in %s\n", c.head, strings.TrimPrefix(line, "notes kept: "), filepath.Join(c.r.Dir, "notes"))
+		fmt.Fprintf(c.s.Err, "⚠ %snotes conflict with %s's head; pushed to %s\n", c.head, w.Name, v)
+	case "kept":
+		fmt.Fprintf(c.s.Err, "⚠ %snotes not pushed (%s); kept in %s\n", c.head, v, filepath.Join(c.r.Dir, "notes"))
 	}
 	return c.step(line)
 }

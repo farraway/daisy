@@ -143,7 +143,7 @@ func (r Run) unusable(rel string, err error) error {
 // detached (exitScript), finished when its `io/exit` is a regular file
 // holding a status, whatever out.md holds; one launched before the mark
 // when its out.md is a regular file (beforeExitMark).
-func (r Run) Finished(fs ops.FS) (ended bool, lines []string) {
+func (r Run) Finished(fs ops.FS) (ended bool, lines []entry) {
 	if r.beforeExitMark(fs) {
 		_, err := r.Output(fs)
 		return err == nil, nil
@@ -153,9 +153,9 @@ func (r Run) Finished(fs ops.FS) (ended bool, lines []string) {
 	case !ok:
 		return false, nil
 	case code >= 125 && code <= 127:
-		return true, []string{fmt.Sprintf("fault: exit %d", code)}
+		return true, []entry{keyFault.line(fmt.Sprintf("exit %d", code))}
 	case code != 0:
-		return true, []string{fmt.Sprintf("failed: exit %d", code)}
+		return true, []entry{keyFailed.line(fmt.Sprintf("exit %d", code))}
 	}
 	return true, nil
 }

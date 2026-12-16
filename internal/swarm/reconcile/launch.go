@@ -44,17 +44,17 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	}
 	now := func() string { return stamp(s.O.Now()) }
 	ended := func() string { return endStamp(s.O.Now()) }
-	var labelLines []string
+	var labelLines []entry
 	if j.Label != "" {
-		labelLines = []string{"label " + j.Label}
+		labelLines = []entry{keyLabel.line(j.Label)}
 	}
 	if j.Question {
-		labelLines = append(labelLines, "question") // the collection's: an answer, not a plan (section 6, The question)
+		labelLines = append(labelLines, keyQuestion.line()) // the collection's: an answer, not a plan (section 6, The question)
 	}
 	if len(j.Requests) > 0 {
-		labelLines = append(labelLines, "amendment") // the collection's: an amendment, not a plan (section 6, The amendment)
+		labelLines = append(labelLines, keyAmendment.line()) // the collection's: an amendment, not a plan (section 6, The amendment)
 	}
-	failed := func(lines ...string) (bool, error) {
+	failed := func(lines ...entry) (bool, error) {
 		if err := r.Append(fs, append(labelLines, lines...)...); err != nil {
 			return false, err
 		}
@@ -64,7 +64,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	// The run's repository and branch: the worker's slice, a reviewer's
 	// pull request; the owner and the architect clone every repository.
 	var repo declare.Repo
-	var round []string // a reviewer's round, which its record reads (section 7.6)
+	var round []entry // a reviewer's round, which its record reads (section 7.6)
 	branch, newBranch := s.Cfg.Base, false
 	switch j.Role {
 	case declare.WorkerRole:
@@ -74,7 +74,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			bad = []int{sl}
 		}
 		if len(bad) > 0 {
-			return failed("launch-failed "+ended(), "failed: bad slices: "+numbers(bad))
+			return failed(keyLaunchFailed.line(ended()), keyFailed.line("bad slices: "+numbers(bad)))
 		}
 		repo, branch = rp, fmt.Sprintf("swarm/%d-%d", j.N, sl)
 		_, newBranch = j.current()
@@ -94,7 +94,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		repo, _ = s.repo(cur.Repo)
 		branch = cur.Head
 		rd, _ := j.round(cur)
-		round = []string{"round " + strconv.Itoa(rd)}
+		round = []entry{keyRound.line(strconv.Itoa(rd))}
 	}
 
 	// The run's copy of the notes, indexed for the prompt.
@@ -131,7 +131,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	// one that cannot be read is the swarm fault prompt refused (7.7).
 	if j.Role.Builds() {
 		if j.Praxis, j.Testing, err = s.praxis(); err != nil {
-			return failed("launch-failed "+ended(), "fault: prompt: system.md: "+err.Error())
+			return failed(keyLaunchFailed.line(ended()), keyFault.line("prompt: system.md: "+err.Error()))
 		}
 	}
 
@@ -192,11 +192,11 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		}
 		back, err := fs.ReadFile(p)
 		if err != nil || !bytes.Equal(back, []byte(f.text)) {
-			return failed("launch-failed "+ended(), "fault: prompt: "+f.name+": differs")
+			return failed(keyLaunchFailed.line(ended()), keyFault.line("prompt: "+f.name+": differs"))
 		}
 	}
 	if emptyField(prompt) {
-		return failed("launch-failed "+ended(), "fault: prompt: prompt.md: empty field")
+		return failed(keyLaunchFailed.line(ended()), keyFault.line("prompt: prompt.md: empty field"))
 	}
 	if j.Role.Reviews() {
 		// The screenshots # Artifacts lists, where the reviewer opens
@@ -216,12 +216,12 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		return false, err
 	}
 	if refused != "" {
-		return failed("launch-failed "+ended(), "fault: "+refused)
+		return failed(keyLaunchFailed.line(ended()), keyFault.line(refused))
 	}
 
 	persona := j.RunsOn
 	work := filepath.Join(r.Dir, "work")
-	var startLines []string
+	var startLines []entry
 	var svc *runner.Services // the worker's or a reviewer's test services (sections 7.6 and 7.9)
 	var env []string         // its variables: its repository's env, then x-daisy-env's (7.9)
 	image, workRepo := repo.Image, repo.Name
@@ -229,7 +229,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	// recorded as a launch's (section 7.7), collected at once, so the
 	// pair's second reviewer's issue goes home.
 	cloneFailed := func(err error) (bool, error) {
-		return failed("launch-failed "+ended(), "fault: clone: "+err.Error())
+		return failed(keyLaunchFailed.line(ended()), keyFault.line("clone: "+err.Error()))
 	}
 	clone := func(rp declare.Repo, branch, dir string, also ...string) (string, error) {
 		return s.git().Clone(rp, branch, s.Cfg.Base, dir, string(j.Role), s.Cfg.Forge.CommitEmail, declare.CoAuthor(persona.Provider, persona.Model), also...)
@@ -250,7 +250,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			if err != nil {
 				return cloneFailed(err)
 			}
-			startLines = append(startLines, "start "+rp.Name+" "+sha)
+			startLines = append(startLines, keyStart.line(rp.Name, sha))
 		}
 		image, workRepo = s.Cfg.Repos[0].Image, s.Cfg.Repos[0].Name
 	} else {
@@ -279,15 +279,15 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			sha = j.Start.SHA
 			unpushed = j.Start.Unpushed
 		}
-		startLines = append(startLines, "start "+sha)
+		startLines = append(startLines, keyStart.line(sha))
 		if j.Role == declare.WorkerRole {
-			startLines = append(startLines, "branch "+branch+" in "+repo.Name)
+			startLines = append(startLines, branchLine(branch, repo.Name))
 		}
 		if unpushed {
 			// The kept commits the run starts from, not yet on the
 			// slice's branch: its collection pushes them though the run
 			// adds none (section 7.9, The classification; 7.6, step 1).
-			startLines = append(startLines, "unpushed "+sha)
+			startLines = append(startLines, keyUnpushed.line(sha))
 		}
 		// The worker's and a reviewer's variables and test services, at
 		// the commit its clone starts from, a reviewer's the head it
@@ -302,7 +302,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			return false, err
 		case refused != "":
 			fmt.Fprintf(s.Err, "⚠ %stest services refused (%s): launched without them\n", runHead(r), refused)
-			startLines = append(startLines, "services "+string(j.Role)+" refused: "+refused)
+			startLines = append(startLines, servicesKey(string(j.Role), "refused").line(refused))
 		case ok:
 			v := s.services(r, string(j.Role), ts)
 			svc, env = &v, append(env, ts.Env...)
@@ -316,7 +316,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	mounts := []runner.Mount{{Src: jobDir, Dst: JobMount}, {Src: work, Dst: WorkMount}, {Src: ioDir, Dst: IOMount}}
 	if s.Cfg.Notes {
 		mounts = append(mounts, runner.Mount{Src: notesDir, Dst: NotesMount, ReadOnly: !j.Role.WritesNotes()})
-		startLines = append(startLines, "notes-base "+notesSHA)
+		startLines = append(startLines, keyNotesBase.line(notesSHA))
 	}
 	if len(resourceLines) > 0 {
 		mounts = append(mounts, runner.Mount{Src: resDir, Dst: ResourcesMount, ReadOnly: true})
@@ -352,13 +352,13 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	}
 
 	key := s.Cfg.Keys[persona.Provider]
-	var credential string
+	var credential entry
 	var secrets []string
 	var slot *runner.Slot
 	if key.Env != nil {
 		spec.EnvVar, spec.EnvValue = *key.Env, s.Secret(*key.Env)
 		secrets = []string{spec.EnvValue}
-		credential = "credential " + persona.Provider + " env " + *key.Env
+		credential = credentialLine(persona.Provider, "env", *key.Env)
 	} else {
 		holder := fmt.Sprintf("%s#%d/%s run %d since %s", s.Cfg.Forge.Repo, j.N, j.Role, j.K, now())
 		var err error
@@ -383,14 +383,14 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		case errors.Is(err, runner.ErrNoSlot):
 			return false, fs.RemoveAll(r.Dir)
 		case errors.As(err, &refused):
-			return failed(append(startLines, "launch-failed "+ended(), "fault: "+refused.Error())...)
+			return failed(append(startLines, keyLaunchFailed.line(ended()), keyFault.line(refused.Error()))...)
 		case err != nil:
 			fs.RemoveAll(r.Dir)
 			return false, err
 		}
 		secrets = slot.Secrets
 		spec.Credential, spec.Slot, spec.Home = slot.Credential, slot.Dir, prov.Home
-		credential = fmt.Sprintf("credential %s slot %d", persona.Provider, slot.J)
+		credential = credentialLine(persona.Provider, "slot", strconv.Itoa(slot.J))
 	}
 	if err := fs.WriteFile(filepath.Join(r.Dir, "argv"), []byte(strings.Join(append([]string{"docker"}, spec.Args()...), "\n")+"\n"), 0o644); err != nil {
 		if slot != nil {
@@ -400,7 +400,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	}
 	lines := append(startLines, labelLines...)
 	if j.Batch != nil {
-		lines = append(lines, "propose "+strconv.Itoa(j.Batch.Propose))
+		lines = append(lines, keyPropose.line(strconv.Itoa(j.Batch.Propose)))
 		if len(j.Batch.FollowUps) > 0 {
 			lines = append(lines, followUpsLine(j.Batch.FollowUps))
 		}
@@ -409,7 +409,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 	// whatever swarm.json says by its collection.
 	// Its deadline, started plus timeout, which whichever apply holds the
 	// run enforces (section 7.10, rule 2).
-	lines = append(append(lines, "started "+stamp(at), "deadline "+stamp(at.Add(timeout)), credential, "persona "+persona.Provider+" "+persona.Model+" "+persona.Effort), round...)
+	lines = append(append(lines, keyStarted.line(stamp(at)), keyDeadline.line(stamp(at.Add(timeout))), credential, keyPersona.line(persona.Provider, persona.Model, persona.Effort)), round...)
 	if err := r.Append(fs, lines...); err != nil {
 		if slot != nil {
 			slot.Release()
@@ -425,7 +425,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 			if err != nil {
 				return false, err
 			}
-			return false, errors.Join(r.Append(fs, "launch-failed "+ended(), fault), s.collect(r))
+			return false, errors.Join(r.Append(fs, keyLaunchFailed.line(ended()), fault), s.collect(r))
 		}
 	}
 	c, err := s.Runner.Start(spec, j.Deadline.Sub(s.O.Now()), s.warning(r, at, j.Deadline, s.O.Now())) // to the deadline it records
@@ -436,7 +436,7 @@ func (s *Swarm) launch(j *Job, running []runner.Running) (bool, error) {
 		slot.Release()
 	}
 	if err != nil {
-		return false, errors.Join(r.Append(fs, "launch-failed "+ended(), "fault: launch: "+err.Error()), s.collect(r))
+		return false, errors.Join(r.Append(fs, keyLaunchFailed.line(ended()), keyFault.line("launch: "+err.Error())), s.collect(r))
 	}
 	s.given[r.Dir] = secrets
 	s.watch(r.Dir, c, "")
@@ -460,7 +460,7 @@ func (s *Swarm) inProgress(j *Job, r Run) error {
 	fmt.Fprintf(s.Out, "%s%s → %s\n", runHead(r), j.Label, to)
 	from := j.Label
 	j.Label = to
-	return r.Append(s.O.FS(), "relabelled "+from+" "+to)
+	return r.Append(s.O.FS(), keyRelabelled.line(from, to))
 }
 
 // exitScript runs the provider's argv under sh, its standard output and
@@ -540,27 +540,27 @@ func (s *Swarm) settle(r Run) error {
 	if step := l.step; step != "" {
 		switch {
 		case l.err != nil:
-			return r.Append(fs, "fault: "+step+": wait: "+l.err.Error())
+			return r.Append(fs, keyFault.line(step+": wait: "+l.err.Error()))
 		case l.exit.TimedOut:
-			return s.stepEnded(r, step, step+" timeout", 0, now)
+			return s.stepEnded(r, step, stepKey(step, "timeout").line(), 0, now)
 		}
 		code, ok := r.stepStatus(fs)
 		if !ok {
 			return nil // gone with no status: started again, as a step whose apply died (collectAll)
 		}
-		return s.stepEnded(r, step, fmt.Sprintf("%s exited %d", step, code), code, now)
+		return s.stepEnded(r, step, stepKey(step, "exited").line(strconv.Itoa(code)), code, now)
 	}
 	if l.err != nil {
-		return r.Append(fs, "exited -1 "+now, "fault: wait: "+l.err.Error())
+		return r.Append(fs, keyExited.line("-1", now), keyFault.line("wait: "+l.err.Error()))
 	}
 	if l.exit.TimedOut {
-		return s.exited(r, "timeout "+now, 0, true)
+		return s.exited(r, keyTimeout.line(now), 0, true)
 	}
 	code, ok := r.exitStatus(fs)
 	if !ok {
-		return r.Append(fs, "abandoned "+now) // gone with no status: killed outright (section 7.7)
+		return r.Append(fs, keyAbandoned.line(now)) // gone with no status: killed outright (section 7.7)
 	}
-	return s.exited(r, fmt.Sprintf("exited %d %s", code, now), code, false)
+	return s.exited(r, keyExited.line(strconv.Itoa(code), now), code, false)
 }
 
 // exited records a member's end, end its end line, from the files its sh
@@ -568,7 +568,7 @@ func (s *Swarm) settle(r Run) error {
 // <run>/stdout and <run>/stderr, its cost and its provider's fault read
 // from that stdout with the adapter of the run's own persona line, then
 // its failure or fault by its exit status code, or by the wall clock.
-func (s *Swarm) exited(r Run, end string, code int, timedOut bool) error {
+func (s *Swarm) exited(r Run, end entry, code int, timedOut bool) error {
 	fs := s.O.FS()
 	stdout, err := r.ioFile(fs, "stdout")
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
@@ -580,7 +580,7 @@ func (s *Swarm) exited(r Run, end string, code int, timedOut bool) error {
 	}
 	fs.WriteFile(filepath.Join(r.Dir, "stdout"), stdout, 0o644)
 	fs.WriteFile(filepath.Join(r.Dir, "stderr"), stderr, 0o644)
-	lines := []string{end}
+	lines := []entry{end}
 	result, err := r.Result(fs)
 	if err != nil {
 		return err
@@ -595,21 +595,21 @@ func (s *Swarm) exited(r Run, end string, code int, timedOut bool) error {
 		if rep.CostKnown {
 			cost = strconv.FormatFloat(rep.CostUSD, 'f', -1, 64)
 		}
-		line := fmt.Sprintf("cost %s tokens %d/%d turns %d", cost, rep.InTokens, rep.OutTokens, rep.Turns)
+		cached := ""
 		if rep.CachedKnown {
-			line += fmt.Sprintf(" cached %d", rep.CachedTokens)
+			cached = strconv.Itoa(rep.CachedTokens)
 		}
-		lines = append(lines, line)
+		lines = append(lines, costLine(cost, rep.InTokens, rep.OutTokens, rep.Turns, cached))
 	}
 	switch {
 	case timedOut:
-		lines = append(lines, "failed: timeout after "+s.Cfg.Timeout)
+		lines = append(lines, keyFailed.line("timeout after "+s.Cfg.Timeout))
 	case code >= 125 && code <= 127:
-		lines = append(lines, fmt.Sprintf("fault: exit %d", code))
+		lines = append(lines, keyFault.line(fmt.Sprintf("exit %d", code)))
 	case rep.Fault != "":
-		lines = append(lines, "fault: provider: "+rep.Fault)
+		lines = append(lines, keyFault.line("provider: "+rep.Fault))
 	case code != 0:
-		lines = append(lines, fmt.Sprintf("failed: exit %d", code))
+		lines = append(lines, keyFailed.line(fmt.Sprintf("exit %d", code)))
 	}
 	return r.Append(fs, lines...)
 }
@@ -618,7 +618,7 @@ func (s *Swarm) exited(r Run, end string, code int, timedOut bool) error {
 // time, now: <run>/step/out renamed to <run>/<step>.out (an empty one when
 // the step left none), a status of 125 to 127 its fault (section 7.10,
 // rule 2).
-func (s *Swarm) stepEnded(r Run, step, said string, code int, now string) error {
+func (s *Swarm) stepEnded(r Run, step string, said entry, code int, now string) error {
 	fs := s.O.FS()
 	out, err := r.stepFile(fs, "out")
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
@@ -627,9 +627,9 @@ func (s *Swarm) stepEnded(r Run, step, said string, code int, now string) error 
 	if err := fs.WriteFile(filepath.Join(r.Dir, step+".out"), out, 0o644); err != nil {
 		return err
 	}
-	lines := []string{said + " " + now}
+	lines := []entry{said.at(now)}
 	if code >= 125 && code <= 127 {
-		lines = append(lines, fmt.Sprintf("fault: %s: exit %d", step, code))
+		lines = append(lines, keyFault.line(fmt.Sprintf("%s: exit %d", step, code)))
 	}
 	fmt.Fprintf(s.Out, "%s%s\n", runHead(r), said)
 	return r.Append(fs, lines...)
@@ -655,7 +655,7 @@ func (s *Swarm) startStep(r Run, res Result, step string) error {
 	fs := s.O.FS()
 	repo, _ := s.repo(res.Repo())
 	if step == "deps" && repo.Deps == nil { // swarm.json changed since the step started
-		return r.Append(fs, "fault: deps: "+repo.Name+" declares no deps")
+		return r.Append(fs, keyFault.line("deps: "+repo.Name+" declares no deps"))
 	}
 	res, err := s.servicesDown(r, res)
 	if err != nil {
@@ -686,7 +686,7 @@ func (s *Swarm) startStep(r Run, res Result, step string) error {
 		}
 		if refused != "" {
 			fmt.Fprintf(s.Out, "%stest services refused (%s): the check did not run\n", runHead(r), refused)
-			return r.Append(fs, "services check refused: "+refused)
+			return r.Append(fs, servicesKey("check", "refused").line(refused))
 		}
 	}
 	o, rp, _ := strings.Cut(s.Cfg.Forge.Repo, "/")
@@ -721,10 +721,10 @@ func (s *Swarm) startStep(r Run, res Result, step string) error {
 	timeout, _ := time.ParseDuration(s.Cfg.Timeout) // validated
 	c, err := s.Runner.Start(spec, timeout, runner.Warning{})
 	if err != nil {
-		return r.Append(fs, "fault: "+step+": "+err.Error())
+		return r.Append(fs, keyFault.line(step+": "+err.Error()))
 	}
 	at := s.O.Now()
-	if err := r.Append(fs, step+" started "+stamp(at), step+" deadline "+stamp(at.Add(timeout))); err != nil {
+	if err := r.Append(fs, stepKey(step, "started").line(stamp(at)), stepKey(step, "deadline").line(stamp(at.Add(timeout)))); err != nil {
 		return err
 	}
 	fmt.Fprintf(s.Out, "%s%s started\n", runHead(r), step)
@@ -743,9 +743,9 @@ func (s *Swarm) warning(r Run, started, deadline, now time.Time) runner.Warning 
 	return runner.Warning{After: started.Add(used).Sub(now), Write: func() {
 		fs := s.O.FS()
 		if err := fs.WriteFile(filepath.Join(r.Dir, "io", "deadline"), []byte(text), 0o644); err != nil {
-			r.Append(fs, "warning not written: "+err.Error())
+			r.Append(fs, keyUnwarned.line(err.Error()))
 			return
 		}
-		r.Append(fs, "warned "+stamp(s.O.Now()))
+		r.Append(fs, keyWarned.line(stamp(s.O.Now())))
 	}}
 }

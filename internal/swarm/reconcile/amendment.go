@@ -22,11 +22,6 @@ const amendment = "AMENDMENT:"
 // under (amend).
 var amendmentHeading = regexp.MustCompile(`(?m)^## Amendment [1-9][0-9]*: `)
 
-// amendedLine is the collection's step that numbers its amendment and
-// times its heading, recorded before the files are written, so that a
-// collection retried writes the same amendment again, not a next one.
-var amendedLine = regexp.MustCompile(`^amended ([1-9][0-9]*) at (\S+)$`)
-
 // amend collects text, the run's amendment, into issue n's workspace
 // (section 7.8): amendments/<a>.md, a counted from 1 over the job's
 // life, then plan.md rewritten with it last under
@@ -35,11 +30,8 @@ var amendedLine = regexp.MustCompile(`^amended ([1-9][0-9]*) at (\S+)$`)
 func (c *collection) amend(text string) error {
 	s, n := c.s, c.r.N
 	a, at := 0, ""
-	if l, ok := c.res.Amended(); ok {
-		if m := amendedLine.FindStringSubmatch(l); m != nil {
-			a, _ = strconv.Atoi(m[1])
-			at = m[2]
-		}
+	if k, t, ok := c.res.Amended(); ok {
+		a, at = k, t
 	}
 	if a == 0 {
 		var err error
@@ -47,7 +39,7 @@ func (c *collection) amend(text string) error {
 			return err
 		}
 		at = stamp(s.O.Now())
-		if err := c.step(fmt.Sprintf("amended %d at %s", a, at)); err != nil {
+		if err := c.step(amendedLine(a, at)); err != nil {
 			return err
 		}
 	}
