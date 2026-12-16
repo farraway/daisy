@@ -852,7 +852,7 @@ Abridged:
      "code": {"added": 10, "removed": 2}, "tests": {"added": 5, "removed": 0}, "prose": {"added": 3, "removed": 1}}
   ],
   "plans": [
-    {"plan": "261111115545.app.Add-the-export-command", "rows": 2, "tokens": 1200, "rows_with_tokens": 1,
+    {"plan": "260101120000.app.Add-the-export-command", "rows": 2, "tokens": 1200, "rows_with_tokens": 1,
      "measured": 1, "code_added": 10, "tokens_per_code_line": 120,
      "steps": 1, "steps_found": 1, "steps_reverted": 0, "revert_rate": 0}
   ],
