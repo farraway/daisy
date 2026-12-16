@@ -2,9 +2,10 @@
 // (docs/swarm.md section 5): the stage labels an open swarm issue carries
 // one of, the flags beside the stage, the terminals that replace it at
 // the close, and the table of transitions between them, T1–T35, with its
-// one lookup (Rows). It is data alone, importing nothing of the swarm:
-// the forge adapter ensures the labels, the reconciler and the
-// maintainer's verbs write them, and the guards that decide when a
+// lookups (Rows, Known, Moves). It is data alone, importing nothing of
+// the swarm: the forge adapter ensures the labels, the reconciler and the
+// maintainer's verbs write the stages through one Move (reconcile), held
+// to the table, and the guards that decide when a
 // transition is made (the gates' reads, the rounds, the holds) are the
 // reconciler's code.
 package lifecycle
