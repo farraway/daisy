@@ -425,6 +425,49 @@ func TestSwarmApplyLoop(t *testing.T) {
 	}
 }
 
+// Each pass counts its own launches and collections, from none (section
+// 11, the summary line; section 6, rule 4): with max_members 1, the
+// loop's first pass launches #1's architect, which ends at once; the
+// second collects it and, its slot free again, launches #2's; the third
+// collects #2's; the fourth has nothing to do. A count carried from an
+// earlier pass would hold #2 back, the slot seeming taken, or repeat a
+// collection in a later summary.
+func TestSwarmApplyLoopCountsEachPass(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.edit(func(c *declare.Config) { c.MaxMembers = 1 })
+	a.signals = make(chan os.Signal, 2)
+	for n, title := range []string{"One", "Two"} {
+		a.forge.CreateIssue(title, "x", []string{"swarm:proposal-accepted"})
+		a.runner.Script(n+1, "architect", runner.Canned{Out: archPlan})
+	}
+	waits := 0
+	a.after = func(time.Duration) <-chan time.Time {
+		waits++
+		a.tick()
+		if waits == 4 {
+			a.signals <- os.Interrupt
+			return make(chan time.Time)
+		}
+		c := make(chan time.Time, 1)
+		c <- time.Time{}
+		return c
+	}
+	if err := a.apply(a.git()); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, l := range strings.Split(a.stdout.String(), "\n") {
+		if _, counts, ok := strings.Cut(l, ": launched "); ok && strings.HasPrefix(l, "Pass ") {
+			got = append(got, counts)
+		}
+	}
+	want := []string{"1, collected 0, running 0", "1, collected 1, running 0", "0, collected 1, running 0", "0, collected 0, running 0"}
+	if !slices.Equal(got, want) {
+		t.Errorf("the passes' counts %q, want %q:\n%s", got, want, a.stdout.String())
+	}
+}
+
 // held is the runner whose containers named in hold run until their
 // channel is closed; the others end at once.
 type held struct {
