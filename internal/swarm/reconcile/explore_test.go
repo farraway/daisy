@@ -795,3 +795,28 @@ func (f *watched) Merge(pr forge.Ref, head string) error {
 	}
 	return nil
 }
+
+// A reviewer's BLOCKED: is posted on the pull request it reviews, whatever
+// stage it was launched on (collection.blocked): only the worker's, off
+// changes-requested, goes to the issue.
+func TestReviewerBlockedPostsOnThePull(t *testing.T) {
+	w := newWorld(t)
+	w.pass()
+	w.end(2, "adversary", "blocked")
+	w.pass()
+	var pull []forge.Pull
+	pull, err := w.f.Pulls(2, []string{"swarm-bot"})
+	if err != nil || len(pull) == 0 {
+		t.Fatalf("#2's pulls: %v, %v", pull, err)
+	}
+	cs, err := w.f.PullComments(forge.Ref{Repo: "app", N: pull[len(pull)-1].Number})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cs {
+		if strings.Contains(c.Body, "BLOCKED: the plan names no test") {
+			return
+		}
+	}
+	t.Errorf("the adversary's BLOCKED: is not on the pull request: %v", cs)
+}

@@ -687,7 +687,7 @@ func (c *collection) stoppedOutput() (string, error) {
 // worker in reviewed and the reviewers, else on the issue; then the note
 // and T17.
 func (c *collection) blocked(text string, pull *forge.Pull) error {
-	onPull := c.r.Role.OnPull() && c.label == forge.ChangesRequested
+	onPull := c.r.Role.Reviews() || c.r.Role == declare.WorkerRole && c.label == forge.ChangesRequested
 	if onPull && pull != nil {
 		ref := forge.Ref{Repo: pull.Repo, N: pull.Number}
 		existing, err := c.s.Forge.PullComments(ref)
