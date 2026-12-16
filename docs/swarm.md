@@ -2494,9 +2494,9 @@ On the host, in order, before `docker run`:
    `HEAD` at it (`git -C <mirror> symbolic-ref HEAD refs/heads/<branch>`).
    A reference is fetched only when its pin is not in its mirror, `git
    -C <mirror> fetch --quiet --no-tags origin <pin>` for a commit (git's
-   own `upload-pack` serves a fetch by commit under protocol version 2,
-   which Step 4 of revision 6's plan tested; whether each forge does over
-   SSH and HTTPS is *to confirm* by the maintainer's smoke) and
+   own `upload-pack` serves a fetch by commit under protocol version 2;
+   whether each forge does over SSH and HTTPS is *to confirm* by the
+   maintainer's smoke) and
    `'+refs/tags/<pin>:refs/tags/<pin>'` for a tag, and
    never again while it is there; a pin the fetch does not bring is the
    swarm fault *resource refused* of each run that reads it (step 3).
@@ -2544,11 +2544,10 @@ On the host, in order, before `docker run`:
    (section 4) at the pass's commit, for the architect and the worker
    the installed root's praxis and testing skill (7.3), and the forge as
    read in this pass, never
-   from an example or an earlier run's files (Step 39's first architect
-   run was sent stale example material). Each file is read back and
+   from an example or an earlier run's files. Each file is read back and
    compared byte for byte with what was rendered, and every field of
    `# Repository` and of the `# Issue` or `# Pull request` heading lines
-   must be non-empty (Step 39's early prompts had an empty `<owner>`):
+   must be non-empty (decision [44](swarm/decisions/0044-the-prompt-files-are-verified-and-nested-headings-shifted.md)):
    Daisy's own lines only, the `- Issues:` and `- Clone ` lines of the
    `# Repository` block and the heading lines outside a fenced block, so
    a quoted text's bullet or fenced line is never read as a field;
@@ -2589,8 +2588,7 @@ On the host, in order, before `docker run`:
    reviewer takes the issue home (T22). Then, before any
    container sees the clone: a local `<base>` branch is made when the clone
    has none (`git -C <clone> branch <base> origin/<base>`), so
-   `git diff <base>...HEAD` and `git merge <base>` work (Step 39's
-   round-1 reviewers, lacking it, diffed against the parent commit);
+   `git diff <base>...HEAD` and `git merge <base>` work;
    for the architect while the issue's current pull request is open
    (after T11, or a relabel by the maintainer, section 5), that pull
    request's head as well, in its repository's clone, the same way:
@@ -2614,13 +2612,12 @@ On the host, in order, before `docker run`:
    provider and model (7.6, The trailer), so each commit the member makes
    carries its model's co-author once, the CLIs' own attribution being
    off (section 9), and no commit is rewritten after the run; the hook is
-   written into every role's clone (from Step CA of the plan implementing
-   the 2026-11-19 swarm roadmap, decision [176](swarm/decisions/0176-the-co-author-is-the-models.md), when an empty
-   `co_author` wrote none). No mount point is made in
+   written into every role's clone (decision [176](swarm/decisions/0176-the-co-author-is-the-models.md)). No mount point is made in
    `<run>/work` or in a clone, and nothing is appended for one to a
    clone's `.git/info/exclude`: `<run>/job` is made with the mount points
-   of the run's folder in it, `work` and `io`, `notes` with `notes`, and
-   `resources` when this step checked out a resource (7.8, The run's
+   of the run's folder in it, `work` and `io`, `notes` with `notes`,
+   `resources` when this step checked out a resource, and `memory` for a
+   run on an issue (7.8, The run's
    folder), as the host user's, so Docker makes none; a mount point
    that cannot be made there is the pass's error, as any other write of
    the launch's is, the run's directory removed. The head commit
@@ -2630,7 +2627,7 @@ On the host, in order, before `docker run`:
    then, for a worker starting from kept commits not yet on that branch
    as the pass fetched it (absent, or an ancestor of the kept commit;
    7.8, The start, 2), `unpushed <sha>`, the kept commit, which its
-   collection reads (7.9, The classification; from Step R3-8),
+   collection reads (7.9, The classification),
    and with `notes` the commit of the notes' clone the copy was
    made from as `notes-base <sha>`.
 4. The credential (section 8). For `env`, nothing is prepared. For
@@ -2681,11 +2678,7 @@ After the container starts, host-side git never runs inside
 git command that reads it is a `fetch` from it into the mirror (7.6), and
 the directory is then deleted.
 
-**From R1** (7.8; the run's folder above built at Step R1-5 of the
-plan implementing the 2026-11-19 swarm roadmap, `memory`'s mount
-point and `branches.md` at Step R1-7, the start at Step R1-8). Step 3 also makes `memory`'s
-mount point in `<run>/job` for a run on an issue. A worker
-starting a slice, or continuing its open pull request, starts from the
+A worker starting a slice, or continuing its open pull request, starts from the
 slice's kept commit where 7.8's start rule says, fetched into its clone
 from the mirror, its branch made or moved there before any container
 sees the clone. Before the launch of a worker's, a reviewer's or the
@@ -2721,10 +2714,8 @@ docker run --detach --rm --pull never
   <the provider's argv (section 9)>
 ```
 
-(`--detach` and the streams to `/job/io/stdout` and `/job/io/stderr`
-from R4, 7.10, rule 2, built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap; before it, `docker run --rm`
-attached and `sh -c '"$@"; s=$?; echo "$s" >/job/io/exit; exit "$s"'
-sh`.)
+(`--detach` and the streams to `/job/io/stdout` and `/job/io/stderr`:
+7.10, rule 2; decision [170](swarm/decisions/0170-capacity.md).)
 
 The line marked `(env)` is there for an `env` credential and the three
 marked `(slots)` for a slot, never both, `<home>` the variable that names
@@ -2734,30 +2725,25 @@ the provider's CLI's home (`CODEX_HOME` for `openai`, `GROK_HOME` for
 architect; the line marked `(resources)` when `resources` or
 `references` names a path; the line marked `(variables)` for a worker
 or a reviewer (the adversary, the sympathetic reviewer) whose
-repository declares `env` (section 3, `repos[].env`; from R3, 7.9,
-built at Steps R3-1 and R3-3 of the plan implementing the 2026-11-19
-swarm roadmap): one `--env` per entry, in name order; the lines marked
+repository declares `env` (section 3, `repos[].env`; 7.9): one
+`--env` per entry, in name order; the lines marked
 `(services)` for a worker or a reviewer whose repository's test
 services file is at the commit its clone starts from, a reviewer's the
-head it reviews (section 3, `repos[].services`; 7.6, step 4; a
-reviewer's from Step R3-3): the network of its services, named as its
+head it reviews (section 3, `repos[].services`; 7.6, step 4): the
+network of its services, named as its
 container, `<role>` its role, and one `--env` per `x-daisy-env`
 variable, in name order, after `(variables)`' (a name in both: the
-file's value, given last); the marks are not arguments. With neither,
-a reviewer's argv is as it was before Step R3-3, byte for byte. No
-declared variable overrides the credential (Step R3-3c of the plan
-implementing the 2026-11-19 swarm roadmap): Docker gives a container
+file's value, given last); the marks are not arguments. No
+declared variable overrides the credential: Docker gives a container
 the last `--env` of a name and ranks every `--env` above
 `--env-file`, so the slot's `--env <home>=/credential` comes after the
 lines marked `(variables)` and `(services)`; ordering cannot protect
 an `env` credential, so no declared line names its variable: `repos[].env`
 refuses a secret's variable (section 3), `deps.env` is given to no
 member, and a test services file whose `x-daisy-env` names a
-secret's variable, an env credential's or, since Step OQ-F, a slots
-provider's CLI's among them, is refused (section 3, `repos[].services`; Step
-Q41, decision
-[193](swarm/decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md),
-which reverses R3-3c's leaving the line out).
+secret's variable, an env credential's or a slots provider's CLI's
+among them, is refused (section 3, `repos[].services`; decision
+[193](swarm/decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md)).
 
 The check of worker run k (7.6):
 
@@ -2801,25 +2787,20 @@ docker run --detach --rm --pull never
   <deps' run>
 ```
 
-(`--detach`, the `<run>/step` mount and the `sh` line from R4, 7.10,
-rule 2, built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap: before it, both steps ran
-`docker run --rm` attached, their argv as it is.)
+(`--detach`, the `<run>/step` mount and the `sh` line: 7.10, rule 2;
+decision [170](swarm/decisions/0170-capacity.md).)
 
 The lines marked `(deps)` are the check's when its repository declares
 `deps`; `--env` is one line per `env` name, in name order, none when
-`env` names none. Without `deps` the check's argv is as it was before
-`deps` existed, byte for byte, but for `repos[].env`'s lines, from R3
-(7.9), before every other `--env`, and for the detached run's lines
-(`--detach`, the `<run>/step` mount and the `sh` line, from R4, built at
-Step R4-B of the plan implementing the 2026-11-19 swarm roadmap). The
-lines marked `(services)` are the
+`env` names none. Without `deps` the check has none of them. On both
+argvs `repos[].env`'s lines (7.9, below) come before every other
+`--env`. The lines marked `(services)` are the
 check's when the head holds its repository's test services file
 (section 3, `repos[].services`), its network in place of `none`, its
 `--env` one line per `x-daisy-env` variable, in name order, after
 `deps`' (a name in both: the file's value, given last); without the
-file the check's argv is as it was before services existed, byte for
-byte, but for the two sets of lines named above, `repos[].env`'s and the
-detached run's, not the lines marked `(services)`.
+file the check has `--network none` and none of the lines marked
+`(services)`.
 
 Its test services, with that file, each run's or check's own (7.6,
 step 4), `<net>` the name of the container they are made for,
@@ -2848,9 +2829,8 @@ docker run --detach --rm --pull never
 
 one `docker run` per service, in name order, the lines marked
 `(tmpfs)`, `(ulimits)` and `(environment)` one per path, per limit and
-per variable, as the file writes them (a mapping's in name order;
-`ulimits` from Step R3-2 of the plan implementing the 2026-11-19 swarm
-roadmap), `<command>` none when the
+per variable, as the file writes them (a mapping's in name order),
+`<command>` none when the
 file names none (the image's own). They are removed, by their label,
 with `docker ps --all --quiet --filter label=daisy.services=<net>`, `docker
 rm --force <id> …`, `docker network ls --quiet --filter
@@ -2864,22 +2844,22 @@ an `apply` that died left, is the same.
 | `--pull never` | the image is local; a missing image fails the run (exit 125, a swarm fault) instead of pulling a public image of the same name |
 | `--name` | unique per run; `apply` stops the container by it at the wall clock |
 | `--label` | the running set: `docker ps --filter label=daisy.swarm` is what rule 2, `max_members` and `status` read; a check and a dependency step count in it. Test services carry `daisy.services=<net>` instead, and count in none of these: they are their check's or run's, which counts once |
-| `--user` | the host user's uid and gid (`id -u`, `id -g`, read once per `apply`), so the bind-mounted files stay the host user's and the member is never root. Confirmed at Step 39 for a uid the image's passwd holds (checklist item 6: uid 1000, the image's `node`; `HOME` `/home/member`; both CLIs ran and workers committed). A uid with no passwd entry gets one from the entrypoint (below), *to confirm at Step 28* (Step 39's host uid was `node`'s) |
+| `--user` | the host user's uid and gid (`id -u`, `id -g`, read once per `apply`), so the bind-mounted files stay the host user's and the member is never root. A uid with no passwd entry gets one from the entrypoint (below), as the smoke before the first real run established (section 13, Established by the first real run) |
 | `--security-opt no-new-privileges` | no process in the container gains privileges through a setuid binary, so the passwd file the entrypoint may write (below) cannot make a member root |
 | `--stop-timeout 30` | the grace between `docker stop`'s signal and its kill; the wall clock itself is `timeout`, enforced by `apply` (below) |
-| `--env-file /dev/stdin` | an `env` credential only: the member's one environment variable, read by the docker CLI from its standard input, which `apply` writes as the single line `<VAR>=<value>` and closes; `<VAR>` is the variable `keys` names, one of the provider's (section 9). The value is never on an argv nor in any file Daisy writes. Confirmed at Step 39 for every `claude` run (checklist item 7: `CLAUDE_CODE_OAUTH_TOKEN` piped on stdin, never on an argv). Docker itself keeps the value in the container's configuration (`docker inspect`) for the container's life, which `--rm` ends: *to confirm at Step 28*, since Step 39 audited neither `docker inspect` nor `ps` during a run (checklist item 7). The check has no `--env-file`: it holds no credential |
+| `--env-file /dev/stdin` | an `env` credential only: the member's one environment variable, read by the docker CLI from its standard input, which `apply` writes as the single line `<VAR>=<value>` and closes; `<VAR>` is the variable `keys` names, one of the provider's (section 9). The value is never on an argv nor in any file Daisy writes. Docker itself keeps the value in the container's configuration (`docker inspect`) for the container's life, which `--rm` ends: *to confirm*. The check has no `--env-file`: it holds no credential |
 | `daisy.credential`, `/credential`, `--env <home>=/credential` | a `slots` credential only, and then no `--env-file`: `<slot>`, the directory itself, read-write (never a copy, so a refresh the CLI writes is the slot's own, whether it rewrites `auth.json` in place or replaces it by a rename), mounted at `/credential` and named the CLI's home by the one `--env`, a variable name and a fixed path, no secret (decision [85](swarm/decisions/0085-the-xai-login-slot.md)); the label marks the slot busy for every `apply` on the machine (section 6, rule 4) |
 | `--network none` | the check reaches no network. Exactly the members and the dependency step, neither of which has `--network`, are on Docker's default bridge: the CLIs reach their APIs, and the dependency step fetches the head's dependencies into the cache. A product whose check needs dependencies declares `deps` (section 3), or bakes them into its image (below) |
-| `--network <net>` | with the repository's test services file (section 3), the check's in place of `none`: a network made for that check alone, `--internal`, so it has no route out (no internet; whether an internal network leaves the host's own addresses unreachable on every Docker version is *to confirm live*), on which the check reaches its services, each by its name (`--network-alias`), and nothing else; and the worker's and a reviewer's (from Step R3-3), a network made for that run alone, not internal, so that its CLI reaches its API through it as through the default bridge, on which it reaches its services the same way. Each service is on its network alone. A network is never shared by two runs or checks |
+| `--network <net>` | with the repository's test services file (section 3), the check's in place of `none`: a network made for that check alone, `--internal`, so it has no route out (no internet; whether an internal network leaves the host's own addresses unreachable on every Docker version is *to confirm live*), on which the check reaches its services, each by its name (`--network-alias`), and nothing else; and the worker's and a reviewer's, a network made for that run alone, not internal, so that its CLI reaches its API through it as through the default bridge, on which it reaches its services the same way. Each service is on its network alone. A network is never shared by two runs or checks |
 | `daisy.services`, `<net>.<service>` | a test service: `--detach`, so `apply` goes on while it runs; `--rm`, so a service stopped leaves nothing; `--pull never`, so an image not on the host is a fault the maintainer settles (`docker pull mongo:7`) instead of one fetched by name from a file a worker can edit; run as its image's user (no `--user`: a database image takes its own uid for its data), without new privileges; given only the file's `tmpfs`, `ulimits`, `environment` and `command`: no mount, no port, no credential. Removed once its check or run (a worker's or a reviewer's) has ended (7.6, step 4) |
-| `--env <VAR>=<value>` | from R3 (7.9; built at Step R3-1, the reviewers' at Step R3-3), after the credential's `--env-file` and slot mount and before a slot's `--env <home>=/credential` (Step R3-3c), none naming an env credential's variable (Step Q41: a test services file naming a secret's is refused, section 3); first, the worker's, the reviewers', the dependency step's and the check's: each `repos[].env` entry as `swarm.json` writes it, in name order (no secret: the file is the swarm repository's, and a secret's variable is refused, section 3); then the dependency step's and, with `deps`, the check's: each `deps.env` entry as `swarm.json` writes it (no secret: the file is the swarm repository's); with the repository's test services file, the check's, the worker's and the reviewers' too: each `x-daisy-env` entry (no secret: the file is the product's, and a secret's variable is refused, section 3); never another member's |
-| `/deps` | with `deps`, `<state>/deps/<name>`, the swarm's dependency cache for the declared repository `<name>`: read-write for its dependency step, read-only for its check; none for a member, and none without `deps`. A directory on the host, made by `apply` when absent and owned by the host user, bind-mounted: a Docker volume new to a container is root's, which `--user` could not write (request F28's failure again; decision [122](swarm/decisions/0122-a-dependency-step-and-the-swarms-cache.md)). Kept from run to run, so each step fetches only what is new; pruning it is the maintainer's (`rm -rf <state>/deps/<name>`) |
+| `--env <VAR>=<value>` | (7.9) after the credential's `--env-file` and slot mount and before a slot's `--env <home>=/credential`, none naming an env credential's variable (a test services file naming a secret's is refused, section 3; decision [193](swarm/decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md)); first, the worker's, the reviewers', the dependency step's and the check's: each `repos[].env` entry as `swarm.json` writes it, in name order (no secret: the file is the swarm repository's, and a secret's variable is refused, section 3); then the dependency step's and, with `deps`, the check's: each `deps.env` entry as `swarm.json` writes it (no secret: the file is the swarm repository's); with the repository's test services file, the check's, the worker's and the reviewers' too: each `x-daisy-env` entry (no secret: the file is the product's, and a secret's variable is refused, section 3); never another member's |
+| `/deps` | with `deps`, `<state>/deps/<name>`, the swarm's dependency cache for the declared repository `<name>`: read-write for its dependency step, read-only for its check; none for a member, and none without `deps`. A directory on the host, made by `apply` when absent and owned by the host user, bind-mounted: a Docker volume new to a container is root's, which `--user` could not write (decision [122](swarm/decisions/0122-a-dependency-step-and-the-swarms-cache.md)). Kept from run to run, so each step fetches only what is new; pruning it is the maintainer's (`rm -rf <state>/deps/<name>`) |
 | `/job` | `<run>/job`, read-write and the run's own: the run's folder (7.8), holding only the mount points of the paths below, which `apply` makes in it, so Docker makes none; whatever the member writes at its top, which nothing reads |
 | `/job/work` | `<run>/work`, read-write for every role: the folder of the member's clones, each at `/job/work/<name>`, never a clone itself: the worker's and a reviewer's one, its run's repository (a reviewer's clone is a throwaway that is never fetched or pushed, so it may build and test there); for the owner, the architect and the QA, a throwaway clone of each declared repository |
 | `/job/work/<name>`, the check's | the check's clone, a fresh clone of the fetched head, at the path a member's checkout has, `<name>` the run's repository, with no `/job` or `/job/work` mounted above it; for the dependency step, such a clone, read-only, so that the step writes the cache alone |
 | `<image>` | the run's repository's `image` (7.1 step 3) for the worker, the reviewers, the dependency step and the check; the first repository's for the owner, the architect and the QA, which starts the product's app in it (section 4, The page map) |
 | `/job/io` | `<run>/io`, read-write for every role: the two prompt files in, `out.md` out, and `exit`; `artifacts/`, a worker's screenshots out (7.6, The screenshots) and a reviewer's copies of them in (7.3, `# Artifacts`); `branches.md` in, for the roles that read it, and the architect's `builder.md` out (7.8) |
-| `sh -c '…' sh` | the provider's argv run by the image's `sh`, which writes the CLI's standard output and error to `/job/io/stdout` and `/job/io/stderr` (from R4, 7.10, rule 2, built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap) and its exit status to `/job/io/exit` once it has exited: the mark that the member finished, which a later `apply` reads when the one that started the run died (7.7, *ended*), and the files its collection reads. A container killed outright (a reboot, `docker stop`'s kill) writes no status. The check and the dependency step run their argv under the same `sh`, their output together to `/job/step/out` and their status to `/job/step/exit` (built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap) |
+| `sh -c '…' sh` | the provider's argv run by the image's `sh`, which writes the CLI's standard output and error to `/job/io/stdout` and `/job/io/stderr` (7.10, rule 2) and its exit status to `/job/io/exit` once it has exited: the mark that the member finished, which a later `apply` reads when the one that started the run died (7.7, *ended*), and the files its collection reads. A container killed outright (a reboot, `docker stop`'s kill) writes no status. The check and the dependency step run their argv under the same `sh`, their output together to `/job/step/out` and their status to `/job/step/exit` |
 | `/job/notes` | with `notes`, `<run>/notes`, the run's copy of the research notes, the swarm repository's `notes/` directory (7.1, step 2): read-write for the owner and the architect, whose changes Daisy pushes after the run (7.6, The notes); read-only for the worker, the reviewers and the QA; outside every clone; none for the check |
 | `/job/resources` | `<run>/resources`, read-only: each resource at `/job/resources/<repository>/<path>`, checked out at the pass's commit (7.1, step 3: one the commit does not hold is *resource refused*, 7.7), never a working tree; none when `resources` and `references` name nothing; none for the check. Under `/job`, so a CLI confined to its working directory reaches it (section 9, `grok`), and outside every clone |
 | `--workdir <W>`, the check's `--workdir` | the CLIs start in the run's clone, `<W>`, `/job/work/<name>` for every role, `<name>` the run's repository (the first declared for the owner, the architect and the QA), so the CLI reads the product's instructions from its tree, and are given `/job` beside it (section 9's `D`), unless their provider is confined to its working directory (section 9's `Confined`, `xai`): then `/job`, which holds every clone and all else the run is given, and the prompt's `# Repository` names `/job/work/<name>` as the repository (7.3); the check and the dependency step start in their clone, `/job/work/<name>` |
@@ -2899,8 +2879,7 @@ reviewer, is instead on a bridge network of its own, shared with its
 services alone, with the same route out, and the check on an internal network shared with
 its services alone, with none.
 
-**The run's folder** (7.8; built at Step R1-5 of the plan implementing
-the 2026-11-19 swarm roadmap, decision
+**The run's folder** (7.8; decision
 [159](swarm/decisions/0159-one-folder-per-run-and-the-builder-plan.md)).
 A member's mounts are one folder, `/job`, and its children: no mount is
 in a checkout, and no read-only mount holds another mount or anything
@@ -2909,12 +2888,10 @@ directory (section 9), so a `grok` member of any role starts where it
 reaches everything the run is given. The check and the dependency step
 are not members and have no job: their clone is at
 `/job/work/<name>`, the path a member's checkout has, and nothing is
-mounted beside it but the cache (From R3, below; until Step R3-9 it was
-`/work`).
+mounted beside it but the cache (below).
 
-**From R1** (7.8; built at Step R1-7 of the plan implementing the
-2026-11-19 swarm roadmap). A run on an issue
-(every role but the owner's and the QA's batch runs, which have no job)
+A run on an issue (7.8;
+every role but the owner's and the QA's batch runs, which have no job)
 also mounts the job's workspace, after the resources' line:
 
 ```
@@ -2926,11 +2903,10 @@ role and written by Daisy alone: the one mount that is not the run's
 own, which section 8's principle names, nothing in it writable that the
 next run reads.
 
-**From R3** (7.9; built at Steps R3-1, R3-2, R3-3 and R3-9 of the
-plan implementing the 2026-11-19 swarm roadmap; decision
-[160](swarm/decisions/0160-one-declared-check-environment.md)). The
-check and the dependency step take their clone at the path a member's
-checkout has, since R1 moved the members to `/job`:
+The check and the dependency step (7.9; decision
+[160](swarm/decisions/0160-one-declared-check-environment.md)) take
+their clone at the path a member's checkout has, with `repos[].env`'s
+lines first:
 
 ```
   --env <VAR>=<value>                                     (env)
@@ -2941,28 +2917,25 @@ checkout has, since R1 moved the members to `/job`:
   --workdir /job/work/<name>
 ```
 
-in place of their `/work` lines before Step R3-9, the clone `readonly`
+the clone `readonly`
 for the dependency step and the cache `readonly` for the check, and
 nothing else mounted beside them; `<name>` is the run's repository
 (the argvs above).
 The lines marked `(env)` are each `repos[].env` entry, in name order,
 before `deps.env`'s, for the worker, the adversary and the sympathetic
-reviewer too (built at Step R3-1 for the check, the dependency step,
-in their place before `deps.env`'s on their argv, and the
-worker, before `x-daisy-env`'s; the reviewers' at Step R3-3, the
-member's `(variables)` line above); a
+reviewer too (the member's `(variables)` line above, before
+`x-daisy-env`'s); a
 reviewer's run gets the lines marked `(services)` as a
 worker's does, on its own network,
 `daisy-swarm.<owner>.<repo>.<n>.<role>.<k>`, with the test services
-file read at the head it reviews (7.9, Beside a reviewer; built at
-Step R3-3, above); and a test
-service's `docker run` gains `--ulimit <name>=<soft>:<hard>`, one line
-per `ulimits` entry in name order, after `--tmpfs` (built at Step R3-2,
-above). The resources and
+file read at the head it reviews (7.9, Beside a reviewer); and a test
+service's `docker run` has `--ulimit <name>=<soft>:<hard>`, one line
+per `ulimits` entry in name order, after `--tmpfs` (above). The
+resources and
 the notes stay where decision
 [159](swarm/decisions/0159-one-folder-per-run-and-the-builder-plan.md)
-puts them, `/job/resources` and `/job/notes`, outside every checkout
-(R3b). The variables are the swarm repository's and the product's
+puts them, `/job/resources` and `/job/notes`, outside every checkout.
+The variables are the swarm repository's and the product's
 files', never a secret's.
 
 **The entrypoint**, `images/member/entrypoint.sh`, runs before every
@@ -2975,7 +2948,7 @@ member the `sh` that runs the provider's argv and writes its exit status
 stopped member is killed after the 30 seconds), for the check and the
 dependency step their argv. It holds no credential logic: a slot's home variable is
 `docker run`'s `--env` (above), so a new provider's slot needs no image
-change; an image built before Step 24 of the swarm build also sets
+change; an image built before 2026-11-09 also sets
 `CODEX_HOME=/credential` from its entrypoint whenever a slot is mounted,
 the same value for `openai` and a variable `grok` does not read for
 `xai`. A product image built `FROM` the base keeps the entrypoint.
@@ -2989,26 +2962,24 @@ maintainer from a Dockerfile kept with the product that starts
 can run `check`, and what the check, which has no network, needs to run:
 the repository's `deps` (section 3), which fetches each head's
 dependencies into the swarm's cache before its check, or a warmed
-dependency cache in the image, rebuilt for each new dependency (request
-F30's six rebuilds); it is tagged by the maintainer
+dependency cache in the image, rebuilt for each new dependency
+(decision [122](swarm/decisions/0122-a-dependency-step-and-the-swarms-cache.md)); it is tagged by the maintainer
 (`daisy-member-<name>:<version>` is the suggested name) and named in
 the repository's `image`. `swarm init` cannot know a product's toolchain, so its default is
-the base. Step 39 built the first product image by hand, over a base
-that predates the entrypoint, so a product image is rebuilt over this
-revision's base before Step 28's smoke.
+the base.
 
 **The wall clock.** `apply` starts each container with `Ops.Start` and a
 timer of `timeout`; when it fires, `apply` runs
 `docker stop --time 30 <name>` and the run (or its check) is a timeout
-whatever it exits with. The container's standard output and error are
-copied to `<run>/stdout` and `<run>/stderr` (the check's to
-`<run>/check.out`, the dependency step's to `<run>/deps.out`) when it
-ends. *R4, specified ahead of its build* (7.10, rule 2): every container runs `docker run --detach`, its
+whatever it exits with. Every container runs `docker run --detach`
+(7.10, rule 2), its
 `sh` writing the streams to `/job/io/stdout` and `/job/io/stderr`
 beside `/job/io/exit` (a step's, its output and status to `/job/step`,
 `<run>/step/`), the run's `deadline` recorded at its launch, and the
-collection, by whichever `apply`, reads them from those files.
-*Built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap* for a member: `docker run --detach`, run to its
+collection, by whichever `apply`, reads them from those files, a
+member's streams copied to `<run>/stdout` and `<run>/stderr`, the
+check's output to `<run>/check.out` and the dependency step's to
+`<run>/deps.out`. For a member: `docker run --detach`, run to its
 end, which is once the container has started, a status other than 0
 the launch's failure (`fault: launch: docker run: exit <code>: <docker's
 first line>`); the wall clock a timer of `timeout` from the launch
@@ -3020,7 +2991,7 @@ step, its `<run>/step/`, emptied before it starts and mounted at
 `/job/step`, its `out` renamed to `<run>/check.out` or `<run>/deps.out`
 at its end, one gone with its `exit` written collected from it whoever
 started it, and one gone with none started again (decision
-[170](swarm/decisions/0170-capacity.md), As built).
+[170](swarm/decisions/0170-capacity.md)).
 
 ### 7.3 The prompt files
 
@@ -3084,8 +3055,7 @@ Mounted read-only:
 <the Task text for the role and label, 7.4>
 ```
 
-**The order** (Step E1 of the plan implementing the 2026-11-19 swarm
-roadmap, decision
+**The order** (decision
 [167](swarm/decisions/0167-the-system-prompt-stable-blocks-first.md)):
 the blocks every run of a role shares come first, the persona, its
 prompt parts, praxis and the testing skill, the repository notes and
@@ -3093,16 +3063,13 @@ the resources, and the run's own come last, its header line, naming
 the issue, the run and its time, and `# Task`, so that two runs of one
 role, on any issues, share every byte of `system.md` up to the header:
 the prefix a provider's prompt cache keeps from one run to the next.
-Before that step the header came first and `# Task` after the prompt
-parts. Since the verdict fix of the plan implementing the 2026-11-19
-swarm roadmap (decision 167 as amended), the role's output contract,
+The role's output contract,
 `# Output` (7.4, The output contract), comes right after `# Persona`,
 before the prompt parts: `# Persona`, `# Output`, the parts and the
 other shared blocks, then the header and `# Task` last, ending with the
 reminder where the Task's first line is required. Its text is the
 role's alone, so it stays in the shared prefix. Every role's `# Output`
-begins with the output's file and every Task's last line names it (built
-at Step SF-1 of the plan implementing the 2026-11-19 swarm roadmap; 7.4,
+begins with the output's file and every Task's last line names it (7.4,
 The output file's two sentences).
 
 **`# Resources`** comes last of the blocks every run shares, before
@@ -3132,8 +3099,7 @@ home (section 2). Praxis is included whole, its `## Trigger` too, as a
 prompt included in full in a workspace's `AGENTS.md` is; the skill
 without its frontmatter, the lines from its first line `---` through
 the next `---` (a closing `---` that ends the file without a newline
-too, the line ends read as LF whether the file has LF or CRLF; Step S5
-of the plan implementing the 2026-11-19 swarm roadmap) and the blank
+too, the line ends read as LF whether the file has LF or CRLF) and the blank
 lines after them, which index the skill
 for an agent's harness and are no text for the model (unshifted, the
 closing `---` under the last field would read as a Markdown heading).
@@ -3423,15 +3389,14 @@ Which sections a prompt holds, by role:
   body). A file there that cannot be read is a file of the job's Daisy
   cannot use (7.7): the issue is blocked before the run is launched. A
   later member acts on the whole plan, review or report, not on the part
-  the forge holds (request F40; decisions
+  the forge holds (decisions
   [148](swarm/decisions/0148-a-text-cut-on-the-forge-reaches-the-member-whole.md)
   and [158](swarm/decisions/0158-the-jobs-workspace-is-the-memory.md)).
 
-**From R1** (7.8; built at Steps R1-10a and R1-10b of the plan
-implementing the 2026-11-19 swarm roadmap), a prompt on
-an issue carries pointers into the job's workspace and a few lines of
+A prompt on an issue (7.8) carries pointers into the job's workspace
+and a few lines of
 summary in place of the bodies the workspace holds: a `# Job` section
-after `# Issue`, which took the place of `# Plan`; the accepted plan in
+after `# Issue`; the accepted plan in
 `# Thread` is its heading and pointer; the worker's reports, the pull
 request's description among them, are `# Job`'s Report line in the
 worker's and the reviewers' prompts, and the latest round's reviews are
@@ -3439,8 +3404,7 @@ their `[blocking]` lines in the worker's, as above; section 7.8, The
 prompt, gives the section and each role's pointers; and every member
 text a prompt still shows is read from the workspace's `texts/`, never
 from its post, so that no cut text reaches a prompt (A text cut on the
-forge, above), the copies to `/job/io/outputs/` that decision 148 made
-retired. Every path
+forge, above). Every path
 a prompt names is in the run's folder (7.8, The run's folder):
 `# Repository`'s `- Job workspace (read-only): /job/memory`, its
 `Clone` line's `/job/work/<name>` for every role, its `Working
@@ -3478,7 +3442,7 @@ the owner's has:
 
 The comment quoted under a closed issue is its newest by a login in
 `trusted` that is neither the swarm's nor a command comment (section 6,
-The comment commands; Step S10 of the plan implementing the 2026-11-19 swarm roadmap, where a command could be quoted).
+The comment commands).
 
 `# Briefs` holds every brief under `resources` whose `Status:` is
 `active` (section 4), in path order, read on the host from the mirrors
@@ -3500,15 +3464,13 @@ after its title (`- #<n> [<stage>] <title>; Brief: <path> — <milestone>`,
 `<stage>` the stage without `swarm:`, never the flag, and for a closed
 issue its terminal or the stage it was closed at),
 so the owner can tell which milestones the closed issues meet; the
-bodies are read, as `Issues` returns them, and no call is added. *R2*
-(12.1, The red main), *built at Step R2-C of the plan implementing the 2026-11-19 swarm roadmap*: while a repository's
-`base` is red and its fix is the owner's, the batch prompt gains `# Main`,
+bodies are read, as `Issues` returns them, and no call is added.
+While a repository's
+`base` is red (12.1, The red main) and its fix is the owner's, the batch prompt gains `# Main`,
 each red repository with its breaking merges and a pointer to the
 check's output, `/job/io/main/<name>-<short sha>.log`, written before the
 launch.
-From Step R6-B of the plan implementing the 2026-11-19 swarm roadmap
-(7.11, rule 6), the owner's batch
-prompt holds, after `# Open swarm issues`, `# Follow-ups`: each open
+The owner's batch prompt (7.11, rule 6) holds, after `# Open swarm issues`, `# Follow-ups`: each open
 issue carrying `swarm:follow-up`, oldest first, as `## #<f>: <title>`
 and its numbered items as its body holds them (the marker lines and the
 first text line left out), or `None.`; the QA's batch prompt has none.
@@ -3527,21 +3489,16 @@ nor the testing skill.
 
 ### 7.4 The Task texts
 
-**From R1** (7.8; every path the texts name moved into the run's
-folder, 7.8, The run's folder, at Step R1-5 of the plan implementing
-the 2026-11-19 swarm roadmap; the slice sentence and the builder
-sentence's last addition built at Step R1-10): the worker's and the
-reviewers' texts send the member to its slice first, then to the
-builder plan and the plan as it needs them (the **slice sentence**,
-below). The architect's plan headings are unchanged, and its texts that
-ask for a plan or a revised plan ask for the builder plan (built at
-Step R1-2: the builder sentence and the plan closing, below), the
-builder sentence ending, since the switch gives each worker its slice,
-`Daisy gives each worker its slice's step and section.` The architect's
-answer to a question, and its revised plan, may carry the line `Start:
-base` (7.8, The start). The cut texts' sentence that decision 148 added
-is retired with the copies it named (R1-10b): no prompt shows a cut
-text.
+Every path the texts name is in the run's folder (7.8, The run's
+folder). The worker's and the reviewers' texts send the member to its
+slice first, then to the builder plan and the plan as it needs them (the
+**slice sentence**, below). The architect's texts that ask for a plan
+or a revised plan ask for the builder plan (the builder sentence and
+the plan closing, below), the builder sentence ending `Daisy gives each
+worker its slice's step and section.` The architect's answer to a
+question, and its revised plan, may carry the line `Start: base` (7.8,
+The start). No prompt shows a cut text (decision
+[158](swarm/decisions/0158-the-jobs-workspace-is-the-memory.md)).
 
 Daisy's fixed text, by role and label; `<…>` filled in, `<names>` being
 the declared repositories' names, comma-separated, and `check` and
@@ -3581,8 +3538,7 @@ plan (each with the builder sentence, below), `that file and the
 builder plan in /job/io/builder.md are the only things read back`
 (7.8, The builder plan).
 
-The **output contract** (the verdict fix of the plan implementing the
-2026-11-19 swarm roadmap; decision
+The **output contract** (decision
 [167](swarm/decisions/0167-the-system-prompt-stable-blocks-first.md) as
 amended): every role's `system.md` holds, right after `# Persona` (7.3),
 a block `# Output` naming the output's file and the first lines the output
@@ -3641,8 +3597,7 @@ answer>` or `QUESTION: <the question>` (on a member's question, one of
 the two, or `AMENDMENT:`, required), `AMENDMENT: <the correction>` (on a
 member's question in place of `ANSWER:` when the answer changes the
 plan, and on the maintainer's amendment request; section 6, The
-amendment; since Step O7-B8 of the plan implementing the 2026-11-19
-swarm roadmap) and `BLOCKED: <your question>`; the worker's, none
+amendment) and `BLOCKED: <your question>`; the worker's, none
 required, `NO CHANGE: <why>`, `QUESTION: <one question>` and `BLOCKED:
 <why, or your question>`; the QA's one of three, its jobs from `## <title>`,
 `NO FAILURE: <the routes you drove>` or `BLOCKED: <why, or your
@@ -3652,22 +3607,17 @@ question>`, the last two as the only line. The texts are `outputFile`,
 or a reviewer's `QUESTION:`, every `BLOCKED:`) keeps its sentence in the
 row's text, which names the case; the block says it is optional.
 
-The **output file's two sentences** (built at Step SF-1 of the plan
-implementing the 2026-11-19 swarm roadmap; decision
+The **output file's two sentences** (decision
 [167](swarm/decisions/0167-the-system-prompt-stable-blocks-first.md) as
 amended): every role's `# Output` begins with the sentence above, and
 every text's last line, a line of its own after the closing paragraph,
 begins `Write your output to /job/io/out.md, not in your final message.`,
-the same for every role and every kind of text. Until then `system.md` named the file only in the closing paragraph,
-near the end of some 29,700 characters, and a member that missed it gave
-a well-formed review as its final message and wrote no file, `failed: no
-output`.
+the same for every role and every kind of text.
 
 The **reminder** ends that last line in each text whose first line is
 required, restating it: a reviewer's `Begin your output
 with the line "VERDICT: approve" or "VERDICT: request-changes".`,
-followed by the **account reminder** (built at Step R6-E of the plan
-implementing the 2026-11-19 swarm roadmap; decision
+followed by the **account reminder** (decision
 [172](swarm/decisions/0172-an-approval-accounts-for-its-slice.md)),
 `An approval then holds a line "[checked] claim <n>: <how you checked
 it>" for each claim of the plan's Test Plan.`, and in round r > 1 (the
@@ -3678,22 +3628,12 @@ passes>" for each earlier blocking finding you judge closed.`; the
 architect's on a question `Begin your output with the line "ANSWER:
 <your answer>", or with "AMENDMENT: <the correction>" when your answer
 changes the plan, or with "QUESTION: <the question>" when the plan, the
-thread and the resources do not settle it.` (its `AMENDMENT:` offered
-since Step O7-B8 of the plan implementing the 2026-11-19 swarm roadmap), the owner's on a question
+thread and the resources do not settle it.`, the owner's on a question
 `Begin your output with the line "ANSWER: <your answer>", or with
 "QUESTION: <the question>" when only the maintainer can settle it.`
-These rows' texts state their first line nowhere else. Before the fix
-the reviewer's row ended with its verdict sentence, `The first line of
-your output must be exactly "VERDICT: approve" or "VERDICT:
-request-changes"; then the review, each finding a line beginning
-"[blocking]" or "[non-blocking]" with its file and line. Request changes
-only when a finding is blocking; approve otherwise.`, and the question
-rows asked for `ANSWER:` and `QUESTION:` "as the first line" in their
-text, at the end of a system prompt of some 28,000 characters; how
-the verdict is read and checked (7.5, 7.6) is unchanged.
+These rows' texts state their first line nowhere else.
 
-The **probes sentence** (7.11, rules 3 and 4; built at Step R6-A of the
-plan implementing the 2026-11-19 swarm roadmap) follows, in each
+The **probes sentence** (7.11, rules 3 and 4) follows, in each
 architect text that asks for a plan or a revised plan, the text that
 asks for it, as a paragraph and a list of its own: the plan's `Probe:`
 and `Unsupported:` lines, as 7.11 quotes it.
@@ -3713,8 +3653,7 @@ plan. Daisy gives each worker its slice's step
 and section. Write it whole each time you write the plan.` The
 architect's answer to a question asks for none.
 
-The **blocking sentence** (7.11, rules 1, 2 and 4; built at Step R6-A of
-the plan implementing the 2026-11-19 swarm roadmap, decision
+The **blocking sentence** (7.11, rules 1, 2 and 4; decision
 [171](swarm/decisions/0171-review-by-risk-with-an-end.md)) follows the
 row's text in every reviewer text, before the slice sentence, as
 paragraphs of its own (a list of the kinds of finding that block, the
@@ -3738,19 +3677,19 @@ is left out (no plan, the fast lane).
 
 | Role, label | Task text (before the closing paragraph) |
 |---|---|
-| owner, batch (issue 0) | `Propose up to <p> new jobs for <owner>/<repo>, most important first, toward the first milestone of the highest-priority brief under "# Briefs" that the closed issues do not yet meet, never proposing what an open issue already covers; a brief is a goal with milestones, each with a persona, an exit criterion and what it forces, and no steps: you cut it into jobs. Start each with a line "## <title>", its title 1 to 200 characters, then a line "Brief: <path> — <milestone>" naming the brief's path as "# Briefs" gives it and the milestone's heading, then a line "Class: routine" or "Class: architecture", then a line "Depends: none", or "Depends: #<a>, #<b>" naming the open issues the job waits on, then a line "Touches: <pattern>, <pattern>" naming the paths you expect it to change, each written as a protected pattern is (a directory ending "/", a file at the repository's root by its name, a file name without "/" at any depth otherwise, or a path that may hold "*"), then the job's body. Daisy starts nothing of a job while an issue its Depends: line names is open, so work that waits on open issues is proposed all the same, its Depends: line naming them. A job is routine when it is cut from that milestone, takes at most two slices (pull requests) and changes no public API and no protected path; it is architecture otherwise, and always when it changes a package's structure or public API. Daisy triages a routine job and accepts its plan by itself, so the maintainer first reads it at the merge; a job without the Class line is architecture. When every milestone of a brief is met by closed issues, write a line "Met: <path>" before the first "## " line; write nothing else before it. If there is nothing worth proposing even so, write "BLOCKED: <why>" as the only line after any "Met:" lines; when what is left waits on open issues, write it "BLOCKED: waiting on #<n>, #<m>: <why>", naming each of them, and Daisy runs you again once they are all closed.` (`<p>` is the number the pacing allows, section 6), then, a paragraph of its own, the `Defect in:` sentence (7.11, rule 7; built at Step R6-A of the plan implementing the 2026-11-19 swarm roadmap), then `The protected paths are <name>: <paths>; ….`, naming each repository as the architect's text does (before Step R3-3c, which protects every repository's test services file by default, only when any declared repository's `protected` was not `[]` or it declared a `dockerfile`). |
+| owner, batch (issue 0) | `Propose up to <p> new jobs for <owner>/<repo>, most important first, toward the first milestone of the highest-priority brief under "# Briefs" that the closed issues do not yet meet, never proposing what an open issue already covers; a brief is a goal with milestones, each with a persona, an exit criterion and what it forces, and no steps: you cut it into jobs. Start each with a line "## <title>", its title 1 to 200 characters, then a line "Brief: <path> — <milestone>" naming the brief's path as "# Briefs" gives it and the milestone's heading, then a line "Class: routine" or "Class: architecture", then a line "Depends: none", or "Depends: #<a>, #<b>" naming the open issues the job waits on, then a line "Touches: <pattern>, <pattern>" naming the paths you expect it to change, each written as a protected pattern is (a directory ending "/", a file at the repository's root by its name, a file name without "/" at any depth otherwise, or a path that may hold "*"), then the job's body. Daisy starts nothing of a job while an issue its Depends: line names is open, so work that waits on open issues is proposed all the same, its Depends: line naming them. A job is routine when it is cut from that milestone, takes at most two slices (pull requests) and changes no public API and no protected path; it is architecture otherwise, and always when it changes a package's structure or public API. Daisy triages a routine job and accepts its plan by itself, so the maintainer first reads it at the merge; a job without the Class line is architecture. When every milestone of a brief is met by closed issues, write a line "Met: <path>" before the first "## " line; write nothing else before it. If there is nothing worth proposing even so, write "BLOCKED: <why>" as the only line after any "Met:" lines; when what is left waits on open issues, write it "BLOCKED: waiting on #<n>, #<m>: <why>", naming each of them, and Daisy runs you again once they are all closed.` (`<p>` is the number the pacing allows, section 6), then, a paragraph of its own, the `Defect in:` sentence (7.11, rule 7), then `The protected paths are <name>: <paths>; ….`, naming each repository as the architect's text does. |
 | qa, batch (issue 0) | `Use <name> as its users do and report what fails. In its clone /job/work/<name>, at <base>, start the app and its browser as "# Repository notes: <name>" says, and drive each route and control of the page map those notes keep. Where the product differs from the page map because an issue under "# Recently closed" changed it on purpose, follow the product: that is no failure. Report each failure as a job for <owner>/<repo>, at most <p>, the most serious first; failures beyond these are found again at the next exploration. Never report one an open issue under "# Open swarm issues" already covers; a failure that an issue under "# Recently closed" was to fix and that still reproduces is a new job, naming that issue in its body. Start each job with a line "## <title>" naming what fails in at most 200 characters, then a line "Class: routine" or "Class: architecture", then the job's body: the route, the steps that reproduce the failure from a fresh start (the app restarted, a new browser session), what you expected, what happened, and the error text or log line it left, then a browser test that reproduces the failure from a fresh start, failing now and passing once it is fixed: in the browser test framework the repository notes name, or else a Playwright test, in a fenced block, for the fix's slice to add to the repository's tests. Every line beginning "## " starts a new job: inside a body use "### " or plain labels, and write no summary after the last job. A job is routine when its fix takes at most two slices (pull requests) and changes no public API and no protected path; it is architecture otherwise, and always when it changes a package's structure or public API. Class a failure routine only when you have found the code that causes it and its fix fits that rule; otherwise it is architecture. Daisy triages a routine job and accepts its plan by itself, so the maintainer first reads it at the merge; a job without the Class line is architecture. If the app does not start because of its own code (an error in its build or its start-up), that is a failure: report it as a job. If nothing fails, write "NO FAILURE: <the routes you drove>" as the only line. Name each route you could not drive, and why, at the end of that line ("; not driven: <route>: <why>"), or, when you report failures, in a last line of the last job's body. If you cannot start or drive the app for any other reason (the notes keep no page map or no way to start it, the image has no browser or lacks what the app needs), or you need the maintainer's answer to go on, write "BLOCKED: <why, or your question>" as the only line: Daisy then holds the QA until the maintainer resumes the swarm.` (`<name>` the first repository's, `<p>` `owner.max_open_proposals`, section 6), then, a paragraph of its own, the `Defect in:` sentence, as the owner's batch text, then `The protected paths are <name>: <paths>; ….`, as the owner's batch text names them (decision [151](swarm/decisions/0151-a-qa-run-after-merges.md)) |
-| owner, `swarm:proposal-posted` | `Answer the latest comment in the thread of issue #<n>.`; when the issue has no counted comment (section 6), `Issue #<n> has no comment yet: say whether its body is a job the swarm can do and is worth doing next, and what is unclear in it.` With the triage gate off, it adds: `Then restate the whole job as it now stands: the architect plans from your answer.` Then, when a repository protects a path, `The protected paths are <name>: <paths>; ….`, as the batch's text names them: the protected list the default owner prompt says the Task names (section 4; Step S3 of the plan implementing the 2026-11-19 swarm roadmap) |
+| owner, `swarm:proposal-posted` | `Answer the latest comment in the thread of issue #<n>.`; when the issue has no counted comment (section 6), `Issue #<n> has no comment yet: say whether its body is a job the swarm can do and is worth doing next, and what is unclear in it.` With the triage gate off, it adds: `Then restate the whole job as it now stands: the architect plans from your answer.` Then, when a repository protects a path, `The protected paths are <name>: <paths>; ….`, as the batch's text names them: the protected list the default owner prompt says the Task names (section 4) |
 | architect, `swarm:proposal-accepted` | `Write the plan for issue #<n> as a Daisy plan, under these "## " headings in this order: "## Research" (what exists: the files and seams the job touches, what connects to what, and what the change affects, each line naming a path under /job/work), "## Goal", "## Non-goals", "## Constraints", "## Steps" (the slices: a numbered list, "1. " and so on, one item per pull request in the order they are built, each beginning with the name of the repository it changes and a colon ("1. <name>: "), one of <names>, then the files it changes and the new or changed types and signatures, its claim, and the test that proves the claim, its lines after the first indented so that under "## Steps" only a slice begins a line with a number and a dot; one item when the job is one pull request; a slice that moves a pin to another slice's change comes after that slice), "## Risks", "## Test Plan" (the plan's acceptance: numbered claims, each with the check that proves it and where its test lives), "## Decisions" (each design decision the resources do not record, with its alternative), "## Deferred" and "## Open Questions". When a slice touches more than one component, add a Mermaid diagram of it (a flowchart or a sequence diagram) in a fenced "mermaid" block under that step.` With the plan gate on, it adds `The maintainer reads "## Research" first, then the plan, before any code is written.`; off, `The plan is accepted as you write it: there is no revision round.` While the issue's current pull request is open (T11 with G2 off, or a relabel to `proposal-accepted` by the maintainer), it adds the open-slice sentence of the `plan-0-posted` row |
-| architect, `swarm:plan-0-posted` | `Revise your plan for issue #<n> in answer to the latest comment. Write the whole revised plan under the same "## " headings in the same order, not the changes to it, each slice beginning with the name of the repository it changes and a colon ("1. <name>: "), one of <names>, a slice that moves a pin to another slice's change after that slice, a diagram where a slice touches more than one component.` While the issue's current pull request is open (after T11, or a relabel by the maintainer), it adds the **open-slice sentence**: `Pull request <name>#<m>, slice <s>, is open: it reached the review limit, or the maintainer returned the issue to you, and its reviews under "# Pull request" are the input. Its head is the branch swarm/<n>-<s> in /job/work/<name>, beside <base>: "git diff <base>...swarm/<n>-<s>" there is the change they judged. Revise the plan so that the slice can pass review: slice <s> keeps its number, its repository and its branch, and the worker continues on them; what it does, how it is tested and the slices after it may change.` When the pull request's repository is no longer in `repos`, its head is not cloned (`apply` warns `⚠ #<n> architect run <k>: pull <name>#<m>'s repository is not in repos; its head is not cloned` and launches the run all the same), and the sentence's `Its head is …` clause reads instead `Its repository, <name>, is no longer declared, so its head, the branch swarm/<n>-<s>, is not in /job/work: "# Pull request" is what you have of the change they judged.` (Step S5 of the plan implementing the 2026-11-19 swarm roadmap; decision [180](swarm/decisions/0180-three-reconcile-edges.md)). At the round limit's first time (the issue's newest counted entry the round limit's first note on that pull request, T11), the **judgement** follows it, a paragraph of its own (7.11, The round limit). With no accepted plan in the thread (the fast lane reaching the limit), the text is the `proposal-accepted` row's, with the open-slice sentence and the judgement |
+| architect, `swarm:plan-0-posted` | `Revise your plan for issue #<n> in answer to the latest comment. Write the whole revised plan under the same "## " headings in the same order, not the changes to it, each slice beginning with the name of the repository it changes and a colon ("1. <name>: "), one of <names>, a slice that moves a pin to another slice's change after that slice, a diagram where a slice touches more than one component.` While the issue's current pull request is open (after T11, or a relabel by the maintainer), it adds the **open-slice sentence**: `Pull request <name>#<m>, slice <s>, is open: it reached the review limit, or the maintainer returned the issue to you, and its reviews under "# Pull request" are the input. Its head is the branch swarm/<n>-<s> in /job/work/<name>, beside <base>: "git diff <base>...swarm/<n>-<s>" there is the change they judged. Revise the plan so that the slice can pass review: slice <s> keeps its number, its repository and its branch, and the worker continues on them; what it does, how it is tested and the slices after it may change.` When the pull request's repository is no longer in `repos`, its head is not cloned (`apply` warns `⚠ #<n> architect run <k>: pull <name>#<m>'s repository is not in repos; its head is not cloned` and launches the run all the same), and the sentence's `Its head is …` clause reads instead `Its repository, <name>, is no longer declared, so its head, the branch swarm/<n>-<s>, is not in /job/work: "# Pull request" is what you have of the change they judged.` (decision [180](swarm/decisions/0180-three-reconcile-edges.md)). At the round limit's first time (the issue's newest counted entry the round limit's first note on that pull request, T11), the **judgement** follows it, a paragraph of its own (7.11, The round limit). With no accepted plan in the thread (the fast lane reaching the limit), the text is the `proposal-accepted` row's, with the open-slice sentence and the judgement |
 | architect, `swarm:plan-1-accepted` (the rulings and the re-plan, section 6) | with changed rulings, `Rulings changed since your plan for issue #<n> was written or last confirmed: <rulings>; revise the remaining slices or confirm they stand.`, `<rulings>` the changed rulings, `<name>:<path>`, comma-separated; with a re-plan request, `The maintainer asks you to re-plan issue #<n>: the comment of <login> at <time>, beginning "Re-plan" under "# Thread", is the direction. Revise the remaining slices as it directs, or confirm they stand.`, `<time>` the request's, as `# Thread` writes it (RFC 3339, UTC); then, when the issue has a pull request, `Slice 1 has a pull request, under "# Earlier pull requests": keep its line as it is, with its number and repository.`, or with `<s>` > 1 the current pull request's slice, `Slices 1 to <s> have pull requests, under "# Earlier pull requests": keep their lines as they are, with their numbers and repositories.`; when that pull request was closed unmerged (the maintainer closed it to re-plan, section 11, daisy swarm replan), `Pull request <name>#<m>, slice <s>, was closed unmerged: keep its line, its number being taken, and put what it was to do, if it is still wanted, in a later slice.`; then `To revise, write the whole revised plan under the same "## " headings in the same order, not the changes to it, each slice beginning with the name of the repository it changes and a colon ("1. <name>: "), one of <names>. If the remaining slices stand as they are, write "STANDS: <why>" as the first line of your output instead, then <what>.`, `<what>` `for each changed ruling, why they agree with it`, with a re-plan request too `for each changed ruling, why they agree with it, and why they answer the maintainer's comment`, with the request alone `why they answer the maintainer's comment`; with the plan gate on, `A revised plan goes to the maintainer as a plan does; one that stands goes on to the next slice.`, off, `A revised plan is accepted as you write it.` |
-| architect, any stage, with `swarm:question` (section 6, The question) | `<Asker> asks a question on issue #<n>, its comment beginning "QUESTION:" under "# Thread". Answer it from the plan, the thread and the resources, then write what the asker needs with it; do not revise the plan here. If your answer changes the plan (a claim, a step, a figure or a decision it states), write it as "AMENDMENT: <the correction>" in place of "ANSWER:": Daisy adds it to the plan every member reads as a numbered amendment. If they do not settle it, restate the question for the owner, who answers it from the briefs or passes it to the maintainer.`, the closing followed by its reminder (above), the sentence on `AMENDMENT:` added at Step O7-B8 of the plan implementing the 2026-11-19 swarm roadmap (section 6, The amendment: until then the architect wrote it only unprompted), `<Asker>` the role of the newest of the swarm's issue comments beginning `QUESTION:`, capitalised, and its run, `Worker run <k>` (`A member` when there is none, the flag set by hand); with more than one repository, the architect's sentence on quoting another repository's text is not added |
+| architect, any stage, with `swarm:question` (section 6, The question) | `<Asker> asks a question on issue #<n>, its comment beginning "QUESTION:" under "# Thread". Answer it from the plan, the thread and the resources, then write what the asker needs with it; do not revise the plan here. If your answer changes the plan (a claim, a step, a figure or a decision it states), write it as "AMENDMENT: <the correction>" in place of "ANSWER:": Daisy adds it to the plan every member reads as a numbered amendment. If they do not settle it, restate the question for the owner, who answers it from the briefs or passes it to the maintainer.`, the closing followed by its reminder (above), `<Asker>` the role of the newest of the swarm's issue comments beginning `QUESTION:`, capitalised, and its run, `Worker run <k>` (`A member` when there is none, the flag set by hand); with more than one repository, the architect's sentence on quoting another repository's text is not added |
 | owner, any stage, with `swarm:question` | `The architect passed you a question on issue #<n>, its comment beginning "QUESTION:" under "# Thread", which the plan and the resources do not settle. Answer it from the briefs, the thread and the resources, then write what the asker needs with it. If only the maintainer can settle it, restate the question: Daisy blocks the issue with it for the maintainer.`, the closing followed by its reminder (above) |
-| architect, `swarm:plan-1-accepted` with a plan or a review stage, with a pending amendment request (section 6, The amendment; built at Step O7-B3 of the plan implementing the 2026-11-19 swarm roadmap) | `The maintainer asks for a correction of the accepted plan of issue #<n>: <requests>, beginning "Amendment:" under "# Thread". Check it against the plan, the thread and the resources, its claims and their probes as a plan's are checked, then write the amendment: the correction in checked words, one for every request, which Daisy adds to the plan every member reads. Do not write a new plan here. If you cannot check a request sound, write "BLOCKED: <why>": Daisy blocks the issue for the maintainer.`, `<requests>` each pending request `the comment of <author> at <time>`, oldest first, joined by `; `; the closing followed by its reminder, `Begin your output with the line "AMENDMENT: <the correction>", or with "BLOCKED: <why>" when you cannot check it sound.`; the text, before the closing, followed by `If the amendment changes what a slice builds, also write the builder plan to /job/io/builder.md again, whole and consolidated with the amendment, one section "## Slice <s>" per slice of the plan, each holding all a builder needs for that slice: Daisy replaces the builder plan with it and gives each worker its slice's section. Otherwise write no builder plan, and the one the workers read stays.` (7.8, The builder plan kept consolidated; built at Step O7-B5), the closing then the plan's, `that file and the builder plan in /job/io/builder.md are the only things read back`; nothing else is added |
-| worker, `swarm:plan-1-accepted`, with a plan | `Implement slice <s> of the accepted plan for issue #<n> (it declares <S>) in <owner>/<name>, on the branch checked out in /job/work/<name> (swarm/<n>-<s>). Do not change the plan's Test Plan; in the pull request's description, or in your comment when you continue an open pull request, report each Test Plan claim's status: done, not in this slice, or failing.`, then, a paragraph of its own, the probes it applies and reports (7.11, rule 3; built at Step R6-A of the plan implementing the 2026-11-19 swarm roadmap) |
+| architect, `swarm:plan-1-accepted` with a plan or a review stage, with a pending amendment request (section 6, The amendment) | `The maintainer asks for a correction of the accepted plan of issue #<n>: <requests>, beginning "Amendment:" under "# Thread". Check it against the plan, the thread and the resources, its claims and their probes as a plan's are checked, then write the amendment: the correction in checked words, one for every request, which Daisy adds to the plan every member reads. Do not write a new plan here. If you cannot check a request sound, write "BLOCKED: <why>": Daisy blocks the issue for the maintainer.`, `<requests>` each pending request `the comment of <author> at <time>`, oldest first, joined by `; `; the closing followed by its reminder, `Begin your output with the line "AMENDMENT: <the correction>", or with "BLOCKED: <why>" when you cannot check it sound.`; the text, before the closing, followed by `If the amendment changes what a slice builds, also write the builder plan to /job/io/builder.md again, whole and consolidated with the amendment, one section "## Slice <s>" per slice of the plan, each holding all a builder needs for that slice: Daisy replaces the builder plan with it and gives each worker its slice's section. Otherwise write no builder plan, and the one the workers read stays.` (7.8, The builder plan kept consolidated), the closing then the plan's, `that file and the builder plan in /job/io/builder.md are the only things read back`; nothing else is added |
+| worker, `swarm:plan-1-accepted`, with a plan | `Implement slice <s> of the accepted plan for issue #<n> (it declares <S>) in <owner>/<name>, on the branch checked out in /job/work/<name> (swarm/<n>-<s>). Do not change the plan's Test Plan; in the pull request's description, or in your comment when you continue an open pull request, report each Test Plan claim's status: done, not in this slice, or failing.`, then, a paragraph of its own, the probes it applies and reports (7.11, rule 3) |
 | worker, `swarm:plan-1-accepted`, no plan (the fast lane) | `There is no plan: the issue body and the maintainer's comments under Direction are the job of issue #<n>. Keep the change small; if it needs a plan, write "BLOCKED: needs a plan". Work on the branch checked out in /job/work/<name> (swarm/<n>-<s>) and write the pull request's description.` |
-| worker, `swarm:review-3-changes-requested` | `The newest entries of pull request <name>#<m>'s thread need an answer: the blocking findings of its latest reviews, the maintainer's comments and, when the forge found the approved head not mergeable, Daisy's direction to merge <base>, or, when checks failed on it, Daisy's note naming them (T26; Step S3 of the plan implementing the 2026-11-19 swarm roadmap). Address each on the branch checked out in /job/work/<name> (swarm/<n>-<s>), or say why you did not, and write what you changed, point by point. If none needs a change to the code, make no commit and write "NO CHANGE: <why>" as the first line of your output, then your answer point by point: the reviewers judge it against the unchanged head.`, then, a paragraph of its own, how a blocking finding that is none of the kinds that block is answered (7.11, rule 5; built at Step R6-A of the plan implementing the 2026-11-19 swarm roadmap) |
-| adversary or sympathetic, `swarm:review-0-ready` or `swarm:review-1-in-progress` | `Review pull request <name>#<m>, slice <s> of issue #<n>. The change is "git diff <base>...HEAD" in /job/work/<name>, a throwaway clone you may build and test in; nothing you change there is kept. Check each claim of the plan's Test Plan against the diff and the check's result, and the worker's "Not established:" lists against what the change claims: a claim neither tested nor listed is a finding.`, the closing followed by its reminder (above), the verdict being the role's `# Output`; the sympathetic reviewer's, which reads its clone and runs nothing (7.11, The defaults), has `a throwaway clone` in place of `a throwaway clone you may build and test in`, in this text and in a delta review's. The adversary's adds: `For each test that slice <s>'s item under the plan's Steps names, and for each Test Plan claim the worker's newest report (the description, or its comment when it continued the pull request) reports done, check that its test exists on this head and that it fails against <base>'s code: in /job/work/<name>, a throwaway clone, put everything the change touches except its tests back as <base> has it (check out <base>'s version of each path, deleting those <base> lacks), run the test as the head has it (a build failure counts as failing), then restore the head ("git checkout HEAD -- ." and remove what it adds back). A test that is missing, or that passes against <base>'s code, is a "[blocking]" finding. Three cases that rollback cannot judge are checked another way, and are findings only when the test does not exercise its claim: a test whose subject the change keeps in test files (the rollback leaves them in place), and a claim met by a test the change does not touch (it passed against <base> already), both checked by reading; and a test of behaviour the change keeps, where the plan or the report says the change removes code, restructures it or changes its cost but not its results (such a test passes against <base> by design), checked by breaking the live path it exercises in the throwaway clone and seeing it fail, or by the worker's own report of that probe. A claim reported not in this slice is not checked here.`, then, a paragraph of its own, the probes the plan names (7.11, rule 3; built at Step R6-A of the plan implementing the 2026-11-19 swarm roadmap). In round r > 1, on a head with commits since `<previous head>`, the review is a **delta review** (Step E2 of the plan implementing the 2026-11-19 swarm roadmap; decision [168](swarm/decisions/0168-a-delta-review.md)): the row's text (`Review pull request …` to `… a claim neither tested nor listed is a finding.`) is replaced by `This is round <r> of pull request <name>#<m>, slice <s> of issue #<n>: review what changed since <previous head>, the head you last reviewed. The change to review is "git diff --name-only -z <base>...HEAD \| xargs -0 -r git diff <previous head>..HEAD --" in /job/work/<name>, a throwaway clone you may build and test in; nothing you change there is kept, and what a merge of <base> brought in is not this pull request's change. The whole change, "git diff <base>...HEAD", is there to read where the revision needs it; reviewing it again is not the task. First, for each blocking finding of the previous round, <findings>, and of your review of <previous head>, say whether it is closed, or answered with a reason you accept. Then review what changed: check each claim of the plan's Test Plan the revision bears on against it and the check's result, and the worker's "Not established:" lists against what the revision claims.`, its blocking sentence followed by the **convergence sentence** (7.11, rule 5; built at Step R6-A of the plan implementing the 2026-11-19 swarm roadmap; before that step the row's text ended `Raise a new blocking finding only on code changed since <previous head>; a finding on code unchanged since then is non-blocking.`), the reminder ending the text as in round 1, `<findings>` the slice's latest round's file in the job's workspace, `/job/memory/slices/<s>/rounds/<r'>.md` (7.8, A round's file), or, with none there, `under "# Pull request"`, whose previous round the prompt shows (7.3); the adversary's addition and the others below are as in round 1. Before Step E2 the row's text stayed and the round added `This is round <r>. First say, for each blocking finding of your review of <previous head>, whether it is resolved, or answered with a reason you accept; raise new blocking findings only on code changed since <previous head> in the files the pull request changes ("git diff --name-only -z <base>...HEAD \| xargs -0 -r git diff <previous head>..HEAD --"): what a merge of <base> brought in is not this pull request's change.` (`<base>...HEAD` names the files the branch itself changes, so a revision that merged `<base>` does not show the reviewer other slices' files; `-z` and `xargs -0` pass each name whole, a space in it among them, and `-r` runs no diff when the branch changes no file, rather than one of the whole range; decisions [90](swarm/decisions/0090-rounds-briefs-and-the-forge.md) and [119](swarm/decisions/0119-reconciles-loose-ends.md)). `<previous head>` is the commit of the role's newest review on this pull request but those of the head since its newest reopening (the worker's answer without a commit, the maintainer's comment, or the architect's amendment, section 6): each reviewer's own, so under decision [163](swarm/decisions/0163-the-sympathetic-reviewer-after-the-adversary-approves.md)'s order the sympathetic reviewer's may be several heads older than the adversary's. A reviewer with no such review (the sympathetic reviewer whose first review falls in a later round, the adversary alone having sent the earlier back) has nothing to start a delta from and reviews the whole change, with the row's text, its blocking sentence followed, in round r > 1, by the sentence that binds it to the round (7.11, rule 5). When that commit is the head itself and no answer of the worker's follows that review, the maintainer having commented, it adds instead: `This is round <r>, on the head you reviewed before (<head>): the maintainer commented in the thread, with no commit since. First answer the maintainer's comment; then say, for each blocking finding of your previous review, whether it still stands in its light, and raise a new blocking finding only where the comment shows one.`; when that commit is the head itself, the worker having answered `NO CHANGE:`, it adds instead: `This is round <r>, on the head you reviewed before (<head>): the worker answered in the thread with "NO CHANGE:" and no commit. First say, for each blocking finding of your previous review, whether the answer resolves it with a reason you accept; raise no new blocking finding, since the code has not changed.` |
+| worker, `swarm:review-3-changes-requested` | `The newest entries of pull request <name>#<m>'s thread need an answer: the blocking findings of its latest reviews, the maintainer's comments and, when the forge found the approved head not mergeable, Daisy's direction to merge <base>, or, when checks failed on it, Daisy's note naming them (T26). Address each on the branch checked out in /job/work/<name> (swarm/<n>-<s>), or say why you did not, and write what you changed, point by point. If none needs a change to the code, make no commit and write "NO CHANGE: <why>" as the first line of your output, then your answer point by point: the reviewers judge it against the unchanged head.`, then, a paragraph of its own, how a blocking finding that is none of the kinds that block is answered (7.11, rule 5) |
+| adversary or sympathetic, `swarm:review-0-ready` or `swarm:review-1-in-progress` | `Review pull request <name>#<m>, slice <s> of issue #<n>. The change is "git diff <base>...HEAD" in /job/work/<name>, a throwaway clone you may build and test in; nothing you change there is kept. Check each claim of the plan's Test Plan against the diff and the check's result, and the worker's "Not established:" lists against what the change claims: a claim neither tested nor listed is a finding.`, the closing followed by its reminder (above), the verdict being the role's `# Output`; the sympathetic reviewer's, which reads its clone and runs nothing (7.11, The defaults), has `a throwaway clone` in place of `a throwaway clone you may build and test in`, in this text and in a delta review's. The adversary's adds: `For each test that slice <s>'s item under the plan's Steps names, and for each Test Plan claim the worker's newest report (the description, or its comment when it continued the pull request) reports done, check that its test exists on this head and that it fails against <base>'s code: in /job/work/<name>, a throwaway clone, put everything the change touches except its tests back as <base> has it (check out <base>'s version of each path, deleting those <base> lacks), run the test as the head has it (a build failure counts as failing), then restore the head ("git checkout HEAD -- ." and remove what it adds back). A test that is missing, or that passes against <base>'s code, is a "[blocking]" finding. Three cases that rollback cannot judge are checked another way, and are findings only when the test does not exercise its claim: a test whose subject the change keeps in test files (the rollback leaves them in place), and a claim met by a test the change does not touch (it passed against <base> already), both checked by reading; and a test of behaviour the change keeps, where the plan or the report says the change removes code, restructures it or changes its cost but not its results (such a test passes against <base> by design), checked by breaking the live path it exercises in the throwaway clone and seeing it fail, or by the worker's own report of that probe. A claim reported not in this slice is not checked here.`, then, a paragraph of its own, the probes the plan names (7.11, rule 3). In round r > 1, on a head with commits since `<previous head>`, the review is a **delta review** (decision [168](swarm/decisions/0168-a-delta-review.md)): the row's text (`Review pull request …` to `… a claim neither tested nor listed is a finding.`) is replaced by `This is round <r> of pull request <name>#<m>, slice <s> of issue #<n>: review what changed since <previous head>, the head you last reviewed. The change to review is "git diff --name-only -z <base>...HEAD \| xargs -0 -r git diff <previous head>..HEAD --" in /job/work/<name>, a throwaway clone you may build and test in; nothing you change there is kept, and what a merge of <base> brought in is not this pull request's change. The whole change, "git diff <base>...HEAD", is there to read where the revision needs it; reviewing it again is not the task. First, for each blocking finding of the previous round, <findings>, and of your review of <previous head>, say whether it is closed, or answered with a reason you accept. Then review what changed: check each claim of the plan's Test Plan the revision bears on against it and the check's result, and the worker's "Not established:" lists against what the revision claims.`, its blocking sentence followed by the **convergence sentence** (7.11, rule 5), the reminder ending the text as in round 1, `<findings>` the slice's latest round's file in the job's workspace, `/job/memory/slices/<s>/rounds/<r'>.md` (7.8, A round's file), or, with none there, `under "# Pull request"`, whose previous round the prompt shows (7.3); the adversary's addition and the others below are as in round 1. In the delta review's change, `<base>...HEAD` names the files the branch itself changes, so a revision that merged `<base>` does not show the reviewer other slices' files; `-z` and `xargs -0` pass each name whole, a space in it among them, and `-r` runs no diff when the branch changes no file, rather than one of the whole range (decisions [90](swarm/decisions/0090-rounds-briefs-and-the-forge.md) and [119](swarm/decisions/0119-reconciles-loose-ends.md)). `<previous head>` is the commit of the role's newest review on this pull request but those of the head since its newest reopening (the worker's answer without a commit, the maintainer's comment, or the architect's amendment, section 6): each reviewer's own, so under decision [163](swarm/decisions/0163-the-sympathetic-reviewer-after-the-adversary-approves.md)'s order the sympathetic reviewer's may be several heads older than the adversary's. A reviewer with no such review (the sympathetic reviewer whose first review falls in a later round, the adversary alone having sent the earlier back) has nothing to start a delta from and reviews the whole change, with the row's text, its blocking sentence followed, in round r > 1, by the sentence that binds it to the round (7.11, rule 5). When that commit is the head itself and no answer of the worker's follows that review, the maintainer having commented, it adds instead: `This is round <r>, on the head you reviewed before (<head>): the maintainer commented in the thread, with no commit since. First answer the maintainer's comment; then say, for each blocking finding of your previous review, whether it still stands in its light, and raise a new blocking finding only where the comment shows one.`; when that commit is the head itself, the worker having answered `NO CHANGE:`, it adds instead: `This is round <r>, on the head you reviewed before (<head>): the worker answered in the thread with "NO CHANGE:" and no commit. First say, for each blocking finding of your previous review, whether the answer resolves it with a reason you accept; raise no new blocking finding, since the code has not changed.` |
 
 The plan's **Acceptance**, wherever this document names it, is its
 `## Test Plan`: the numbered claims the worker reports on and the
@@ -3767,7 +3706,7 @@ push. Never amend, rebase or reset a commit that is already on the branch;
 add commits.`; then `Run "<check>" before you finish and quote its last
 result.`, or `No check command is declared; say how you tested.` when
 `check` is `[]`; then, a paragraph of its own, the **gates sentence**
-(7.11, rule 9; built at Step R6-A of the plan implementing the 2026-11-19 swarm roadmap); then `End what you write with a line "Not established:"
+(7.11, rule 9); then `End what you write with a line "Not established:"
 and list what you did not run or could not verify (live services, other
 platforms, behaviour that needs a network), or "none".` (decision
 [45](swarm/decisions/0045-not-established.md)); with a plan and `<s>` > 1, `A pin to an earlier slice's change names its merged commit, listed under Earlier pull requests, never a branch or an unmerged head; if this slice needs an earlier slice that is not merged, write "BLOCKED: slice <i> is not merged".`; and last, `If the change on your branch alters what a page of the product shows, render each page it alters once your last commit is made, the way the repository notes give, and save a screenshot of each directly in /job/io/artifacts/ as a .png, .jpg, .jpeg or .webp file in the format its extension names, whose name is letters, digits, ".", "-" and "_", beginning with a letter or a digit, and says which page it shows: Daisy attaches them to the pull request and shows them to the reviewers, and skips any other file there. List under "Not established:" each page you could not render, and why, a page the repository notes give no way to render among them.` (7.6, The screenshots; decision [147](swarm/decisions/0147-screenshots-reach-the-pull-request-and-the-reviewers.md)).
@@ -3804,10 +3743,8 @@ a plan that says to copy it from there cannot be followed.` (the worker's
 clone is its slice's repository alone, 7.1; decision [95](swarm/decisions/0095-the-prompts.md)).
 Every architect
 and worker text adds, last, its protected paths, which every repository
-has since its test services file is protected by default (Step R3-3c;
-before it, only when its slice's repository's `protected` was not `[]`
-or it declared a `dockerfile`, the architect's when any declared
-repository's was not or did): `These paths are protected:
+has, its test services file being protected by default (decision
+[166](swarm/decisions/0166-the-services-file-protected-and-the-credential-last.md)): `These paths are protected:
 <protected>. No change to them is pushed; the maintainer makes it. Leave
 such a change out and say so.`, `<protected>` being, for the worker, its
 repository's patterns, then its declared `dockerfile` and its test
@@ -3817,30 +3754,30 @@ comma-separated,
 and, for the architect, `<name>: <paths>` for each declared repository
 with any, joined by `; `.
 
-*R2* (12.1, rules 1, 2 and 5), *built at Step R2-A of the plan implementing the 2026-11-19 swarm roadmap*: the owner's batch Task text asks for a
+The owner's batch Task text (12.1, rules 1, 2 and 5) asks for a
 `Depends:` line (`Depends: none`, or the open issues the job waits on)
 and a `Touches:` line (the paths it expects to change, as `protected`
-patterns, a file at the repository's root by its name; Step O5 of the
-plan implementing the 2026-11-19 swarm roadmap) after the `Class:` line of each proposal, says that work
+patterns, a file at the repository's root by its name) after the
+`Class:` line of each proposal, says that work
 waiting on open issues is proposed all the same with its `Depends:`
 line, and keeps `BLOCKED: waiting on` for nothing worth proposing even
 so; the architect's texts that ask for a plan or a revised plan gain a
 paragraph of their own after the probes' (`dependsSentence`) asking for
 the plan's `Depends:` line and, in each slice's item, its `Touches:`
-line and any `Safe with:` line. *R2* (12.1, rule 4), *built at Step R2-C of the plan implementing the 2026-11-19 swarm roadmap*: with a red `base`, the owner's asks for one proposal per
+line and any `Safe with:` line. With a red `base` (12.1, rule 4), the
+owner's asks for one proposal per
 red repository first, with its `Fixes: <name>` line, and a worker's
 whose job broke a red `base` asks it to make its branch's first commit
 the fix.
 
-*R4* (7.10, rule 5), *built at Step R4-C of the plan implementing the 2026-11-19 swarm roadmap*: every Task text's closing paragraph names the run's
+Every Task text's closing paragraph (7.10, rule 5) names the run's
 deadline and `/job/io/deadline`, which Daisy writes at 80% of
 `timeout`, asking the member to write its output then, or what it has
 and how the work could be split (7.10, The deadline, quotes it).
 
-From Step R6-B of the plan implementing the 2026-11-19 swarm roadmap
-(7.11, rule 6), the owner's batch text reads `# Follow-ups`
-(`Follow-up:` and `Triaged:` lines, and from Step FT-2 of the plan implementing the 2026-11-19 swarm roadmap `Retitled:` lines), as section 7.11 quotes it, before
-its `BLOCKED:` sentence.
+The owner's batch text (7.11, rule 6) reads `# Follow-ups`
+(`Follow-up:`, `Triaged:` and `Retitled:` lines), as section 7.11
+quotes it, before its `BLOCKED:` sentence.
 
 ### 7.5 The output file
 
@@ -3855,26 +3792,25 @@ or trailing spaces.
 |---|---|
 | absent, or only whitespace | the failure *no output* |
 | first line begins `BLOCKED:` (the batch run: its first line after any `Met:` lines) | the member asks the maintainer: posted as the role's text, then T17 (the owner's batch run: `owner-held`, reason `blocked: ` and the rest of the line, and, in the form `waiting on #<n>, #<m>: <why>`, the named issues still open, which release it once closed: section 6, G0; the QA's: `qa-held`, the same reason, never a second line: section 6, The QA trigger) |
-| a reviewer's, first line exactly `VERDICT: approve` or `VERDICT: request-changes`, agreeing with its findings, an approval accounting for the Test Plan | the verdict; the whole file is the review's text, verdict line included. It agrees when a `request-changes` review has at least one line beginning `[blocking]` and an `approve` review has none. An approval accounts for the Test Plan (built at Step R6-E of the plan implementing the 2026-11-19 swarm roadmap; decision [172](swarm/decisions/0172-an-approval-accounts-for-its-slice.md)) when, for each claim of the accepted plan's `## Test Plan` as Daisy reads it from the job's workspace (7.8, Daisy's own reads: each line matching `^[0-9]+\. ` under the heading, outside a fenced block, by the number it begins with), it holds a line beginning `[checked]` whose first word after the marker is `claim` and whose second is that number, case and a trailing `:` aside; a plan with no such line, or none, asks for none |
+| a reviewer's, first line exactly `VERDICT: approve` or `VERDICT: request-changes`, agreeing with its findings, an approval accounting for the Test Plan | the verdict; the whole file is the review's text, verdict line included. It agrees when a `request-changes` review has at least one line beginning `[blocking]` and an `approve` review has none. An approval accounts for the Test Plan (decision [172](swarm/decisions/0172-an-approval-accounts-for-its-slice.md)) when, for each claim of the accepted plan's `## Test Plan` as Daisy reads it from the job's workspace (7.8, Daisy's own reads: each line matching `^[0-9]+\. ` under the heading, outside a fenced block, by the number it begins with), it holds a line beginning `[checked]` whose first word after the marker is `claim` and whose second is that number, case and a trailing `:` aside; a plan with no such line, or none, asks for none |
 | a worker's or a reviewer's, first line beginning `QUESTION:` | a question (section 6, The question): posted on the issue as the role's text, a worker's commits kept, then T28; no verdict is read and no commit is pushed |
 | a reviewer's, any other first line, or a verdict its findings contradict | the failure *bad verdict* |
-| a reviewer's approval without the `[checked]` line of a claim (R6-E) | the failure *bad verdict*, its reason `bad verdict: no [checked] line for claim <n>, <m>, …` naming each claim missing; no review is posted, and none is rerun |
-| a reviewer's request for changes (an approval with a `[blocking]` line being a bad verdict already, above, its reason `bad verdict` alone) with a `[blocking]` line that names no kind of the blocking sentence's list (R6-E; the maintainer's ruling A2 of 2026-11-22): its kind, the first word after the marker, case and a trailing `:` aside, none of `claim`, `test`, `defect`, `introduced` and, from round 2 (the run's `round <r>` line, 7.8; a run without the line read as of a later round), `unclosed` | the failure *bad verdict*, its reason `bad verdict: a [blocking] line names no kind of the Task's list: <the line>`, the first such line; no review is posted, and none is rerun |
+| a reviewer's approval without the `[checked]` line of a claim | the failure *bad verdict*, its reason `bad verdict: no [checked] line for claim <n>, <m>, …` naming each claim missing; no review is posted, and none is rerun |
+| a reviewer's request for changes (an approval with a `[blocking]` line being a bad verdict already, above, its reason `bad verdict` alone) with a `[blocking]` line that names no kind of the blocking sentence's list (the maintainer's ruling of 2026-11-22): its kind, the first word after the marker, case and a trailing `:` aside, none of `claim`, `test`, `defect`, `introduced` and, from round 2 (the run's `round <r>` line, 7.8; a run without the line read as of a later round), `unclosed` | the failure *bad verdict*, its reason `bad verdict: a [blocking] line names no kind of the Task's list: <the line>`, the first such line; no review is posted, and none is rerun |
 | a worker's on `swarm:review-3-changes-requested` with no commit past `start`, first line beginning `NO CHANGE:` | the worker's answer without a commit (section 6): posted on the pull request, then T12 (7.6). With a commit, or with none but a start at kept commits not yet on the branch (`unpushed`, which has those to push: 7.9, The classification), the line is text as any other to the collection (a revision, pushed and posted as any; its comment still reads as an answer under section 6, after the push it follows); on `swarm:plan-1-accepted`, or without the line, a run with no commit is the failure *no commits* |
 | an architect's on `swarm:plan-1-accepted` (section 6, The rulings), first line beginning `STANDS:` | the plan stands against the changed rulings: posted as the role's text, the label kept; no plan (the accepted plan is the architect's newest text beginning neither `BLOCKED:` nor `STANDS:`, 7.3), but the plan's new basis. On another stage, outside a question run, the line is the failure *off its stage* (below), never a plan |
 | an architect's at the round limit's first time (the issue's newest counted entry, read again at the collection, the round limit's first note on the current pull request, still open; 7.11, The round limit), first line beginning `OVERRULED:` | the blocking findings overruled: posted on the pull request, not the issue, then T33; no plan. Elsewhere the line is text as any other |
 | the architect's or the owner's on `swarm:question` (its `question` result line), first line beginning `QUESTION:` | the question passed on: the architect's posted, then T28 (the flag kept); the owner's posted, then the reconciler's note naming it and T30 |
 | the architect's or the owner's on `swarm:question`, any other first line but `BLOCKED:` | the answer: posted beginning `ANSWER:` (added when it does not), then T29; never a plan, so its slices are not read |
 | an architect's plan whose slices are not each in one declared repository (below) | the failure *bad slices*; nothing is posted but the note |
-| an architect's off `swarm:plan-1-accepted` and outside a question run, first line beginning `STANDS:`, or the architect's or the owner's outside a question run, first line beginning `QUESTION:` (read before any other row but `BLOCKED:`, the slices among them; on a question run the text is the question or its answer, as the rows above say) | the failure *off its stage*: the word is offered only where its row above names it, so the text is no plan, no proposal's answer and no question; nothing is posted but the note (Step S12 of the plan implementing the 2026-11-19 swarm roadmap, decision [185](swarm/decisions/0185-a-word-off-its-stage-fails.md); before it, the text was posted as the role's own, and at `swarm:proposal-accepted` relabelled as a plan) |
-| the batch run's | proposals: each line matching `^## (.+)$` starts one, its title the match trimmed (1 to 200 characters), its body the lines up to the next such line, blank lines trimmed at both ends; before the first, lines matching `^Met: (.+)$` are the owner's report of briefs met, read from `<run>/io/out.md` by `status` (section 11), and the rest is ignored; the first `<p>` are taken; none is *proposed nothing*, but when a line matching `^## (.+)$` was passed over for a title over 200 characters, the failure is *title over 200 characters: <the first such title's first eight words>…* (from Step T11 of the plan implementing the 2026-11-19 swarm roadmap). A body's first line is expected to be `Brief: <path> — <milestone>` (section 4) and its second `Class: routine` or `Class: architecture` (section 5, The job class); Daisy posts the body as written either way, so a missing line shows at triage, and creates the issue with `swarm:class-architecture` unless that second line is `Class: routine` (whitespace at either end aside) |
+| an architect's off `swarm:plan-1-accepted` and outside a question run, first line beginning `STANDS:`, or the architect's or the owner's outside a question run, first line beginning `QUESTION:` (read before any other row but `BLOCKED:`, the slices among them; on a question run the text is the question or its answer, as the rows above say) | the failure *off its stage*: the word is offered only where its row above names it, so the text is no plan, no proposal's answer and no question; nothing is posted but the note (decision [185](swarm/decisions/0185-a-word-off-its-stage-fails.md)) |
+| the batch run's | proposals: each line matching `^## (.+)$` starts one, its title the match trimmed (1 to 200 characters), its body the lines up to the next such line, blank lines trimmed at both ends; before the first, lines matching `^Met: (.+)$` are the owner's report of briefs met, read from `<run>/io/out.md` by `status` (section 11), and the rest is ignored; the first `<p>` are taken; none is *proposed nothing*, but when a line matching `^## (.+)$` was passed over for a title over 200 characters, the failure is *title over 200 characters: <the first such title's first eight words>…*. A body's first line is expected to be `Brief: <path> — <milestone>` (section 4) and its second `Class: routine` or `Class: architecture` (section 5, The job class); Daisy posts the body as written either way, so a missing line shows at triage, and creates the issue with `swarm:class-architecture` unless that second line is `Class: routine` (whitespace at either end aside) |
 | the QA's batch run's | first line beginning `NO FAILURE:`: a completed exploration (section 6, The QA trigger), nothing created; otherwise read as the owner's, the `Met:` lines ignored, each proposal a failure, with this difference: naming no brief, its body's first line is expected to be `Class: routine` or `Class: architecture`, and the issue is created with `swarm:class-architecture` unless that first line is `Class: routine` (whitespace at either end aside), the class an issue the QA opened keeps (section 5, The job class) |
 | anything else | the text to post |
 
-*R5(c)* (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); *specified ahead of its build*, but for the question run's `AMENDMENT:`, built at Step O7-B1 of the plan implementing the 2026-11-19 swarm roadmap, its post on the pull request ahead of its build, `AMENDMENT:` off its stage, the owner's and the architect's outside a question run, built at Step O7-B2, and the row of the architect's run on a pending amendment request, built at Step O7-B4, and the run's `<run>/io/builder.md`, read at Step O7-B5): two rows join the table at the build. The architect's run on a pending amendment request (its `amendment` result line): first line `BLOCKED:`, T17 as above; first line beginning `STANDS:`, `QUESTION:`, `ANSWER:` or `OVERRULED:`, the failure *off its stage*; any other, the amendment, posted beginning `AMENDMENT:` (added when it does not), written to the job's workspace (7.8), with the builder plan it re-issued, read and checked as a plan's (7.8, The builder plan kept consolidated), and posted on the current pull request while it is open, reopening its head (section 6, The maintainer's word, *In review*), at `swarm:review-2-approved` then T35 (section 5; built at Step O7-B11); never a plan, so its slices are not read, and `AMENDMENT:` joins `BLOCKED:` and `STANDS:` among the first words that make an architect's text no plan where the accepted plan is found (7.3, 7.8's `plan.md`). The architect's on `swarm:question`, first line beginning `AMENDMENT:`: the answer that changes the plan, posted as it is, then T29, and collected as an amendment as above. `AMENDMENT:` elsewhere, the owner's answer among them, is the failure *off its stage*.
+The amendment adds two rows to the table (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md)). The architect's run on a pending amendment request (its `amendment` result line): first line `BLOCKED:`, T17 as above; first line beginning `STANDS:`, `QUESTION:`, `ANSWER:` or `OVERRULED:`, the failure *off its stage*; any other, the amendment, posted beginning `AMENDMENT:` (added when it does not), written to the job's workspace (7.8), with the builder plan it re-issued, read and checked as a plan's (7.8, The builder plan kept consolidated), and posted on the current pull request while it is open, reopening its head (section 6, The maintainer's word, *In review*), at `swarm:review-2-approved` then T35 (section 5); never a plan, so its slices are not read, and `AMENDMENT:` joins `BLOCKED:` and `STANDS:` among the first words that make an architect's text no plan where the accepted plan is found (7.3, 7.8's `plan.md`). The architect's on `swarm:question`, first line beginning `AMENDMENT:`: the answer that changes the plan, posted as it is, then T29, and collected as an amendment as above. `AMENDMENT:` elsewhere, the owner's answer among them, is the failure *off its stage*.
 
-From Step R6-B of the plan implementing the 2026-11-19 swarm roadmap (7.11, rules 6 and 7): before the
-batch run's first `## ` line, lines matching `^Triaged: #([0-9]+): (.+)$`
+Before the batch run's first `## ` line (7.11, rules 6 and 7), lines matching `^Triaged: #([0-9]+): (.+)$`
 are the owner's triage of follow-up issues, acted on at the collection
 (7.6), beside the `Met:` lines, which they join wherever this section
 reads past them: the `BLOCKED:` row's "its first line after any `Met:`
@@ -3885,8 +3821,8 @@ still ends with its `BLOCKED:` line; a proposal's line `Follow-up: #<f> <i>,
 are posted as written, as the `Brief:` and `Class:` lines are, and read
 by the scorecard alone (section 11).
 
-From Step FT-2 of the plan implementing the 2026-11-19 swarm roadmap (7.11, The owner's triage; the maintainer's ruling of 2026-11-25): lines matching
-`^Retitled: #([0-9]+):(.*)$` are the owner's titles for follow-up
+Lines matching `^Retitled: #([0-9]+):(.*)$` (7.11, The owner's triage;
+the maintainer's ruling of 2026-11-25) are the owner's titles for follow-up
 issues it leaves open, each title the rest of its line trimmed. They go
 where the `Triaged:` lines go and are read past wherever those are. A
 `Retitled:` line naming an issue not under the run's `# Follow-ups` (its
@@ -3898,15 +3834,14 @@ no follow-up, and the batch is held as for *proposed nothing* (7.7); it
 is not rerun. The QA's batch run, which reads no follow-up, ignores
 them as it ignores `Triaged:` lines.
 
-**The stop's cause** (Step 4 of the plan implementing the 2026-11-19
-swarm roadmap, R0). A member's stop, its `BLOCKED:` line or a
+**The stop's cause.** A member's stop, its `BLOCKED:` line or a
 `QUESTION:` line the table reads as a question (the run's outcome
 `blocked` or `question`, 7.6), names why it stopped in one line
 `Cause: <word>` under it, as every Task text's closing paragraph asks
 (7.4): the stop's line is the file's first line that is neither blank
 nor a `Met:` line, and the cause's the next line after it that is not
 blank, beginning `Cause:`, the word the rest of it trimmed. The words
-are the roadmap's fixed vocabulary, each:
+are a fixed vocabulary, each:
 
 - `plan`: the plan, or the issue where there is none, is wrong, unclear
   or cannot be followed (a gap, a probe that cannot fail, a design the
@@ -3926,11 +3861,10 @@ are the roadmap's fixed vocabulary, each:
 
 The line is read for the run's record alone (its `cause` cell, 7.6):
 it changes nothing the collection does, is posted with the rest of the
-text, and a stop without it is collected as before (decision
+text, and a stop without it is collected all the same (decision
 [153](swarm/decisions/0153-a-cause-on-every-member-stop.md)).
 
-**Daisy's own stops** (Step 5 of the plan implementing the 2026-11-19
-swarm roadmap, R0; decision
+**Daisy's own stops** (decision
 [154](swarm/decisions/0154-daisys-own-stops-carry-a-cause.md)). A run
 that ends in a stop Daisy originates, a swarm fault or a failure of the
 work (7.7), records its cause in the same cell, from the same words,
@@ -3950,13 +3884,13 @@ stops of section 5 that 7.7 does not list:
 |---|---|---|
 | a member's `BLOCKED:` (T17) or question (T28; the owner's passed on to the maintainer, T30) | the run's row | the member's `Cause:` line, above |
 | the round limit, the first time (T11) | none: no stop, the issue returns to the architect | — |
-| the round limit, the second time (T11), the issue blocked | the row of the reviewer's run that completed the pair, outcome `posted` | empty: a review that does not converge has no word among the nine (the roadmap counted its one such stop apart) |
+| the round limit, the second time (T11), the issue blocked | the row of the reviewer's run that completed the pair, outcome `posted` | empty: a review that does not converge has no word among the nine |
 | a conflict, the first time (T25): the pull request sent back to the worker | none: no run, no stop | — |
 | a conflict, the second time (T25), the issue blocked | none: the merge step is no run, and keeps no record | — |
 | the merge refused while the forge reports the pull request mergeable (T16), the issue blocked | none, as above | — |
 | a check failing on the approved head (T26), sent back to the worker | none: no run, no stop | — |
 | a worker's check or dependency step failing (7.6, step 4) | none: not a failure, its result posted for the reviewers | — |
-| from R3 (7.9, built at Step R3-7), a worker's check or dependency step failing in packages the change does not touch, or with an infrastructure signature and no touched package failing (for a Go head, beside a failing package it names; a dependency step's by a signature whatever the head), again after its one rerun (7.7, check environment) | the worker run's row, outcome `failed` | `environment` |
+| a worker's check or dependency step failing in packages the change does not touch (7.9), or with an infrastructure signature and no touched package failing (for a Go head, beside a failing package it names; a dependency step's by a signature whatever the head), again after its one rerun (7.7, check environment) | the worker run's row, outcome `failed` | `environment` |
 | a plan cut short, or a kept commit not given back | none of Daisy's: Daisy detects neither; the member that meets it stops, naming `kept-work` | the member's |
 
 A block no run's row records, the merge step's or one set by hand, has
@@ -4049,8 +3983,8 @@ whose `CreateIssue` reply was lost, and so has no number, is warned of,
 issue body a member is given (7.3) and the triage gate note's issues
 named read the proposal whole from the batch run's `out.md`, the
 proposal there whose body begins as the post's text before the note
-does; with no such output, as posted. Before Step 38d of the plan
-remediating the 2026-11-15 design review the text was cut alone, its note
+does; with no such output, as posted. A text posted before 2026-11-17
+was cut alone, its note
 `[truncated by Daisy; the whole output is in runs/<n>-<role>-<k>]`,
 which Daisy still reads as the cut (decision
 [150](swarm/decisions/0150-a-long-text-is-posted-whole.md)).
@@ -4070,7 +4004,7 @@ in the note naming its own run (in any of its forms above, its line the
 text's last that begins it, what Daisy wrote after it aside) and that
 output can be given whole (never a run a text names, a regular file, a
 run not failed for a secret); otherwise, the out.md gone among them,
-from the forge's text, as before. A file that is there but cannot be
+from the forge's text. A file that is there but cannot be
 read is never taken for the text as posted. In the pass, at step (5),
 at a launch or at the merge step, it blocks its issue alone (7.7, a
 job's file Daisy cannot use; the maintainer's rule of 2026-11-18),
@@ -4083,8 +4017,7 @@ come before any cut and are read as posted, and the issue's body, which
 holds the `Brief:` and `Class:` lines, is never cut (decision
 [149](swarm/decisions/0149-daisy-reads-a-text-it-cut-whole.md)).
 
-**From R1** (7.8; built at Steps R1-1 to R1-10b of the plan
-implementing the 2026-11-19 swarm roadmap). Each member text the
+Each member text the
 posting rule posts on a job is first written whole to the job's workspace,
 `texts/<n>-<role>-<k>.md` (7.8), and every later reader of it, member or
 Daisy, reads it there: the post, cut or not, is the human record, and
@@ -4092,16 +4025,16 @@ the attachment and the continuations above stay for the forge's readers
 alone. Daisy's own reads past a text's first lines (the plan's slices,
 the gate notes, a review's `[blocking]` lines) read the workspace (7.8,
 Daisy's own reads), and
-the reads from `<run>/io/out.md` through the cut's note above are
-retired, but for a text the workspace does not hold. The first lines a text is classed by are read as now. An
+`<run>/io/out.md` is read through the cut's note above only for a text
+the workspace does not hold. The first lines a text is classed by are
+read as posted. An
 architect's answer (`ANSWER:`, section 6, The question) or revised plan
 may carry a line `Start: base`, and so may the maintainer's comment
 that lifts a block: read by the next worker run's launch, never by the
 collection (7.8, The start), and posted with the rest of the text. An
 architect's run whose text is a plan may write a second file beside
 `out.md`, the builder plan, `<run>/io/builder.md` (7.8, The builder
-plan; built, with `plan.md` and the slices' `slice.md`, and read by
-nothing yet): it is no member text, never classed, posted or cut, and
+plan): it is no member text, never classed, posted or cut, and
 `out.md`
 alone is the plan as this section reads it.
 
@@ -4174,8 +4107,7 @@ below), the screenshots it takes (The
 screenshots, below) and, before its post, the check
 block's last 20 lines of `check.out` (or `deps.out`, step 4), the whole
 output when the check failed, which is written whole to the job's
-workspace (7.8, `checks/`; built at Step R1-3 of the plan implementing
-the 2026-11-19 swarm roadmap). A hit is
+workspace (7.8, `checks/`). A hit is
 the failure *secret in output* (7.7): nothing is posted or pushed, and
 the note names where (`out.md`, `builder.md`, the commits,
 `artifacts/<name>`, `check.out` or `deps.out`), never the value.
@@ -4184,9 +4116,8 @@ the note names where (`out.md`, `builder.md`, the commits,
 ran, whatever its end:
 
 1. First the clone, `<clone>`, `<run>/work/<name>` (`<name>` the run's
-   repository; a run launched before Step R1-5 of the plan implementing
-   the 2026-11-19 swarm roadmap, which has no `<run>/job`, has its clone
-   at `<run>/work`), is checked as host git would read it: `<clone>/.git`
+   repository; a run launched before 2026-11-20, which has no
+   `<run>/job`, has its clone at `<run>/work`), is checked as host git would read it: `<clone>/.git`
    a directory with no link anywhere in it, no `.git/objects/info/alternates`
    or `http-alternates` and no `.git/commondir`, any of which would lead host
    git, with the host's rights, to another repository's objects or refs;
@@ -4218,7 +4149,7 @@ ran, whatever its end:
    commits already kept. A fetched commit equal to `start` is the failure
    *no commits* on a run that otherwise succeeded, but for a start at
    kept commits not yet on the slice's branch (its `unpushed <sha>`
-   line, 7.9, The classification; from Step R3-8), which has those
+   line, 7.9, The classification), which has those
    commits to push and goes on to step 3, and for the answer
    without a commit (7.5): a worker's on `review-3-changes-requested`
    whose output's first line begins `NO CHANGE:`, whose marked text is
@@ -4229,7 +4160,7 @@ ran, whatever its end:
    abandoned (7.7: step 1 is made for it too, its clone otherwise
    unread) and has commits past `start`, or, from a start at kept
    commits not yet on the slice's branch, those to push (7.9, The
-   classification; from Step R3-8), the ref stays (`kept refs/swarm-runs/<n>-worker-<k>`);
+   classification), the ref stays (`kept refs/swarm-runs/<n>-worker-<k>`);
    for a failure or `BLOCKED:` the reconciler note names it (a fault
    posts nothing, 7.7, and a question's post is the member's text alone), so the maintainer can read the work or
    continue from it; pruning these refs is the maintainer's. Collection
@@ -4249,7 +4180,7 @@ ran, whatever its end:
    a protected file renamed away is named by its old path too): any path
    matching `protected` (section 3), or the repository's declared
    `dockerfile` or its test services file (section 3, protected by
-   default, the services file from Step R3-3c; each matched as written,
+   default; each matched as written,
    whole), is the failure *protected path changed*, nothing is pushed,
    and the note names the paths, each once, in the diff's order. The rule
    covers what a push triggers as well as what a container holds: both
@@ -4261,7 +4192,7 @@ ran, whatever its end:
    `git clone --no-local --quiet --no-checkout <state>/git <run>/check`,
    `git -C <run>/check fetch --quiet --no-tags origin refs/swarm-runs/<n>-worker-<k>`
    (a clone copies only `refs/heads/*`, so the run's ref is fetched by
-   name, as Step 39's first check preparation showed),
+   name),
    `git -C <run>/check checkout --quiet --detach <fetched>`,
    `git -C <run>/check remote remove origin`, and `.git/logs/` and
    `.git/FETCH_HEAD` removed as in 7.1 step 3; then the check container
@@ -4278,7 +4209,7 @@ ran, whatever its end:
    <code>; the check did not run`` (or ``dependency step timed out after
    <timeout>; the check did not run``) with the tail of `<run>/deps.out`,
    so the reviewers and the maintainer tell dependencies that could not
-   be fetched from a test that failed (request F28). A dependency step
+   be fetched from a test that failed. A dependency step
    or check that cannot start is a swarm fault (7.7); one started with no
    end line and no container (its `apply` died) is started again. A
    failing check, or dependency step, is not a failure: its result is
@@ -4310,8 +4241,7 @@ ran, whatever its end:
    <reason>`), the worker launched without them, its check reporting the
    refusal if the head still holds it, and services that cannot start
    are the launch's fault. **A reviewer's run**, the adversary's or the
-   sympathetic reviewer's (7.9, Beside a reviewer; from Step R3-3 of the
-   plan implementing the 2026-11-19 swarm roadmap), gets them as a
+   sympathetic reviewer's (7.9, Beside a reviewer), gets them as a
    worker's does, read at the head it reviews, the commit its clone is
    of, on a network of its own named as its container (`services
    <role> up <service> …`), with its repository's `env` and then
@@ -4336,8 +4266,7 @@ ran, whatever its end:
    (`pushed <sha>`). When step 4's check passed (`exit 0`), Daisy then
    posts the commit status `swarm/check`, `success`, on the pushed head,
    `PostStatus(<name>, <sha>, swarm/check success, "#<n> worker run <k>:
-   <check> passed")` (section 12, The checks; Step T6 of the plan
-   implementing the 2026-11-19 swarm roadmap, decision
+   <check> passed")` (section 12, The checks; decision
    [187](swarm/decisions/0187-the-worker-check-as-a-commit-status.md)); a
    check that failed posts none, and a repository without a `check`
    posts none. A refused post is the warning `⚠ #<n> worker run <k>:
@@ -4345,11 +4274,9 @@ ran, whatever its end:
    <the forge's error>`, not a failure of the run, and is not tried
    again.
 
-**From R3** (7.9; step 4's classification and its one rerun built at
-Step R3-7 of the plan implementing the 2026-11-19 swarm roadmap, step
-1's kept start at Step R3-8, the clone's path at Step R3-9; decision
-[161](swarm/decisions/0161-a-check-failure-classified-before-anyone-sees-it.md)).
-In step 4, a check or dependency step that exited non-zero (not 125 to
+In step 4 (7.9; decision
+[161](swarm/decisions/0161-a-check-failure-classified-before-anyone-sees-it.md)),
+a check or dependency step that exited non-zero (not 125 to
 127) or timed out at the wall clock is classified once its services are removed, before step 5 and
 any post: a failure in packages the change does not touch, or whose
 output holds one of five infrastructure signatures while no package the
@@ -4373,9 +4300,8 @@ recorded without one, its argv's, else the persona's): `<model>
 <noreply@anthropic.com>` (anthropic), `<model> <noreply@openai.com>`
 (openai) or `<model> <noreply@x.ai>` (xai), the same whichever entry
 of the role, the persona, a fallback entry or a `by_label` entry, named
-the model; nothing declares it (section 3, `personas.<role>.co_author`,
-retired at Step CA of the plan implementing the 2026-11-19 swarm
-roadmap, decision [176](swarm/decisions/0176-the-co-author-is-the-models.md)). After the fetch (step 1),
+the model; nothing declares it (decision
+[176](swarm/decisions/0176-the-co-author-is-the-models.md)). After the fetch (step 1),
 each commit of `refs/heads/<base>..<fetched>` whose message
 lacks the line
 `Co-Authored-By: <co-author>` (the member committed with `--no-verify`
@@ -4383,14 +4309,12 @@ or changed its clone's hook) is reported, `⚠ #<n> worker run <k>: commit
 <short sha> has no Co-Authored-By: <co-author>` on stderr and `unstamped
 <sha>` in `<run>/result`, and is pushed as it is: a finding for the
 maintainer, never a failure, since a commit rewritten after the run would
-not be the one the member's report describes. Built with the worker's
-collection (Step 6 of the swarm build); the hook and the identity are
-Step 5's (7.1). A run with no commit past its `start`, one from kept
+not be the one the member's report describes. The hook and the
+identity are 7.1's. A run with no commit past its `start`, one from kept
 commits not yet on the branch among them, has none of its own to
-report: the kept run's collection reported its own (from Step R3-8).
+report: the kept run's collection reported its own.
 
-**The screenshots** (Step 38 of the plan remediating the 2026-11-15
-design review; decision [147](swarm/decisions/0147-screenshots-reach-the-pull-request-and-the-reviewers.md)). A worker may save screenshots of the
+**The screenshots** (decision [147](swarm/decisions/0147-screenshots-reach-the-pull-request-and-the-reviewers.md)). A worker may save screenshots of the
 pages its change alters under `/job/io/artifacts/` (7.4),
 `<run>/io/artifacts/` on the host, which the member wrote and Daisy
 reads as untrusted; without that directory nothing here is done. After
@@ -4508,8 +4432,8 @@ room for the block (7.5), then one blank line and the check block:
 `**Check:**`, the check's argv and the short head, `exit <code>`
 or `timeout after <timeout>` (or the dependency step's failure, step
 4), and the last 20 lines of `<run>/check.out` (`<run>/deps.out` for
-the dependency step's failure) in a fenced block (or `**Check:** none declared.`); as
-built, ``**Check:** `<check>` on <short sha>: exit <code>``, a blank
+the dependency step's failure) in a fenced block (or `**Check:** none declared.`); that
+is, ``**Check:** `<check>` on <short sha>: exit <code>``, a blank
 line, and the fenced tail.
 
 Each `Comment`, `Review` and `CreatePull` below that posts a text posts
@@ -4534,8 +4458,7 @@ continuations not yet posted there.
 | any role, `BLOCKED:` | the role's text, `Comment(m, <marked text>)` for the worker in `review-3-changes-requested` and the reviewers, `Comment(n, <marked text>)` for the others; `Comment(n, <reconciler note>)`; T22 for a worker and a reviewer; `Relabel(n, "", "swarm:blocked")` (T17) |
 | any run that ends without moving the issue on (a swarm fault, abandoned, stale, discarded with its pull request closed) | T22: `Relabel(n, <in-progress>, <home>)`, `<home>` `swarm:review-0-ready` for a reviewer and the run's label for a worker; nothing for the owner and the architect, whose launch writes no stage |
 
-From Step R6-B of the plan implementing the 2026-11-19 swarm roadmap (7.11, rule 6), the owner's batch
-collection, after its `CreateIssue` calls (a `BLOCKED:` run's included,
+The owner's batch collection (7.11, rule 6), after its `CreateIssue` calls (a `BLOCKED:` run's included,
 which makes none), acts on each `Triaged:
 #<f>: <why>` line (7.5) that names an open issue carrying
 `swarm:follow-up`: `Comment(f, <reconciler note: the owner's reason and
@@ -4549,7 +4472,7 @@ follow-up in its batch run <k>: <why>; proposed for it: "<title>", …`
 not posted again when it is the issue's newest comment; the close is
 recorded `triaged #<f>` in the run's result, so a retried collection
 makes neither again; `owner run <k>: follow-up #<f> closed (triaged)` on
-stdout. From Step FT-2 of the plan implementing the 2026-11-19 swarm roadmap, before the `Triaged:` lines, each
+stdout. Before the `Triaged:` lines, each
 `Retitled: #<f>: <title>` line (7.5), checked before the batch's first
 write, is `EditTitle(f, <title>)`, with `owner run <k>: follow-up #<f>
 retitled` on stdout; a retried collection sets the title again, which
@@ -4578,10 +4501,9 @@ reviews.` the first time a pull request reaches the limit, `Review round
 swarm:review-1-in-progress). Relabel the issue
 swarm:review-3-changes-requested for one more fix round or
 swarm:plan-0-posted to re-plan, then remove swarm:blocked.` the second
-and each later time (a note posted before Step 19 of the plan that
-clears the Deferred list says `a second time` in place of `again`, and
-one posted before Step 7 of the plan for the inbox requests F27–F35
-names the pull request `<name>#<m>`, unlinked; each is read as this
+and each later time (a note posted before 2026-11-13 says `a second
+time` in place of `again`, and one posted before 2026-11-14 names the
+pull request `<name>#<m>`, unlinked; each is read as this
 one; the pull request linked as section 5's block links it),
 or the refused merge's (section 12). `<label>` is the run's home, where
 T22 leaves it. When the maintainer moved the issue during the run off
@@ -4599,16 +4521,14 @@ an earlier round-limit note on this pull request whose text is not this
 run's; the architect's input after it (7.3, 7.4) follows from the
 current pull request being open, which needs no note at all.
 
-**The run's record** (Step 16b of the plan that clears the Deferred
-list). Every collection, whatever its outcome, ends in the run's record,
+**The run's record.** Every collection, whatever its outcome, ends in the run's record,
 made once, before the `outcome` line (`recorded`): a line in the swarm's
 journal and, when `<state>/home` names a Daisy home, a row in that
 home's metrics CSV, `<home>/metrics/metrics.csv` (the file `daisy
 metrics` summarizes, `docs/cli.md`). The row is of kind `swarm-run`:
 `when` the run's end, its end line's time (section 2; else its
-`started` line's, else the collection's), as a backfill dates it (from
-Step 7 of the plan implementing the 2026-11-19 swarm roadmap; before
-it, the collection's time); `plan_or_swarm` is `<owner>/<repo>`; `step_or_run` the run's directory
+`started` line's, else the collection's), as a backfill dates it;
+`plan_or_swarm` is `<owner>/<repo>`; `step_or_run` the run's directory
 name, `<n>-<role>-<k>`; `role`; `provider`, `model` and `effort` the
 run's `persona` line, the persona it was launched with (a run without
 the line, launched by an older Daisy or refused before its credential,
@@ -4618,25 +4538,24 @@ with no such argv the one `swarm.json` declares at the collection); `root_sha`
 `$DAISY_ROOT`'s `HEAD` and `home_sha` the home's, at the collection
 (each empty, with a warning, when git cannot say); `prompt_hash` the
 sha256 of `<run>/io/system.md`, so a change to a persona prompt, a
-prompt part (Step R3-13), the Task, the repository notes or praxis
+prompt part, the Task, the repository notes or praxis
 shows (each run's its own, the file's header line naming the run and its
-time, its first line until Step E1 and since then the line before
-`# Task`); `config_hash` (from Step R3-12b of the plan implementing the
-2026-11-19 swarm roadmap, decision
+time, its first line in a file written before 2026-11-21 and the line
+before `# Task` in one written since); `config_hash` (decision
 [165](swarm/decisions/0165-a-configuration-hash.md)) the sha256 of the configuration's text in
 that file, from its `# Persona` line up to the first block after its
 prompt parts (a line in a fenced block being neither): the role's
 prompt and its prompt parts under their headings (7.3), the text the
 maintainer configures, alike for every run of the role whatever its
 issue, stage or time, and empty when the file is missing or holds no
-such lines. That block is `# Task` in a `system.md` written before Step
-E1 of the plan implementing the 2026-11-19 swarm roadmap and `# Praxis`,
+such lines. That block is `# Task` in a `system.md` written before
+2026-11-21 and `# Praxis`,
 `# Repository notes: <name>` or `# Resources` since (7.3, The order),
 so one persona with its parts hashes alike in either order; the
-role's `# Output` block, between `# Persona` and the parts since the
-verdict fix (7.4, The output contract), is Daisy's text and is left
-out, its bytes cut from the region, so one persona with its parts
-hashes alike before and after the fix; `outcome` the run's;
+role's `# Output` block, between `# Persona` and the parts in a
+`system.md` written since (7.4, The output contract), is Daisy's text
+and is left out, its bytes cut from the region, so one persona with its
+parts hashes alike with the block or without it; `outcome` the run's;
 `review_rounds` a reviewer's `round` line, its round as section 6
 counts it at the launch; `review_effect` a reviewer's effect, the
 findings it raised that were fixed (decision [142](swarm/decisions/0142-a-reviews-effect-read-from-the-runs.md)): `0` for a review not
@@ -4645,8 +4564,7 @@ first line `VERDICT: approve`); for one requesting changes, the count
 of its `[blocking]` lines when its role's next posted review on the
 issue is on the same pull request, whatever round (its `round` line
 higher: the rounds counted on, the other reviewer having completed any
-round between alone, section 6; until Step R3-12 of the plan
-implementing the 2026-11-19 swarm roadmap, the next round only), on
+round between alone, section 6), on
 another head (its `start` line another commit) and approves, `0` when
 that review is on the same head or requests changes again, and empty,
 unknown, while no next review is collected, when the run has no `round`
@@ -4666,7 +4584,7 @@ out.md that cannot be read); `tokens_in`, `tokens_out`, `tokens_cached` and
 `cost_reported` the `cost` line's `<in>`, `<out>`, `cached <c>` and
 `<usd>`, each empty when the run has none, and the cost empty,
 never `0`, when it is `-`, or when it is `0` in a result with no
-`persona` line (launched before Step 16b, when a cost the CLI did not
+`persona` line (launched before 2026-11-12, when a cost the CLI did not
 report was written `0`: codex's always); `tokens_total` `<in>` and
 `<out>` added; `cost_estimated` those tokens at the model's list price
 (section 9's table), the `cached <c>` at the model's cached rate and
@@ -4679,8 +4597,8 @@ counted as `metrics add` counts a step's (`git diff --numstat -z -M`),
 and that range (a range the mirror cannot diff, its commits gone, leaves
 the cells empty, warns `⚠ #<n> worker run <k>: lines not counted:
 <reason>` and adds `lines not counted` to the notes); `notes` `#<n>`
-(the batch's `batch`) and its turns (a row recorded before Step 28 of
-the plan remediating the 2026-11-15 design review also has, with a
+(the batch's `batch`) and its turns (a row recorded before 2026-11-16
+also has, with a
 `cached <c>`, `<c> cached input`, which no column then held). The CSV
 takes no second row for a run but one superseding it: the row is
 appended only when the
@@ -4747,12 +4665,7 @@ notes' index does not list it, and Drift does not compare it. The
 maintainer's clone falls behind the default branch at each pass that
 collects a run, as it does with `notes`: pull before pushing.
 
-**The job's workspace** (R1, built:
-`texts/` at Step R1-1 of the plan implementing the 2026-11-19
-swarm roadmap, `plan.md`, `builder.md`, the slices' `slice.md` and
-the builder plan's secret check, built at Step R1-2, the slices'
-`kept` and `rounds/` and `checks/`, built at Step R1-3, and the replay
-of a job in flight, built at Step R1-4; 7.8). The
+**The job's workspace** (7.8). The
 collection of a run on an issue writes the
 job's workspace,
 `<state>/jobs/<n>/`, at the steps 7.8's table names: a member's text to
@@ -4773,7 +4686,7 @@ A step's write is checked and skipped when the file already holds what
 it would write, as a forge step is, so a collection retried writes each
 once; a file of `texts/`, `rounds/` or `checks/` that is there is never
 rewritten (7.8). The workspace changes no step above and no forge write: the
-outcome, the posts, the notes and the record are as before.
+outcome, the posts, the notes and the record are as above.
 
 ### 7.7 Failure paths
 
@@ -4802,9 +4715,9 @@ honest word among the nine, and none for a row that is no stop.
 | Docker's own exit | fault | the exit status of `docker run` is 125–127 (a missing image, a command that cannot run) | `exited <code> <time>`, `fault: exit <code>` | T22 only | `environment` |
 | prompt refused | fault | 7.1 step 2: a prompt file read back differs from what was rendered, or a heading field is empty; or, for the architect and the worker, the installed root's praxis or testing skill cannot be read (7.3) | `launch-failed <time>`, `fault: prompt: <file>: <differs\|empty field>`, or `fault: prompt: system.md: <the read's error>` | none, as a launch that fails | `environment` |
 | resource refused | fault | 7.1 step 3: a `resources` entry or a reference's path, read at the pass's commit, fails section 3's checks there (a path removed in the pushed head, say, or a pin the fetch did not bring) | `launch-failed <time>`, `fault: swarm.json: resources[<i>]: <problem>` | none, as a launch that fails | `environment` |
-| clone failed | fault | 7.1 step 3: the clone from the mirror, the worker's `checkout -b` or a step of the clone's preparation fails (a branch gone from the mirror, say; no mount point is in a clone since Step R1-5 of the plan implementing the 2026-11-19 swarm roadmap, so a product's tree can no longer refuse one) | `launch-failed <time>`, `fault: clone: <git's error>` | none, as a launch that fails | `environment` |
+| clone failed | fault | 7.1 step 3: the clone from the mirror, the worker's `checkout -b` or a step of the clone's preparation fails (a branch gone from the mirror, say; no mount point is in a clone, so a product's tree cannot refuse one) | `launch-failed <time>`, `fault: clone: <git's error>` | none, as a launch that fails | `environment` |
 | slot refused | fault | 7.1 step 4: `<slot>/auth.json` is not a regular file, or the slot has no login (absent or empty) | `launch-failed <time>`, `fault: slot <provider>/<j>: auth.json is not a regular file` or `fault: slot <provider>/<j>: no login; run '<login>'` (section 3, Secret values: `CODEX_HOME=<slot> codex login -c cli_auth_credentials_store=file`, `GROK_HOME=<slot> grok login --device-auth`) | none, as a launch that fails | `environment` |
-| provider authentication or quota | fault | `Report.Fault` (section 9): `claude`'s JSON result with `is_error` true, or an error event in `codex`'s stream, whose message names authentication, a quota, a rate limit or the credit (`claude`'s `out of usage credits` among them, built at Step SF-2 of the plan implementing the 2026-11-19 swarm roadmap). The fields and messages are *to confirm at Step 28*: Step 39 met no such error (checklist item 2) | `exited <code> <time>`, `fault: provider: <message>` | T22 only | `capacity` for a limit, a quota or the credit; `environment` for the sign-in |
+| provider authentication or quota | fault | `Report.Fault` (section 9): `claude`'s JSON result with `is_error` true, or an error event in `codex`'s stream, whose message names authentication, a quota, a rate limit or the credit (`claude`'s `out of usage credits` among them). The fields and messages are *to confirm* | `exited <code> <time>`, `fault: provider: <message>` | T22 only | `capacity` for a limit, a quota or the credit; `environment` for the sign-in |
 | the wait fails | fault | waiting on a started container returns an error | `exited -1 <time>`, `fault: wait: <error>` (a check's: `fault: check: wait: <error>`; a dependency step's: `fault: deps: wait: <error>`) | T22 only | `environment` |
 | check cannot start | fault | the check container's launch fails or exits 125–127 | `fault: check: <error>` (`fault: check: exit <code>`) | T22 only | `environment` |
 | test services cannot start | fault | 7.6, step 4: a test service's `docker run --detach` fails (an image not on the host: `--pull never`), or its network's creation does | `fault: services: <service>: <docker's first line of error>` (`fault: services: network <net>: …`); for a worker's or a reviewer's, at its launch, after `launch-failed <time>` | T22 only; what was made of them removed by the collection (`services <worker\|adversary\|sympathetic\|check> down`) | `environment` |
@@ -4813,8 +4726,8 @@ honest word among the nine, and none for a row that is no stop.
 | timeout | work | the wall clock fires (`docker stop` sent) | `timeout <time>`, `failed: timeout after <timeout>` | T17: reconciler note, T22, `Relabel(n, "", "swarm:blocked")` | empty |
 | non-zero exit | work | any other non-zero exit status of `docker run` | `exited <code> <time>`, `failed: exit <code>` | T17 | empty |
 | no output | work | 7.5 | `failed: no output` | T17 | empty |
-| bad verdict | work | 7.5 | `failed: bad verdict`; for an approval without a claim's `[checked]` line (R6-E), `failed: bad verdict: no [checked] line for claim <n>, …`; for a `[blocking]` line naming no kind of the list (R6-E), `failed: bad verdict: a [blocking] line names no kind of the Task's list: <the line>` | T17, the note naming the reason | empty |
-| off its stage (architect, owner; Step S12 of the plan implementing the 2026-11-19 swarm roadmap) | work | 7.5: an architect's `STANDS:` off `swarm:plan-1-accepted` and outside a question run, an architect's or owner's `QUESTION:` outside a question run | `failed: <word> off its stage`, `<word>` `STANDS:` or `QUESTION:` | T17, the note naming the word | empty |
+| bad verdict | work | 7.5 | `failed: bad verdict`; for an approval without a claim's `[checked]` line, `failed: bad verdict: no [checked] line for claim <n>, …`; for a `[blocking]` line naming no kind of the list, `failed: bad verdict: a [blocking] line names no kind of the Task's list: <the line>` | T17, the note naming the reason | empty |
+| off its stage (architect, owner) | work | 7.5: an architect's `STANDS:` off `swarm:plan-1-accepted` and outside a question run, an architect's or owner's `QUESTION:` outside a question run | `failed: <word> off its stage`, `<word>` `STANDS:` or `QUESTION:` | T17, the note naming the word | empty |
 | bad slices (architect; a worker whose slice's repository no longer resolves, or whose continued pull request's repository the revised plan no longer names) | work | 7.5; 7.1 step 2, before the launch (`launch-failed <time>`) | `failed: bad slices: <slice numbers>` | T17, the note naming the slices | `plan` |
 | no commits (worker, but for the answer without a commit, 7.5, and a start at kept commits not yet on the slice's branch, which has those to push, 7.9, The classification) | work | 7.6 | `failed: no commits` | T17 | empty |
 | protected path changed (worker) | work | 7.6 | `failed: protected path changed: <paths>` | T17, the note naming the paths | `scope` |
@@ -4822,11 +4735,11 @@ honest word among the nine, and none for a row that is no stop.
 | push rejected (worker) | work | 7.6 | `failed: push rejected` | T17 | empty |
 | the clone reaches outside itself (worker) | work | 7.6 | `failed: the clone reaches outside itself: <what>` | T17 | empty |
 | fetch failed (worker) | work | 7.6, step 1: the run's second failed fetch in a row from its clone, whatever the run's end (a fault too); the first is the pass's error, retried | `fetch failed: <error>` for each, then `failed: fetch: <error>` (the second's), unless the run failed already | T17, the note naming the error; a run that failed already names its own failure, then `Its commits could not be fetched from its clone: <error>.` | `environment` |
-| check environment (worker; R3, built at Step R3-7: 7.9) | work | 7.6, step 4: the check, or the dependency step, failed in packages the change does not touch, or with an infrastructure signature and no touched package failing (for a Go head, beside a failing package it names; a dependency step's by a signature whatever the head), and failed so again on its one rerun | `check rerun: <reason>`, the rerun's lines, then `failed: check environment: <reason>`; `kept refs/swarm-runs/<n>-worker-<k>` | T17, the note naming the reason; nothing pushed, nothing posted on the pull request | `environment` |
-| merge check failed (*R2* (12.1, rule 3), *built at Step R2-B*) | work | the merge queue's check on the commit that merges the approved head into `base` fails, after 7.9's one rerun of a classified failure | `<state>/runs/<n>-merge-<k>/result`: `merge <name> <head> into <base sha> at <merge sha>`, the check's lines, `failed: merge check: <exit code, timeout or the refusal>`, `held` when it failed while the pair reviewed the head (sent back at the approval, then `sent back`), `collected` | T32: the note on the pull request naming `checks/<merge sha>.log`; no block | none: no member ran, no metrics row |
-| merge check environment (*R2* (12.1, rule 3), *built at Step R2-B*) | work | as a worker's *check environment*, on the merge check | `check rerun: <reason>`, the rerun's lines, `failed: check environment: <reason>` | T17 beside `swarm:review-2-approved`, the note naming the reason; nothing posted on the pull request | none: no member ran |
-| main check failed (*R2* (12.1, rule 4), *built at Step R2-C*) | — | the check on a commit of `base` whose tree no check has passed fails | `<state>/runs/0-main-<k>/result`: `main <name> <sha> tree <tree>`, the check's lines, `failed: main check: <…>` | `base` red: the repository's worker launches held but the fix's; the note on the breaking job's issue when it is open, else the owner's batch released | none: no member ran |
-| main check environment (*R2* (12.1, rule 4), *built at Step R2-C*) | — | as a worker's *check environment*, on the main check | `check rerun: <reason>`, the rerun's lines, `failed: check environment: <reason>` | `base` unchecked: a line `<name> <sha>` in `<state>/main-unchecked`, `main unchecked <name>` in `status` and notify; no note, no block | none: no member ran |
+| check environment (worker; 7.9) | work | 7.6, step 4: the check, or the dependency step, failed in packages the change does not touch, or with an infrastructure signature and no touched package failing (for a Go head, beside a failing package it names; a dependency step's by a signature whatever the head), and failed so again on its one rerun | `check rerun: <reason>`, the rerun's lines, then `failed: check environment: <reason>`; `kept refs/swarm-runs/<n>-worker-<k>` | T17, the note naming the reason; nothing pushed, nothing posted on the pull request | `environment` |
+| merge check failed (12.1, rule 3) | work | the merge queue's check on the commit that merges the approved head into `base` fails, after 7.9's one rerun of a classified failure | `<state>/runs/<n>-merge-<k>/result`: `merge <name> <head> into <base sha> at <merge sha>`, the check's lines, `failed: merge check: <exit code, timeout or the refusal>`, `held` when it failed while the pair reviewed the head (sent back at the approval, then `sent back`), `collected` | T32: the note on the pull request naming `checks/<merge sha>.log`; no block | none: no member ran, no metrics row |
+| merge check environment (12.1, rule 3) | work | as a worker's *check environment*, on the merge check | `check rerun: <reason>`, the rerun's lines, `failed: check environment: <reason>` | T17 beside `swarm:review-2-approved`, the note naming the reason; nothing posted on the pull request | none: no member ran |
+| main check failed (12.1, rule 4) | — | the check on a commit of `base` whose tree no check has passed fails | `<state>/runs/0-main-<k>/result`: `main <name> <sha> tree <tree>`, the check's lines, `failed: main check: <…>` | `base` red: the repository's worker launches held but the fix's; the note on the breaking job's issue when it is open, else the owner's batch released | none: no member ran |
+| main check environment (12.1, rule 4) | — | as a worker's *check environment*, on the main check | `check rerun: <reason>`, the rerun's lines, `failed: check environment: <reason>` | `base` unchecked: a line `<name> <sha>` in `<state>/main-unchecked`, `main unchecked <name>` in `status` and notify; no note, no block | none: no member ran |
 | abandoned | — | a pass finds a run not its own with `started`, no end line, no container by the run's name (the `apply` that started it died) and no `<run>/io/exit` that is a regular file holding a number (7.2), whatever `out.md` holds: an empty or partial `out.md` of a member killed mid-run is never read; a run launched before the mark (its `argv` without the `sh -c` line) by no `<run>/io/out.md` that is a regular file (7.5) | `abandoned <time>`; for a worker, 7.6 steps 1 and 2 (`fetched <sha>`, and `kept refs/swarm-runs/<n>-worker-<k>` when it has commits; a fetch that fails with git's error is recorded, `fetch failed: <error>`, and is the pass's error, retried at the next pass as a worker run's is; a clone that reaches outside itself or holds no branch, or a second failed fetch in a row, keeps nothing, with `⚠ #<n> worker run <k>: abandoned; commits not kept (<reason>)`, `⚠ #<n> architect run <k>: pull <name>#<m>'s repository is not in repos; its head is not cloned` (section 7.4), `⚠ qa: <name>'s <base> no longer holds <short sha>, the commit the last exploration explored (it was force-pushed): its merges are counted from the branch's start` (section 6, The QA trigger; once a process) on stderr, and the run is collected); then T22's `relabelled <in-progress> <home>`, `outcome abandoned`, `collected` (a T22 refused leaves the run uncollected, retried at the next pass) | T22 only; the role rule relaunches at run k+1 | none: no stop, the role relaunched |
 | ended | — | a pass finds a run not its own with `started`, no end line, no container by the run's name and a `<run>/io/exit` that is a regular file holding a number (a run launched before the mark: a `<run>/io/out.md` that is a regular file): its member finished after the `apply` that started it died, whose `docker run` took the streams with it | `ended <time>`, with the status `exit` holds read as `docker run`'s (125–127 `fault: exit <code>`, any other non-zero `failed: exit <code>`), then the collection of 7.6 from `out.md`: no `cost` line, and a provider's fault the lost standard output reported is not seen | as the run's collection (posted, blocked, failed, stale or discarded) | as the run's collection |
 | orphan over time | — | a pass finds a container by the run's name, the run not its own, `started` more than `timeout` ago | `docker stop --time 30 <name>` sent; then abandoned as above, whatever `out.md` holds | as abandoned | as abandoned |
@@ -4834,67 +4747,33 @@ honest word among the nine, and none for a row that is no stop.
 | orphan dependency step over time | — | as an orphan check, the container `daisy-swarm.<owner>.<repo>.<n>.deps.<k>` and its `deps started` | `docker stop --time 30 <name>` sent; `deps timeout <time>`; the collection then proceeds as after a dependency step that timed out (7.6, step 4) | as the run's collection | as the run's collection |
 | stale (reviewer) | — | 7.6: the pull request's head moved during the run | `stale <sha>`, `outcome stale`, `collected` | T22 only; relaunched on the new head | none: no stop |
 | discarded | — | 7.6: the issue was closed, or the run's pull request is no longer open | `outcome discarded`, `collected` | T22 only, when the pull request closed; none for a closed issue | none: no stop |
-| the batch run, any work failure above, *proposed nothing* (or *title over 200 characters*, 7.5), or the owner's *bad Retitled line* (7.5, from Step FT-2 of the plan implementing the 2026-11-19 swarm roadmap) | work | as above | as above | none: `<state>/owner-held` written, the QA's `<state>/qa-held` | as above; *proposed nothing* empty |
+| the batch run, any work failure above, *proposed nothing* (or *title over 200 characters*, 7.5), or the owner's *bad Retitled line* (7.5) | work | as above | as above | none: `<state>/owner-held` written, the QA's `<state>/qa-held` | as above; *proposed nothing* empty |
 | a job's file Daisy cannot use | — | pass step (5), before the role rule (the replay of a job without `built`, 7.8, Rollout, and the read of its `plan.md`, 7.8, Daisy's own reads), at a launch (a worker's: its slice's `kept`, the kept run's `<run>/result` and the architect's texts in `texts/`, 7.8, The start; every role's on an issue: the files `# Job` reads and the member texts its prompt shows, 7.8, The prompt), and the merge step (its read of the plan, `plan.md`, 7.8, Daisy's own reads): a file of one of the job's runs (`<run>/result`, `<run>/io/out.md`, `<run>/io/builder.md`) or of its workspace that is there and cannot be read; never a forge's read, a mirror's git error or a write, which are the pass's | none: the block is a pass's, no run's | T17 beside its stage, `swarm:question` cleared, and the reconciler's note, marked with the run's number, `Daisy cannot use <file>: <cause> (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/<n>/, which the replay writes again; then remove swarm:blocked to resume.` and the maintainer's mention (`<file>` from `<state>`, `<cause>` the read's error without its path), not posted again when the issue holds it; no `built` written, nothing launched or merged for the issue, and the pass goes on with the others | none: no metrics row |
 | a forge or git error while collecting | — | 7.6 | the steps done so far; no `collected` | none further this pass; retried at the next (`--once`: exit 1) | none: no record until the collection ends |
 
-*R4* (7.10; built at Steps R4-A to R4-C of the plan implementing the 2026-11-19 swarm roadmap, each part as it says): the rows change thus. *Provider authentication or quota*
-(built at Step R4-A of the plan implementing the 2026-11-19 swarm
-roadmap): a
-fault for a limit, a quota or the credit (cause `capacity`) writes its
+Capacity and the deadline (7.10) add to these rows. *Provider
+authentication or quota*: a fault for a limit, a quota or the credit (cause `capacity`) writes its
 line to `<state>/capacity`, the role launched next on its next
 available entry, and counts towards no pause, which two faults in a
 row take only when neither is a capacity fault (rule 1). *Timeout*: the
 deadline is the run's `deadline` line, enforced by whichever `apply`
-holds the run (built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap), and the T17 note posts the output
-the member had written (rule 5, built at Step R4-C of that plan). *Ended*: a run whose container is gone and whose
+holds the run, and the T17 note posts the output
+the member had written (rule 5). *Ended*: a run whose container is gone and whose
 `<run>/io/exit` is written is collected by any `apply` with its stdout from
 `<run>/io/stdout`, its cost and its provider's fault read (rule 2), and is
-*exited*, not *ended*, once launched by the build (built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap); *orphan over time*
-is a timeout of the run's own. Runs launched before the build are
-collected by the rows as they read.
+*exited*, not *ended*, when launched since 2026-11-22; *orphan over
+time* is a timeout of the run's own. Runs launched before 2026-11-22
+are collected by the rows as they read.
 
 ### 7.8 The job's workspace
 
-*Built* (specified at Step 9 of the plan implementing the 2026-11-19
-swarm roadmap, R1; decision
-[158](swarm/decisions/0158-the-jobs-workspace-is-the-memory.md); its
-run's folder and its builder plan as revised at that step's stop, decision
-[159](swarm/decisions/0159-one-folder-per-run-and-the-builder-plan.md)). The
-steps that built it each kept the thread path working, each run given
-its thread so far (7.3), until the last switched the members over
-(R1-10), so that no member read from two memories half built. **Built**
-(Steps R1-1 to R1-10 of the plan implementing the 2026-11-19 swarm
-roadmap): `texts/` (R1-1); `plan.md`, `builder.md` and each
-slice's `slice.md` with the builder plan itself (R1-2: the architect's
-texts that ask for a plan ask for it, 7.4, and its collection reads,
-checks and writes it); and each slice's `kept` and `rounds/` and
-`checks/` (R1-3, the secret check reading a failed check's whole
-output), each written at collection as its row below says and read by
-nothing but `kept` by the worker's launch (R1-8), `plan.md` and
-`texts/` by Daisy's own reads (R1-9) and the files `# Job` points to
-by the launch that summarises them (R1-10), no post changed by them; and the Rollout's replay, its `built`
-marker, the block of a plan taken cut and `swarm merge`'s refusal
-(R1-4), and the block of a job whose file Daisy cannot use (R1-4b),
-what it writes read by the replay and the
-refusal, which read `built` and an architect's plan in `texts/`, and by
-Daisy's own reads (R1-9); the
-run's folder (R1-5, with the persona prompts' defaults at R1-6); and the
-mount and the open branches (R1-7), the workspace mounted at
-`/job/memory` and `branches.md` written for the roles that read it; and the start
-(R1-8), each worker run's clone started where The start, below, says,
-with `slices/<s>/kept` read at its launch; and Daisy's own reads (R1-9), `plan.md` and
-`texts/` read past a text's first lines, below, with the in-memory
-build of the plan that `status` and `swarm merge` read; and the
-prompt's pointers (R1-10), `# Job` and `# Repository`'s workspace line,
-the accepted plan's pointer in `# Thread`, the worker's reports and
-the latest round's reviews left to the workspace, `# Direction` from
-the plan's newest basis, and the Task texts' slice sentence, The
-prompt, below; and the prompt's reads (R1-10b), every member text a
-prompt shows read from `texts/`, decision 148's copies and its Task
-sentence retired; `amendments/` is built at Steps O7-B1 and O7-B4 of
-that plan, as decision
-[191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md) (R5(c), section 6, The amendment) specifies.
+Decision
+[158](swarm/decisions/0158-the-jobs-workspace-is-the-memory.md)
+specifies the job's workspace, decision
+[159](swarm/decisions/0159-one-folder-per-run-and-the-builder-plan.md)
+its run's folder and its builder plan, and decision
+[191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md)
+its `amendments/` (section 6, The amendment).
 
 **The principle.** Members have no memory, but each job has a workspace
 Daisy keeps, and the forge thread is its human record: its posts may be
@@ -4930,12 +4809,12 @@ machine's, as the mirrors are: a swarm moved to another machine takes
 | File | Holds | Written | Read by |
 |---|---|---|---|
 | `plan.md` | the accepted plan whole (7.3: the architect's newest plan on the issue), as the architect wrote it, its run's `out.md`; then each amendment collected since it, in the order collected, each under a heading of its own, `## Amendment <a>: <role> run <k>, <time>` | at the collection of an architect's run whose text is a plan (7.5: beginning none of `BLOCKED:`, `QUESTION:`, `ANSWER:`, `AMENDMENT:` and `STANDS:`, and not a question run's answer), before its post, rewritten with no amendment at each new plan (a run that fails, its plan's slices bad or a secret in its `out.md` or its builder plan, writes none); at the collection of an amendment, rewritten with it last | the worker, the reviewers, the architect revising, the owner; Daisy: the slices and their repositories (7.5), the plan gate's note |
-| `builder.md` | the builder plan (The builder plan, below): the plan consolidated for the builder, a `## Slice <s>` section per slice, whole as the architect wrote it to its run's `<run>/io/builder.md`; absent while no run since the accepted plan wrote one | at the collection of an architect's run whose text is a plan, with `plan.md`: its builder plan, or, when it wrote none, the file removed, so that no builder plan outlives its plan (a `builder.md` that is not a regular file, read as `out.md` is, 7.5, or holds only whitespace is none); at the collection of a later architect run that re-issues it (an amendment's, R5), replaced whole; never edited or appended to | the worker, the reviewers, the architect revising (each slice by its `slice.md`); Daisy: the plan gate's note names it and its size (section 5) |
-| `amendments/<a>.md` | each amendment's text as collected, `<a>` counted from 1 over the job's life, so no file is rewritten; `plan.md` applies those collected since the accepted plan. An amendment is the text, as posted, beginning `AMENDMENT:`, of the architect's run on a pending amendment request or of its answer to a question that changes the plan (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md), written since Steps O7-B1, the answer's, and O7-B4, the request's, of the plan implementing the 2026-11-19 swarm roadmap; the heading's `<time>` the collection's, recorded in the run's result as `amended <a> at <time>` before the files are written, so a collection retried writes the same amendment) | at the collection of the run whose text it is, before its post | as `plan.md`, which holds them |
+| `builder.md` | the builder plan (The builder plan, below): the plan consolidated for the builder, a `## Slice <s>` section per slice, whole as the architect wrote it to its run's `<run>/io/builder.md`; absent while no run since the accepted plan wrote one | at the collection of an architect's run whose text is a plan, with `plan.md`: its builder plan, or, when it wrote none, the file removed, so that no builder plan outlives its plan (a `builder.md` that is not a regular file, read as `out.md` is, 7.5, or holds only whitespace is none); at the collection of a later architect run that re-issues it (an amendment's), replaced whole; never edited or appended to | the worker, the reviewers, the architect revising (each slice by its `slice.md`); Daisy: the plan gate's note names it and its size (section 5) |
+| `amendments/<a>.md` | each amendment's text as collected, `<a>` counted from 1 over the job's life, so no file is rewritten; `plan.md` applies those collected since the accepted plan. An amendment is the text, as posted, beginning `AMENDMENT:`, of the architect's run on a pending amendment request or of its answer to a question that changes the plan (section 6, The amendment; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md); the heading's `<time>` the collection's, recorded in the run's result as `amended <a> at <time>` before the files are written, so a collection retried writes the same amendment) | at the collection of the run whose text it is, before its post | as `plan.md`, which holds them |
 | `slices/<s>/slice.md` | slice s's item under the plan's `## Steps`, whole (its numbered line and the lines under it to the next slice line or the section's end, 7.5, the slices; for the one slice of a plan without slice lines, the whole `## Steps` section), then, after an empty line, its section of `builder.md`: the lines from the first heading `## Slice <s>`, alone or followed by a character that is not a digit, to the next line beginning `## `, each outside a fenced block as the slice lines are; the step alone when there is no builder plan or it has no section for s. Empty lines at either end of each part are dropped, and a `\r` before a line's end, as the plan's other reads drop it | with `plan.md`, and again whenever `builder.md` is replaced, for each slice the plan declares (none for a job with no plan, the fast lane); the directory of a slice a new plan no longer declares is left as it is | the worker (its slice), the reviewers (the current pull request's), the architect |
 | `slices/<s>/kept` | one line, `<n>-worker-<k> <sha>`: the slice's newest worker run, by its end, whose commits Daisy holds and may be built on, and the commit fetched from it; absent while no run of the slice has one | at the collection of each worker run on slice s whose fetched commit is past its `start` (7.6, step 1), whatever its outcome: pushed (the commit then the branch's), failed, blocked, a question, a fault or abandoned (its run ref kept, 7.6 step 2); never for commits that failed the secret check or changed a protected path, which no run builds on (their ref stays for the maintainer, as now): step 2 makes step 3's two checks again before it writes `kept`, so the commits of a run that ended before step 3 (blocked, a question, a fault, abandoned, or failed earlier) are checked too, and a hit leaves `kept` as it was, the run's own failure, if any, unchanged | the worker's launch, for its start (The start, below); the worker and the architect, in `# Job` |
-| `slices/<s>/rounds/<r>.md` | review round r of the slice's pull request, in the form below: its head, its reviews' findings, and the changes since the round before. `<r>` counts the slice's completed rounds from 1, in the order they completed (a round completes with the first review after which the pair is complete on it, section 6: the adversary's request for changes, or the review that gives it both roles), over the life of the slice's pull requests (a plan revision does not start it again, as it starts the Task text's `This is round <r>`, 7.4, nor does a new pull request on the slice's branch after one closed), so no file is rewritten | at the collection of the review that completes the round, on the head as it stands (section 6: the adversary's request for changes, or the sympathetic reviewer's review after the adversary approved), whose collection makes T9, T10 or T11 (section 5); the round's reviews are written to `texts/` with it and not before, so that a reviewer never finds its pair's review of the round it reviews (a review whose round never completes: the `texts/` row) | the worker (the latest), the reviewers (those before the current round; R6's later rounds review the changes since the last from here), the architect (every round) |
-| `checks/<sha>.log` | for a head `<sha>` whose check failed (it exited non-zero or timed out, its dependency step failed, or its test services file was refused, 7.6, step 4): the `# Check` line (7.3), then, after an empty line, the whole output as the step wrote it, `<run>/check.out`, `<run>/deps.out` for the dependency step's failure, or the refusal's reason | at the collection of the worker run whose check it is, after step 4 (*R2*, 12.1, rule 3 and The red main, built at Steps R2-B and R2-C: also at the collection of a merge check that failed, its `# Check` line naming the merge, and of a main check that failed, in the workspace of the breaking job when it is open), once the whole output has passed the secret check (a hit writes none, and is the failure 7.6 names); from R3 (7.9, built at Step R3-7), of a classified failure run again the rerun's alone, and none for a run that failed *check environment*, which no worker or reviewer sees | the worker, the reviewers and the architect, by the pointer in `# Job` |
+| `slices/<s>/rounds/<r>.md` | review round r of the slice's pull request, in the form below: its head, its reviews' findings, and the changes since the round before. `<r>` counts the slice's completed rounds from 1, in the order they completed (a round completes with the first review after which the pair is complete on it, section 6: the adversary's request for changes, or the review that gives it both roles), over the life of the slice's pull requests (a plan revision does not start it again, as it starts the Task text's `This is round <r>`, 7.4, nor does a new pull request on the slice's branch after one closed), so no file is rewritten | at the collection of the review that completes the round, on the head as it stands (section 6: the adversary's request for changes, or the sympathetic reviewer's review after the adversary approved), whose collection makes T9, T10 or T11 (section 5); the round's reviews are written to `texts/` with it and not before, so that a reviewer never finds its pair's review of the round it reviews (a review whose round never completes: the `texts/` row) | the worker (the latest), the reviewers (those before the current round; later rounds review the changes since the last from here), the architect (every round) |
+| `checks/<sha>.log` | for a head `<sha>` whose check failed (it exited non-zero or timed out, its dependency step failed, or its test services file was refused, 7.6, step 4): the `# Check` line (7.3), then, after an empty line, the whole output as the step wrote it, `<run>/check.out`, `<run>/deps.out` for the dependency step's failure, or the refusal's reason | at the collection of the worker run whose check it is, after step 4 (also at the collection of a merge check that failed, its `# Check` line naming the merge, and of a main check that failed, in the workspace of the breaking job when it is open: 12.1, rule 3 and The red main), once the whole output has passed the secret check (a hit writes none, and is the failure 7.6 names); of a classified failure run again (7.9), the rerun's alone, and none for a run that failed *check environment*, which no worker or reviewer sees | the worker, the reviewers and the architect, by the pointer in `# Job` |
 | `texts/<n>-<role>-<k>.md` | each member text Daisy posts for the job, on the issue or one of its pull requests, whole, as Daisy would post it uncut: the run's `out.md` (an answer with the `ANSWER:` Daisy adds, 7.5), then what Daisy writes after it (a worker's check block) | at the collection that posts it, once its secret check has passed and before its post; a review's with its round, above, and a review whose round can no longer complete (before its pair's other review of that head was collected, the pull request's head moved, the pull request was reopened by an answer without a commit or the maintainer's comment, section 6, or it was closed or merged) at the first collection on the issue after that, whatever its role, but for a fault's or an abandoned run's, which post nothing, read from its run's `out.md` as its collection posted it, since no review can then complete its round; a job closed first keeps such a review in its run's `out.md` alone, and a collection writes none whose `out.md` is gone (its run pruned, or collected on another machine), which only a replay takes from its post (Rollout, below) | every role: a member text a prompt shows is read from here, never from its post (The prompt, below); Daisy's own reads of a text past its first lines (7.5) |
 | `built` | nothing: an empty file, whose presence says the workspace is built, its job's runs replayed (Rollout, below) | by the replay alone, last, once every file it writes is written and the issue blocked when its plan is taken cut, so that a replay interrupted is made again whole at the next pass; for a new issue, by its replay over no run before its first launch | `apply`'s pass, which replays a job without it; `swarm merge`, which refuses a job without it, or without its `plan.md`, whose plan the replay would take cut (Rollout; Daisy's own reads); `status` and the verbs that read the workspace, which build it in memory without it |
 
@@ -4947,14 +4826,12 @@ may no longer have (a replay taking the text from its cut post). The
 other files are rewritten as their rows say, the newest writer's
 standing.
 
-**The CI job's log** in `checks/<sha>.log` is later work: the forge
-seam reads a head's checks as each context's state and URL (`Status`,
+**The CI job's log** is not in `checks/<sha>.log`: the forge seam
+reads a head's checks as each context's state and URL (`Status`,
 section 10), not a job's log, which the forge does not serve to the
-member (request F42's #155). A read of a failed job's log is specified
-with section 10 when it is built; until then the file holds Daisy's
-check alone, and R3's one declared environment (the worker's run,
-Daisy's check and CI in one image and one make target) makes Daisy's
-check's output the CI's.
+member. The file holds Daisy's check alone, and the one declared check
+environment (7.9: the worker's run, Daisy's check and CI in one image
+and one make target) makes Daisy's check's output the CI's.
 
 **The open branches**, `branches.md`, are the run's view, not the job's
 memory: other jobs' pushes and merges change them, which no collection
@@ -5024,11 +4901,10 @@ r > 1 text has a reviewer make, `git diff --name-only -z
 refs/heads/<base>...<sha> | xargs -0 -r git diff <sha'>..<sha> --`, run
 in the mirror, so what a merge of `<base>` brought in is left out.
 
-**The start** (built at Step R1-8 of the plan implementing the
-2026-11-19 swarm roadmap, the worker's `# Job` line at Step R1-10). The maintainer's ruling of 2026-11-19: the next worker
+**The start.** The maintainer's ruling of 2026-11-19: the next worker
 run of a slice starts from the last run's kept commit unless the
 architect's answer or the maintainer's unblock says start from base,
-and nothing discards kept work automatically; at the stop of Step 9, a
+and nothing discards kept work automatically; and, later that day, a
 revised plan's word resets it as an answer's does. A worker run on slice s,
 whether it starts the slice or continues its open pull request, starts
 from:
@@ -5059,7 +4935,7 @@ from:
    that newer work is not overwritten; the prompt names the kept
    commit, which stays in the mirror.
 
-What the rule reads, where the ruling leaves it open (Step R1-8): the
+What the rule reads, where the ruling leaves it open: the
 kept run's end is its result's end line (section 2), and an entry
 created in the second it ended counts as since, since the forge's times
 have whole seconds; a kept run with no end Daisy can read (its run
@@ -5087,13 +4963,12 @@ open, `- Start: the pull request's head <short sha> (Start: base, …);
 request's head <short sha>, which moved past worker run <k>'s kept
 commits <short sha>`.
 
-**The run's folder** (built at Step R1-5 of the plan implementing the
-2026-11-19 swarm roadmap, `/job/memory` at Step R1-7). The maintainer's ruling of 2026-11-19: the
+**The run's folder.** The maintainer's ruling of 2026-11-19: the
 resources, the notes and the job's workspace mount outside the
 checkout, never in it, in a layout that a CLI confined to its working
 folder (`grok`, decision
 [87](swarm/decisions/0087-grok-sees-only-its-working-folder.md))
-allows; and, at the stop of Step 9 (2026-11-19), the layout itself:
+allows; and, later that day, the layout itself:
 one folder per run, `/job`, with the checkouts, the resources and
 everything else the run is given as its children, so that `grok`,
 confined to `/job`, sees all of it. Every member's
@@ -5103,9 +4978,9 @@ container, of every role (7.2):
 |---|---|---|---|
 | `/job` | `<run>/job` | read-write, the run's own | the run's folder: the mount points of the paths below, made in it by `apply` before the launch, as the host user's, so Docker makes none; whatever the member writes at its top, which nothing reads and which is removed with `<run>/work` at the collection |
 | `/job/work` | `<run>/work` | read-write | the checkouts, each at `/job/work/<name>`: the worker's and a reviewer's one, its run's repository; the owner's, the architect's and the QA's one per declared repository, as now. Never a checkout itself, for any role |
-| `/job/io` | `<run>/io` | read-write | the run's io, which was `/work/.swarm`: `system.md`, `prompt.md`, `out.md`, `exit`, `artifacts/`, `branches.md`, the architect's `builder.md` (no `outputs/` since the switch, What it makes unnecessary, below) |
-| `/job/notes` | `<run>/notes` | read-write for the owner and the architect, read-only for the others | with `notes`, the run's copy of the research notes, which was `/work/.notes` |
-| `/job/resources` | `<run>/resources` | read-only | each resource at `/job/resources/<repository>/<path>`, which was `/work/.resources` |
+| `/job/io` | `<run>/io` | read-write | the run's io: `system.md`, `prompt.md`, `out.md`, `exit`, `artifacts/`, `branches.md`, the architect's `builder.md` (no `outputs/`, What it made unnecessary, below) |
+| `/job/notes` | `<run>/notes` | read-write for the owner and the architect, read-only for the others | with `notes`, the run's copy of the research notes |
+| `/job/resources` | `<run>/resources` | read-only | each resource at `/job/resources/<repository>/<path>` |
 | `/job/memory` | `<state>/jobs/<n>` | read-only | the job's workspace, for a run on an issue (The mount, below) |
 
 **The workspace's files sit in a child**, `/job/memory`, not in `/job`
@@ -5129,31 +5004,27 @@ hold), a member's path names its repository as a plan's slice does
 (`1. <name>: …`), and what the run is given never shares a folder with
 a product's tree. A provider `Confined` to its working directory
 (section 9) starts in `/job`. No mount is in a checkout, so a check or a
-test that walks it never meets one (intervention I14, R3b: a worker's
-`make check test` broken by the resources mounted in its clone), and a
-clone's `.git/info/exclude` needs no line for them. R3's resources and
-notes reuse the layout: a mount R3 adds or moves is a child of `/job`,
+test that walks it never meets one, and a
+clone's `.git/info/exclude` needs no line for them. The resources and
+notes of 7.9 reuse the layout: every mount is a child of `/job`,
 never in a checkout, and reaches a confined CLI with nothing more.
 
 **The costs**: a `grok` member of any role, started in `/job`, does not
 read the repository's instructions from its working directory, as a
-`grok` owner or architect does not now (decision 87); and every path
+`grok` owner or architect does not (decision 87); and every path
 the Task texts, the persona prompts, the `swarm` skill and a
-repository's notes name under `/work` moves: `/work/.swarm` to
-`/job/io`, `/work/.notes` to `/job/notes`, `/work/.resources` to
-`/job/resources`, and a clone, `/work` or `/work/<name>`, to
-`/job/work/<name>` (Daisy's own texts, the Task texts, the prompt's
-lines and the provider's argv, moved with the mounts at Step R1-5; the
-persona prompts' defaults (section 4) and the `swarm` skill at Step
-R1-6, so that `prompt build` rewrites a prompt still at an earlier
+repository's notes name is under `/job`, not `/work`: `/job/io`,
+`/job/notes`, `/job/resources`, and a clone at `/job/work/<name>`
+(Daisy's own texts, the Task texts, the prompt's lines, the provider's
+argv, the persona prompts' defaults (section 4) and the `swarm` skill,
+so that `prompt build` rewrites a prompt still at an earlier
 default (section 11); an edited prompt and a repository's notes are the
 maintainer's, which the skill tells the maintainer's agent to look
 for). The check and the dependency step, which are not
-members and have no job, kept `/work` as their clone with nothing
-beside it until Step R3-9 mounted that clone at `/job/work/<name>`, the
+members and have no job, have their clone at `/job/work/<name>`, the
 path a member's checkout has, with nothing beside it but the cache
-(7.2; 7.9, The paths). A run launched under the earlier layout is collected
-from its clone where it is.
+(7.2; 7.9, The paths). A run launched before 2026-11-20, under the
+earlier `/work` layout, is collected from its clone where it is.
 
 **The mount.** `<state>/jobs/<n>` at `/job/memory`, read-only (7.2),
 for each run on issue n: the worker's, the adversary's, the
@@ -5162,8 +5033,7 @@ none for a batch run (the owner's or the QA's), the check, the
 dependency step or a test service. Its mount point is made in
 `<run>/job` before the launch, with the others.
 
-**The builder plan** (the maintainer's ruling at the stop of Step 9,
-2026-11-19). The architect writes its plan as before, under 7.4's
+**The builder plan** (the maintainer's ruling of 2026-11-19). The architect writes its plan as before, under 7.4's
 headings, and then the builder plan, a document
 of its own: the plan consolidated for whoever builds it, one section
 per slice the plan's `## Steps` declares, headed `## Slice <s>` (alone,
@@ -5185,8 +5055,7 @@ at G2, and the builder plan, the members' material, is kept in the
 workspace, `builder.md`, and in its run's io for audit; the plan
 gate's note names its file on the swarm's host, or that there is none
 (section 5, the gate note; the maintainer's answer of 2026-11-20 to the question
-decision 159 left open, built at Step R1-11 of the plan implementing the
-2026-11-19 swarm roadmap), so that the maintainer deciding on the plan
+decision 159 left open), so that the maintainer deciding on the plan
 knows whether its workers have one and where to read it.
 `slices/<s>/slice.md` is cut from it (the table above). A plan written with no builder plan
 is collected as before, `builder.md` removed and each slice's
@@ -5197,7 +5066,7 @@ to: it is re-issued whole, and each re-issue replaces `builder.md` and
 cuts every declared slice's `slice.md` again. A revised plan (7.5:
 `plan-0-posted`'s revision, the open-slice revision, or
 `plan-1-accepted`'s for changed rulings or a re-plan, 7.4) comes with
-its own, as the first did. An amendment (R5) is applied to `plan.md` and
+its own, as the first did. An amendment is applied to `plan.md` and
 leaves `builder.md` as it is until an architect's run re-issues the
 builder plan consolidated with it, writing `builder.md` beside an
 `out.md` that is the amendment, its own or a later one: that run's
@@ -5208,8 +5077,7 @@ plan; a re-issue is the architect's judgement, its Task text asking for
 one when the amendment changes what a slice builds. The slot is the
 `<run>/io/builder.md` of an architect's run whose text is a plan or an
 amendment, read, checked and written as a plan's, and no other run's
-(as built at Step O7-B5 of the plan implementing the 2026-11-19 swarm
-roadmap for the run on a pending request, its slices cut from
+(for the run on a pending request, its slices cut from
 `plan.md` before its first amendment; the plan-changing answer's
 Task text asks for none, and its builder plan is not read).
 
@@ -5242,8 +5110,7 @@ plan.` for a job with none (the fast lane). By role:
 | architect | Workspace, Plan, Builder plan, Kept (a line per slice with a kept commit), Branches; Rounds and Check while the current pull request is open | the accepted plan in `# Thread`, which shows its heading `## architect, run <k>, at <time> (the accepted plan: whole in /job/memory/plan.md)` | `# Thread`'s other entries, `# Earlier pull requests`, `# Pull request` with every round's `[blocking]` lines, `# Check` |
 | owner, on an issue | Workspace, Plan, when there is one | the accepted plan in `# Thread`, as the architect's | `# Thread`'s other entries |
 
-What the lines read, where the table leaves it open (built at Step
-R1-10 of the plan implementing the 2026-11-19 swarm roadmap): the
+What the lines read, where the table leaves it open: the
 launch reads them from the workspace before it renders the prompt, and
 a line whose file is not there names nothing and is left out (the
 builder plan's, the slice's, the Report's, whose run's `texts/` file is
@@ -5252,11 +5119,9 @@ for a job with none; and a job with a plan whose `plan.md` is not there
 (removed from a built workspace, the plan read in memory from the runs,
 Daisy's own reads, below) has no Plan line, its plan shown as its entry
 in `# Thread` in place of the pointer. Plan's `<bytes>` are `plan.md`'s and `<k>` the
-accepted plan's architect run, as are the builder plan's (from
-decision 191's build, the run that last re-issued it, an amendment's
-included), `[, <a> amendments]` left out while `plan.md` holds none
-(built at Step O7-B2 of the plan implementing the 2026-11-19 swarm
-roadmap: `<a>` counts `plan.md`'s lines beginning `## Amendment <a>: `), and a count of one reads in the singular (`1
+accepted plan's architect run, as are the builder plan's (the run
+that last re-issued it, an amendment's included), `[, <a> amendments]`
+left out while `plan.md` holds none (`<a>` counts `plan.md`'s lines beginning `## Amendment <a>: `), and a count of one reads in the singular (`1
 slice`, `1 other open swarm branch`). Slice's line is the slice's item
 under `## Steps` as the plan wrote it, after `<i>. <name>: `; a plan
 without slice lines names its one slice with no text after `in <name>`.
@@ -5282,8 +5147,7 @@ posted once.
 A member text a prompt still shows (an entry of `# Thread` or `# Questions`,
 a review's `[blocking]` lines and their count, the architect's view of
 a pull request's description and its thread) is read from `texts/`
-whole, never from its post, so no cut text reaches a prompt (built at
-Step R1-10b of the plan implementing the 2026-11-19 swarm roadmap): as
+whole, never from its post, so no cut text reaches a prompt: as
 the prompt is rendered, for the texts it shows alone, with a text with
 no file in `texts/` read as Daisy's own reads take it (below), and a
 file there that cannot be read blocking the issue before the run is
@@ -5300,24 +5164,20 @@ batch prompt is unchanged.
 lines (7.5, The posting rule) reads the workspace: the plan's slices and
 their repositories (the worker's slice, the counts in the Task text and
 under `# Job`, the merge step's, `swarm merge`'s, `status`'s and
-notify's), the plan gate's note and, from Step R6-E of the plan
-implementing the 2026-11-19 swarm roadmap, the Test Plan's claims an
+notify's), the plan gate's note and the Test Plan's claims an
 approval accounts for (7.5) from `plan.md`, the note naming
 the builder plan read with it, `builder.md` beside it or, with the plan
 built in memory, the plan run's own (section 5); the merge gate's
 note's non-blocking findings, the architect's text a `Start: base` line
 is looked for in (The start, above), a review's `[blocking]` lines and
-a follow-up's non-blocking findings (7.11, Follow-ups; from Step R6-B
-of the plan implementing the 2026-11-19 swarm roadmap)
+a follow-up's non-blocking findings (7.11, Follow-ups)
 from `texts/`. Each reads the files it needs, never every text on the
 threads; a file that is there and cannot be read is met as an
 `out.md` is now (7.5): in the pass it blocks its issue alone (7.7), but
 in the follow-up's filing, a part of the listing of the issue's pull
 requests, whose failure is a warning, the block left unwritten so the
 next listing files it. The first lines a text is classed by are read
-as now (7.5). Built (Step R1-9 of the plan implementing the 2026-11-19
-swarm roadmap; a review's `[blocking]` lines and their count, which a
-prompt shows, at Step R1-10b with the prompt's reads). A job without `built`, or whose
+as now (7.5). A job without `built`, or whose
 `plan.md` is not there, has its plan read as the replay would write it,
 built in memory and written nowhere (Rollout, below), and a text with
 no file in `texts/` (a job not yet built, a review held for its round)
@@ -5329,8 +5189,8 @@ gone, is blocked at the merge step as the replay blocks it, and
 refused by `swarm merge` (Rollout, below), rather than have its slices
 counted short.
 
-**What it made unnecessary**, retired as each step was built (the last
-two at Step R1-10b): decision
+**What it made unnecessary**, retired with the workspace's build:
+decision
 [148](swarm/decisions/0148-a-text-cut-on-the-forge-reaches-the-member-whole.md)'s
 copies of a cut text in the member's `/job/io/outputs/`, the note
 rewritten to name them and the Task text's list of them, since a prompt
@@ -5356,7 +5216,7 @@ and the pulls block; and the labels, which stay the job's stage.
 
 **Rollout.** A job open when a build with the workspace arrives (an
 issue in flight, its runs collected by earlier builds) has a partial
-workspace or none (an earlier build of R1's steps wrote `texts/` and
+workspace or none (an earlier build may have written `texts/` and
 some files after it), and does not keep the thread path: one memory,
 never two. Its trigger is the marker `built`, an empty file of the
 workspace, not the directory's absence, which any collection since
@@ -5385,7 +5245,7 @@ declared none and posted `**Check:** none declared.`, and is replayed
 with it though its repository has declared a check since (the
 maintainer's answer of 2026-11-20); a run whose `unpushed <sha>` line
 names its fetched commit is replayed as one with commits to push,
-posted with its check block (7.9, The classification; from Step R3-8),
+posted with its check block (7.9, The classification),
 its slice's `kept` still from the lines above. A replay over a job's runs is byte for byte the
 workspace their collections write; over a workspace that holds some
 files already, it rewrites only the files its rows rewrite, a file of
@@ -5437,59 +5297,42 @@ the plan, which `status` and `swarm merge` read, Daisy's own reads,
 above).
 `swarm merge`, which counts the slices to choose between T13 and the
 close, refuses a job so built whose plan is taken cut from its post,
-its `out.md` gone (the maintainer's yes at the stop of Step 9,
-2026-11-19), before any write, rather than count the slices short and
+its `out.md` gone (the maintainer's yes of 2026-11-19), before any
+write, rather than count the slices short and
 close the issue early (section 11, The maintainer's verbs).
 
 ### 7.9 The check's environment
 
-*Built* (specified at Step 10 of the plan implementing the 2026-11-19
-swarm roadmap, R3; decisions
+Decisions
 [160](swarm/decisions/0160-one-declared-check-environment.md) and
 [161](swarm/decisions/0161-a-check-failure-classified-before-anyone-sees-it.md),
 both amended by
-[162](swarm/decisions/0162-ci-builds-the-declared-image.md)). Sections
-2 to 7.8 and 11 mark where each step of R3 changed them. Built: `repos[].env`
-for the worker's run, the dependency step and the check (Step R3-1 of
-that plan); `repos[].dockerfile`, declared, kept by `init` and
-protected by default (Step R3-1b); the test services file's `ulimits`
-and its YAML's literal and folded block scalars (Step R3-2); the test
-services and `repos[].env` beside a reviewer (Step R3-3); the
-comparison with CI, as a function of what it reads (Step R3-4), its
-lines told by `apply`, `status`, notify and `init` (Step R3-5); the
-classification, as a function of what it reads, and the reading of
-the head's Go facts from the mirror (Step R3-6); and the
-classification called by the collection, the one rerun and the
-environment failure (Step R3-7); a kept start pushed without new
-commits (Step R3-8); and the check's and the dependency step's clone
-at `/job/work/<name>` (Step R3-9); the test services file protected by
-default, no declared variable over a member's credential, the refused
-paths' NUL, `.git` and edge spaces, and the dependency step's failure
-classified by a signature whatever the head (Step R3-3c, decision
-[166](swarm/decisions/0166-the-services-file-protected-and-the-credential-last.md)). What R3 leaves to the product and
+[162](swarm/decisions/0162-ci-builds-the-declared-image.md) and
+[166](swarm/decisions/0166-the-services-file-protected-and-the-credential-last.md),
+specify it. What is left to the product and
 its maintainer is not Daisy's to build: the CI workflow that builds the
 declared image (CI builds the image, below; Daisy compares it, never
 writes it), the image's Dockerfile, and the notes' workarounds, deleted
-once those hold (R3d).
+once those hold.
 
 **The rulings.** The maintainer's, of 2026-11-19: the product declares
 its check environment once, its image, its dependency step, its test
 services and its environment variables; the worker's run, Daisy's check
 and CI all use it, and Daisy verifies the CI workflow against the
-declaration (R3a). Resources and notes mount outside the checkout
-(R3b). A check failure in a package the change does not touch, or one
+declaration. Resources and notes mount outside the checkout. A check failure in a package the change does not touch, or one
 matching an infrastructure signature, is run again once automatically;
 one that persists goes to the maintainer with cause `environment`;
-neither kind reaches the worker or the reviewers (R3c). And, at the
+neither kind reaches the worker or the reviewers. And, at the
 checkpoint of the same day: CI builds the declared image itself and
 runs the check's targets in it, which the comparison with CI checks;
 and a signature classifies a failure as the environment's only when no
 package the change touches fails: a failure in a touched package always
-goes to the worker. And, on 2026-11-21 (Step R3-7): for a Go head, a
+goes to the worker. And, on 2026-11-21: for a Go head, a
 check's output that names no failing package is not classified at all,
 a signature in it notwithstanding (The classification, below); a
 dependency step's failure is classified by a signature whatever the
-head (the maintainer's answer to Open Question 35, built at Step R3-3c).
+head (decision
+[166](swarm/decisions/0166-the-services-file-protected-and-the-credential-last.md)).
 
 **The declaration** is a repository's entry in `swarm.json` and its
 test services file (section 3), each part declared once:
@@ -5518,24 +5361,20 @@ members fetch on the network, and the cache's place decides no result
 **The paths.** A worker's `make check` and Daisy's check run the same
 argv on the same absolute paths: the check's clone, and the dependency
 step's, are mounted at `/job/work/<name>`, their working directory, as
-a member's checkout is (7.8, The run's folder), `/work` before Step
-R3-9 (7.2), with nothing mounted beside it but the cache at `/deps`; the
+a member's checkout is (7.8, The run's folder; 7.2), with nothing
+mounted beside it but the cache at `/deps`; the
 mount point is made by Docker in the container's own layer, not in a
-bind source on the host. The move followed R1's step that moved the
-members to `/job` (Step R1-5): until Step R3-9, the check's clone was
-`/work`. *As built* (Step R3-9 of the plan implementing the 2026-11-19 swarm
-roadmap): the check's and the dependency step's clone, `<run>/check`,
-is mounted at `/job/work/<name>` and is their `--workdir`, `<name>` the
-run's repository; nothing else of their argv changed. Tests:
+bind source on the host. The clone, `<run>/check`, is their
+`--workdir`, `<name>` the run's repository. Tests:
 `TestArgs`, `TestSwarmDepsBeforeTheCheck`,
 `TestSwarmCheckWithoutDepsUnchanged`, `TestSwarmApplyLifecycle`.
 
-**The resources and the notes** (R3b) mount outside every checkout, as
+**The resources and the notes** mount outside every checkout, as
 decision
 [159](swarm/decisions/0159-one-folder-per-run-and-the-builder-plan.md)
 lays them out: `/job/resources` and `/job/notes`, children of the run's
 folder `/job`, beside `/job/work`, never in a checkout and never inside a
-read-only mount; R3 adds nothing to that layout. The check and the
+read-only mount. The check and the
 dependency step are given neither.
 
 **Beside a reviewer.** An adversary's or sympathetic reviewer's run is
@@ -5543,9 +5382,8 @@ given the test services file read at the head it reviews, on a network
 of its own, `daisy-swarm.<owner>.<repo>.<n>.<role>.<k>`, made, warned
 of when refused and removed as a worker's are (7.6, step 4), and its
 repository's `env` and `x-daisy-env`, so that a reviewer that runs the
-suite to probe a claim runs it as the worker and the check do (built
-at Step R3-3 of the plan implementing the 2026-11-19 swarm roadmap:
-7.2, 7.6, step 4).
+suite to probe a claim runs it as the worker and the check do (7.2;
+7.6, step 4).
 
 **CI builds the image** (decision
 [162](swarm/decisions/0162-ci-builds-the-declared-image.md)). The
@@ -5570,8 +5408,7 @@ and CI's (at the head CI checks, from its checkout). Four facts fix how:
   by name before the job's steps, a failed pull failing the job (act's
   pull, read in its source; on the Gitea fork, with `force_pull` on, a
   step's build from a base only the host holds succeeded, confirmed by
-  the reference form's first run, Step L-E of the plan implementing the
-  2026-11-19 swarm roadmap); a
+  the reference form's first run, on 2026-11-21); a
   step's `docker build` is the docker CLI's own call to the daemon,
   which `force_pull` does not touch. A local-only tag as `container:`
   would be pulled and fail, and a tag a step builds does not exist yet
@@ -5626,7 +5463,7 @@ services answer by their names as they do to the job's own steps;
 `$HOSTNAME` is the job container's id because the runner names no
 hostname (act's, read in its source; on the Gitea fork, a job
 container's `$HOSTNAME` is its short id and the check reached the job's
-services through it, confirmed at Step L-E). The check's targets run in one container, as Daisy's check
+services through it, confirmed on 2026-11-21). The check's targets run in one container, as Daisy's check
 runs them. Unlike Daisy's check, CI's is on the job's network, not an
 internal one, and fetches the head's modules itself, so the dependency
 step is not compared.
@@ -5653,9 +5490,9 @@ services file (section 3, protected by default), so no job of the
 swarm's changes them. They are
 read with section 3's YAML subset, which reads literal and folded block
 scalars (`|` and `>`, with or without `-` or `+`) in every file it
-reads, a workflow's `run: |` among them (built at Step R3-2), and a
+reads, a workflow's `run: |` among them, and a
 mapping as a list item, so a workflow's `steps`, `services` and
-`strategy.matrix.include` (built at Step R3-3b). A file the subset
+`strategy.matrix.include`. A file the subset
 still refuses (a value over more than one line, an anchor) is not
 compared, and says so. A step's `run`
 is read as commands: each line, a line ending `\` joined to the next,
@@ -5732,11 +5569,9 @@ no job that runs the check's targets` and `<file>: not compared: line
 <l>: <reason>`. A repository whose forge runs no workflow on a pull
 request has nothing compared and no line.
 
-*As built* (Step R3-4 of the plan implementing the 2026-11-19 swarm
-roadmap; decision
-[162](swarm/decisions/0162-ci-builds-the-declared-image.md)), where
-the above is silent. The workflow files are those directly in the
-directory, not below it. A step's `run` is read as the shell splits
+Where the above is silent (decision
+[162](swarm/decisions/0162-ci-builds-the-declared-image.md)): the
+workflow files are those directly in the directory, not below it. A step's `run` is read as the shell splits
 it: a quoted blank, `&&`, `;` or `|` is the word's, a line break in
 quotes too, `\` takes the next character (a line break: none),
 `'…'` is literal and `"…"` takes `\` before `$`, `` ` ``, `"`, `\`
@@ -5790,10 +5625,7 @@ nothing. The comparison reads the workflow, not CI's results: that the
 image builds on the runner, and that the check passes in it, are CI's
 to report.
 
-*As built* (Step R3-5 of the plan implementing the 2026-11-19 swarm
-roadmap; decision
-[162](swarm/decisions/0162-ci-builds-the-declared-image.md)), where
-the above is silent. Every surface reads one function,
+Every surface reads one function,
 `reconcile.CIDiffers`: for each declared repository in `repos`' order,
 the commit `refs/heads/<base>` names in its mirror, the regular files
 in the forge kind's workflow directories there, and the test services
@@ -5827,7 +5659,7 @@ repository's lines after its own two readiness warnings. Tests:
 `TestSwarmCIDiffersTold`, `TestSwarmCIDiffersServicesFile`,
 `TestSwarmCIDiffersLaterDirectory`, `TestSwarmInitReadinessCIDiffers`.
 
-**The classification** (R3c; decision 161). In the collection's step 4
+**The classification** (decision 161). In the collection's step 4
 (7.6), when the check exited non-zero, or the dependency step did,
 neither 125 to 127 (a swarm fault, as now), or either timed out at the
 wall clock, after its services are
@@ -5875,8 +5707,7 @@ was stopped (`go test` names no failing package for a run it did not
 end), unless that output names a touched failing package or, for a Go
 head, names none. **The dependency step's failure**, exited non-zero
 or timed out, is classified by a signature alone, whatever the head
-(the maintainer's answer of 2026-11-21 to Open Question 35, built at
-Step R3-3c): it builds nothing of the change, so a network signature
+(the maintainer's answer of 2026-11-21, decision 166): it builds nothing of the change, so a network signature
 there (`go mod download`'s `i/o timeout`) is the environment's, and
 neither the change nor the head's Go facts are read for it. A test
 services file refused and a check or step that could not start are not
@@ -5898,7 +5729,7 @@ then the check, as at first. The collection then reads the lines after
 |---|---|---|
 | exits 0 | the run is collected as after any green check: pushed, posted with the rerun's check block | the green check; the first failure is in `<run>/result`, `check-1.out` and the stdout line alone |
 | fails, and is not classified | the change's failure: posted as any failing check, its check block and `checks/<sha>.log` the rerun's | the rerun's failure, which is the change's |
-| fails, and is classified again | the failure persists: `failed: check environment: <reason>` (the rerun's reason), a failure of the work (7.7): the reconciler's note on the issue, `swarm:blocked`, the run's row with cause `environment`; its commits kept as its run's ref and its slice's `kept` (7.6, step 2; 7.8; from a start at kept commits not yet on the branch, `kept` still the kept run's, its As built for Step R3-8, below); nothing pushed, nothing posted on the pull request, no `checks/<sha>.log` | nothing: no post, no check block, no workspace file; the note is on the issue, which no worker's or reviewer's prompt shows (7.3) |
+| fails, and is classified again | the failure persists: `failed: check environment: <reason>` (the rerun's reason), a failure of the work (7.7): the reconciler's note on the issue, `swarm:blocked`, the run's row with cause `environment`; its commits kept as its run's ref and its slice's `kept` (7.6, step 2; 7.8; from a start at kept commits not yet on the branch, `kept` still the kept run's, below); nothing pushed, nothing posted on the pull request, no `checks/<sha>.log` | nothing: no post, no check block, no workspace file; the note is on the issue, which no worker's or reviewer's prompt shows (7.3) |
 
 The note reads `worker run <k> failed: check environment: <reason> (at
 swarm:<label>). Remove swarm:blocked to resume. Its commits are kept in
@@ -5920,16 +5751,15 @@ check, the check and the push. A job's workspace built by replay
 lines after the last `check rerun`, no `checks/` file for a run that
 failed `check environment`, and never `check-1.out`.
 
-*As built* (Step R3-6 of the plan implementing the 2026-11-19 swarm
-roadmap; decision
-[161](swarm/decisions/0161-a-check-failure-classified-before-anyone-sees-it.md)),
-where the above is silent. `classify.Classify` takes the failed
+Where the above is silent (decision
+[161](swarm/decisions/0161-a-check-failure-classified-before-anyone-sees-it.md)):
+`classify.Classify` takes the failed
 step's output, the change's paths (step 3's diff, a renamed file by
 both its paths), the head's Go facts and whether the step timed out at
 the wall clock, reads nothing else, and returns the untouched failing
 packages, the signature, both or neither; its `Reason` is `check
 rerun`'s `<reason>`, the secret search of the packages being the
-collection's (Step R3-7, which calls it). `Git.GoFacts` reads the
+collection's, which calls it. `Git.GoFacts` reads the
 facts at a commit in the mirror with git's read commands alone
 (`ls-tree`, `cat-file`): each `go.mod`'s directory and module path,
 each `go.work`'s directory, each submodule's directory (its files not
@@ -5981,10 +5811,7 @@ signature named is the one that comes first in the output. Tests:
 `TestClassify`, `TestClassifyFailLines`, `TestClassifySignatures`,
 `TestClassificationReason`, `TestGoFacts`.
 
-*As built* (Step R3-7 of the plan implementing the 2026-11-19 swarm
-roadmap; decision
-[161](swarm/decisions/0161-a-check-failure-classified-before-anyone-sees-it.md)),
-where the above is silent. A head is Go's when the facts hold a
+A head is Go's when the facts hold a
 `go.mod`, a `go.work` or a directory with a `.go` file (vendored and
 `testdata` files among them), the test that already decides whether
 its `FAIL<tab>` lines are read; whether the output's text looks like
@@ -6015,18 +5842,15 @@ the reason's beginning as `fetch: `'s), and a replay writes no
 `TestWorkspaceReplayRerunCheck`, and `TestClassify`'s cases of a Go
 head's output naming no failing package.
 
-*As built* (Step R3-8 of the plan implementing the 2026-11-19 swarm
-roadmap; decision
-[161](swarm/decisions/0161-a-check-failure-classified-before-anyone-sees-it.md),
-After the block is lifted), where the above is silent. Whether the
+Whether the
 kept commits are on the slice's branch is decided at the launch, from
 the branch as the pass fetched it (7.8, The start, 2: absent, or an
 ancestor of the kept commit and not the commit itself), and recorded
 as the result's `unpushed <sha>`; the collection reads that line, not
 the mirror, so a collection retried after its push reads the same.
 A start the branch already holds (the kept run's push, or a branch
-moved past it, The start, 3) records none and is *no commits* as
-before, a branch holding the kept commit with no pull request open (a
+moved past it, The start, 3) records none and is *no commits*,
+a branch holding the kept commit with no pull request open (a
 push by hand) among them: the issue is blocked for the maintainer,
 where opening a pull request on commits no run pushed was the
 alternative. The kept commits are pushed and posted as any run's: the
@@ -6044,10 +5868,10 @@ own run's ref, `kept refs/swarm-runs/<n>-worker-<k>`, which the note
 of a failure or a `BLOCKED:` names (7.6, step 2), as for a run with
 commits of its own. Its row's
 lines are counted over `start..pushed`, an empty range, so 0 (the kept
-commits' lines are on no row, as for any start from kept since Step
-R1-8). A run launched
-before this build records no `unpushed` line, and its collection is as
-it was. Tests:
+commits' lines are on no row, as for any start from kept commits). A
+run launched before 2026-11-21 records no `unpushed` line, and its
+collection reads it as a start that records none: *no commits* when
+it made none. Tests:
 `TestSwarmKeptStartPushedWithoutNewCommits`.
 
 **`app`'s adoption** (the example product's) is its maintainer's change to `app`, not
@@ -6087,39 +5911,32 @@ build`, which its check does not, until one of the two changes). Once
 that holds, the workarounds in the swarm's notes about `app`, a
 `PATH` and a `GOMODCACHE` to set by hand, an image to rebuild for each
 module, and the rule to say in a pull request that only CI runs a
-MongoDB-only test, are deleted (R3d).
+MongoDB-only test, are deleted.
 
-*R2* (12.1, rules 3 and 4), *built at Steps R2-B and R2-C of the plan implementing the 2026-11-19 swarm roadmap*: the merge check and the main check run the
+**The merge check and the main check** (12.1, rules 3 and 4) run the
 repository's check in this declared environment, on the same paths, as
 the check of a worker's head runs: the clone at `/job/work/<name>` of
 the merge commit or `base`'s, the dependency step first, the test
-services beside, `repos[].env`, and The classification below with its
+services beside, `repos[].env`, and The classification above with its
 one rerun.
 
 ### 7.10 Capacity
 
-*R4, specified before its build* (Step 12 of the plan implementing
-the 2026-11-19 swarm roadmap; decision
-[170](swarm/decisions/0170-capacity.md)), to be built at Step 13 of
-that plan, the fallback and the adoption first, and built in parts
-at Steps R4-A to R4-C of that plan. Sections 1, 2, 3, 5, 6,
-7.2, 7.4, 7.7, 8, 9 and 11 mark where R4 changes them, each mark naming
-this section; until the build, each reads as it did before. Rule 1, the
-fallback, is built at Step R4-A of that plan, but for its two journal
-lines (The fallback, below); rule 2, the adoption, at Step R4-B of that
-plan; rules 3, 4 and 5, the slots per role, the pacing and the
-deadline, at Step R4-C of that plan; each part built says so.
+Capacity is a resource Daisy manages: fallback models, adopted runs,
+slots per role, token pacing and the deadline (decision
+[170](swarm/decisions/0170-capacity.md)). Sections 1, 2, 3, 5, 6,
+7.2, 7.4, 7.7, 8, 9 and 11 name this section where it changes them.
 
-**The rulings.** The maintainer's, of 2026-11-19 (Step 1 of that plan,
-R4): ordered models per persona, across providers, a refused model or
+**The rulings.** The maintainer's, of 2026-11-19: ordered models per
+persona, across providers, a refused model or
 provider unavailable until its stated reset, the change noted on the
-issue and notified (R4a, reversing section 1's "no fallback on a
+issue and notified (reversing section 1's "no fallback on a
 provider's failure"); launches paced to token budgets per subscription
 provider that the maintainer declares in `swarm.json`, no defaults, the
-money `budget` shown and not enforced (R4c); a restart adopting the
+money `budget` shown and not enforced; a restart adopting the
 running containers, each run's standard output written to a file in its
-run directory, the new process enforcing their wall clock (R4d). And,
-of 2026-11-15 (request F37): "Once an agent consumes 80% of its limit
+run directory, the new process enforcing their wall clock. And,
+of 2026-11-15: "Once an agent consumes 80% of its limit
 inform it and ask it to consider breaking up the work."
 
 **The rules.** Five, each quoted in the same words by decision
@@ -6163,33 +5980,26 @@ line names it, `<model>` its `persona` line's, `<time>` the reset its
 message states (`Reset`, section 9) or `resume` when it states none,
 replacing any line for the same credential and model. A run's
 collection reads its stdout with the adapter of its own `persona` line,
-never of the role's persona as `swarm.json` now has it (built at Step
-R4-A of the plan implementing the 2026-11-19 swarm roadmap; a run
-without the line, launched by an older Daisy, by its argv's, as its
-metrics row is read). At a launch the
+never of the role's persona as `swarm.json` now has it (a run
+without the line, launched by a Daisy from before 2026-11-21, by its
+argv's, as its metrics row is read). At a launch the
 role's entries are taken in order, the first launching that has a
 credential: an `env` credential when no line names it with the entry's
 model and its pacing allows it (rule 4); a slot, the first of the
 entry's slots (rule 3) that is free (section 6, rule 4), that no line
 names with the model and that its pacing allows. With none, the role
 waits: nothing launches for it this pass, nothing is posted, and
-`status` names why (rule 3). The faulted run is a swarm fault as
-before (T22, the role relaunched at run k+1, now on the next entry);
+`status` names why (rule 3). The faulted run is a swarm fault
+(T22, the role relaunched at run k+1, on the next entry);
 it counts towards no pause (7.7: two faults in a row pause the swarm
 only when neither is a capacity fault), so no job fails and nothing
 pauses for capacity. A line is removed at the first pass after its
 `<time>`, printing `Capacity: <provider>/<credential> <model> available
-again` and queueing that journal line; `until resume` lines are removed
+again`, and queues no journal line; `until resume` lines are removed
 by the bare `swarm resume` alone, as a fault's pause is (section 11).
 The worker's commits on a fallback carry the entry's model's co-author
-(7.6, The trailer).
-*Built at Step R4-A of the plan implementing the 2026-11-19 swarm
-roadmap*, this paragraph to here: the capacity line, the entries taken
-in order at a launch (a slot then the first free one no line names with
-the model, of the entry's slots and paced from Step R4-C), the role waiting, no pause, the line's
-removal at its reset and by the bare `resume`, and a fallback's
-co-author (its model's from Step CA, decision [176](swarm/decisions/0176-the-co-author-is-the-models.md)); the journal line of a line's removal is not queued yet
-(decision [170](swarm/decisions/0170-capacity.md), As built). **The
+(7.6, The trailer; decision
+[176](swarm/decisions/0176-the-co-author-is-the-models.md)). **The
 note.** When a run on an issue launches on another entry than the role's
 newest run on that issue did, Daisy posts `Comment(n, <capacity note>)`:
 the marker line `<!-- daisy-swarm role=reconciler kind=capacity -->`
@@ -6201,22 +6011,18 @@ on the persona, `**reconciler:** the <role> runs on <provider> <model>
 entry the role's chain no longer names (the maintainer changed the
 persona's model with no fallback naming the old one), `**reconciler:**
 the <role> runs on <provider> <model> (<effort>); its last run here ran
-on <provider> <model> (<effort>).` (Step OQ-F of the plan implementing
-the 2026-11-19 swarm roadmap: before it, `again` named a model the role
-had not run on there); it is no counted entry, as the gate note is not
-(section 6, Trust), so it wakes no role and no prompt shows it. A batch
-run has no issue: its change is a journal line. Notify tells each line
+on <provider> <model> (<effort>).`; it is no counted entry, as the gate
+note is not (section 6, Trust), so it wakes no role and no prompt shows
+it. The newest run read is the newest by number with a `persona` line,
+the persona standing for it on an issue with none; `in place of` names
+the persona; the pairs are those lines of `<state>/capacity` that name
+an entry passed over, `; ` between them, and none (no colon) when the
+entries were passed over for busy slots alone; Daisy prints `#<n>
+capacity note posted`. A batch run has no issue: its change is posted
+nowhere and queues no journal line. Notify tells each line
 of `<state>/capacity`, known by the line, `<owner>/<repo> capacity:
 <provider>/<credential> <model> unavailable until <time>: <reason>`
-(section 5, Notify). *Built at Step R4-A of the plan implementing the
-2026-11-19 swarm roadmap*, the note and notify's item: the newest run
-read is the newest by number with a `persona` line, the persona
-standing for it on an issue with none, `in place of` naming the
-persona, the pairs those lines of `<state>/capacity` that name an entry
-passed over, `; ` between them, and none (no colon) when the entries
-were passed over for busy slots alone; `#<n> capacity note posted`
-printed. A batch run's journal line is not queued yet (decision
-[170](swarm/decisions/0170-capacity.md), As built). The scorecard's By configuration (section 11)
+(section 5, Notify). The scorecard's By configuration (section 11)
 already separates a fallback's runs by provider and model, so what a
 weaker model costs in rounds and stops is read there.
 
@@ -6241,9 +6047,7 @@ carry its model's co-author. `status` shows each entry under its role's
 in `Capacity:`, a line per entry after the role's, `  <role> on <label>
 queue <q>, running <r>` and its why, the role's own line then holding
 the issues and members whose labels choose no entry (The slots per
-role). *Built at Step R4-L of the plan implementing the 2026-11-19
-swarm roadmap*, this paragraph (decision
-[175](swarm/decisions/0175-a-roles-model-by-label.md), As built).
+role).
 
 **The detached run** (rule 2). Every container Daisy starts, a member's,
 a dependency step's, a check's, the merge and main checks' (12.1), runs
@@ -6253,15 +6057,16 @@ output and its status to its run's directory: a member's
 exit "$s"` (7.2, the exit mark it extends), a step's the same over its
 `/job/step` mount, `<run>/step/` (emptied before each step starts),
 `out` holding stdout and stderr together and `exit` its status, which
-the collection renames to `<run>/check.out` or `<run>/deps.out` as the
-streams are written today. `docker run --detach` returns once the
+the collection renames to `<run>/check.out` or `<run>/deps.out`.
+`docker run --detach` returns once the
 container is created: the launch records `started <time>` and `deadline
 <time>`, `started` plus `timeout` (a step's `<step> deadline <time>`),
 and no process waits on the container. A slot's lock is held through
 the launch alone; the running container's `daisy.credential` label
 holds the slot after (section 6, rule 4, which reads it already).
 **The collection** of every run with `started` and no end line,
-whoever launched it, at each pass: its container by the run's name
+whoever launched it (its own process's among them while its wait has
+not returned), at each pass: its container by the run's name
 running, it is left, unless its deadline has passed, when Daisy sends
 `docker stop --time 30` and records `timeout <time>`; gone, with
 `<run>/io/exit` a regular file holding a number, it records `exited <code>
@@ -6271,46 +6076,34 @@ provider's fault read from that stdout; gone with none, abandoned (7.7).
 The process holding a run, its launcher or the one that found it, arms
 a timer at its deadline, which does what the collection does then (the
 stop and `timeout <time>`), and at 80% of its `timeout` (rule 5), so a
-deadline is kept to the second, not to the pass. A run launched before
-the build (no `deadline` line) is collected as now: *ended*, its stdout
-lost, or *orphan over time*. So a finished run is collected at the
-next pass by any `apply` (request F36: a run of this process whose wait
-had not returned was skipped), and the wall clock is the run's, read
-from its record (decision
+deadline is kept to the second, not to the pass. A run with no
+`deadline` line, launched attached by a Daisy from before 2026-11-22,
+is collected by the earlier rules (Rollout, below). So a finished run
+is collected at the next pass by any `apply`, and the wall clock is
+the run's, read from its record (decision
 [26](swarm/decisions/0026-the-wall-clock-is-applys-not-stop-timeouts.md)
-amended). *Built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap*: the `deadline` and `<step> deadline`
-lines, and the collection of a run whose container is gone and whose
-status is written, whoever launched it, its own process's while its
-wait has not returned among them, `exited <code>` with its streams
-copied, its cost and its provider's fault; and the deadline: a
-container running past its recorded deadline stopped and its run a
-timeout, one before it held by the loop with a timer at that deadline,
-whichever `apply` launched it (decision
-[170](swarm/decisions/0170-capacity.md), As built).
+amended).
 
 **The restart** (rule 2). The loop re-executes at the end of the first
-pass after `swarm restart` or a new build, members running, the queued
-journal line naming them (`apply re-executed (<why>), <r> running`);
-the new process's first pass finds each run its predecessor launched by
-its record and holds it as its own. The wait for an idle pass, and its
-`Restart pending` line, go. The new build is told by its file's size,
-modification time and change time (ctime), the content hashed when one
-changed (triage item L345: a copy that keeps the times was missed),
-waiting one pass as now. A signal ends the loop at the end of its pass
-with no drain: the members run on and the next `apply` holds them;
-`--once` still drains the runs it launched. *Built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap*:
-the re-exec at the end of the first pass after the request, or of the
-pass after the one that saw a new build, `<r>` this swarm's containers in a new read of
-the running set, its stdout line `Restart (<why>): <r> running;
-re-executing <daisy> swarm apply`; the change time in the build's
-stamp; the signal's end without a drain, the second signal's exit 130
-gone with it; before the exec or the signal's end, each container whose
-wait has returned recorded, so its end is not read as abandoned
-(decision [170](swarm/decisions/0170-capacity.md), As built).
+pass after `swarm restart`, or of the pass after the one that saw a new
+build, members running: it prints `Restart (<why>): <r> running;
+re-executing <daisy> swarm apply` and queues the journal line naming
+them (`apply re-executed (<why>), <r> running`), `<r>` this swarm's
+containers in a new read of the running set; the new process's first
+pass finds each run its predecessor launched by its record and holds it
+as its own. No idle pass is waited for, and no `Restart pending` line
+is printed. The new build is told by its file's size, modification time
+and change time (ctime), all three in the build's stamp, the content
+hashed when one changed, waiting one pass. A signal ends the loop at the
+end of its pass with no drain, a second signal no exit 130 of its own:
+the members run on and the next `apply` holds them; `--once` drains the
+runs it launched. Before the exec or the signal's end, each container
+whose wait has returned is recorded, so its end is not read as
+abandoned.
 
 **The slots per role** (rule 3). `personas.<role>.slots`, and an
 entry's `slots`, list the slots of its provider it may take, each one
-`keys.<provider>.slots` counts; absent, every slot. `status` gains a
+`keys.<provider>.slots` counts; absent, every slot. `status` shows a
 `Capacity:` block after `Personas:`: one line per role, `  %-12s queue
 <q>, running <r>` and, when its queue waits, `: <why>` (`no free slot of
 <provider> <slots>`, `<provider>/<credential> <model> unavailable until
@@ -6320,8 +6113,7 @@ entry's `slots`, list the slots of its provider it may take, each one
 a credential (`max_members`, or the pause, named when that holds them), or
 `Bottleneck: none`. A role's **queue** is the issues on which it would
 launch at this pass but for section 6's rule 4. JSON `capacity`.
-*built at Step R4-C of the plan implementing the 2026-11-19 swarm roadmap (decision [170](swarm/decisions/0170-capacity.md), As built)*:
-the slots an entry lists taken in their order, the slot taken the first
+In detail: the slots an entry lists taken in their order, the slot taken the first
 of them free (`runner.TakeSlot` given that list); the block's role lines
 in section 3's role order, `: <why>` only when no entry of the role has
 a credential it may take, `swarm paused` while the swarm is paused
@@ -6339,8 +6131,7 @@ the file holds it; `  Bottleneck: <role> (<why>)`, the first in role
 order of those with the most issues waiting; JSON `capacity`:
 `{"roles": [{"role", "label", "queue": [<n>, …], "running", "why"}],
 "unavailable": [<line>, …], "bottleneck": {"role", "label", "why"} or null}`.
-*From Step R4-L of that plan* (The model by label), a role with
-`by_label` entries has a line per entry after its own, `<role> on
+A role with `by_label` entries (The model by label) has a line per entry after its own, `<role> on
 <label>`, JSON `label` the entry's label (`null` on the role's own
 line), each line's queue and running members those on the issues whose
 labels choose it, its why over its chain; the bottleneck is the line
@@ -6357,9 +6148,8 @@ A credential that has reached either is passed over as an unavailable
 one is (rule 1), until enough of its runs leave the window, the time
 `status` shows; the runs in flight count from their collection, so the
 budget can be overshot by them, as the money `budget` would be. Without
-`tokens` nothing is counted. The money `budget` (section 3) stays
-validated, shown and not enforced. *built at Step R4-C of the plan implementing the 2026-11-19 swarm roadmap (decision
-[170](swarm/decisions/0170-capacity.md), As built)*: each run's tokens
+`tokens` nothing is counted. The money `budget` (section 3) is
+validated, shown and not enforced. In detail: each run's tokens
 read from its record, a run without a `cost` line counting none; a
 window that has reached its limit frees at the start of the run, oldest
 first, whose leaving brings the rest below it, plus the window, and the
@@ -6371,7 +6161,7 @@ credential's time the later of its two windows'; an entry's why in the
 each `{"credential", "day", "per_day", "week", "per_week", "until"}`.
 
 **The deadline** (rule 5). Every Task text's closing paragraph (7.4)
-gains `Your run is stopped at <deadline> (<timeout> after its start).
+ends `Your run is stopped at <deadline> (<timeout> after its start).
 If /job/io/deadline appears, 80% of that time is used: write your
 output now, or, if the work cannot finish in the time left, write what
 you have and propose how to split it.` At 80% of the run's `timeout`
@@ -6380,16 +6170,15 @@ used (<used> of <timeout>); you are stopped at <deadline>. Write your
 output now; if the work cannot finish, write what you have and propose
 how to split it.`, and records `warned <time>`; a CLI has no channel
 into a running session, so the member reads the file between its
-steps, as its Task text asks. At the deadline it is stopped as now
+steps, as its Task text asks. At the deadline it is stopped
 (`docker stop --time 30`, `failed: timeout after <timeout>`, T17);
 then, when `<run>/io/out.md` holds text, the T17 note ends with `Its output
 when it was stopped:` and that text, after the secret check (a secret:
 `Its output when it was stopped held a secret the member was given and
 is not posted.`), posted by 7.5's rule; it is never read as the role's
 text (a plan, a verdict, a proposal). A batch run's stays in its
-`<run>/io/out.md`, `owner-held` naming the timeout as now.
-*built at Step R4-C of the plan implementing the 2026-11-19 swarm roadmap (decision [170](swarm/decisions/0170-capacity.md), As built)*:
-the launch reads the clock once, before the Task text is written, for
+`<run>/io/out.md`, `owner-held` naming the timeout.
+In detail: the launch reads the clock once, before the Task text is written, for
 the run's `started` and `deadline` lines and the deadline the text
 names, so the three agree; the sentence ends the closing paragraph of
 every Task text, the batch runs' too, `<timeout>` as `swarm.json`
@@ -6408,27 +6197,23 @@ and is cut, when long, by 7.5's rule as the note's head; the secret
 check is the collection's (the credential given at the launch and read
 again).
 
-**Rollout.** At the build's first pass the runs launched by the old
-build are collected by the old rules (attached, no `deadline`), so a
-restart onto the build waits for nothing new; `<state>/capacity` is
-absent, every entry available; a persona without `fallback` or `slots`
-and a `keys` without `tokens` launch as before. *Built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap*
-for the old build's runs: a run without the `deadline` line is
-collected by the rules before (*ended*, *abandoned*, *orphan over
-time*), its attached exit mark read as *ended* reads it, and none is
-held by a timer.
+**Rollout.** A run launched attached by a Daisy from before 2026-11-22
+(no `deadline` line) is collected by the earlier rules (*ended*, its
+stdout lost, *abandoned*, *orphan over time*), its attached exit mark
+read as *ended* reads it, and none is held by a timer, so a restart
+onto a newer build waits for nothing new. With `<state>/capacity`
+absent every entry is available; a persona without `fallback` or
+`slots` takes its own model and any slot, and a `keys` without `tokens`
+is not paced.
 
 ### 7.11 Review by risk, with an end
 
-*R6, specified ahead of its build* (Step R6-design of the plan
-implementing the 2026-11-19 swarm roadmap: R6 and the parts of R5 it
-needs; decision
-[171](swarm/decisions/0171-review-by-risk-with-an-end.md)), its open
-questions ruled on by the maintainer on 2026-11-22 (The rulings, below)
-and built a part at a time, each marked where it is built. Sections 4,
-5, 6, 7.3, 7.4, 7.5, 7.6, 11 and 12 mark where R6 changes them, each
-mark naming this section; until a part's build, each reads as it did
-before.
+A review judges a finding by its risk, and the review of a pull request
+ends (decision
+[171](swarm/decisions/0171-review-by-risk-with-an-end.md)); the
+design's open questions were ruled on by the maintainer on 2026-11-22
+(The rulings, below). Sections 4, 5, 6, 7.3, 7.4, 7.5, 7.6, 11 and 12
+name this section where it changes them.
 
 **The rulings.** The maintainer's, of 2026-11-22: "I'm inclined to
 agree with your findings but I don't want to start making brittle
@@ -6452,9 +6237,8 @@ swarm's adversary reviews, is decision 171's.
 
 **The rules.** Nine, each quoted in the same words by decision
 [171](swarm/decisions/0171-review-by-risk-with-an-end.md), but rule 2,
-narrowed, and rule 5, which names a test gone missing, at Step OQ-F of
-the plan implementing the 2026-11-19 swarm roadmap (the maintainer's
-rulings of 2026-12-06; decision 171, As built):
+narrowed, and rule 5, which names a test gone missing, by the
+maintainer's rulings of 2026-12-06 (decision 171):
 
 1. **What blocks.** A review finding is blocking only when it is one of
    four: the slice's claim fails (a claim of its Test Plan that the head
@@ -6513,8 +6297,7 @@ rulings of 2026-12-06; decision 171, As built):
    sympathetic reviewer then reviews the head, its approval goes to the
    merge gate, and the overruled findings go into the follow-up. When
    one qualifies, the architect revises the plan. The second time, the
-   issue is blocked. `max_rounds` is unchanged. (Built at Step R6-D of
-   the plan implementing the 2026-11-19 swarm roadmap: The round limit,
+   issue is blocked. `max_rounds` is unchanged. (The round limit,
    below.)
 9. **Daisy's gates.** The worker's Task names the gates that are
    Daisy's to run (the declared check, in the repository's check
@@ -6523,23 +6306,22 @@ rulings of 2026-12-06; decision 171, As built):
    worker's container cannot run goes under "Not established:", and is
    never a reason to stop.
 
-**Rule 1, as built at Step R6-F** of the plan implementing the
-2026-11-19 swarm roadmap (the maintainer's ruling A4 of 2026-11-22;
-decision [171](swarm/decisions/0171-review-by-risk-with-an-end.md), As
-built): "realistic" bounds every kind, not the defect alone. A finding
+**Rule 1, realistic for every kind** (the maintainer's ruling of
+2026-11-22; decision
+[171](swarm/decisions/0171-review-by-risk-with-an-end.md)):
+"realistic" bounds every kind, not the defect alone. A finding
 of any kind blocks only when a realistic user, input or repository state
 meets it, as the trust boundaries (rule 2) and the slice's unsupported
 setups (rule 4) define it; for tooling that builds or tests the code, a
 case the repository has today. A test that survives the probe the plan
 names for it still blocks (rule 3): the plan named that case. On a
-slice that changes only documentation (the maintainer's ruling A3 of
+slice that changes only documentation (the maintainer's ruling of
 2026-11-22), a claim blocks only on a false statement the slice added or
 changed. The reviewers apply both; Daisy checks neither, and does not
 read whether a slice changes only documentation: the blocking sentence
 states the rule for the reviewer, who reads the diff.
 
-**The list, in the Task** (rules 1, 2 and 4; built at Step R6-A of the
-plan implementing the 2026-11-19 swarm roadmap). Every reviewer text
+**The list, in the Task** (rules 1, 2 and 4). Every reviewer text
 adds, after its row's text and before the slice sentence (7.4), the
 **blocking sentence**, paragraphs of its own:
 
@@ -6588,17 +6370,13 @@ configuration, filesystem and umask and the toolchain's settings, and
 nothing a user or a network peer sends`. Daisy reads
 a blocking line's kind as the first word after the marker, case and a
 trailing `:` aside, for the scorecard's count of blocking findings by
-kind (rule 7; built at Step R6-C of the plan implementing the 2026-11-19
-swarm roadmap), a line without one counted `unnamed`, and, from Step
-R6-E of that plan (decision
+kind (rule 7), a line without one counted `unnamed`, and (decision
 [172](swarm/decisions/0172-an-approval-accounts-for-its-slice.md), the
-maintainer's ruling A2 of 2026-11-22), to refuse a review whose
+maintainer's ruling of 2026-11-22) to refuse a review whose
 blocking line names no kind of this list, or `unclosed` in round 1: the
 bad verdict of 7.5 and 7.7, its reason quoting the line, never rerun.
-Until that step Daisy never refused a review for it.
 
-**The trust boundaries** (rule 2; built at Step R6-A of the plan
-implementing the 2026-11-19 swarm roadmap) are a section of the
+**The trust boundaries** (rule 2) are a section of the
 repository's notes, `repos/<name>.md` (section 4, The swarm's notes
 about a repository), under the heading `## Trust boundaries`: what the
 product trusts and what it does not, in the maintainer's words, which
@@ -6612,14 +6390,12 @@ percent-encoded path in a request that escapes its root, a forged
 upload or a malformed import that corrupts what is stored is realistic;
 an untrusted input that does neither is non-blocking, however unusual
 its content (a draft nested 60 quote levels, a bracketed host: the
-maintainer's rulings of 2026-12-06, Step OQ-F of the plan implementing
-the 2026-11-19 swarm roadmap); a umask of `0477`, a planted toolchain
+maintainer's rulings of 2026-12-06); a umask of `0477`, a planted toolchain
 setting or a hand-edited configuration file is the trusted side's,
 non-blocking.
 
-**The probes and the unsupported setups** (rules 3 and 4, R5's part;
-built at Step R6-A of the plan implementing the 2026-11-19 swarm
-roadmap). Each architect text that asks for a plan or a revised plan
+**The probes and the unsupported setups** (rules 3 and 4). Each
+architect text that asks for a plan or a revised plan
 adds, after the text that asks for it and before the builder sentence
 (7.4), the **probes sentence**:
 
@@ -6647,17 +6423,16 @@ of it: a test that survives its named probe is a "[blocking]" finding of
 kind "claim". A test that survives a probe of your own is a
 "[non-blocking]" finding, unless the change that survives shows that the
 head itself is wrong, which is then a defect, judged as any other.` A
-plan whose claims name no probe (written before the build, or by an
+plan whose claims name no probe (written before 2026-11-26, or by an
 architect that left one out) leaves the rollback as the adversary's one
-named check, as before: no probe is invented to block. Daisy parses
-neither line; a plan without them is accepted as before (R5's plan lint
-is not part of this design).
+named check: no probe is invented to block. Daisy parses
+neither line; a plan without them is accepted (no plan lint is part of
+this design).
 
-**Convergence** (rule 5; built at Step R6-A of the plan implementing the
-2026-11-19 swarm roadmap). The delta review's last sentence (7.4,
-decision [168](swarm/decisions/0168-a-delta-review.md)), `Raise a new
+**Convergence** (rule 5). In place of the delta review's last sentence
+(7.4, decision [168](swarm/decisions/0168-a-delta-review.md)), `Raise a new
 blocking finding only on code changed since <previous head>; a finding
-on code unchanged since then is non-blocking.`, is replaced by the
+on code unchanged since then is non-blocking.`, a review text holds the
 **convergence sentence**, the paragraph after the list of what blocks,
 which it narrows: `A blocking finding of the previous round or of your
 last review is closed when its own reproduction now passes on this head.
@@ -6678,8 +6453,7 @@ place, `This is round <r> of the pull request: a new finding blocks only
 when it is a claim of slice <s> that the head does not show, or a fault
 the latest revision introduced, each as the paragraphs above bound it;
 any other is non-blocking.` (Both say `each as the paragraphs above
-bound it` since Step R6-F of the plan implementing the 2026-11-19 swarm
-roadmap, rule 1 as built: the narrowing keeps the realistic bound.) The worker's
+bound it`: the narrowing keeps rule 1's realistic bound.) The worker's
 `review-3-changes-requested` text adds, a paragraph of its own after the
 row's text: `A blocking finding that is none of the kinds that block (a
 claim of the slice the head does not show, on a slice that changes only
@@ -6687,14 +6461,11 @@ documentation only a false statement the slice added or changed; a test
 the plan names missing or failing; a defect in the changed code; a fault
 the revision introduced), or that no realistic user, input or repository state meets,
 is answered, not fixed: say why it does not block. A non-blocking
-finding needs no change; Daisy files it for the owner.`, its bound on
-every kind and its documentation-only slice since Step R6-F (rule 1 as
-built).
+finding needs no change; Daisy files it for the owner.`
 
-**An approval accounts for its slice** (Step R6-E of the plan
-implementing the 2026-11-19 swarm roadmap; decision
+**An approval accounts for its slice** (decision
 [172](swarm/decisions/0172-an-approval-accounts-for-its-slice.md), the
-maintainer's ruling A2 of 2026-11-22 among its reasons). An approval,
+maintainer's ruling of 2026-11-22 among its reasons). An approval,
 after its verdict line, holds one line `[checked] claim <n>: <how it was
 checked; the probe and what it showed>` for each claim of the plan's
 Test Plan, `<n>` its number there, a claim outside the slice accounted
@@ -6712,14 +6483,13 @@ reason naming the claims; the run is not rerun. Daisy cannot match a
 `[closed]` line to the finding it closes, so it asks for the line and
 does not check it.
 
-**Follow-ups** (rule 6; the filing built at Step R6-B of the plan
-implementing the 2026-11-19 swarm roadmap). *When:* at step 8 of a pass, or at the merge
+**Follow-ups** (rule 6). *When:* at step 8 of a pass, or at the merge
 step, as the issue's pull requests are listed (section 5, The pull
 requests on the issue), for each swarm pull request the forge reports
 merged whose item the issue's block does not yet show `merged`, before
 the block's write that shows it, so a pass whose filing fails files it
-at the next, and a pull request the block showed merged before the
-build files nothing. A merge by `swarm merge`, the issue left open (T13) or closed, is filed
+at the next, and a pull request the block showed merged before
+2026-11-26 files nothing. A merge by `swarm merge`, the issue left open (T13) or closed, is filed
 by the verb, at the listing it makes of the issue's pull requests
 (section 11), before the block's write that shows it merged, under the
 maintainer's token, the one token the verb holds, so the follow-up is
@@ -6735,8 +6505,7 @@ own reads; decision
 [149](swarm/decisions/0149-daisy-reads-a-text-it-cut-whole.md)). *What:* each line
 beginning `[non-blocking]` of those reviews, and, of a pull request whose
 blocking findings the architect overruled at the round limit (rule 8),
-those too, marked `outstanding at the round limit` (built at Step R6-D
-of the plan implementing the 2026-11-19 swarm roadmap): each line
+those too, marked `outstanding at the round limit`: each line
 beginning `[blocking]` of the reviews of the round the architect judged
 (the round of the newest review submitted at or before its `OVERRULED:`
 comment, `overruledAt`), submitted by then, first in its review, as `<i>.
@@ -6753,8 +6522,7 @@ the triage, by the owner, who takes the findings of one cause as one
 <the title of issue n>`, `<k>` the number of its numbered items (`1
 finding` when it is one), with no prefix: the label marks it, and the
 maintainer reading the forge's list sees the job it came from (the
-maintainer's ruling of 2026-11-25; as built at Step FT-1 of the plan
-implementing the 2026-11-19 swarm roadmap, decision
+maintainer's ruling of 2026-11-25; decision
 [174](swarm/decisions/0174-the-follow-up-title.md)); its body the marker lines
 `<!-- daisy-swarm role=reconciler kind=follow-up -->` and
 `**reconciler:** follow-up of [<owner>/<name>#<m>](<url>), merged at <short sha>, slice <s> of #<n>: the reviews' findings that did not block it.`,
@@ -6777,8 +6545,7 @@ ensure as the others, created by an owner of the organization once
 where the swarm's account cannot (section 10, as decision
 [80](swarm/decisions/0080-gates-by-job-class.md)'s sixteenth was).
 
-*The owner's triage* (built at Step R6-B of the plan implementing the
-2026-11-19 swarm roadmap). The owner's batch prompt holds, after `# Open
+*The owner's triage.* The owner's batch prompt holds, after `# Open
 swarm issues`, a section `# Follow-ups` (7.3): each open follow-up
 issue, `## #<f>: <title>` and its numbered items as the body holds them,
 the oldest issue first. The batch's Task text adds, before its `BLOCKED:`
@@ -6793,8 +6560,8 @@ fixed already, met only where the repository notes trust, in a setup
 the slice does not support, or not worth a job), write a line "Triaged:
 #<f>: <why>" among the "Met:" lines, before the first "## " line or your
 "BLOCKED:" line: those lines alone may come before it. Daisy closes the
-issue with your reason.` From Step FT-2 of the plan implementing the 2026-11-19 swarm roadmap (the maintainer's ruling of
-2026-11-25) it adds after it: `For a follow-up you leave open, you may
+issue with your reason.` It adds after it (the maintainer's ruling of
+2026-11-25): `For a follow-up you leave open, you may
 write a line "Retitled: #<f>: <title>" there too, its title naming the
 findings' cause; Daisy sets the issue's title to it.` At the batch's collection (7.6),
 for each `Triaged: #<f>: <why>` line naming an open follow-up issue,
@@ -6805,15 +6572,13 @@ ignored with a warning; for each `Retitled: #<f>: <title>` line,
 before them, Daisy sets issue f's title to `<title>` (`EditTitle(f,
 <title>)`) and changes nothing else; a line naming an issue not under
 the run's `# Follow-ups`, or with an empty title, fails the run (7.5,
-*bad Retitled line*), and nothing is retitled. As built (FT-2): `Retitled`, `badRetitle` and
-`(*collection).retitle` in `internal/swarm/reconcile/batch.go`, the
-run's follow-ups recorded at the launch; decision
-[174](swarm/decisions/0174-the-follow-up-title.md). A follow-up the owner leaves open stays in the
+*bad Retitled line*), and nothing is retitled; the run's follow-ups are
+recorded at its launch (decision
+[174](swarm/decisions/0174-the-follow-up-title.md)). A follow-up the owner leaves open stays in the
 next batch's prompt. The maintainer may close one on the forge; `swarm
-close` refuses an issue with no stage, as it does now.
+close` refuses an issue with no stage.
 
-**The balance** (rule 7; built at Step R6-C of the plan implementing
-the 2026-11-19 swarm roadmap). An **escape** of a merged slice, its pull
+**The balance** (rule 7). An **escape** of a merged slice, its pull
 request `<name>#<m>` (the one a worker run's `created pull <m>` line
 names on the slice's branch), is one of three: its merge reverted (`status`'s
 reverted line, a reapply cancelling it, decision
@@ -6823,8 +6588,7 @@ in: <name>#<m>` (a bug filed against it: the QA's failure, the owner's
 proposal, the maintainer's own issue); or a commit on `base`'s
 first-parent line in the mirror that is no swarm merge and whose message
 holds that line (a fix pushed forward by hand). The owner's and the QA's
-batch texts add (built at Step R6-A of the plan implementing the
-2026-11-19 swarm roadmap), a paragraph of its own after the row's text:
+batch texts add, a paragraph of its own after the row's text:
 `When you find that a failure's cause is the change of a merged swarm
 pull request, name it in the job's body with a line "Defect in:
 <name>#<m>".` The maintainer writes the line himself in his own issues
@@ -6854,8 +6618,7 @@ not established: a defect fixed by a job that does not say so, or
 reverted by hand in a commit that is not a revert.
 
 **The round limit** (rule 8; the maintainer's ruling of 2026-11-22,
-option (b) of decision 171; built at Step R6-D of the plan implementing
-the 2026-11-19 swarm roadmap). The first time, the open-slice sentence
+option (b) of decision 171). The first time, the open-slice sentence
 (7.4) is followed by the **judgement**, a paragraph of its own, which
 asks the architect to judge each blocking finding of the last round
 against rules 1 and 5, the trust boundaries and the slice's unsupported
@@ -6907,8 +6670,7 @@ it. The second time, the issue is blocked, as T11 has it, and
 without a commit, the maintainer's comment, the architect's amendment) runs the pair again, the
 adversary first, as any reopening does: its new review is not overruled.
 
-**Daisy's gates** (rule 9; built at Step R6-A of the plan implementing
-the 2026-11-19 swarm roadmap). Every worker text adds, after its check
+**Daisy's gates** (rule 9). Every worker text adds, after its check
 sentence (`Run "<check>" before you finish and quote its last result.`),
 the **gates sentence**, a paragraph of its own: `Daisy runs "<check>" on
 the head you push, in the repository's declared check environment with
@@ -6918,16 +6680,15 @@ part of them your container cannot run (a service or a network it lacks)
 goes under "Not established:"; it is no reason to write BLOCKED:.`, or,
 with no check declared, `The forge's required checks run before the
 merge: they are Daisy's gates, and a failure of theirs comes back to
-you.` A worker's `BLOCKED:` with cause `environment` stays what it was
-for a tool, image or service its own work needs and cannot reach; a gate
-is no longer one.
+you.` A worker's `BLOCKED:` with cause `environment` is for a tool,
+image or service its own work needs and cannot reach; a gate is not
+one.
 
-**The defaults** (section 4; built at Step R6-A of the plan implementing
-the 2026-11-19 swarm roadmap). The adversary's, the sympathetic
+**The defaults** (section 4). The adversary's, the sympathetic
 reviewer's, the architect's and the worker's default prompts take the
 rules in their own words, each marked there, and the reviewers' take the
-token rules the live swarm's reviewers run under (roadmap R6(e), F47;
-the maintainer's ruling of 2026-11-22): neither reviewer reruns the
+token rules the live swarm's reviewers run under (the maintainer's
+ruling of 2026-11-22): neither reviewer reruns the
 check Daisy ran, the adversary runs the probes and the tests of the
 packages the change touches and stops once every claim and named test in
 its scope is checked, and the sympathetic reviewer reads and runs
@@ -6948,8 +6709,7 @@ holds the host's login) nor leave state a later run loads (`codex` reads
 `config.toml`, skills, plugins and agents from its `GROK_HOME`). A run's copy of
 the research notes (7.2) is its own: what it writes there reaches a later run only
 as its comments do, published by Daisy after the secret check (7.6, The
-notes). From R1 (7.8; built at Steps R1-5 and R1-7 of the plan
-implementing the 2026-11-19 swarm roadmap), the run's folder
+notes). The run's folder (7.8)
 `/job` is `<run>/job`, the run's own, and its children the mounts above
 under new paths (7.8, The run's folder); the job's workspace is the one
 mount that is not the run's own: `<state>/jobs/<n>` itself, at
@@ -6976,8 +6736,8 @@ that the next run reads.
    **Login slots.** OpenAI's guidance for CI is one `auth.json` per
    runner or serialized stream: a refresh rotates the tokens, so copies
    of one login break each other. A slot is one separate login of the
-   account, holding only `auth.json`, locked for a run's life (7.1),
-   never copied. A provider's concurrency is its slot count; all its
+   account, holding only `auth.json`, one run's at a time (7.1, and
+   below), never copied. A provider's concurrency is its slot count; all its
    slots share the account's usage limits. The maintainer logs each slot
    in once, on the host:
 
@@ -7029,13 +6789,13 @@ that the next run reads.
    may put it in the host's keyring, leaving the slot empty (`codex login
    --help` documents `-c`, a value that is not TOML being taken as a
    string, and the Codex 0.166.0 binary carries the key; that the login
-   then lands in the file is *to confirm at Step 28*, and `apply` refuses
-   a slot without it, section 3). *To confirm at Step
-   28:* two slots refreshing in parallel (Step 39 did not instrument a
-   refresh, checklist item 3), and whether `codex exec` starts its shared
+   then lands in the file is *to confirm*, and `apply` refuses
+   a slot without it, section 3). *To
+   confirm:* two slots refreshing in parallel (the runs of 2026-11-04 did
+   not instrument a refresh), and whether `codex exec` starts its shared
    app-server daemon in the container; either way the daemon dies with
-   the container's first process, before `docker run` returns and the
-   slot's lock is released.
+   the container's first process, before the container ends and its
+   `daisy.credential` label stops holding the slot.
 2. **The forge token never enters a container.** It is read by `apply`,
    `status` and `init` into memory, sent only in the `Authorization` header
    of `Ops.HTTP` requests to `forge.api`, and never written to a file
@@ -7084,7 +6844,7 @@ that the next run reads.
    carries the narrowest scopes that cover section 10's methods (issues,
    labels and pull requests; the organization's projects with
    `forge.board`) and an expiry. The scope names per method are *to
-   confirm at Step 27*. **Two tokens at `init`, each for its own
+   confirm*. **Two tokens at `init`, each for its own
    writes:** the maintainer's, `DAISY_MAINTAINER_TOKEN`, reads the swarm
    repository, creates it when the forge holds none and gives the swarm's
    account write access to it, writes the maintainer's account may make
@@ -7098,8 +6858,8 @@ that the next run reads.
    succeeds) and its own account (`Login()`); that no
    maintainer login is that login (section 11); and, by `EnsureLabels`,
    that it can write labels (on Gitea the organization's, which a team
-   member with Write may not create, its create answered `403` at Step
-   1's smoke of the swarm build: so `EnsureLabels` fails naming the
+   member with Write may not create, its create answered `403`: so
+   `EnsureLabels` fails naming the
    missing ones and the old names to rename (section 10), the
    maintainer, an owner, makes them once, and a re-run of `init` finds
    them). It cannot check the token's other write
@@ -7144,13 +6904,13 @@ that the next run reads.
    logins and those they would hand the verbs to (decision
 [131](swarm/decisions/0131-the-comment-commands.md)).
 
-*R4* (7.10, rule 3), *built at Step R4-C of the plan implementing the 2026-11-19 swarm roadmap*: a slot is still one run's at a time, but a persona, or
-a fallback entry, may take only the slots its `slots` lists, so the
+A slot is one run's at a time, and a persona, or a fallback entry, may
+take only the slots its `slots` lists (7.10, rule 3), so the
 maintainer gives roles their own logins; a slot's lock is held through
 the launch alone, the running container's `daisy.credential` label
-holding the slot after, since no process waits on a detached container
-(the lock's release at the launch built at Step R4-B of the plan implementing the 2026-11-19 swarm roadmap, the slot's
-secrets read again at the collection beside the launch's).
+holding the slot after, since no process waits on a detached container,
+and the slot's secrets are read again at the collection beside the
+launch's.
 
 ## 9. The provider seam
 
@@ -7219,8 +6979,8 @@ func Estimate(model string, in, cached, out int) (usd float64, ok bool)
 
 **`D`, the directories outside `<W>`.** Claude Code refuses a read
 outside its working directory and the directories `--add-dir` names, even
-with its permission checks off (the maintainer's container check before
-Step 5 of the swarm build: from `/work/<first>`, `ls /work/.swarm` and
+with its permission checks off (the maintainer's container check of
+2026-11-06: from `/work/<first>`, `ls /work/.swarm` and
 the sibling clone were refused, and with `--add-dir /work/.swarm
 --add-dir /work/<other>` both were listed, in the layout before the
 run's folder). So `D` is every mount the member is given that is not
@@ -7232,8 +6992,8 @@ whose every mount lies under it. `codex exec` 0.166.0 has `--add-dir <DIR>`
 workspace", its `--help`): a writable root of its own sandbox, which
 `--dangerously-bypass-approvals-and-sandbox` turns off, so it is not
 needed for a read and is passed for the same `D` should the sandbox
-flag change; `codex exec` accepts it beside the bypass (Step 5's smoke
-of the swarm build: section 13, Established by the first real run).
+flag change; `codex exec` accepts it beside the bypass (section 13,
+Established by the first real run).
 `grok` 1.0.70 takes no `D`: its `--help`
 says `--add-dir` is "refused if the folder isn't trusted", but the
 first `xai` run (a sympathetic reviewer started in `/work` with two
@@ -7250,8 +7010,7 @@ layout for every provider, and a confined member of any role starts in
 architect in `/work`, the layout before the run's folder); every other
 starts in its checkout, `/job/work/<name>`, with `D` `/job` alone, and
 `S`, `P` and the output file are `/job/io/system.md`,
-`/job/io/prompt.md` and `/job/io/out.md` (built at Step R1-5 of the
-plan implementing the 2026-11-19 swarm roadmap). The argv carries
+`/job/io/prompt.md` and `/job/io/out.md`. The argv carries
 `--trust` (a flag its `--help` omits and its guide documents: it trusts
 the working folder for project instructions, hooks and MCP servers, as
 Claude Code reads a repository's own).
@@ -7261,8 +7020,7 @@ Claude Code reads a repository's own).
 pull-request line off (the `attribution` setting, `commit` and `pr`
 empty, as Claude Code 2.1.319's settings schema documents: "Empty string
 hides attribution"). `codex` has no such setting known, and writes no
-trailer of its own (Step 5's smoke of the swarm build: section 13,
-Established by the first real run); the hook's `addIfDifferent` would
+trailer of its own (section 13, Established by the first real run); the hook's `addIfDifferent` would
 keep ours either way.
 
 **A provider fault** is read only from an error result (`is_error` true,
@@ -7272,18 +7030,16 @@ usage or rate limit (`rate_limit` too), a credit balance, or the status
 401, 403 or 429, or carries one of `grok`
 1.0.70's own messages (`Not signed in`, a weekly limit, out of credits, a
 spending limit, a usage balance exhausted: its binary's strings), or
-`claude`'s `out of usage credits` (built at Step SF-2 of the plan
-implementing the 2026-11-19 swarm roadmap: `You're out of usage credits.
+`claude`'s `out of usage credits` (`You're out of usage credits.
 Switch to another model …`, a 429 whose status and code,
 `model_requires_usage_credits`, are fields of the result that `Report`
 does not read, a capacity fault naming no reset; its shape, read from
 Claude Code 2.1.328's binary, confirmed on four live runs' output on
-2026-11-22, decision 170's As built); any
+2026-11-22, decision 170); any
 other error result is the work's (its exit code decides, 7.7). The words
 are *to confirm* on a real fault, and for `grok` also that the fault
-reaches the JSON error object, not only its standard error. *R4* (7.10,
-rule 1), *built at Step R4-A of the plan implementing the 2026-11-19
-swarm roadmap*: the adapter has `Reset(fault string, at time.Time)
+reaches the JSON error object, not only its standard error. For 7.10's
+rule 1 the adapter has `Reset(fault string, at time.Time)
 (time.Time, bool)`, the reset a capacity fault's message states:
 `codex`'s `try again at <h>:<mm> <AM|PM>` read as the first such time
 after `at` in UTC, the container's zone (*to confirm* on the next such
@@ -7300,28 +7056,29 @@ the thread itself as the instruction).
 `<W>` is the member's working directory (7.2), `workdir`. `<M>`
 and `<E>` are the persona's `model` and `effort`, passed through
 unvalidated (section 3's syntax rules aside); every persona names its
-model (section 3), so `--model <M>` is always passed. Step 39 ran both argvs (without `--settings` and `--add-dir`) against the CLIs the image
+model (section 3), so `--model <M>` is always passed. The runs of
+2026-11-04 ran both argvs (without `--settings` and `--add-dir`) against the CLIs the image
 installs (Claude Code 2.1.318, Codex 0.166.0): `claude` accepted
-`--append-system-prompt-file` in print mode (checklist item 2) and its
+`--append-system-prompt-file` in print mode and its
 run records show each role's model, so `--model` took effect; every
-review began with its verdict line (checklist item 4). The records also hold the
+review began with its verdict line. The records also hold the
 fields `Report` reads: `claude`'s JSON result has `total_cost_usd`,
 `usage` and `num_turns` under `CLAUDE_CODE_OAUTH_TOKEN`, and `codex`'s
-`turn.completed` events carry token counts and no cost. Step 5's smoke
-of the swarm build accepted `--effort` (Claude Code 2.1.319's `--help`
-lists it, `low` to `max`) and `codex`'s `--model` with a model id (Step
-39 ran it with model `""`), and the first real run ran both as the argv
+`turn.completed` events carry token counts and no cost. A smoke test of
+2026-11-06 accepted `--effort` (Claude Code 2.1.319's `--help`
+lists it, `low` to `max`) and `codex`'s `--model` with a model id (the
+runs of 2026-11-04 ran it with model `""`), and the first real run ran both as the argv
 passes them (section 13, Established by the first real run); no record
 shows the effort's effect. Which of
 `OPENAI_API_KEY` and `CODEX_API_KEY` `codex exec` reads is *not
-established as of 2026-11-13*: no recorded run used an API key (Step 39
-used none, and section 13's Established by the first real run lists an
-API key as still not established); a correction there changes this
-table, not the seam.
+established as of 2026-11-13*: no recorded run used an API key (the
+runs of 2026-11-04 used none, and section 13's Established by the first
+real run lists an API key as still not established); a correction there
+changes this table, not the seam.
 The container is the sandbox, which is why every CLI runs with its own
 permission checks off (`grok`'s `--always-approve` among them). `grok` 1.0.70's form comes from its `--help`, its
 `help` and the user guide it ships (headless mode, authentication), not
-from a run: the first `xai` run (Step 22's smoke) is to confirm that
+from a run: an `xai` run that reaches its work is to confirm that
 `--reasoning-effort` is accepted for the persona's model (a model takes
 only the levels its menu lists; `grok-4.7` is the CLI's default model),
 the result's fields above, and that the reviewer writes `out.md` (that
@@ -7333,12 +7090,12 @@ line then reads `-`, never `0` (section 2).
 
 **List prices.** `Prices` holds the price of each model whose price the
 root knows, each provider's standard rate per million tokens as its
-pricing page read on 2026-11-19 (Step 3 of the plan implementing the
-2026-11-19 swarm roadmap; `claude-fable-5-1`'s, `claude-opus-5-5`'s and
+pricing page read on 2026-11-19 (decision
+[152](swarm/decisions/0152-every-model-in-use-priced-from-its-providers-page.md);
+`claude-fable-5-1`'s, `claude-opus-5-5`'s and
 `claude-sonnet-5-5`'s input and output rates were first Anthropic's of
-2026-10-06, Step 16b of the plan that clears the Deferred list, and `gpt-6.1-sol`'s its launch post's as quoted on
-2026-11-15, Step 11b of the plan for the inbox requests F27–F35, which
-the page confirms):
+2026-10-06, and `gpt-6.1-sol`'s its launch post's as quoted on
+2026-11-15, which the page confirms):
 
 | Model | Input | Cached input | Output | Source |
 |---|---|---|---|---|
@@ -7374,10 +7131,9 @@ threshold (xAI doubles `grok-4.7`'s rates for a prompt of 200,000 tokens
 or more), since a result reports the run's sums, not each request's
 prompt. A model with no cached rate (none in the table) is not
 estimated for a run that reports cached input, and a run whose `cost` line has no
-cached count (a `codex` run recorded before Step 11b or with a turn
-that did not report it; a `claude` or `grok` run recorded before Step
-28 of the plan remediating the 2026-11-15 design review) has no
-estimate. A subscription's runs are priced as if billed per token.
+cached count (a `codex` run recorded before 2026-11-15 or with a turn
+that did not report it; a `claude` or `grok` run recorded before
+2026-11-16) has no estimate. A subscription's runs are priced as if billed per token.
 `grok` 1.0.70 reaches `cli-chat-proxy.grok.com` and `api.mixpanel.com`
 (its telemetry) as it starts; the member's
 network is unfiltered (7.2), so nothing is refused, and egress
