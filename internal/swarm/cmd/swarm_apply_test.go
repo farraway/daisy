@@ -816,6 +816,51 @@ func TestSwarmApplyXAISlotRotatedDuringTheRun(t *testing.T) {
 	}
 }
 
+// The secrets a member was given outlive the pass that launched it: in
+// the loop, the run launched on a slot whose login is refreshed during
+// it is collected a pass later, and the token the slot held at the
+// launch is still refused in out.md (section 7.6; section 11).
+func TestSwarmApplyLoopKeepsTheLaunchsSecrets(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	slots := 1
+	a.edit(func(c *declare.Config) {
+		c.Personas["architect"] = declare.Persona{Provider: "xai", Model: "grok-4.5", Effort: "high"}
+		c.Keys["xai"] = declare.Key{Slots: &slots}
+	})
+	old, rotated := "grok-access-token-0123456789abcdefghijklmnop", "grok-access-token-rotated-0123456789abcdefgh"
+	auth := filepath.Join(a.local, "swarm", "credentials", "xai", "1", "auth.json")
+	os.MkdirAll(filepath.Dir(auth), 0o700)
+	os.WriteFile(auth, []byte(`{"access_token":"`+old+`","refresh_token":"r"}`), 0o600)
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:proposal-accepted"})
+	a.runner.Script(1, "architect", runner.Canned{Out: archPlan + "\nThe login was " + old + ".\n", Work: func(string) error {
+		return os.WriteFile(auth, []byte(`{"access_token":"`+rotated+`","refresh_token":"r2"}`), 0o600)
+	}})
+	a.signals = make(chan os.Signal, 1)
+	waits := 0
+	a.after = func(time.Duration) <-chan time.Time {
+		waits++
+		a.tick()
+		if waits == 2 {
+			a.signals <- os.Interrupt
+			return make(chan time.Time)
+		}
+		c := make(chan time.Time, 1)
+		c <- time.Time{}
+		return c
+	}
+	if err := a.apply(a.forge); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	passes := strings.Split(a.stdout.String(), "Pass ")
+	if len(passes) != 3 || !strings.Contains(passes[0], "#1 architect run 1: launched") || !strings.Contains(passes[1], "collected 0") || !strings.Contains(passes[2], "collected 1") {
+		t.Fatalf("not launched in the first pass and collected in the second:\n%s", a.stdout.String())
+	}
+	if r := a.result("1-architect-1"); !strings.Contains(r, "failed: secret in output: out.md\n") || strings.Contains(strings.Join(a.bodies(1), "\n"), old) {
+		t.Errorf("the launch's token was posted:\n%s\n%q", r, a.bodies(1))
+	}
+}
+
 // An xai slot without a login is its run's fault at the launch, *slot
 // refused*, with grok's login line naming the slot as GROK_HOME (section
 // 7.7); nothing is launched or posted.
