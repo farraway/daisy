@@ -327,13 +327,19 @@ func comment(c *Context) (string, error) {
 	return text, nil
 }
 
-// relabel is a verb's transition, then the maintainer's flag set as the
-// new labels want it (regate).
-func (m *maintainer) relabel(from, to string) error {
-	if err := m.f.Relabel(m.at, from, to); err != nil {
+// mover is where the verb's moves are written: under the maintainer's
+// token, on its own output, no pass's bookkeeping.
+func (m *maintainer) mover() reconcile.Mover {
+	return reconcile.Mover{Forge: m.f, Out: m.c.Stdout, Err: m.c.Stderr}
+}
+
+// relabel is a verb's transition, row t's move from from to to on the
+// labels the verb read (reconcile.AsRead), then the maintainer's flag set
+// as the new labels want it (regate).
+func (m *maintainer) relabel(t, from, to string) error {
+	if _, err := m.mover().Move(m.at, reconcile.Move{T: t, From: []string{from}, To: to}); err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
-	fmt.Fprintf(m.c.Stdout, "#%d %s → %s\n", m.n, from, to)
 	m.labels = append(slices.DeleteFunc(m.labels, func(l string) bool { return l == from }), to)
 	m.regate()
 	return nil
@@ -387,17 +393,17 @@ func (m *maintainer) sayOn(at forge.Ref, existing []forge.Comment, text string) 
 }
 
 // close closes issue n, then gives it terminal in place of its stage
-// label, stage, and clears every flag (section 5), as reconcile.Retire
-// does, each refusal after the close named for what it left undone.
+// label, stage (row T19's move), and clears every flag (section 5), as
+// reconcile's Mover.Retire does, each refusal after the close named for
+// what it left undone.
 func (m *maintainer) close(stage, terminal, how string) error {
 	if err := m.f.CloseIssue(m.n); err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
 	fmt.Fprintf(m.c.Stdout, "#%d closed%s\n", m.n, how)
-	if err := m.f.Relabel(m.at, stage, terminal); err != nil {
+	if _, err := m.mover().Move(m.at, reconcile.Move{T: "T19", From: []string{stage}, To: terminal}); err != nil {
 		return fmt.Errorf("Error: swarm: #%d is closed, but not relabelled %s: %v; relabel it on the forge", m.n, terminal, err)
 	}
-	fmt.Fprintf(m.c.Stdout, "#%d %s → %s\n", m.n, stage, terminal)
 	for _, flag := range lifecycle.Flags {
 		if err := reconcile.Unflag(m.f, m.at, m.labels, flag, m.c.Stdout); err != nil {
 			return fmt.Errorf("Error: swarm: #%d is closed and relabelled %s, but %s is not cleared: %v; remove it on the forge", m.n, terminal, flag, err)
@@ -407,16 +413,16 @@ func (m *maintainer) close(stage, terminal, how string) error {
 }
 
 func swarmTriage(c *Context, open opener) error {
-	return swarmMove(c, open, lifecycle.ProposalPosted, lifecycle.ProposalAccepted)
+	return swarmMove(c, open, "T3", lifecycle.ProposalPosted, lifecycle.ProposalAccepted)
 }
 
 func swarmAccept(c *Context, open opener) error {
-	return swarmMove(c, open, lifecycle.PlanPosted, lifecycle.PlanAccepted)
+	return swarmMove(c, open, "T7", lifecycle.PlanPosted, lifecycle.PlanAccepted)
 }
 
-// swarmMove is a gate's relabel, from the one stage it decides: triage's
-// and accept's.
-func swarmMove(c *Context, open opener, from, to string) error {
+// swarmMove is a gate's relabel, row t, from the one stage it decides:
+// triage's and accept's.
+func swarmMove(c *Context, open opener, t, from, to string) error {
 	m, err := asMaintainer(c, open)
 	if err != nil {
 		return err
@@ -424,7 +430,7 @@ func swarmMove(c *Context, open opener, from, to string) error {
 	if _, err := m.issue(from); err != nil {
 		return err
 	}
-	return m.relabel(from, to)
+	return m.relabel(t, from, to)
 }
 
 // swarmClass sets issue n's class: architecture sets
@@ -609,7 +615,7 @@ func swarmMerge(c *Context, open opener) error {
 			if err := m.sayOnPull(cur, reconcile.ChecksFailed(owner, m.n, cur, head, checks.Failed)); err != nil {
 				return err
 			}
-			return m.relabel(lifecycle.ReviewApproved, lifecycle.ChangesRequested)
+			return m.relabel("T26", lifecycle.ReviewApproved, lifecycle.ChangesRequested)
 		case checks.Wait():
 			return fmt.Errorf("Error: swarm: #%d: merge of pull %s#%d waits: %s; run merge again when they have passed; nothing changed", m.n, cur.Repo, cur.Number, checks.Why(head, m.cfg.Base))
 		}
@@ -630,7 +636,7 @@ func swarmMerge(c *Context, open opener) error {
 		fmt.Fprintf(c.Stdout, "#%d merged pull %s#%d (slice %d of %d)\n", m.n, cur.Repo, cur.Number, s, S)
 	}
 	if s < S {
-		err = m.relabel(lifecycle.ReviewApproved, lifecycle.PlanAccepted)
+		err = m.relabel("T13", lifecycle.ReviewApproved, lifecycle.PlanAccepted)
 	} else {
 		err = m.close(lifecycle.ReviewApproved, lifecycle.Done, " (last slice merged)")
 	}
@@ -693,7 +699,7 @@ func (m *maintainer) backToWorker(p forge.Pull, head string) error {
 	if err := m.sayOn(ref, existing, reconcile.Direction(owner, m.cfg.Base, m.n, p, head, nil)); err != nil {
 		return err
 	}
-	return m.relabel(lifecycle.ReviewApproved, lifecycle.ChangesRequested)
+	return m.relabel("T25", lifecycle.ReviewApproved, lifecycle.ChangesRequested)
 }
 
 // sayOnPull posts text on pull request p's thread, as sayOn.
@@ -1006,7 +1012,7 @@ func swarmReplan(c *Context, open opener) error {
 	if to == "" {
 		return nil
 	}
-	return m.relabel(stage, to)
+	return m.relabel("T31", stage, to)
 }
 
 // swarmAmend posts the maintainer's amendment request on the issue
