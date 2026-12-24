@@ -176,6 +176,13 @@ func (s *Swarm) Pass(wait bool) error {
 	if p, ok := s.Forge.(interface{ NewPass() }); ok {
 		p.NewPass() // an adapter's reads held for one pass (the gitea adapter's label ids)
 	}
+	if d, ok := s.Forge.(forge.Declarer); ok {
+		names := make([]string, len(s.Cfg.Repos))
+		for i, r := range s.Cfg.Repos {
+			names[i] = r.Name
+		}
+		d.Declare(names) // swarm.json's repositories as this pass read them, not the start's
+	}
 	s.warnUnchecked()
 	running, err := s.Runner.Running()
 	if err != nil {

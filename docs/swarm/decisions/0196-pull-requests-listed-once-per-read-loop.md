@@ -1,10 +1,12 @@
 # 0196. Pull requests listed once per read loop
 
-From a live swarm's report of 2026-12-24: its apply loop stopped for
+From a live swarm's reports of 2026-12-24: its apply loop stopped for
 20 to 30 minutes at a time, with nothing on its output, each time the
-owner's batch was due. Built on 2026-12-24: `docs/swarm.md` sections
-7.3 (`# Recently closed`), 10 (An optional addition; Gitea) and 11
-(apply, A pass, steps 7 and 8; `daisy swarm status`, Reads). Amends
+owner's batch was due; and a repository declared while `apply` ran was
+refused every pull request for half a day, until a restart. Built on
+2026-12-24: `docs/swarm.md` sections 7.3 (`# Recently closed`), 10 (An
+optional addition; Gitea) and 11 (apply, A pass, steps 1, 7 and 8;
+`daisy swarm status`, Reads). Amends
 decision [173](0173-a-trigger-that-cannot-launch-reads-nothing.md),
 whose "Left as it was" this takes up.
 
@@ -60,6 +62,27 @@ by the issue's update time, would remove the `Issue(n)` read per closed
 issue that remains; it needs the update time from the forge and is a
 step of its own.
 
+**The declared repositories, each pass.** `apply` built its adapter
+once, at its start, for the repositories `swarm.json` declared then,
+while each pass re-read `swarm.json`: a repository declared later was
+mirrored, planned for and built in, but the adapter listed none of its
+pull requests and refused to open one there (`forge: CreatePull: <name>
+is not a declared repository`), and the collection, retried at every
+pass, never finished; on the live swarm for about 12.5 hours. Each pass
+now gives the adapter the names it read, through the optional
+`Declarer` (`Declare(names)`), beside the `NewPass` it already calls;
+the adapter adds those it lacks. It removes none: a repository taken
+out of `repos` while `apply` runs keeps its open pull requests read,
+as before, which bad slices (7.5) and the architect's open-slice
+sentence for a repository no longer declared rely on; replacing the
+list would have hidden them until then and changed both.
+A change of `forge.kind`, `api`, `repo` or `token_env` still skips the
+pass, as before: those name the lock and the token, which the
+repositories do not. A collection error repeated at every pass is
+still retried and printed, and blocks nothing: whether such an error
+should block its issue or pause the swarm, and after what, is the
+maintainer's question, not answered here.
+
 **Left as it was.** The closed list itself: every older closed issue of
 an active brief is still on it (decision 17 as revision 5 widened it),
 and still costs one `Issue(n)` each, with its comments. Whether to
@@ -89,3 +112,14 @@ adapter without `PullsOf` is byte for byte the one through it),
 issues, each answer `Pulls(n)`'s) and `TestPullsOfFallsBackToPulls`.
 Decision 173's test now finds the closed issue's pull requests in the
 pass's `PullsOf [2]` read, in place of `Pulls 2`.
+
+**As built: the repositories (2026-12-24).** `forge.Declarer`;
+`Declare` on the gitea adapter and the Fake, called by `Pass` after
+`NewPass`. Tests: `TestSwarmPassDeclaresTheRepositories` (the adapter
+built for app alone, lib declared after a pass: the next passes plan a
+slice in lib and open its pull request there; without the call, `forge:
+CreatePull: lib is not a declared repository (app)`) and
+`TestGiteaDeclare` (names added in order, none removed). The tests of a
+repository removed while its pull request is open
+(`TestSwarmApplyContinuedPullRepositoryRemoved`,
+`TestSwarmApplyArchitectOpenSliceRepoGone`) pass unedited.

@@ -117,6 +117,16 @@ func NewFake(o ops.Ops, repo string, names []string, account Account) *Fake {
 	return &Fake{&fakeState{o: o, owner: owner, repo: r, names: slices.Clone(names), items: map[Ref]*item{}, next: map[string]int{}}, account}
 }
 
+var _ Declarer = (*Fake)(nil)
+
+// Declare adds the repositories of names it lacks, after those it
+// holds, as the gitea adapter's Declare does.
+func (f *Fake) Declare(names []string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.names = declare(f.names, names)
+}
+
 // As is this forge under the token of account: its reads are the same
 // forge's, and its writes are authored by account.
 func (f *Fake) As(account Account) *Fake { return &Fake{f.fakeState, account} }

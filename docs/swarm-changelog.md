@@ -2063,6 +2063,12 @@ they write.
   `daisy swarm status`). Decision
   [196](swarm/decisions/0196-pull-requests-listed-once-per-read-loop.md),
   amending 173.
+- 2026-12-24, a repository declared while `apply` runs (a live swarm's
+  report): each pass gives the adapter the repositories `swarm.json`
+  declares, through the optional `Declarer`, so a pull request in one
+  declared since the start is read and opened without a restart.
+  Sections 10 (An optional addition) and 11 (A pass, step 1). Decision
+  [196](swarm/decisions/0196-pull-requests-listed-once-per-read-loop.md).
 
 ## Moved from the contract, 2026-12-15
 

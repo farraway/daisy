@@ -477,6 +477,13 @@ func (g *Gitea) Issue(n int) (Issue, error) {
 	return is, nil
 }
 
+var _ Declarer = (*Gitea)(nil)
+
+// Declare adds the repositories of names the adapter lacks, after those
+// it holds: Pulls, PullsOf, CreatePull and the other calls on a declared
+// repository take them from then on.
+func (g *Gitea) Declare(names []string) { g.names = declare(g.names, names) }
+
 // NewPass drops the label ids the adapter holds, so that a pass of
 // `apply` reads them once (docs/swarm/decisions/0090-rounds-briefs-and-the-forge.md): `Swarm.Pass` calls it
 // at its start; a command that makes no pass reads them once for its run.

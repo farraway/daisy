@@ -106,6 +106,30 @@ func TestSwarmApplyTwoRepositories(t *testing.T) {
 	}
 }
 
+// A repository declared while apply runs is one the next passes open
+// pull requests in, without a restart (section 11, A pass, step 1;
+// section 10, An optional addition): the adapter built for app alone
+// and a pass made with swarm.json declaring app alone, lib is declared;
+// the next passes plan #1 with its slice in lib, and the worker run's
+// pull request is opened there.
+func TestSwarmPassDeclaresTheRepositories(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	lib := a.Cfg().Repos[1]
+	a.edit(func(c *declare.Config) { c.Repos = c.Repos[:1] })
+	// The forge as apply's start built its adapter, for app alone.
+	a.forge = forge.NewFake(&ops.Fake{NowFn: a.Now}, "acme/swarm-app", []string{"app"}, forge.Account{Login: "swarm-bot", Email: "swarm@example.net"})
+	a.forge.AddLabels(lifecycle.Labels...)
+	a.forge.AddRepository()
+	a.forge.SetSSHURL(swarmURL)
+	a.pass()
+	a.edit(func(c *declare.Config) { c.Repos = append(c.Repos, lib) })
+	a.inReview("## Steps\n\n1. lib: change main.go.\n")
+	if ps := a.pulls(1); len(ps) != 1 || ps[0].Repo != "lib" {
+		t.Errorf("pulls %+v\nstderr:\n%s", ps, a.stderr.String())
+	}
+}
+
 // Bad slices (section 7.5) with two repositories, and what one repository
 // allows: a slice naming none, or with a prefix naming no repository the
 // swarm has a mirror of, but not one removed from repos since the plan.

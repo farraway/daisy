@@ -40,7 +40,7 @@ func CurrentPull(pulls []Pull) (cur Pull, ok bool) {
 // Adapter is every call the swarm makes to the forge, less Board, which is
 // specified (section 10) and joins the interface with the step that builds
 // the board. An adapter is built for forge.repo and the declared
-// repositories' names.
+// repositories' names, which a Declarer replaces at each pass.
 type Adapter interface {
 	// EnsureLabels gives the label set every name of names: a name absent
 	// whose old name (lifecycle.Renamed) is present is that label renamed, keeping
@@ -257,6 +257,29 @@ type PullsOfer interface {
 	// PullsOf is Pulls for each issue of ns, by issue: its entry for n
 	// is what Pulls(n, openers) is.
 	PullsOf(ns []int, openers []string) (map[int][]Pull, error)
+}
+
+// Declarer is an adapter whose declared repositories can grow after it
+// is built: the pass gives it swarm.json's names at its start, so that a
+// repository declared while apply runs is one the adapter lists and
+// opens pull requests in without a restart, and one no longer declared
+// is still listed, its open pull requests still read, until apply
+// restarts (section 10, An optional addition).
+type Declarer interface {
+	// Declare adds each name of names the adapter does not hold, after
+	// those it holds, in names' order.
+	Declare(names []string)
+}
+
+// declare is names with each name of more it lacks added, in order.
+func declare(names, more []string) []string {
+	out := slices.Clone(names)
+	for _, n := range more {
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // PullsOf is Pulls for each issue of ns, by issue, its entry for n what

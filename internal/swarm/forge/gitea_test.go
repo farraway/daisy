@@ -1244,3 +1244,30 @@ func TestGiteaPullsOfListsOnce(t *testing.T) {
 		}
 	}
 }
+
+// Declare adds the repositories the adapter was not built for (section
+// 10, An optional addition): built for app, then declared lib and app,
+// it lists both, app first, and opens a pull request in lib; declared app
+// alone after that, it still holds lib, whose open pull requests a pass
+// still reads until apply restarts.
+func TestGiteaDeclare(t *testing.T) {
+	app := "/repos/acme/app/pulls?state=all&page=1&limit=50"
+	lib := "/repos/acme/lib/pulls?state=all&page=1&limit=50"
+	g, s := gitea(t, []string{"app"},
+		pair{"GET", app, "", 200, "[]"},
+		pair{"GET", lib, "", 200, "[]"},
+		pair{"POST", "/repos/acme/lib/pulls", `{"head":"swarm/7-1","base":"main","title":"Slice 1","body":"Refs acme/app#7"}`, 201,
+			`{"id":1005,"number":5,"title":"Slice 1","state":"open","head":{"ref":"swarm/7-1"},"base":{"ref":"main"}}`})
+	g.Declare([]string{"lib", "app"})
+	if _, err := g.Pulls(7, []string{"swarm-bot"}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := g.CreatePull("lib", "swarm/7-1", "main", "Slice 1", "Refs acme/app#7"); n != 5 || err != nil {
+		t.Errorf("CreatePull = %d, %v", n, err)
+	}
+	s.done()
+	g.Declare([]string{"app"})
+	if _, err := g.CreatePull("other", "swarm/7-1", "main", "x", ""); errText(err) != "forge: CreatePull: other is not a declared repository (app, lib)" {
+		t.Errorf("after app alone: %v", err)
+	}
+}
