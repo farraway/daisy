@@ -94,7 +94,9 @@ since when it runs and the step it is at, removed at its end, which
 older than the swarm's `interval`. `interval` is the existing number
 for "a pass is due": a pass older than it is one the loop has had to
 wait for. No new threshold, and no progress line every so many issues,
-which would each need a number of their own.
+which would each need a number of their own. A killed `apply` leaves
+`<state>/pass`, and `status` shows it until the next `apply`'s first
+pass writes it anew.
 
 **Left as it was.** The closed list itself: every older closed issue of
 an active brief is still on it (decision 17 as revision 5 widened it),

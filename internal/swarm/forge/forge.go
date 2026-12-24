@@ -40,7 +40,7 @@ func CurrentPull(pulls []Pull) (cur Pull, ok bool) {
 // Adapter is every call the swarm makes to the forge, less Board, which is
 // specified (section 10) and joins the interface with the step that builds
 // the board. An adapter is built for forge.repo and the declared
-// repositories' names, which a Declarer replaces at each pass.
+// repositories' names, which a Declarer adds to at each pass.
 type Adapter interface {
 	// EnsureLabels gives the label set every name of names: a name absent
 	// whose old name (lifecycle.Renamed) is present is that label renamed, keeping
