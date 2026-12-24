@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
@@ -627,5 +628,63 @@ func TestSwarmStatusReadsPullsOnce(t *testing.T) {
 	}
 	if few, many := status(2), status(8); many != few {
 		t.Errorf("status read pull requests %d times with 8 open issues, %d with 2", many, few)
+	}
+}
+
+// The owner's batch tells when its prompt's reads start and end, with
+// how long they took and how many issues they read (section 11, A pass,
+// step 7), so that a long read is no silent pass.
+func TestSwarmBatchTellsItsPromptRead(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.closedWithPulls(3)
+	a.release()
+	a.runner.Script(0, "owner", runner.Canned{Out: "## Next\nNext.\n"})
+	a.pass()
+	out := a.stdout.String()
+	start := strings.Index(out, "Owner batch: reading its prompt\n")
+	end := strings.Index(out, "Owner batch: prompt read in 0s (3 recently closed issues, 0 open)\n")
+	launched := strings.Index(out, "owner run 1: launched")
+	if start < 0 || end < start || launched < end {
+		t.Errorf("the batch's read not told before its launch:\n%s", out)
+	}
+}
+
+// passStep is the Fake forge that records <state>/pass as each read of
+// the closed issues finds it.
+type passStep struct {
+	gitForge
+	seen *[]string
+}
+
+func (f passStep) Issues(st forge.State, label string) ([]forge.Issue, error) {
+	if st == forge.Closed {
+		b, err := os.ReadFile(f.a.state("pass"))
+		*f.seen = append(*f.seen, string(b)+fmt.Sprint(err))
+	}
+	return f.gitForge.Issues(st, label)
+}
+
+// A pass records in <state>/pass since when it runs and the step it is
+// at, and removes the file at its end (section 2; section 11, A pass):
+// the owner batch's reads of the closed issues find `since <the pass's
+// start>: (7) owner batch`, and no file is left after the pass.
+func TestSwarmPassRecordsItsStep(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.closedWithPulls(1)
+	a.release()
+	a.runner.Script(0, "owner", runner.Canned{Out: "## Next\nNext.\n"})
+	a.tick()
+	begin := a.Now().UTC().Format(time.RFC3339)
+	var seen []string
+	if err := a.apply(passStep{a.git(), &seen}, "--once"); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	if want := "since " + begin + ": (7) owner batch\n<nil>"; !slices.Contains(seen, want) {
+		t.Errorf("the closed reads found <state>/pass %q, want %q", seen, want)
+	}
+	if _, err := os.Stat(a.state("pass")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("<state>/pass left after the pass: %v", err)
 	}
 }

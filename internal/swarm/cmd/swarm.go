@@ -707,6 +707,9 @@ func stateNotes(s reconcile.StatusState) string {
 			notes += ": " + s.Paused.Reason
 		}
 	}
+	if s.PassBusy != nil {
+		notes += " — pass busy since " + s.PassBusy.Since + ": " + s.PassBusy.Reason
+	}
 	if s.RestartRequestedAt != nil {
 		notes += " — restart requested at " + *s.RestartRequestedAt
 	}

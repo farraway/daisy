@@ -86,6 +86,10 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Launch) error) erro
 	if p <= 0 {
 		return nil
 	}
+	// The prompt's reads, the closed list's above all, can be long: they
+	// are told as they start and end (section 11, A pass, step 7).
+	start := s.O.Now()
+	fmt.Fprintln(s.Out, "Owner batch: reading its prompt")
 	followUps, err := s.Forge.Issues(forge.Open, lifecycle.FollowUp)
 	if err != nil {
 		return err
@@ -97,6 +101,7 @@ func (s *Swarm) batch(running []runner.Running, launch func(*Launch) error) erro
 	if b.Closed, err = s.recentlyClosed(b.active()); err != nil {
 		return err
 	}
+	fmt.Fprintf(s.Out, "Owner batch: prompt read in %s (%d recently closed issues, %d open)\n", s.O.Now().Sub(start).Round(time.Second), len(b.Closed), len(open))
 	persona, parts, err := s.persona(declare.OwnerRole)
 	if err != nil {
 		return err

@@ -54,6 +54,10 @@ func (d Dir) Notes() string { return d.join("notes") }
 // Paused is the pause, `paused <time>[: <why>]` (PausedLine, Pause).
 func (d Dir) Paused() string { return d.join("paused") }
 
+// Pass is the running pass's record, `since <time>: <step>`: when the
+// pass began and the step it is at, removed at its end (section 2).
+func (d Dir) Pass() string { return d.join("pass") }
+
 // Restart is `daisy swarm restart`'s request, `restart <time>`, that the
 // running apply re-execute itself at its first idle pass (section 11,
 // The restart).

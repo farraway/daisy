@@ -83,6 +83,19 @@ still retried and printed, and blocks nothing: whether such an error
 should block its issue or pause the swarm, and after what, is the
 maintainer's question, not answered here.
 
+**A long pass told.** During each of those stops nothing said the pass
+was busy: no line on the output, and `status` showed nothing running,
+so a member that had finished looked forgotten. Now the owner's batch
+trigger prints `Owner batch: reading its prompt` before its prompt's
+reads and `Owner batch: prompt read in <duration> (<k> recently closed
+issues, <o> open)` after them; and each pass records in `<state>/pass`
+since when it runs and the step it is at, removed at its end, which
+`status` shows as ` — pass busy since <time>: <step>` once the pass is
+older than the swarm's `interval`. `interval` is the existing number
+for "a pass is due": a pass older than it is one the loop has had to
+wait for. No new threshold, and no progress line every so many issues,
+which would each need a number of their own.
+
 **Left as it was.** The closed list itself: every older closed issue of
 an active brief is still on it (decision 17 as revision 5 widened it),
 and still costs one `Issue(n)` each, with its comments. Whether to
@@ -123,3 +136,15 @@ CreatePull: lib is not a declared repository (app)`) and
 repository removed while its pull request is open
 (`TestSwarmApplyContinuedPullRepositoryRemoved`,
 `TestSwarmApplyArchitectOpenSliceRepoGone`) pass unedited.
+
+**As built: the long pass told (2026-12-24).** `state.Dir.Pass`;
+`Swarm.step`, called at the pass's start and at each step of `Pass`,
+and `passEnd`, deferred; the two lines in `batch`; `PassBusy` in
+status (`StatusState.PassBusy`, `pass_busy`), shown by `stateNotes`
+after the pause. Tests: `TestSwarmBatchTellsItsPromptRead`,
+`TestSwarmPassRecordsItsStep` (the owner batch's closed reads find
+`since <the pass's start>: (7) owner batch`, and no file after the
+pass) and `TestSwarmStatusPassBusy` (shown at 5m01s with interval 5m,
+not at 5m, and in `--json`). `TestSwarmStatusJSON`,
+`TestSwarmStatusJSONThroughGitea` and `TestSwarmConnectThroughGitea`
+pin `state`'s keys and now hold `pass_busy`.

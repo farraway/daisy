@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	iofs "io/fs"
 	"maps"
 	"path/filepath"
 	"regexp"
@@ -55,6 +56,7 @@ type Swarm struct {
 	unchecked  []string            // the warnings warnUnchecked printed last
 	qaLost     string              // the explored commit base no longer holds, warned of (explored)
 	ciTold     []string            // the lines warnCI printed last
+	passStart  time.Time           // when the running pass began: <state>/pass's time
 
 	pass // this pass's, made anew at each pass's start (newPass); a Swarm used outside a pass has the zero pass
 }
@@ -170,6 +172,9 @@ func (s *Swarm) repo(name string) (declare.Repo, bool) {
 // their milestones in the pass that ran it. A forge, git or docker error
 // is returned after the pass's other work; (8) only warns.
 func (s *Swarm) Pass(wait bool) error {
+	s.passStart = s.O.Now()
+	s.step("(2) running set")
+	defer s.passEnd()
 	if s.live == nil {
 		s.live, s.given = map[string]*live{}, map[string][]string{}
 	}
@@ -195,8 +200,10 @@ func (s *Swarm) Pass(wait bool) error {
 		}
 	}
 	s.pass = newPass(mine)
+	s.step("(3) collection")
 	errs := []error{s.collectAll(running, !wait), s.expireCapacity(), s.release()}
 	launched := 0
+	s.step("(5) stages")
 	if paused := s.paused(); paused != "" {
 		fmt.Fprintf(s.Out, "Paused since %s (%s): launching nothing\n", strings.TrimPrefix(paused, "paused "), s.state().Paused())
 		errs = append(errs, s.stages(running, nil))
@@ -220,25 +227,33 @@ func (s *Swarm) Pass(wait bool) error {
 		} else {
 			merged := map[string]bool{} // the repositories whose base the merge step moved
 			if !s.Cfg.Gates.Merge && s.paused() == "" && !s.stopping() {
+				s.step("(6) merge step")
 				errs = append(errs, s.mergeStep(merged))
 			}
 			// The main checks (section 12.1, rule 4), then the merge
 			// queue's (rule 3), under either gate, each a launch of the
 			// pass.
+			s.step("(6) main checks")
 			k, err := s.mainChecks(merged)
 			launched += k
 			errs = append(errs, err)
 			if err == nil {
+				s.step("(6) merge queue")
 				k, err = s.mergeQueue(merged)
 				launched += k
 				errs = append(errs, err)
 			}
-			errs = append(errs, s.batch(running, launch), s.qa(running, launch))
+			s.step("(7) owner batch")
+			errs = append(errs, s.batch(running, launch))
+			s.step("(7) qa batch")
+			errs = append(errs, s.qa(running, launch))
 		}
 	}
 	if wait {
+		s.step("drain")
 		errs = append(errs, s.Drain())
 	}
+	s.step("(8) flag, pull requests, milestones, notify")
 	s.warnCI()
 	if !s.stopping() {
 		open := s.flags()
@@ -248,9 +263,27 @@ func (s *Swarm) Pass(wait bool) error {
 		s.notify()
 	}
 	s.drift()
+	s.step("(8) journal")
 	errs = append(errs, s.Journal())
 	fmt.Fprintf(s.Out, "Pass %s: launched %d, collected %d, running %d\n", s.O.Now().Format("15:04:05"), launched, s.collected, s.mine)
 	return errors.Join(errs...)
+}
+
+// step records in <state>/pass the step the pass is at, `since <the
+// pass's start>: <step>` (section 2), which status shows once the pass
+// has outlived interval (section 11); a refused write is a warning.
+func (s *Swarm) step(name string) {
+	line := "since " + s.passStart.UTC().Format(time.RFC3339) + ": " + name + "\n"
+	if err := s.O.FS().WriteFile(s.state().Pass(), []byte(line), 0o644); err != nil {
+		fmt.Fprintf(s.Err, "⚠ %s not written: %v\n", s.state().Pass(), err)
+	}
+}
+
+// passEnd removes <state>/pass at the pass's end, however it ends.
+func (s *Swarm) passEnd() {
+	if err := s.O.FS().Remove(s.state().Pass()); err != nil && !errors.Is(err, iofs.ErrNotExist) {
+		fmt.Fprintf(s.Err, "⚠ %s not removed: %v\n", s.state().Pass(), err)
+	}
 }
 
 // fetch brings the mirrors up to date, once per pass, before the pass's

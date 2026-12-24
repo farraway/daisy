@@ -318,7 +318,7 @@ func TestSwarmStatusJSON(t *testing.T) {
 		"repository":   `"acme/swarm-app"`,
 		"forge":        `{"host":"forge.example.net","kind":"gitea"}`,
 		"repositories": `["app","lib"]`,
-		"state": `{"no_active_brief":false,"owner_held":{"reason":"waits on the jobs","since":"2026-11-06T09:00:00Z","waits":[1,2]},"path":"` + s.state("") +
+		"state": `{"no_active_brief":false,"owner_held":{"reason":"waits on the jobs","since":"2026-11-06T09:00:00Z","waits":[1,2]},"pass_busy":null,"path":"` + s.state("") +
 			`","paused":{"reason":"swarm fault: docker: no such image","since":"2026-11-06T10:00:00Z"},"qa_held":{"reason":"blocked: no browser","since":"2026-11-06T09:30:00Z","waits":[]},"restart_requested_at":"2026-11-06T11:00:00Z"}`,
 		"gates": `{"merge":true,"plan":true,"triage":true}`,
 		"stages": `{"swarm:plan-0-posted":[3,4,5],"swarm:plan-1-accepted":[7,11],"swarm:plan-2-in-progress":[],"swarm:proposal-accepted":[12,13],"swarm:proposal-posted":[1,2],` +
@@ -799,5 +799,30 @@ func TestSwarmStatusMetFromBatchRunsOnly(t *testing.T) {
 	}
 	if out := s.stdout.String(); !strings.Contains(out, "met (owner run 2)") {
 		t.Errorf("stdout:\n%s", out)
+	}
+}
+
+// status shows the running pass as busy once it is older than interval
+// (section 11, status; <state>/pass, section 2): a pass begun more than
+// interval ago is ` — pass busy since <time>: <step>` on the State line
+// and `pass_busy` in the JSON; one begun within interval is neither.
+func TestSwarmStatusPassBusy(t *testing.T) {
+	t.Parallel()
+	s := newStatusWS(t)
+	s.edit(func(c *declare.Config) { c.Interval = "5m" })
+	os.MkdirAll(s.state(""), 0o755)
+	// The clock reads 2026-11-06 15:00 UTC.
+	os.WriteFile(s.state("pass"), []byte("since 2026-11-06T14:54:59Z: (7) owner batch\n"), 0o644)
+	if err := s.status(s.forge); err != nil || !strings.Contains(s.stdout.String(), "\nState: "+s.state("")+" — pass busy since 2026-11-06T14:54:59Z: (7) owner batch — ") {
+		t.Errorf("a pass older than interval: %v\n%s", err, s.stdout.String())
+	}
+	s.flags = []string{"--json"}
+	if err := s.status(s.forge); err != nil || !strings.Contains(s.stdout.String(), `"pass_busy": {`) || !strings.Contains(s.stdout.String(), `"since": "2026-11-06T14:54:59Z"`) {
+		t.Errorf("--json: %v\n%s", err, s.stdout.String())
+	}
+	s.flags = nil
+	os.WriteFile(s.state("pass"), []byte("since 2026-11-06T14:55:00Z: (7) owner batch\n"), 0o644)
+	if err := s.status(s.forge); err != nil || strings.Contains(s.stdout.String(), "pass busy") {
+		t.Errorf("a pass within interval: %v\n%s", err, s.stdout.String())
 	}
 }

@@ -50,6 +50,7 @@ type StatusForge struct {
 type StatusState struct {
 	Path               string       `json:"path"`
 	Paused             *StatusSince `json:"paused"`               // <state>/paused
+	PassBusy           *StatusSince `json:"pass_busy"`            // <state>/pass, once the pass has outlived interval: since when, at which step
 	RestartRequestedAt *string      `json:"restart_requested_at"` // <state>/restart
 	OwnerHeld          *StatusHold  `json:"owner_held"`           // <state>/owner-held
 	NoActiveBrief      bool         `json:"no_active_brief"`      // the owner's batch held for one
@@ -414,6 +415,8 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 		return nil, statusRead{}, fmt.Errorf("reading the main checks: %w", err)
 	}
 	r.State = readStateNotes(o.FS(), state, NoActiveBrief(briefs))
+	interval, _ := time.ParseDuration(cfg.Interval) // validated
+	r.State.PassBusy = PassBusy(o.FS(), state, o.Now(), interval)
 	r.Gates = StatusGates{cfg.Gates.Triage, cfg.Gates.Plan, cfg.Gates.Merge}
 	var running []runner.Running
 	r.Running, running = runningMembers(o, ws, cfg.Forge.Repo)
@@ -611,6 +614,23 @@ func readStateNotes(fs ops.FS, state state.Dir, noBrief bool) StatusState {
 		s.QAHeld = readHold(b)
 	}
 	return s
+}
+
+// PassBusy is <state>/pass's note, since when the running pass has run
+// and the step it is at, once that pass is older than interval, the time
+// between two passes' starts, so that a pass held by a long step reads
+// as busy, not as idle (section 11, status); nil without the file or
+// while the pass is younger. A time it cannot read is shown as written.
+func PassBusy(fs ops.FS, state state.Dir, now time.Time, interval time.Duration) *StatusSince {
+	b, err := fs.ReadFile(state.Pass())
+	if err != nil {
+		return nil
+	}
+	since, step, _ := strings.Cut(strings.TrimPrefix(FirstLine(b), "since "), ": ")
+	if at, err := time.Parse(time.RFC3339, since); err == nil && now.Sub(at) <= interval {
+		return nil
+	}
+	return &StatusSince{since, step}
 }
 
 // readHold is a <role>-held file's first line, `held <time>: <reason>`
