@@ -60,7 +60,9 @@ var (
 	keyCredential = key{word: "credential"} // `credential <provider> env <VAR>` or `… slot <j>` (credentialLine)
 	keyPersona    = key{word: "persona"}    // `persona <provider> <model> <effort>`
 	keyRound      = key{word: "round"}      // a reviewer's `round <r>`
+	keyContext    = key{word: "context"}    // `context system|prompt|<block> <bytes>`, the rendered files' sizes (contextLines)
 	keyCost       = key{word: "cost"}       // `cost <usd> tokens <in>/<out> turns <t>[ cached <c>]` (costLine)
+	keyCalls      = key{word: "calls"}      // `calls <n>`, the member's tool calls as its CLI's output reports them
 	// The end lines, each ending with its time (section 2): `ended` a
 	// container another apply started, gone, whose member finished
 	// (Finished; its streams died with that apply).
@@ -157,6 +159,14 @@ func costLine(usd string, in, out, turns int, cached string) entry {
 	}
 	return keyCost.line(v...)
 }
+
+// contextLine is a size the run's input was rendered at, in bytes:
+// `context system <bytes>`, `context prompt <bytes>`, or a top-level
+// block's, `context <block> <bytes>` (section 2; Tally names them).
+func contextLine(name string, bytes int) entry { return keyContext.line(name, strconv.Itoa(bytes)) }
+
+// callsLine is the member's tool calls as its CLI's output counts them.
+func callsLine(n int) entry { return keyCalls.line(strconv.Itoa(n)) }
 
 // costUsage is a result's cost line read: `cost <usd|-> tokens
 // <in>/<out> turns <t>[ cached <c>]` (section 2), cached "" when the
@@ -487,6 +497,46 @@ func (res Result) Cost() (costUsage, bool) {
 	}
 	return readCost(l)
 }
+
+// Context is the sizes the run's input was rendered at, by name, each
+// `context <name> <bytes>` line's (`system` and `prompt` the files',
+// each other name a top-level block's), in their order; ok false when
+// the result holds no `context system` line (a run launched before
+// the lines, and not backfilled, or one whose system.md was not
+// written). A line of another form is passed over.
+func (res Result) Context() (names []string, bytes map[string]int, ok bool) {
+	bytes = map[string]int{}
+	for _, l := range res {
+		f := strings.Fields(l)
+		if len(f) != 3 || f[0] != keyContext.word {
+			continue
+		}
+		n, err := strconv.Atoi(f[2])
+		if err != nil {
+			continue
+		}
+		if _, seen := bytes[f[1]]; !seen {
+			names = append(names, f[1])
+		}
+		bytes[f[1]] = n
+	}
+	_, ok = bytes["system"]
+	return names, bytes, ok
+}
+
+// Measured: the result holds the sizes of the run's input.
+func (res Result) Measured() bool { _, _, ok := res.Context(); return ok }
+
+// Calls is the member's tool calls, its `calls <n>` line's; ok false for
+// none (a CLI whose output counts none) or a line of another form.
+func (res Result) Calls() (int, bool) {
+	v, ok := res.value(keyCalls)
+	n, err := strconv.Atoi(v)
+	return n, ok && err == nil
+}
+
+// Counted: the result holds a calls line.
+func (res Result) Counted() bool { return res.has(keyCalls) }
 
 // The status's throughput reads a run's lines as they were first read
 // there, each key's last line of its form, a line of another form

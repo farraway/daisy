@@ -2077,6 +2077,19 @@ they write.
   state files) and 11 (A pass; `daisy swarm apply`, Stdout and Writes;
   `daisy swarm status`). Decision
   [195](swarm/decisions/0195-pull-requests-listed-once-per-read-loop.md).
+- 2026-12-24, context measured per run (the maintainer's direction of
+  2026-12-14, input per merge doubled: its reporting half, records
+  only): a run's `result` records the bytes of its `system.md` and
+  `prompt.md` and of each top-level block of the two (`context …`
+  lines, written at the launch), and for `codex` its tool calls
+  (`calls <n>`, at the end); `swarm metrics --backfill` appends them to
+  older runs from their kept files; the scorecard gains By role (input
+  a run and per merge, median sizes, median calls, by role and model)
+  and `status`'s Throughput a `context` line, each role's newest
+  measured run. No size is held to a limit. Sections 2 (`<run>/result`),
+  7.6 (The input's size) and 11 (Throughput, `daisy swarm metrics`, The
+  scorecard). Decision
+  [196](swarm/decisions/0196-context-measured-per-run.md), As built.
 
 ## Moved from the contract, 2026-12-15
 

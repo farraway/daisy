@@ -201,3 +201,4 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 193 | [A declared variable over an env credential refuses the file](decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md) | amends [166](decisions/0166-the-services-file-protected-and-the-credential-last.md) |
 | 194 | [The platform divided by max_members](decisions/0194-the-platform-divided-by-max-members.md) | supersedes [192](decisions/0192-the-project-and-the-swarm.md) in part |
 | 195 | [Pull requests listed once per read loop](decisions/0195-pull-requests-listed-once-per-read-loop.md) | amends [173](decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md) |
+| 196 | [Context measured per run](decisions/0196-context-measured-per-run.md) | in force |

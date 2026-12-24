@@ -251,6 +251,21 @@ type StatusThroughput struct {
 	// StageTime is the median run time by the stage a run was launched
 	// on, by its label, and batch and check; only the stages with a run.
 	StageTime map[string]StatusTime `json:"stage_time"`
+	// Context is each role's newest measured run's input sizes, in the
+	// roles' order, only the roles with one (left out with none, as
+	// before the lines); a figure, never held to a limit (decision 196).
+	Context []StatusContext `json:"context,omitempty"`
+}
+
+// StatusContext is a role's newest measured run (by its end, else its
+// start): the run, its system.md and prompt.md bytes (its context
+// lines) and its tool calls, null when not counted.
+type StatusContext struct {
+	Role   string `json:"role"`
+	Run    string `json:"run"`
+	System int    `json:"system_bytes"`
+	Prompt int    `json:"prompt_bytes"`
+	Calls  *int   `json:"calls"`
 }
 
 type StatusTime struct {
@@ -840,13 +855,15 @@ func Members(all []runner.Running, repo string) []StatusMember {
 func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 	var t StatusThroughput
 	times := map[string][]time.Duration{} // run times by the stage launched on, "batch" and "check"
+	newest := map[string]time.Time{}      // the time of each role's newest measured run in t.Context
 	midnight := o.Now().UTC().Truncate(24 * time.Hour)
 	entries, err := o.FS().ReadDir(state.Runs())
 	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 		return t, err
 	}
 	for _, e := range entries {
-		if m := runName.FindStringSubmatch(e.Name()); !e.IsDir() || m != nil && (Kind(m[2]) == MergeCheck || Kind(m[2]) == MainCheck) {
+		m := runName.FindStringSubmatch(e.Name())
+		if !e.IsDir() || m != nil && (Kind(m[2]) == MergeCheck || Kind(m[2]) == MainCheck) {
 			continue // a merge or main check is no member's run (section 12.1)
 		}
 		res, err := Run{Dir: state.Run(e.Name())}.Result(o.FS())
@@ -857,6 +874,9 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 			continue
 		}
 		t.Runs.Total++
+		if m != nil {
+			t.Context = newestContext(t.Context, newest, m[2], e.Name(), res)
+		}
 		outcome := res.LastOutcome()
 		stage := "batch"
 		if l := res.LastLabel(); l != "" {
@@ -930,6 +950,9 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 	}
 	t.Runs.Other = t.Runs.Total - t.Runs.Posted - t.Runs.Blocked - t.Runs.Questions - t.Runs.Failed - t.Runs.Faults
 	t.Cost.Today, t.Cost.All, t.Cost.Estimated = metrics.RoundCost(t.Cost.Today), metrics.RoundCost(t.Cost.All), metrics.RoundCost(t.Cost.Estimated)
+	slices.SortStableFunc(t.Context, func(a, b StatusContext) int {
+		return slices.Index(declare.AllRoles, declare.Role(a.Role)) - slices.Index(declare.AllRoles, declare.Role(b.Role))
+	})
 	t.StageTime = map[string]StatusTime{}
 	for _, stage := range TimedStages() {
 		if d := times[strings.TrimPrefix(stage, "swarm:")]; len(d) > 0 {
@@ -937,6 +960,31 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 		}
 	}
 	return t, nil
+}
+
+// newestContext is cs with run's sizes in place of its role's, when its
+// result is measured and the run is newer than the role's newest so far
+// (newest, by its end, else its start; a later name breaks a tie).
+func newestContext(cs []StatusContext, newest map[string]time.Time, role, run string, res Result) []StatusContext {
+	_, bytes, ok := res.Context()
+	if !ok {
+		return cs
+	}
+	at, _ := res.EndTime()
+	i := slices.IndexFunc(cs, func(c StatusContext) bool { return c.Role == role })
+	if i >= 0 && at.Before(newest[role]) {
+		return cs
+	}
+	c := StatusContext{Role: role, Run: run, System: bytes["system"], Prompt: bytes["prompt"]}
+	if n, ok := res.Calls(); ok {
+		c.Calls = &n
+	}
+	newest[role] = at
+	if i < 0 {
+		return append(cs, c)
+	}
+	cs[i] = c
+	return cs
 }
 
 // TimedStages is what a run's time is counted under: the owner's batch,

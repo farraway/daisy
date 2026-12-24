@@ -31,6 +31,15 @@ type Adapter interface {
 	Reset(fault string, at time.Time) (time.Time, bool)
 }
 
+// Counter is an adapter whose CLI's output reports each tool call the
+// member made: codex's event stream; claude's and grok's one JSON
+// result counts none, and their adapters are no Counter.
+type Counter interface {
+	// Calls is the tool calls stdout reports; ok false when it holds no
+	// event to count them in.
+	Calls(stdout []byte) (n int, ok bool)
+}
+
 // Report is what a run's output says: its usage when the CLI reports it,
 // its cost when it reports that too, and the message of a provider fault
 // (authentication, quota, rate limit; section 7.7), "" for none.
@@ -284,6 +293,32 @@ func (codex) Report(stdout []byte) Report {
 	}
 	rep.CachedKnown = rep.Known && !uncounted
 	return rep
+}
+
+// Calls counts codex's tool calls: each item.completed event of a
+// command_execution item, the commands it ran (its agent messages,
+// reasoning and file changes are no call); ok once a line of the
+// stream is an event.
+func (codex) Calls(stdout []byte) (int, bool) {
+	n, ok := 0, false
+	sc := bufio.NewScanner(bytes.NewReader(stdout))
+	sc.Buffer(nil, 16<<20)
+	for sc.Scan() {
+		var ev struct {
+			Type string `json:"type"`
+			Item *struct {
+				Type string `json:"type"`
+			} `json:"item"`
+		}
+		if json.Unmarshal(sc.Bytes(), &ev) != nil || ev.Type == "" {
+			continue
+		}
+		ok = true
+		if ev.Type == "item.completed" && ev.Item != nil && ev.Item.Type == "command_execution" {
+			n++
+		}
+	}
+	return n, ok
 }
 
 type grok struct{}

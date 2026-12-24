@@ -314,7 +314,7 @@ func TestScorecardEscapesAndFollowUps(t *testing.T) {
 		"Summary, every record (2.0 days): 3 slices merged; 0 runs, 0.0 per merge; input 0 tokens per merge; worker stop rate — (0 of 0 worker runs); 0 interventions, 0.0 a day; " +
 		"escapes 4 on 3 merged slices (1 reverted, 2 filed, 1 fixed by hand); " + followUpTotals(2, 1) + "; blocking findings by kind none\n" +
 		"By configuration, every record:\n  no run\n"
-	if got := a.stdout.String(); !strings.HasPrefix(got, head) || !strings.HasSuffix(got, want) {
+	if got := beforeByRole(a.stdout.String()); !strings.HasPrefix(got, head) || !strings.HasSuffix(got, want) {
 		t.Errorf("stdout:\n%s\nwant after its first line:\n%s", got, want)
 	}
 	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T19:00:00Z"}); err != nil {
@@ -324,7 +324,7 @@ func TestScorecardEscapesAndFollowUps(t *testing.T) {
 		"Summary, since 2026-11-06T19:00:00Z (2.0 days): 2 slices merged; 0 runs, 0.0 per merge; input 0 tokens per merge; worker stop rate — (0 of 0 worker runs); 0 interventions, 0.0 a day; " +
 		"escapes 4 on 2 merged slices (1 reverted, 2 filed, 1 fixed by hand); " + followUpTotals(0, 0) + "; blocking findings by kind none\n" +
 		"By configuration, since 2026-11-06T19:00:00Z:\n  no run\n"
-	if got := a.stdout.String(); !strings.HasSuffix(got, want) {
+	if got := beforeByRole(a.stdout.String()); !strings.HasSuffix(got, want) {
 		t.Errorf("--since: stdout:\n%s\nwant after its first line:\n%s", got, want)
 	}
 }
@@ -398,7 +398,7 @@ func TestScorecardEscapesByConfiguration(t *testing.T) {
 
 	lines := func() map[string]string {
 		out := map[string]string{}
-		_, by, _ := strings.Cut(a.stdout.String(), "\nBy configuration")
+		_, by, _ := strings.Cut(beforeByRole(a.stdout.String()), "\nBy configuration")
 		for _, l := range strings.Split(by, "\n")[1:] {
 			if k, rest, ok := strings.Cut(l, ": runs "); ok {
 				_, tail, _ := strings.Cut(rest, "; review effect ")
@@ -417,7 +417,7 @@ func TestScorecardEscapesByConfiguration(t *testing.T) {
 		"sympathetic openai gpt-6.2-astra high, config 555555555555": "merged heads approved 1, escaped 2; follow-up items raised 1, 0 proved real",
 	}
 	if got := lines(); !reflect.DeepEqual(got, want) {
-		t.Errorf("by configuration:\n%v\nwant:\n%v\nstdout:\n%s", got, want, a.stdout.String())
+		t.Errorf("by configuration:\n%v\nwant:\n%v\nstdout:\n%s", got, want, beforeByRole(a.stdout.String()))
 	}
 	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T18:10:00Z"}); err != nil {
 		t.Fatal(err)
@@ -428,7 +428,7 @@ func TestScorecardEscapesByConfiguration(t *testing.T) {
 		"sympathetic openai gpt-6.2-astra high, config 555555555555": "merged heads approved 0, escaped 0; follow-up items raised 1, 0 proved real",
 	}
 	if got := lines(); !reflect.DeepEqual(got, want) {
-		t.Errorf("--since: by configuration:\n%v\nwant:\n%v\nstdout:\n%s", got, want, a.stdout.String())
+		t.Errorf("--since: by configuration:\n%v\nwant:\n%v\nstdout:\n%s", got, want, beforeByRole(a.stdout.String()))
 	}
 }
 
@@ -479,7 +479,7 @@ func TestScorecardBlockingByKind(t *testing.T) {
 		if err := a.scorecard(values...); err != nil {
 			t.Fatalf("%v\n%s", err, a.stderr.String())
 		}
-		_, summary, _ := strings.Cut(a.stdout.String(), "\nSummary, ")
+		_, summary, _ := strings.Cut(beforeByRole(a.stdout.String()), "\nSummary, ")
 		summary, _, _ = strings.Cut(summary, "\nBy configuration")
 		if !strings.HasSuffix(summary+"\n", c.want) {
 			t.Errorf("since %q: summary %q, want it ending %q", c.since, summary, c.want)

@@ -392,9 +392,10 @@ func (s *Swarm) locked(write func(ops.FS, string, ...metrics.Row) (int, error), 
 	return write(s.O.FS(), file, rows...)
 }
 
-// Backfill writes the row of each collected run that the metrics CSV of
-// the home <state>/home names holds none for (section 11, swarm
-// metrics): the row a collection makes (row), at the time of the run's
+// Backfill appends to each collected run's result the context and
+// calls lines it lacks (measure), then writes the row of each collected
+// run that the metrics CSV of the home <state>/home names holds none
+// for (section 11, swarm metrics): the row a collection makes (row), at the time of the run's
 // end line, its root's and home's commits unknown, its notes ending
 // `backfilled`; then, for each issue and reviewer role of a backfilled
 // review, the row of each review of that role on the issue whose known
@@ -433,6 +434,16 @@ func (s *Swarm) Backfill() (Backfilled, error) {
 			continue // a merge or main check has no member, and no row (section 12.1)
 		}
 		b.Collected++
+		measured, counted, err := s.measure(r, res)
+		if err != nil {
+			return b, err
+		}
+		if measured {
+			b.Measured++
+		}
+		if counted {
+			b.Counted++
+		}
 		if held[s.runKey(r).Key()] {
 			continue
 		}
@@ -479,6 +490,60 @@ func (s *Swarm) Backfill() (Backfilled, error) {
 	b.Written, err = s.locked(write, b.File, "swarm metrics --backfill", rows...)
 	b.Had = b.Collected - undated - b.Written
 	return b, err
+}
+
+// measure appends to the run's result the lines of its input's size it
+// lacks (section 7.6, The input's size): its context lines, tallied
+// from its io/system.md and io/prompt.md (none when either is gone: a
+// run that failed before its prompt was written); its calls line, from
+// <run>/stdout read by the adapter of the run's persona (none when that
+// output counts no call): `swarm metrics --backfill`'s, for each run
+// collected before the launch and the end wrote them; measured and
+// counted say which lines it wrote.
+func (s *Swarm) measure(r Run, res Result) (measured, counted bool, err error) {
+	fs := s.O.FS()
+	var lines []entry
+	if !res.Measured() {
+		system, err := r.ioFile(fs, "system.md")
+		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
+			return false, false, err
+		}
+		prompt, perr := r.ioFile(fs, "prompt.md")
+		if perr != nil && !errors.Is(perr, iofs.ErrNotExist) {
+			return false, false, perr
+		}
+		if err == nil && perr == nil {
+			lines = append(lines, contextLines(string(system), string(prompt))...)
+			measured = true
+		}
+	}
+	if !res.Counted() {
+		stdout, err := fs.ReadFile(filepath.Join(r.Dir, "stdout"))
+		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
+			return false, false, err
+		}
+		prov, _, _ := s.launched(r, res)
+		if l, ok := callsOf(prov, stdout); ok && err == nil {
+			lines = append(lines, l)
+			counted = true
+		}
+	}
+	if len(lines) == 0 {
+		return false, false, nil
+	}
+	return measured, counted, r.Append(fs, lines...)
+}
+
+// callsOf is the calls line of a run of provider prov whose output is
+// stdout, ok false when its adapter counts no call (provider.Counter)
+// or the output holds none to count.
+func callsOf(prov string, stdout []byte) (entry, bool) {
+	c, ok := provider.Providers[prov].Adapter.(provider.Counter)
+	if !ok {
+		return "", false
+	}
+	n, ok := c.Calls(stdout)
+	return callsLine(n), ok
 }
 
 // metricsCSV is the metrics CSV of the home <state>/home names, and its
@@ -630,10 +695,13 @@ type Change struct{ From, To metrics.Row }
 
 // Backfilled is what a backfill did: the CSV it wrote to, the rows it
 // wrote, the runs collected and those of them the CSV held a row for,
-// and the earlier reviews' rows it superseded with their effect.
+// the earlier reviews' rows it superseded with their effect, and the
+// runs whose results it gave their context lines (Measured) and their
+// calls line (Counted).
 type Backfilled struct {
 	File                                string
 	Written, Collected, Had, Superseded int
+	Measured, Counted                   int
 }
 
 // headOf is the commit dir's HEAD is at; "" with a warning when git cannot

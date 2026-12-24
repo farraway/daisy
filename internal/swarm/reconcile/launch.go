@@ -144,6 +144,7 @@ type prepared struct {
 	branch                        string
 	newBranch                     bool
 	round                         []entry // a reviewer's round, which its record reads (section 7.6)
+	context                       []entry // the sizes system.md and prompt.md were rendered at (contextLines)
 	notesSHA                      string
 	at                            time.Time // the run's start
 	timeout                       time.Duration
@@ -302,6 +303,7 @@ func (s *Swarm) writePrompt(l *Launch, r Run, p *prepared) error {
 	if emptyField(prompt) {
 		return failure{why: keyFault.line("prompt: prompt.md: empty field")}
 	}
+	p.context = contextLines(system, prompt)
 	if l.Role.Reviews() {
 		// The screenshots # Artifacts lists, where the reviewer opens
 		// them (section 7.3).
@@ -531,7 +533,7 @@ func (s *Swarm) startHolding(l *Launch, r Run, p *prepared, cred launchCredentia
 	if err := fs.WriteFile(filepath.Join(r.Dir, "argv"), []byte(strings.Join(append([]string{"docker"}, p.spec.Args()...), "\n")+"\n"), 0o644); err != nil {
 		return nil, kept{err}
 	}
-	lines := append(p.startLines, labels...)
+	lines := append(append(p.startLines, labels...), p.context...)
 	if l.Batch != nil {
 		lines = append(lines, keyPropose.line(strconv.Itoa(l.Batch.Propose)))
 		if len(l.Batch.FollowUps) > 0 {
@@ -686,9 +688,10 @@ func (s *Swarm) settle(r Run) error {
 
 // exited records a member's end, end its end line, from the files its sh
 // wrote (section 7.10, rule 2): io/stdout and io/stderr copied to
-// <run>/stdout and <run>/stderr, its cost and its provider's fault read
-// from that stdout with the adapter of the run's own persona line, then
-// its failure or fault by its exit status code, or by the wall clock.
+// <run>/stdout and <run>/stderr, its cost, its tool calls when the
+// output counts them (callsOf) and its provider's fault read from that
+// stdout with the adapter of the run's own persona line, then its
+// failure or fault by its exit status code, or by the wall clock.
 func (s *Swarm) exited(r Run, end entry, code int, timedOut bool) error {
 	fs := s.O.FS()
 	stdout, err := r.ioFile(fs, "stdout")
@@ -707,7 +710,8 @@ func (s *Swarm) exited(r Run, end entry, code int, timedOut bool) error {
 		return err
 	}
 	var rep provider.Report
-	if prov, _, _ := s.launched(r, result); provider.Providers[prov].Adapter != nil {
+	prov, _, _ := s.launched(r, result)
+	if provider.Providers[prov].Adapter != nil {
 		rep = provider.Providers[prov].Adapter.Report(stdout) // the launched persona's, not swarm.json's now (section 7.10)
 	}
 	if rep.Known {
@@ -721,6 +725,9 @@ func (s *Swarm) exited(r Run, end entry, code int, timedOut bool) error {
 			cached = strconv.Itoa(rep.CachedTokens)
 		}
 		lines = append(lines, costLine(cost, rep.InTokens, rep.OutTokens, rep.Turns, cached))
+	}
+	if l, ok := callsOf(prov, stdout); ok {
+		lines = append(lines, l)
 	}
 	switch {
 	case timedOut:

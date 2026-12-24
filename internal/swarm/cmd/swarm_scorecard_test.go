@@ -131,7 +131,7 @@ func TestScorecardRowPerMergedSlice(t *testing.T) {
 		"  architect anthropic claude-fable-5-2 high, config unknown: runs 3; tokens 350 uncached, 800 cached, 115 out; estimated $0.52 at list price; stops 0\n" +
 		"  worker xai grok-4.7 low, config unknown: runs 6; tokens 2800 uncached, 3900 cached, 670 out (1 run without usage); estimated $1.12 at list price (2 runs without an estimate); stops 3\n" +
 		"  adversary openai gpt-6.2-astra high, config unknown: runs 2; tokens 500 uncached, 0 cached, 50 out (1 run without usage); estimated $0.25 at list price (1 run without an estimate); stops 0; review effect 1 (2 of 2 runs known); merged heads approved 0, escaped 0; follow-up items raised 0, 0 proved real\n"
-	if got := a.stdout.String(); got != want || a.stderr.Len() != 0 {
+	if got := beforeByRole(a.stdout.String()); got != want || a.stderr.Len() != 0 {
 		t.Errorf("stdout:\n%s\nwant:\n%s\nstderr:\n%s", got, want, a.stderr.String())
 	}
 
@@ -143,7 +143,7 @@ func TestScorecardRowPerMergedSlice(t *testing.T) {
 		"By configuration, since 2026-11-06T19:00:00Z:\n" +
 		"  architect anthropic claude-fable-5-2 high, config unknown: runs 1; tokens 50 uncached, 0 cached, 5 out; estimated $0.01 at list price; stops 0\n" +
 		"  worker xai grok-4.7 low, config unknown: runs 1; tokens 700 uncached, 0 cached, 70 out; estimated $0.07 at list price; stops 0\n"
-	if got := a.stdout.String(); got != want {
+	if got := beforeByRole(a.stdout.String()); got != want {
 		t.Errorf("--since: stdout:\n%s\nwant:\n%s", got, want)
 	}
 
@@ -161,7 +161,7 @@ func TestScorecardRowPerMergedSlice(t *testing.T) {
 		"  architect anthropic claude-fable-5-2 high, config unknown: runs 2; tokens 300 uncached, 800 cached, 110 out; estimated $0.51 at list price; stops 0\n" +
 		"  worker xai grok-4.7 low, config unknown: runs 4; tokens 1800 uncached, 3600 cached, 540 out (1 run without usage); estimated $1.02 at list price (2 runs without an estimate); stops 3\n" +
 		"  adversary openai gpt-6.2-astra high, config unknown: runs 2; tokens 500 uncached, 0 cached, 50 out (1 run without usage); estimated $0.25 at list price (1 run without an estimate); stops 0; review effect 1 (2 of 2 runs known); merged heads approved 0, escaped 0; follow-up items raised 0, 0 proved real\n"
-	if got := a.stdout.String(); got != want {
+	if got := beforeByRole(a.stdout.String()); got != want {
 		t.Errorf("--until: stdout:\n%s\nwant:\n%s", got, want)
 	}
 	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T19:00:00Z"}, Value{Flag: "--until", Value: "2026-12-01T00:00:00+01:00"}); err != nil {
@@ -172,7 +172,7 @@ func TestScorecardRowPerMergedSlice(t *testing.T) {
 		"By configuration, since 2026-11-06T19:00:00Z until 2026-11-30T23:00:00Z:\n" +
 		"  architect anthropic claude-fable-5-2 high, config unknown: runs 1; tokens 50 uncached, 0 cached, 5 out; estimated $0.01 at list price; stops 0\n" +
 		"  worker xai grok-4.7 low, config unknown: runs 1; tokens 700 uncached, 0 cached, 70 out; estimated $0.07 at list price; stops 0\n"
-	if got := a.stdout.String(); got != want {
+	if got := beforeByRole(a.stdout.String()); got != want {
 		t.Errorf("--until after now: stdout:\n%s\nwant:\n%s", got, want)
 	}
 	if b, _ := os.ReadFile(csvFile); string(b) != held {
@@ -185,8 +185,8 @@ func TestScorecardRowPerMergedSlice(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want := "  #2 slice 1 in app, merged 2026-11-06T19:00:00Z, 3h0m0s after the issue's opening: runs 3 (architect 1, worker 2); " +
-		"tokens 400 uncached, 300 cached, 70 out (1 run without usage); estimated $0.04 at list price (1 run without an estimate); review rounds 0; stops capacity 1; interventions none; escapes 0; follow-up none\n"; !strings.Contains(a.stdout.String(), want) {
-		t.Errorf("one run dropped: stdout:\n%s\nwant within:\n%s", a.stdout.String(), want)
+		"tokens 400 uncached, 300 cached, 70 out (1 run without usage); estimated $0.04 at list price (1 run without an estimate); review rounds 0; stops capacity 1; interventions none; escapes 0; follow-up none\n"; !strings.Contains(beforeByRole(a.stdout.String()), want) {
+		t.Errorf("one run dropped: stdout:\n%s\nwant within:\n%s", beforeByRole(a.stdout.String()), want)
 	}
 }
 
@@ -220,9 +220,9 @@ func TestScorecardRefusals(t *testing.T) {
 	if err := a.scorecard(Value{Flag: "--until", Value: "tomorrow"}); errText(err) != "Error: --until must be an RFC 3339 time, such as 2026-11-12T14:05:00+01:00 (got: tomorrow)" {
 		t.Errorf("a word for --until = %v", err)
 	}
-	if err := a.scorecard(); err != nil || a.stdout.String() != "Scorecard of acme/swarm-app: runs and interventions from "+filepath.Join(home, "metrics", "metrics.csv")+
+	if err := a.scorecard(); err != nil || beforeByRole(a.stdout.String()) != "Scorecard of acme/swarm-app: runs and interventions from "+filepath.Join(home, "metrics", "metrics.csv")+
 		", merges from no mirror fetched\n  no slice merged\nSummary, every record (no record): 0 slices merged; 0 runs, — per merge; input — tokens per merge; worker stop rate — (0 of 0 worker runs); 0 interventions, — a day; escapes 0 on 0 merged slices (0 reverted, 0 filed, 0 fixed by hand); "+followUpTotals(0, 0)+"; blocking findings by kind none\nBy configuration, every record:\n  no run\n" {
-		t.Errorf("no record = %v\n%s", err, a.stdout.String())
+		t.Errorf("no record = %v\n%s", err, beforeByRole(a.stdout.String()))
 	}
 	os.Remove(a.state("home"))
 	if err := a.scorecard(); errText(err) != "Error: swarm metrics --scorecard: "+a.state("home")+" names no Daisy home, whose metrics CSV would take the rows; write a registered home's name in it" {
@@ -264,7 +264,7 @@ func TestScorecardByConfiguration(t *testing.T) {
 		"  worker xai grok-4.7 low, config cccccccccccc: runs 1; tokens 200 uncached, 0 cached, 20 out; estimated $0.02 at list price; stops 1\n" +
 		"  adversary openai gpt-6.2-astra high, config aaaaaaaaaaaa: runs 2; tokens 700 uncached, 100 cached, 80 out; estimated $0.35 at list price; stops 0; review effect 1 (2 of 2 runs known); merged heads approved 0, escaped 0; follow-up items raised 0, 0 proved real\n" +
 		"  adversary openai gpt-6.2-astra high, config bbbbbbbbbbbb: runs 1; tokens 400 uncached, 0 cached, 40 out; estimated $0.00 at list price (1 run without an estimate); stops 0; review effect 0 (0 of 1 runs known); merged heads approved 0, escaped 0; follow-up items raised 0, 0 proved real\n"
-	if got := a.stdout.String(); !strings.HasSuffix(got, want) {
+	if got := beforeByRole(a.stdout.String()); !strings.HasSuffix(got, want) {
 		t.Errorf("stdout:\n%s\nwant ending:\n%s", got, want)
 	}
 }

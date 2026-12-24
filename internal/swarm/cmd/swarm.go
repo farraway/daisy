@@ -820,6 +820,17 @@ func writeThroughput(out io.Writer, t reconcile.StatusThroughput) {
 		medians = []string{"none"}
 	}
 	fmt.Fprintf(out, "  %-12s %s\n", "stage time", strings.Join(medians, ", "))
+	if len(t.Context) > 0 {
+		var sizes []string
+		for _, c := range t.Context {
+			calls := ""
+			if c.Calls != nil {
+				calls = fmt.Sprintf(", %d calls", *c.Calls)
+			}
+			sizes = append(sizes, fmt.Sprintf("%s %s system.md %d, prompt.md %d bytes%s", c.Role, c.Run, c.System, c.Prompt, calls))
+		}
+		fmt.Fprintf(out, "  %-12s %s\n", "context", strings.Join(sizes, "; "))
+	}
 }
 
 // SwarmApply is `daisy swarm apply [--once]` (docs/swarm.md section 11):
@@ -1148,6 +1159,9 @@ func swarmMetrics(c *Context, open opener) error {
 	if b.Superseded > 0 {
 		superseded = fmt.Sprintf("; %d earlier reviews' rows superseded with their review_effect", b.Superseded)
 	}
+	if b.Measured > 0 || b.Counted > 0 {
+		superseded += fmt.Sprintf("; %d runs' results given their context lines, %d their calls line", b.Measured, b.Counted)
+	}
 	fmt.Fprintf(c.Stdout, "✓ Backfilled %d rows into %s (%d runs collected, %d with its row already)%s\n", b.Written, b.File, b.Collected, b.Had, superseded)
 	return nil
 }
@@ -1334,6 +1348,43 @@ func writeScorecard(out io.Writer, repo string, sc reconcile.Scorecard) {
 			g.Role, dash(g.Provider), dash(g.Model), dash(g.Effort), hash, g.Runs, g.Uncached, g.Cached, g.Output, without(g.NoUsage, "usage"),
 			g.Cost, without(g.Unpriced, "an estimate"), g.Stops, effect)
 	}
+	fmt.Fprintf(out, "By role, %s:\n", window)
+	if len(sc.Roles) == 0 {
+		fmt.Fprintln(out, "  no run")
+	}
+	for _, rs := range sc.Roles {
+		if len(rs.Models) == 1 {
+			fmt.Fprintf(out, "  %s, %s: %s\n", rs.Role, dash(rs.Models[0].Model), roleFigures(rs, sm.Merges))
+			continue
+		}
+		fmt.Fprintf(out, "  %s: %s\n", rs.Role, roleFigures(rs, sm.Merges))
+		for _, m := range rs.Models {
+			fmt.Fprintf(out, "    %s: %s\n", dash(m.Model), roleFigures(m, sm.Merges))
+		}
+	}
+}
+
+// roleFigures is a By role line's figures (docs/swarm.md section 11,
+// The scorecard): the runs; their input a run (over those with usage)
+// and per merge of the window's merges; the median system.md and
+// prompt.md bytes of the measured runs; the median calls of the counted.
+func roleFigures(rs reconcile.RoleScore, merges int) string {
+	perRun, perMerge := "—", "—"
+	if rs.WithUsage > 0 {
+		perRun = fmt.Sprintf("%.0f", float64(rs.Input)/float64(rs.WithUsage))
+	}
+	if merges > 0 {
+		perMerge = fmt.Sprintf("%.0f", float64(rs.Input)/float64(merges))
+	}
+	sizes := "system.md and prompt.md unmeasured"
+	if n := len(rs.System); n > 0 {
+		sizes = fmt.Sprintf("system.md median %d bytes, prompt.md median %d bytes (%d of %d runs measured)", reconcile.MedianInt(rs.System), reconcile.MedianInt(rs.Prompt), n, rs.Runs)
+	}
+	calls := "calls uncounted"
+	if n := len(rs.Calls); n > 0 {
+		calls = fmt.Sprintf("calls median %d (%d of %d runs counted)", reconcile.MedianInt(rs.Calls), n, rs.Runs)
+	}
+	return fmt.Sprintf("runs %d; input %s tokens a run, %s per merge%s; %s; %s", rs.Runs, perRun, perMerge, without(rs.Runs-rs.WithUsage, "usage"), sizes, calls)
 }
 
 // blockingKinds is the window's blocking findings, `<kind> <k>, …` in

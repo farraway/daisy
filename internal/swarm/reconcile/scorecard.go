@@ -28,7 +28,8 @@ import (
 // Start, Since or else the swarm's first record or merge not after
 // Until; End, Until or now, whichever is earlier), a row per slice
 // merged in the window, in the order of the merges, and the window's
-// summary, and the window's runs by configuration (R3-12).
+// summary, and the window's runs by configuration (R3-12) and by role
+// (decision 196).
 type Scorecard struct {
 	File                     string
 	Fetched                  time.Time
@@ -36,6 +37,55 @@ type Scorecard struct {
 	Slices                   []SliceScore
 	Summary                  ScoreSummary
 	Configs                  []ConfigScore
+	Roles                    []RoleScore
+}
+
+// RoleScore is the window's runs of one role (Model ""), or of one model
+// in it, as their rows and results record them (section 11, The
+// scorecard, By role): the runs; Input, the tokens_in of the WithUsage
+// runs that report usage; each measured run's system.md and prompt.md
+// bytes (its result's context lines, Result.Context); each counted
+// run's tool calls (its calls line); and a role's runs by model, in the
+// order of their first run.
+type RoleScore struct {
+	Role, Model      string
+	Runs             int
+	Input, WithUsage int
+	System, Prompt   []int
+	Calls            []int
+	Models           []RoleScore
+}
+
+// add counts a run of the role's, or of the model's, its row r and its
+// result res (none when its folder is gone).
+func (rs *RoleScore) add(r metrics.Row, res Result) {
+	rs.Runs++
+	if r.TokensIn != "" {
+		rs.Input += atoi(r.TokensIn)
+		rs.WithUsage++
+	}
+	if _, bytes, ok := res.Context(); ok {
+		rs.System = append(rs.System, bytes["system"])
+		rs.Prompt = append(rs.Prompt, bytes["prompt"])
+	}
+	if n, ok := res.Calls(); ok {
+		rs.Calls = append(rs.Calls, n)
+	}
+}
+
+// MedianInt is the median of xs, the mean of the middle two for an even
+// count (rounded down); 0 for none.
+func MedianInt(xs []int) int {
+	if len(xs) == 0 {
+		return 0
+	}
+	xs = slices.Clone(xs)
+	slices.Sort(xs)
+	m := xs[len(xs)/2]
+	if len(xs)%2 == 0 {
+		m = (xs[len(xs)/2-1] + m) / 2
+	}
+	return m
 }
 
 // Usage is a set of records' usage: the input not read from a cache
@@ -249,6 +299,7 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 	}
 	owner, _, _ := strings.Cut(s.Cfg.Forge.Repo, "/")
 	followUps(rows, issues, owner)
+	roles := map[string]int{}           // a role's index in c.Roles
 	configs := map[string]int{}         // a configuration's index in c.Configs
 	ofRun := map[string]int{}           // a window's run's configuration, by its index
 	reviews := map[slotOf]scoreRecord{} // a slice's newest posted review of a role
@@ -278,6 +329,9 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 			}
 			c.Configs[i].add(r)
 			ofRun[r.Unit] = i
+			if err := s.byRole(&c, roles, r); err != nil {
+				return c, err
+			}
 			if err := s.countBlocking(r, c.Summary.Blocking); err != nil {
 				return c, err
 			}
@@ -319,6 +373,7 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 		return len(declare.AllRoles)
 	}
 	slices.SortStableFunc(c.Configs, func(a, b ConfigScore) int { return order(declare.Role(a.Role)) - order(declare.Role(b.Role)) })
+	slices.SortStableFunc(c.Roles, func(a, b RoleScore) int { return order(declare.Role(a.Role)) - order(declare.Role(b.Role)) })
 	opened := map[int]time.Time{}
 	for i, m := range merges {
 		if m.At.Before(since) {
@@ -348,6 +403,31 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 		c.Summary.ProvedReal += row.ProvedReal()
 	}
 	return c, nil
+}
+
+// byRole counts the window's run r in c.Roles, under its role and its
+// model there (roles its role's index), its result read from its run's
+// folder (a run whose folder is gone counts as unmeasured).
+func (s *Swarm) byRole(c *Scorecard, roles map[string]int, r scoreRecord) error {
+	res, err := Run{Dir: s.state().Run(r.Unit)}.Result(s.O.FS())
+	if err != nil {
+		return err
+	}
+	i, ok := roles[r.Role]
+	if !ok {
+		i = len(c.Roles)
+		roles[r.Role] = i
+		c.Roles = append(c.Roles, RoleScore{Role: r.Role})
+	}
+	rs := &c.Roles[i]
+	rs.add(r.Row, res)
+	j := slices.IndexFunc(rs.Models, func(m RoleScore) bool { return m.Model == r.Model })
+	if j < 0 {
+		j = len(rs.Models)
+		rs.Models = append(rs.Models, RoleScore{Role: r.Role, Model: r.Model})
+	}
+	rs.Models[j].add(r.Row, res)
+	return nil
 }
 
 // defectIn is a line naming a merged swarm pull request a defect is in
