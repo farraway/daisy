@@ -7303,7 +7303,11 @@ other calls on a declared repository take from the next pass on,
 without a restart. A repository removed from `repos` stays in the
 adapter's list until `apply` restarts, as it did before, so its open
 pull requests are still read (7.5's bad slices; 7.4's open-slice
-sentence); no slice resolves to it, so nothing is opened there. The `gitea` adapter and `forge.Fake` implement it;
+sentence); no slice resolves to it, so nothing is opened there. In the
+`gitea` adapter a repository it holds that the last `Declare` did not
+name and the forge answers 404 for lists no pull requests, so that a
+mistyped name added while `apply` runs fails no read once it is
+corrected in `swarm.json`. The `gitea` adapter and `forge.Fake` implement it;
 the fake forge's file does not, its repositories being the file's,
 which `OpenFile` checks against `swarm.json` at each verb's start.
 

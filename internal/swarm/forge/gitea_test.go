@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -1243,6 +1244,26 @@ func TestGiteaPullsOfListsOnce(t *testing.T) {
 			t.Errorf("PullsOf's #%d = %+v, Pulls(%d) = %+v, %v; want %d", n, got[n], n, pulls, err, want)
 		}
 	}
+}
+
+// A repository declared while apply runs that the forge does not hold
+// fails the listing while swarm.json names it, and no longer once it is
+// taken out again, the adapter still holding it (section 10, An optional
+// addition).
+func TestGiteaDeclareMistypedName(t *testing.T) {
+	app := "/repos/acme/app/pulls?state=all&page=1&limit=50"
+	typo := "/repos/acme/lbi/pulls?state=all&page=1&limit=50"
+	listing := []pair{{"GET", app, "", 200, "[]"}, {"GET", typo, "", 404, `{"message":"not found"}`}}
+	g, s := gitea(t, []string{"app"}, append(slices.Clone(listing), listing...)...)
+	g.Declare([]string{"app", "lbi"})
+	if _, err := g.Pulls(7, []string{"swarm-bot"}); err == nil {
+		t.Error("Pulls with a declared repository the forge does not hold: no error")
+	}
+	g.Declare([]string{"app"})
+	if _, err := g.PullsOf([]int{7}, []string{"swarm-bot"}); err != nil {
+		t.Errorf("after the name is corrected: %v", err)
+	}
+	s.done()
 }
 
 // Declare adds the repositories the adapter was not built for (section

@@ -29,6 +29,7 @@ type Gitea struct {
 	base, token string
 	owner, repo string                        // forge.repo
 	names       []string                      // the declared repositories, in order
+	declared    []string                      // the names Declare was last given, nil before it
 	labels      map[string]map[string][]int64 // a repository's label ids (labelIDs), held until NewPass or EnsureLabels
 }
 
@@ -379,11 +380,17 @@ func (g *Gitea) PullsOf(ns []int, openers []string) (map[int][]Pull, error) {
 }
 
 // allPulls is every pull request, open and closed, of each declared
-// repository, by its position in names.
+// repository, by its position in names. A repository held that the last
+// Declare did not name and the forge does not hold lists none, so that a
+// mistyped name, once corrected in swarm.json, fails no later read.
 func (g *Gitea) allPulls() ([][]giteaPull, error) {
 	all := make([][]giteaPull, len(g.names))
 	for i, name := range g.names {
 		raw, err := list[giteaPull](g, g.repoPath(name)+"/pulls?state=all")
+		var api *apiError
+		if errors.As(err, &api) && api.status == http.StatusNotFound && g.declared != nil && !slices.Contains(g.declared, name) {
+			continue // declared once, no longer, and not on the forge: a corrected name
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -482,7 +489,10 @@ var _ Declarer = (*Gitea)(nil)
 // Declare adds the repositories of names the adapter lacks, after those
 // it holds: Pulls, PullsOf, CreatePull and the other calls on a declared
 // repository take them from then on.
-func (g *Gitea) Declare(names []string) { g.names = declare(g.names, names) }
+func (g *Gitea) Declare(names []string) {
+	g.names = declare(g.names, names)
+	g.declared = append([]string{}, names...)
+}
 
 // NewPass drops the label ids the adapter holds, so that a pass of
 // `apply` reads them once (docs/swarm/decisions/0090-rounds-briefs-and-the-forge.md): `Swarm.Pass` calls it
