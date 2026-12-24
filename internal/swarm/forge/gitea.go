@@ -351,17 +351,61 @@ type giteaPull struct {
 // request after a push to its base as when it conflicts; an absent or
 // null one is unknown.
 func (g *Gitea) Pulls(n int, openers []string) ([]Pull, error) {
+	all, err := g.allPulls()
+	if err != nil {
+		return nil, err
+	}
+	return g.pullsFor(all, n, openers), nil
+}
+
+var _ PullsOfer = (*Gitea)(nil)
+
+// PullsOf is Pulls for each issue of ns from one listing of each
+// declared repository, not one listing per issue, and none for no issue
+// (section 10).
+func (g *Gitea) PullsOf(ns []int, openers []string) (map[int][]Pull, error) {
+	if len(ns) == 0 {
+		return map[int][]Pull{}, nil
+	}
+	all, err := g.allPulls()
+	if err != nil {
+		return nil, err
+	}
+	out := map[int][]Pull{}
+	for _, n := range ns {
+		out[n] = g.pullsFor(all, n, openers)
+	}
+	return out, nil
+}
+
+// allPulls is every pull request, open and closed, of each declared
+// repository, by its position in names.
+func (g *Gitea) allPulls() ([][]giteaPull, error) {
+	all := make([][]giteaPull, len(g.names))
+	for i, name := range g.names {
+		raw, err := list[giteaPull](g, g.repoPath(name)+"/pulls?state=all")
+		if err != nil {
+			return nil, err
+		}
+		all[i] = raw
+	}
+	return all, nil
+}
+
+// pullsFor is Pulls' filter over all, as allPulls read it: the swarm's
+// pull requests for issue n, by slice.
+func (g *Gitea) pullsFor(all [][]giteaPull, n int, openers []string) []Pull {
 	type bySlice struct {
 		s int
 		p Pull
 	}
 	var found []bySlice
-	for _, name := range g.names {
-		raw, err := list[giteaPull](g, g.repoPath(name)+"/pulls?state=all")
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range raw {
+	ref := "#" + strconv.Itoa(n) // in every Refs line for n (refersTo, whose case folding leaves # and digits as they are)
+	for i, name := range g.names {
+		for _, r := range all[i] {
+			if !strings.Contains(r.Body, ref) {
+				continue // no Refs line for n: passed over unparsed
+			}
 			s, ok := swarmPull(r.Head.Ref, r.Title, r.Body, r.User.Login, g.owner, g.repo, name, n, openers)
 			if !ok {
 				continue
@@ -393,7 +437,7 @@ func (g *Gitea) Pulls(n int, openers []string) ([]Pull, error) {
 	for i, f := range found {
 		out[i] = f.p
 	}
-	return out, nil
+	return out
 }
 
 type giteaComment struct {

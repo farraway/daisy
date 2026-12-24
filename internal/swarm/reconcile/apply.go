@@ -100,6 +100,14 @@ func (s *Swarm) pulls(n int) ([]forge.Pull, error) {
 	return s.Forge.Pulls(n, openers(s.SwarmLogin, s.Cfg.Trusted))
 }
 
+// pullsOf is pulls for each issue of ns, by issue, read at once
+// (forge.PullsOf: one listing of each declared repository when the
+// adapter lists so): for a loop over issues that writes no pull request
+// between the read and its use.
+func (s *Swarm) pullsOf(ns []int) (map[int][]forge.Pull, error) {
+	return forge.PullsOf(s.Forge, ns, openers(s.SwarmLogin, s.Cfg.Trusted))
+}
+
 // live is a container this process started, a member or a worker run's
 // check: done is closed once its Wait has returned, with how and when it
 // ended.
@@ -228,9 +236,7 @@ func (s *Swarm) Pass(wait bool) error {
 	if !s.stopping() {
 		open := s.flags()
 		s.copyMoved()
-		for _, is := range open {
-			s.listPulls(is)
-		}
+		s.listPullsOf(open)
 		s.milestones(open)
 		s.notify()
 	}

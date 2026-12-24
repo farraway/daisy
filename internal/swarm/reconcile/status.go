@@ -524,10 +524,18 @@ type statusIssue struct {
 	Counts  Counts
 }
 
-// readIssues reads each issue listed, its pull requests and their
-// threads, by number.
+// readIssues reads each issue listed, its pull requests (read at once,
+// forge.PullsOf) and their threads, by number.
 func readIssues(f forge.Adapter, listed []forge.Issue, swarmLogin string, trusted []string) (map[int]statusIssue, error) {
 	out := map[int]statusIssue{}
+	ns := make([]int, len(listed))
+	for i, l := range listed {
+		ns[i] = l.Number
+	}
+	all, err := forge.PullsOf(f, ns, openers(swarmLogin, trusted)) // status writes nothing: one read for all
+	if err != nil {
+		return nil, err
+	}
 	for _, l := range listed {
 		if _, done := out[l.Number]; done {
 			continue
@@ -536,10 +544,7 @@ func readIssues(f forge.Adapter, listed []forge.Issue, swarmLogin string, truste
 		if err != nil {
 			return nil, err
 		}
-		pulls, err := f.Pulls(l.Number, openers(swarmLogin, trusted))
-		if err != nil {
-			return nil, err
-		}
+		pulls := all[l.Number]
 		threads := make([]PullThread, len(pulls))
 		for i, p := range pulls {
 			ref := forge.Ref{Repo: p.Repo, N: p.Number}

@@ -2053,6 +2053,16 @@ they write.
   to `swarm:proposal-accepted` with no plan, as its row already said.
   The rows describe what the code did; no choice changed, so no
   decision file was added.
+- 2026-12-24, the owner's batch stalling the pass (a live swarm's
+  report): the recently closed list, step (8)'s pull requests on the
+  open issues and `status` read their issues' pull requests at once,
+  one listing of each declared repository, through the optional
+  `PullsOfer` and `forge.PullsOf`, which falls back to `Pulls(n)` for
+  each issue; every other `Pulls(n)` of a pass unchanged. Sections 7.3,
+  10 (An optional addition; Gitea) and 11 (A pass, steps 7 and 8;
+  `daisy swarm status`). Decision
+  [196](swarm/decisions/0196-pull-requests-listed-once-per-read-loop.md),
+  amending 173.
 
 ## Moved from the contract, 2026-12-15
 

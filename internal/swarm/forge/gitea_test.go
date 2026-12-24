@@ -1205,3 +1205,42 @@ func TestGiteaAttach(t *testing.T) {
 	}
 	s.done()
 }
+
+// PullsOf lists each declared repository's pull requests once, however
+// many issues it is asked for, and answers for each what Pulls answers
+// (section 10): the script holds one listing of app and one of lib for
+// four issues, and fails on any request beyond them. The listing holds a
+// Refs line in another case (found), a #70 that names #7 only as a
+// prefix (not #7's) and a branch of #7 with no Refs line (not one).
+func TestGiteaPullsOfListsOnce(t *testing.T) {
+	pull := func(number int, ref, body string) string {
+		return `{"number":` + itoa(number) + `,"title":"T","body":"` + body + `","state":"closed","merged":true,"merge_commit_sha":"m` + itoa(number) +
+			`","head":{"ref":"` + ref + `","sha":"h"},"base":{"ref":"main"},"user":{"login":"swarm-bot"},"created_at":"2026-11-03T08:00:00Z"}`
+	}
+	app := "/repos/acme/app/pulls?state=all&page=1&limit=50"
+	lib := "/repos/acme/lib/pulls?state=all&page=1&limit=50"
+	appPulls := "[" + strings.Join([]string{pull(20, "swarm/7-2", `Refs #7`), pull(18, "swarm/17-1", `refs #17`),
+		pull(21, "swarm/70-1", `Refs #70`), pull(22, "swarm/7-3", `No refs`)}, ",") + "]"
+	libPulls := "[" + pull(5, "swarm/7-1", `Refs acme/app#7`) + "]"
+	listing := func() []pair {
+		return []pair{{"GET", app, "", 200, appPulls}, lastPage(app), {"GET", lib, "", 200, libPulls}, lastPage(lib)}
+	}
+	g, s := gitea(t, []string{"app", "lib"}, listing()...)
+	ns := []int{7, 17, 30, 70}
+	got, err := g.PullsOf(ns, []string{"swarm-bot"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.done()
+	if len(got) != len(ns) {
+		t.Errorf("PullsOf = %+v: want an entry for each of %v", got, ns)
+	}
+	for n, want := range map[int]int{7: 2, 17: 1, 30: 0, 70: 1} {
+		one, s := gitea(t, []string{"app", "lib"}, listing()...)
+		pulls, err := one.Pulls(n, []string{"swarm-bot"})
+		s.done()
+		if err != nil || !reflect.DeepEqual(got[n], pulls) || len(pulls) != want {
+			t.Errorf("PullsOf's #%d = %+v, Pulls(%d) = %+v, %v; want %d", n, got[n], n, pulls, err, want)
+		}
+	}
+}

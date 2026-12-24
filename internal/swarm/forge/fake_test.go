@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -672,4 +673,45 @@ func TestLabelsAreEighteen(t *testing.T) {
 	if n := len(lifecycle.Labels); n != 18 {
 		t.Errorf("lifecycle.Labels holds %d labels; the error text and the docs name eighteen", n)
 	}
+}
+
+// onlyPulls is the Fake as an adapter with no PullsOf of its own.
+type onlyPulls struct{ Adapter }
+
+// PullsOf over an adapter that is no PullsOfer is its Pulls for each
+// issue, in turn, each issue asked once (section 10): an entry for each
+// issue of ns, what Pulls(n) is.
+func TestPullsOfFallsBackToPulls(t *testing.T) {
+	f := fakeForge(t)
+	n, _ := f.CreateIssue("One", "x", nil)
+	m, _ := f.CreateIssue("Two", "x", nil)
+	for _, b := range [][2]int{{n, 1}, {n, 2}, {m, 1}} {
+		if _, err := f.CreatePull("app", "swarm/"+strconv.Itoa(b[0])+"-"+strconv.Itoa(b[1]), "main", "T", "Refs #"+strconv.Itoa(b[0])); err != nil {
+			t.Fatal(err)
+		}
+	}
+	counted := &countPulls{Adapter: f}
+	got, err := PullsOf(onlyPulls{counted}, []int{n, m, 99, n}, []string{"swarm-bot"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if counted.k != 3 || len(got) != 3 || len(got[n]) != 2 || len(got[m]) != 1 {
+		t.Errorf("PullsOf asked Pulls %d times for %d entries, want 3 and 3: %+v", counted.k, len(got), got)
+	}
+	for _, i := range []int{n, m, 99} {
+		want, _ := f.Pulls(i, []string{"swarm-bot"})
+		if !reflect.DeepEqual(got[i], want) {
+			t.Errorf("PullsOf's #%d = %+v, Pulls = %+v", i, got[i], want)
+		}
+	}
+}
+
+type countPulls struct {
+	Adapter
+	k int
+}
+
+func (c *countPulls) Pulls(n int, openers []string) ([]Pull, error) {
+	c.k++
+	return c.Adapter.Pulls(n, openers)
 }

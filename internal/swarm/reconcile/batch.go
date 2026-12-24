@@ -285,14 +285,19 @@ func (s *Swarm) recentlyClosed(active []brief.Brief) ([]Closed, error) {
 		}
 	}
 	slices.Reverse(rest)
+	list := append(recent, rest...)
+	ns := make([]int, len(list))
+	for i, is := range list {
+		ns[i] = is.Number
+	}
+	pulls, err := s.pullsOf(ns) // the list is closed and the walk writes nothing: one read for all
+	if err != nil {
+		return nil, err
+	}
 	var out []Closed
-	for _, is := range append(recent, rest...) {
-		pulls, err := s.pulls(is.Number)
-		if err != nil {
-			return nil, err
-		}
+	for _, is := range list {
 		c := Closed{Issue: is}
-		for _, p := range pulls {
+		for _, p := range pulls[is.Number] {
 			if p.Merged {
 				c.Merged++
 			}

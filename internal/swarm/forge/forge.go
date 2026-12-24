@@ -248,6 +248,38 @@ func New(o ops.Ops, kind, api, token, repo string, names []string) (Adapter, err
 	return nil, fmt.Errorf("forge: kind %q has no adapter", kind)
 }
 
+// PullsOfer is an adapter that reads the swarm's pull requests for many
+// issues at once, from one listing of each declared repository however
+// many issues it is asked for: an optional addition to Adapter, which a
+// forge whose pull requests are listed per repository implements
+// (section 10).
+type PullsOfer interface {
+	// PullsOf is Pulls for each issue of ns, by issue: its entry for n
+	// is what Pulls(n, openers) is.
+	PullsOf(ns []int, openers []string) (map[int][]Pull, error)
+}
+
+// PullsOf is Pulls for each issue of ns, by issue, its entry for n what
+// Pulls(n, openers) is: a's own PullsOf when a is a PullsOfer, else a's
+// Pulls for each issue in turn (section 10).
+func PullsOf(a Adapter, ns []int, openers []string) (map[int][]Pull, error) {
+	if p, ok := a.(PullsOfer); ok {
+		return p.PullsOf(ns, openers)
+	}
+	out := map[int][]Pull{}
+	for _, n := range ns {
+		if _, done := out[n]; done {
+			continue
+		}
+		ps, err := a.Pulls(n, openers)
+		if err != nil {
+			return nil, err
+		}
+		out[n] = ps
+	}
+	return out, nil
+}
+
 // noLabel is CreateIssue's or Relabel's failure on a label the forge
 // does not hold for the repository name of owner.
 func noLabel(method, owner, name, label string) error {

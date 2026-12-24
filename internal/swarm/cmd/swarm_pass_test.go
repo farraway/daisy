@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -379,6 +380,22 @@ func (f readLog) Pulls(n int, openers []string) ([]forge.Pull, error) {
 	return f.gitForge.Pulls(n, openers)
 }
 
+// PullsOf is one read of the pull requests of ns, as an adapter that
+// lists each repository once makes it; its own, not forge.PullsOf's
+// fallback, which TestSwarmBatchPullsOfFallbackSamePrompt holds to it.
+func (f readLog) PullsOf(ns []int, openers []string) (map[int][]forge.Pull, error) {
+	f.add(fmt.Sprintf("PullsOf %v", ns))
+	out := map[int][]forge.Pull{}
+	for _, n := range ns {
+		ps, err := f.gitForge.Pulls(n, openers)
+		if err != nil {
+			return nil, err
+		}
+		out[n] = ps
+	}
+	return out, nil
+}
+
 func (f readLog) ReviewComments(r forge.Ref) ([]forge.ReviewComment, error) {
 	f.add(fmt.Sprintf("ReviewComments %s#%d", r.Repo, r.N))
 	return f.gitForge.ReviewComments(r)
@@ -425,7 +442,7 @@ func TestSwarmBatchTriggerReadsNothingWithNoSlotFree(t *testing.T) {
 			t.Errorf("with no slot free the %s's trigger read:\n%q\nwant the held pass's:\n%q", role, due, held)
 		}
 		for _, r := range due {
-			if r == "Pulls 2" || r == "Issue 2" {
+			if r == "PullsOf [2]" || r == "Issue 2" {
 				t.Errorf("with no slot free the pass read the closed #2: %s", r)
 			}
 		}
@@ -438,7 +455,7 @@ func TestSwarmBatchTriggerReadsNothingWithNoSlotFree(t *testing.T) {
 		if _, err := os.Stat(a.state("runs/0-" + role + "-1")); err != nil {
 			t.Errorf("the %s did not run with a slot free: %v\n%s", role, err, a.stdout.String())
 		}
-		if !slices.Contains(reads, "Pulls 2") || !slices.Contains(reads, "Issue 2") {
+		if !slices.Contains(reads, "PullsOf [2]") || !slices.Contains(reads, "Issue 2") {
 			t.Errorf("with a slot free the %s's trigger did not read the closed #2: %q", role, reads)
 		}
 	}
@@ -459,4 +476,156 @@ func TestSwarmBatchTriggerReadsNothingWithNoSlotFree(t *testing.T) {
 		a.runner.Script(0, "qa", runner.Canned{Out: "NO FAILURE: /login\n"})
 		check(t, a, "qa")
 	})
+}
+
+// pullReads is how many of reads read pull requests, Pulls or PullsOf.
+func pullReads(reads []string) int {
+	k := 0
+	for _, r := range reads {
+		if strings.HasPrefix(r, "Pulls") {
+			k++
+		}
+	}
+	return k
+}
+
+// closedWithPulls closes k issues of the active brief, each with a merged
+// pull request in app.
+func (a *applyWS) closedWithPulls(k int) {
+	a.t.Helper()
+	for i := 0; i < k; i++ {
+		n, _ := a.forge.CreateIssue(fmt.Sprintf("Done %d", i), "Brief: docs/briefs/a.md — M1 The drift\n", []string{lifecycle.Done})
+		m, err := a.forge.CreatePull("app", fmt.Sprintf("swarm/%d-1", n), "main", fmt.Sprintf("acme/swarm-app#%d slice 1: Done %d", n, i), "Refs acme/swarm-app#"+strconv.Itoa(n))
+		if err != nil {
+			a.t.Fatal(err)
+		}
+		pr := forge.Ref{Repo: "app", N: m}
+		a.forge.Push(pr, "c0ffee0")
+		if err := a.forge.Merge(pr, "c0ffee0"); err != nil {
+			a.t.Fatal(err)
+		}
+		a.forge.CloseIssue(n)
+	}
+}
+
+// The owner's batch reads its closed list's pull requests at once,
+// however many closed issues the list holds (section 7.3; section 10,
+// An optional addition): the pass's pull request reads are as many
+// with 25 closed issues (20 recent, 5 older ones of the active brief)
+// as with 2, and each closed issue's merged pull request is still
+// counted in the prompt.
+func TestSwarmBatchReadsPullsOncePerBatch(t *testing.T) {
+	t.Parallel()
+	batch := func(closed int) (pulls int, prompt string) {
+		a := newApplyWS(t)
+		a.closedWithPulls(closed)
+		a.release()
+		a.runner.Script(0, "owner", runner.Canned{Out: "## Next\nNext.\n"})
+		pulls = pullReads(a.passReads())
+		return pulls, a.file("0-owner-1", "io/prompt.md")
+	}
+	few, _ := batch(2)
+	many, prompt := batch(25)
+	if many != few {
+		t.Errorf("the pass read pull requests %d times with 25 closed issues, %d with 2: the batch reads them per closed issue", many, few)
+	}
+	if got := strings.Count(prompt, "; 1 merged pull requests"); got != 25 {
+		t.Errorf("%d closed issues with their merged pull request counted, want 25:\n%s", got, prompt)
+	}
+}
+
+// hidePullsOf is an adapter that is no forge.PullsOfer: reconcile reads
+// its pull requests issue by issue.
+type hidePullsOf struct{ forge.Adapter }
+
+// An adapter with no PullsOf gives the owner's batch the prompt one with
+// it gives, through forge.PullsOf's fallback (section 10, An optional
+// addition): the same pass over the same closed issues writes the same
+// prompt through either.
+func TestSwarmBatchPullsOfFallbackSamePrompt(t *testing.T) {
+	t.Parallel()
+	prompt := func(f func(*applyWS) forge.Adapter) string {
+		a := newApplyWS(t)
+		a.closedWithPulls(3)
+		a.release()
+		a.runner.Script(0, "owner", runner.Canned{Out: "## Next\nNext.\n"})
+		a.tick()
+		if err := a.apply(f(a), "--once"); err != nil {
+			t.Fatalf("%v\n%s", err, a.stderr.String())
+		}
+		return a.file("0-owner-1", "io/prompt.md")
+	}
+	var reads []string
+	listed := prompt(func(a *applyWS) forge.Adapter { return readLog{a.git(), &sync.Mutex{}, &reads} })
+	each := prompt(func(a *applyWS) forge.Adapter { return hidePullsOf{a.git()} })
+	if !slices.ContainsFunc(reads, func(r string) bool { return strings.HasPrefix(r, "PullsOf ") }) {
+		t.Fatalf("the pass made no PullsOf read: %q", reads)
+	}
+	if listed == "" || listed != each {
+		t.Errorf("the prompt through PullsOf:\n%s\nthrough Pulls for each issue:\n%s", listed, each)
+	}
+}
+
+// openWithPulls opens k issues at proposal-accepted, each with an open
+// pull request in app.
+func (a *applyWS) openWithPulls(k int) {
+	a.t.Helper()
+	for i := 0; i < k; i++ {
+		n, _ := a.forge.CreateIssue(fmt.Sprintf("Open %d", i), "x", []string{lifecycle.ProposalAccepted})
+		if _, err := a.forge.CreatePull("app", fmt.Sprintf("swarm/%d-1", n), "main", fmt.Sprintf("acme/swarm-app#%d slice 1: Open %d", n, i), "Refs acme/swarm-app#"+strconv.Itoa(n)); err != nil {
+			a.t.Fatal(err)
+		}
+	}
+}
+
+// Pass step (8) lists the open issues' pull requests from one read of
+// them all (section 11, A pass, step 8): after the pass's last issue
+// listing (step 8's own), a pass over 8 open issues with a pull request
+// each reads pull requests as often as one over 2, and each issue's
+// block still lists its pull request. (Step 5 reads each staged issue's
+// pull requests on its own, between writes, before that listing.)
+func TestSwarmPassListsPullsOncePerPass(t *testing.T) {
+	t.Parallel()
+	pass := func(open int) int {
+		a := newApplyWS(t)
+		a.edit(func(c *declare.Config) { c.Gates.Triage = true }) // held at proposal-accepted, unlaunched
+		a.publish("gated")
+		a.openWithPulls(open)
+		a.passReads() // the first pass's own work done
+		reads := a.passReads()
+		last := -1
+		for i, r := range reads {
+			if strings.HasPrefix(r, "Issues ") {
+				last = i
+			}
+		}
+		for n := 1; n <= open; n++ {
+			if !strings.Contains(a.issue(n).Body, "**Pull requests:** slice 1 ") {
+				t.Errorf("#%d's block does not list its pull request:\n%s", n, a.issue(n).Body)
+			}
+		}
+		return pullReads(reads[last+1:])
+	}
+	if few, many := pass(2), pass(8); many != few || few != 1 {
+		t.Errorf("step 8 read pull requests %d times with 8 open issues, %d with 2, want once: it reads them per issue", many, few)
+	}
+}
+
+// status reads the pull requests of the issues it reports at once
+// (section 11, status): a status over 8 open issues with a pull request
+// each reads pull requests as often as one over 2.
+func TestSwarmStatusReadsPullsOnce(t *testing.T) {
+	t.Parallel()
+	status := func(open int) int {
+		a := newApplyWS(t)
+		a.openWithPulls(open)
+		var reads []string
+		if err := a.status(readLog{a.git(), &sync.Mutex{}, &reads}); err != nil {
+			t.Fatalf("%v\n%s", err, a.stderr.String())
+		}
+		return pullReads(reads)
+	}
+	if few, many := status(2), status(8); many != few {
+		t.Errorf("status read pull requests %d times with 8 open issues, %d with 2", many, few)
+	}
 }

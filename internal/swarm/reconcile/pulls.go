@@ -128,6 +128,12 @@ func listPulls(f forge.Adapter, owner string, is forge.Issue, openers []string, 
 	if err != nil {
 		return err
 	}
+	return listRead(f, owner, is, pulls, openers, swarmLogin, fu, out)
+}
+
+// listRead is listPulls with is's pull requests already read, pulls.
+func listRead(f forge.Adapter, owner string, is forge.Issue, pulls []forge.Pull, openers []string, swarmLogin string, fu *followUpsFiler, out io.Writer) error {
+	var err error
 	var items []string
 	for _, p := range pulls {
 		var reviews []forge.Review
@@ -181,5 +187,29 @@ func (s *Swarm) listPulls(is forge.Issue) {
 	}
 	if err := listPulls(s.Forge, s.owner(), is, openers(s.SwarmLogin, s.Cfg.Trusted), s.SwarmLogin, s.followUps, s.Out); err != nil {
 		fmt.Fprintf(s.Err, "⚠ #%d: pull requests: %v\n", is.Number, err)
+	}
+}
+
+// listPullsOf is listPulls for each issue of open, in turn, their pull
+// requests read at once before the first (pullsOf): pass step (8), after
+// copyMoved, writes no pull request while it lists, only issue bodies
+// and follow-up issues. A failed read is each issue's warning.
+func (s *Swarm) listPullsOf(open []forge.Issue) {
+	if s.followUps == nil {
+		s.followUps = &followUpsFiler{Outputs: s.outputs()}
+	}
+	ns := make([]int, len(open))
+	for i, is := range open {
+		ns[i] = is.Number
+	}
+	pulls, read := s.pullsOf(ns)
+	for _, is := range open {
+		err := read
+		if err == nil {
+			err = listRead(s.Forge, s.owner(), is, pulls[is.Number], openers(s.SwarmLogin, s.Cfg.Trusted), s.SwarmLogin, s.followUps, s.Out)
+		}
+		if err != nil {
+			fmt.Fprintf(s.Err, "⚠ #%d: pull requests: %v\n", is.Number, err)
+		}
 	}
 }
