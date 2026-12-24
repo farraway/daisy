@@ -7287,7 +7287,7 @@ no pull request between the read and its use: the recently closed list
 of the owner's and the QA's prompts (7.3), step (8)'s pull requests on
 the open issues, and `status` (section 11). Every other `Pulls(n)` of a
 pass stays one read per issue, read after the writes the pass made
-before it (decision [196](swarm/decisions/0196-pull-requests-listed-once-per-read-loop.md)).
+before it (decision [195](swarm/decisions/0195-pull-requests-listed-once-per-read-loop.md)).
 An adapter may also implement `Declarer`,
 
 ```go
@@ -7307,7 +7307,8 @@ sentence); no slice resolves to it, so nothing is opened there. In the
 `gitea` adapter a repository it holds that the last `Declare` did not
 name and the forge answers 404 for lists no pull requests, so that a
 mistyped name added while `apply` runs fails no read once it is
-corrected in `swarm.json`. The `gitea` adapter and `forge.Fake` implement it;
+corrected in `swarm.json`. The `gitea` adapter and `forge.Fake`
+implement it;
 the fake forge's file does not, its repositories being the file's,
 which `OpenFile` checks against `swarm.json` at each verb's start.
 

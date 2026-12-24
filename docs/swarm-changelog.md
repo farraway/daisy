@@ -2061,14 +2061,14 @@ they write.
   each issue; every other `Pulls(n)` of a pass unchanged. Sections 7.3,
   10 (An optional addition; Gitea) and 11 (A pass, steps 7 and 8;
   `daisy swarm status`). Decision
-  [196](swarm/decisions/0196-pull-requests-listed-once-per-read-loop.md),
+  [195](swarm/decisions/0195-pull-requests-listed-once-per-read-loop.md),
   amending 173.
 - 2026-12-24, a repository declared while `apply` runs (a live swarm's
   report): each pass gives the adapter the repositories `swarm.json`
   declares, through the optional `Declarer`, so a pull request in one
   declared since the start is read and opened without a restart.
   Sections 10 (An optional addition) and 11 (A pass, step 1). Decision
-  [196](swarm/decisions/0196-pull-requests-listed-once-per-read-loop.md).
+  [195](swarm/decisions/0195-pull-requests-listed-once-per-read-loop.md).
 - 2026-12-24, a long pass told (a live swarm's report): the owner's
   batch trigger prints its prompt reads' start and end, with their
   duration and issue count; `<state>/pass` records the running pass's
@@ -2076,7 +2076,7 @@ they write.
   <step>` once the pass is older than `interval`. Sections 2 (the
   state files) and 11 (A pass; `daisy swarm apply`, Stdout and Writes;
   `daisy swarm status`). Decision
-  [196](swarm/decisions/0196-pull-requests-listed-once-per-read-loop.md).
+  [195](swarm/decisions/0195-pull-requests-listed-once-per-read-loop.md).
 
 ## Moved from the contract, 2026-12-15
 

@@ -178,7 +178,7 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 170 | [Capacity: fallback models, adopted runs, slots per role, token pacing and the deadline](decisions/0170-capacity.md) | amended by [175](decisions/0175-a-roles-model-by-label.md) |
 | 171 | [Review by risk, with an end: a fixed list of what blocks, trust boundaries, agreed probes, convergence, follow-ups and the escaped-defect measure](decisions/0171-review-by-risk-with-an-end.md) | amended by [172](decisions/0172-an-approval-accounts-for-its-slice.md) |
 | 172 | [An approval accounts for its slice, and a blocking finding names its kind](decisions/0172-an-approval-accounts-for-its-slice.md) | amends [15](decisions/0015-severity-per-finding.md), [167](decisions/0167-the-system-prompt-stable-blocks-first.md), [171](decisions/0171-review-by-risk-with-an-end.md) |
-| 173 | [A batch trigger that cannot launch reads nothing](decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md) | amended by [196](decisions/0196-pull-requests-listed-once-per-read-loop.md) |
+| 173 | [A batch trigger that cannot launch reads nothing](decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md) | amended by [195](decisions/0195-pull-requests-listed-once-per-read-loop.md) |
 | 174 | [A follow-up is titled by its job, and the owner may retitle it by its cause](decisions/0174-the-follow-up-title.md) | in force |
 | 175 | [A role's model chosen by the issue's labels](decisions/0175-a-roles-model-by-label.md) | amended by [176](decisions/0176-the-co-author-is-the-models.md) |
 | 176 | [The co-author is the model's](decisions/0176-the-co-author-is-the-models.md) | amends [52](decisions/0052-every-role-names-its-model-the-commits-author-and-co-author.md), [175](decisions/0175-a-roles-model-by-label.md) |
@@ -200,4 +200,4 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 192 | [The project and the swarm](decisions/0192-the-project-and-the-swarm.md) | superseded in part by [194](decisions/0194-the-platform-divided-by-max-members.md) |
 | 193 | [A declared variable over an env credential refuses the file](decisions/0193-a-declared-variable-over-an-env-credential-refuses-the-file.md) | amends [166](decisions/0166-the-services-file-protected-and-the-credential-last.md) |
 | 194 | [The platform divided by max_members](decisions/0194-the-platform-divided-by-max-members.md) | supersedes [192](decisions/0192-the-project-and-the-swarm.md) in part |
-| 196 | [Pull requests listed once per read loop](decisions/0196-pull-requests-listed-once-per-read-loop.md) | amends [173](decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md) |
+| 195 | [Pull requests listed once per read loop](decisions/0195-pull-requests-listed-once-per-read-loop.md) | amends [173](decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md) |

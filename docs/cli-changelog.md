@@ -73,4 +73,4 @@ made the change. The swarm's own history is
 - 2026-11-26: swarm merge waits for a passed merge check on base; 2026-11-27: swarm status's Queue lines, and swarm resume releases <state>/main-unchecked; section 12.1.
 - 2026-12-03: swarm amend; decision [191](swarm/decisions/0191-a-plans-correction-is-a-numbered-amendment.md).
 - 2026-12-14: swarm status --global, swarm pause --global and swarm resume --global; decision [194](swarm/decisions/0194-the-platform-divided-by-max-members.md).
-- 2026-12-24: swarm status's State line shows ` — pass busy since <time>: <step>`, and --json's state its pass_busy, while apply's running pass is older than interval; swarm apply tells the owner batch's prompt reads as they start and end; decision [196](swarm/decisions/0196-pull-requests-listed-once-per-read-loop.md).
+- 2026-12-24: swarm status's State line shows ` — pass busy since <time>: <step>`, and --json's state its pass_busy, while apply's running pass is older than interval; swarm apply tells the owner batch's prompt reads as they start and end; decision [195](swarm/decisions/0195-pull-requests-listed-once-per-read-loop.md).

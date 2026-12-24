@@ -1,4 +1,4 @@
-# 0196. Pull requests listed once per read loop
+# 0195. Pull requests listed once per read loop
 
 From a live swarm's reports of 2026-12-24: its apply loop stopped for
 20 to 30 minutes at a time, with nothing on its output, each time the
