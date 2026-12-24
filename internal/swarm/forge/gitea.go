@@ -382,7 +382,9 @@ func (g *Gitea) PullsOf(ns []int, openers []string) (map[int][]Pull, error) {
 // allPulls is every pull request, open and closed, of each declared
 // repository, by its position in names. A repository held that the last
 // Declare did not name and the forge does not hold lists none, so that a
-// mistyped name, once corrected in swarm.json, fails no later read.
+// mistyped name, once corrected in swarm.json, fails no later read. Such
+// a repository's pull requests that a declared name lists too are left to
+// that name: two names held can reach one repository.
 func (g *Gitea) allPulls() ([][]giteaPull, error) {
 	all := make([][]giteaPull, len(g.names))
 	for i, name := range g.names {
@@ -395,6 +397,22 @@ func (g *Gitea) allPulls() ([][]giteaPull, error) {
 			return nil, err
 		}
 		all[i] = raw
+	}
+	if g.declared == nil {
+		return all, nil
+	}
+	listed := map[string]bool{} // by URL, under a declared name
+	for i, name := range g.names {
+		if slices.Contains(g.declared, name) {
+			for _, r := range all[i] {
+				listed[r.URL] = true
+			}
+		}
+	}
+	for i, name := range g.names {
+		if !slices.Contains(g.declared, name) {
+			all[i] = slices.DeleteFunc(all[i], func(r giteaPull) bool { return listed[r.URL] })
+		}
 	}
 	return all, nil
 }

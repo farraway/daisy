@@ -78,7 +78,9 @@ sentence for a repository no longer declared rely on; replacing the
 list would have hidden them until then and changed both. So that a
 name added by mistake and then corrected does not fail every listing
 until a restart, the gitea adapter lists nothing for a repository the
-last `Declare` did not name and the forge answers 404 for.
+last `Declare` did not name and the forge answers 404 for, and reads
+once, under the declared name, a pull request it and a declared name
+both list.
 A change of `forge.kind`, `api`, `repo` or `token_env` still skips the
 pass, as before: those name the lock and the token, which the
 repositories do not. A collection error repeated at every pass is
@@ -137,8 +139,9 @@ pass's `PullsOf [2]` read, in place of `Pulls 2`.
 built for app alone, lib declared after a pass: the next passes plan a
 slice in lib and open its pull request there; without the call, `forge:
 CreatePull: lib is not a declared repository (app)`) and
-`TestGiteaDeclare` (names added in order, none removed) and
-`TestGiteaDeclareMistypedName`. The tests of a
+`TestGiteaDeclare` (names added in order, none removed),
+`TestGiteaDeclareMistypedName` and
+`TestGiteaDeclareSameRepositoryTwice`. The tests of a
 repository removed while its pull request is open
 (`TestSwarmApplyContinuedPullRepositoryRemoved`,
 `TestSwarmApplyArchitectOpenSliceRepoGone`) pass unedited.

@@ -1266,6 +1266,24 @@ func TestGiteaDeclareMistypedName(t *testing.T) {
 	s.done()
 }
 
+// A held name the last Declare did not give can reach the repository of
+// one it did (its letter case changed, or renamed on a forge that
+// redirects): each pull request is listed once, under the declared name.
+func TestGiteaDeclareSameRepositoryTwice(t *testing.T) {
+	old := "/repos/acme/Lib/pulls?state=all&page=1&limit=50"
+	app := "/repos/acme/app/pulls?state=all&page=1&limit=50"
+	lib := "/repos/acme/lib/pulls?state=all&page=1&limit=50"
+	pulls := `[{"number":5,"html_url":"u5","title":"T","body":"Refs acme/app#7","state":"open","head":{"ref":"swarm/7-1"},"user":{"login":"swarm-bot"}}]`
+	g, s := gitea(t, []string{"app", "Lib"}, pair{"GET", app, "", 200, "[]"},
+		pair{"GET", old, "", 200, pulls}, lastPage(old), pair{"GET", lib, "", 200, pulls}, lastPage(lib))
+	g.Declare([]string{"app", "lib"})
+	got, err := g.Pulls(7, []string{"swarm-bot"})
+	s.done()
+	if err != nil || len(got) != 1 || got[0].Repo != "lib" {
+		t.Errorf("Pulls(7) = %+v, %v; want #5 once, in lib", got, err)
+	}
+}
+
 // Declare adds the repositories the adapter was not built for (section
 // 10, An optional addition): built for app, then declared lib and app,
 // it lists both, app first, and opens a pull request in lib; declared app

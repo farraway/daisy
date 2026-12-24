@@ -7307,7 +7307,10 @@ sentence); no slice resolves to it, so nothing is opened there. In the
 `gitea` adapter a repository it holds that the last `Declare` did not
 name and the forge answers 404 for lists no pull requests, so that a
 mistyped name added while `apply` runs fails no read once it is
-corrected in `swarm.json`. The `gitea` adapter and `forge.Fake`
+corrected in `swarm.json`; and a pull request such a repository lists
+that a declared name lists too (the same URL: a name changed only in
+letter case, or a repository renamed on a forge that redirects the old
+name) is read once, under the declared name. The `gitea` adapter and `forge.Fake`
 implement it;
 the fake forge's file does not, its repositories being the file's,
 which `OpenFile` checks against `swarm.json` at each verb's start.
