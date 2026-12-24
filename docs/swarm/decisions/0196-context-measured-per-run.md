@@ -60,7 +60,9 @@ needs the same reading before and after, from the swarm's own records.
    `<run>/io/system.md` and `<run>/io/prompt.md`, and its `calls` line from
    `<run>/stdout`, when its result lacks them: append-only, idempotent,
    and the only way the measured baseline is read through the
-   scorecard itself. A run missing either file is left unmeasured.
+   scorecard itself. A run missing either file is left unmeasured, and
+   a run whose launch failed gets none: no member ran. Its lines from
+   the launch are kept, and `status` and the scorecard pass it over.
 5. **The scorecard reads them by role and model; `status` shows each
    role's newest.** By role gives each role's input per run and per
    merge, the median `system.md` and `prompt.md` bytes and the median

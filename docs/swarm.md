@@ -4549,7 +4549,10 @@ section 2) writes `calls <n>` after the `cost` line when the CLI's output counts
 and `grok`'s one JSON result counts none, and their runs have no
 `calls` line. A run launched before these lines gets them from `swarm
 metrics --backfill` (section 11), tallied the same way from its kept
-`<run>/io/system.md` and `<run>/io/prompt.md` and its `<run>/stdout`. The sizes are
+`<run>/io/system.md` and `<run>/io/prompt.md` and its `<run>/stdout`.
+A run whose launch failed (its `launch-failed` line, section 2) ran no
+member: `status` and the scorecard read it as unmeasured and uncounted,
+the lines its launch wrote kept, and the backfill gives it none. The sizes are
 figures, read by `status` (section 11, Throughput) and the scorecard
 (section 11, The scorecard, By role); no size is held to a limit, and
 nothing a member reads changes.
@@ -8487,7 +8490,7 @@ after `batch`, `check` last, a stage without a timed run left out. The
 runs are this machine's: a maintainer's relabel is not one, so the time
 an issue waits at a gate is not shown. `context` names, for each role
 in the roles' order, its newest run whose `result` holds `context`
-lines (7.6, The input's size), the newest by its end line, else its
+lines and whose launch did not fail (7.6, The input's size), the newest by its end line, else its
 `started` line: the run, its `system.md` and `prompt.md` bytes and, when
 its `calls` line is there, its calls; the line is left out when no run
 is measured (a swarm whose runs all predate the lines). The sizes are
@@ -8825,11 +8828,11 @@ those that report usage, `<i/r>` a run, whole (`—` with none), and
 `<i/m>` over the window's merged slices, the summary's `<m>`, whole
 (`—` with no merge), a record with no `tokens_in` counted `without
 usage`; the median of the `context system` and `context prompt` lines
-(7.6, The input's size) of the runs whose `<run>/result` holds them,
-`<n>` of them, the median of an even count the mean of the middle two,
+(7.6, The input's size) of the runs whose `<run>/result` holds them
+and whose launch did not fail, `<n>` of them, the median of an even count the mean of the middle two,
 rounded down (`system.md and prompt.md unmeasured` with none: a run
 launched before the lines and not backfilled, or whose folder is gone);
-and the median of their `calls` lines, likewise (`calls uncounted` with
+and the median of the `calls` lines, likewise (`calls uncounted` with
 none: a `claude` or `grok` run counts no call). The role's input per
 merge is what the roadmap's input per merged pull request splits into,
 so a change to one role's input reads in its own line between two

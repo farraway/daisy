@@ -99,7 +99,8 @@ func TestLaunchRecordsContextSizes(t *testing.T) {
 // runs with usage) and per merge of the window's, the median system.md
 // and prompt.md bytes of the measured runs and the median calls of the
 // counted; a run whose folder is gone, or whose row reports no usage,
-// is counted as such; no limit is named.
+// is counted as such, and one whose launch failed is a run but neither
+// measured nor counted, whatever its lines; no limit is named.
 func TestScorecardByRoleInputPerMerge(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -128,6 +129,7 @@ func TestScorecardByRoleInputPerMerge(t *testing.T) {
 	a.runResult("1-adversary-1", "context system 3000\ncontext prompt 900\noutcome posted\ncollected\n", "")
 	// 1-architect-1's folder is gone; 1-worker-3's result predates the lines.
 	a.runResult("1-worker-3", "outcome posted\ncollected\n", "")
+	a.runResult("1-adversary-2", "context system 9000\ncontext prompt 90\nlaunch-failed 2026-11-06T17:10:00Z\noutcome failed\ncollected\n", "")
 
 	csvFile := filepath.Join(home, "metrics", "metrics.csv")
 	os.MkdirAll(filepath.Dir(csvFile), 0o755)
@@ -136,7 +138,8 @@ func TestScorecardByRoleInputPerMerge(t *testing.T) {
 		"2026-11-06T16:00:00Z,swarm-run,acme/swarm-app,1-worker-1,worker,openai,gpt-6.1-sol,medium,,,,posted,,1000,100,1100,,0.5,,,,,,,,,#1,800,,\n"+
 		"2026-11-06T16:30:00Z,swarm-run,acme/swarm-app,1-worker-2,worker,anthropic,claude-opus-5-5,medium,,,,posted,,3000,300,3300,,0.5,,,,,,,,,#1,800,,\n"+
 		"2026-11-06T16:40:00Z,swarm-run,acme/swarm-app,1-worker-3,worker,openai,gpt-6.1-sol,medium,,,,posted,,2000,200,2200,,0.5,,,,,,,,,#1,800,,\n"+
-		"2026-11-06T17:00:00Z,swarm-run,acme/swarm-app,1-adversary-1,adversary,xai,grok-4.7,high,,,,posted,1,500,50,550,,0.25,,,,,,,,,#1,0,,\n"), 0o644)
+		"2026-11-06T17:00:00Z,swarm-run,acme/swarm-app,1-adversary-1,adversary,xai,grok-4.7,high,,,,posted,1,500,50,550,,0.25,,,,,,,,,#1,0,,\n"+
+		"2026-11-06T17:10:00Z,swarm-run,acme/swarm-app,1-adversary-2,adversary,xai,grok-4.7,high,,,,failed,,,,,,,,,,,,,,,#1,,,\n"), 0o644)
 	a.setNow("2026-11-08T14:00:00Z")
 	if err := a.scorecard(); err != nil {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
@@ -146,11 +149,11 @@ func TestScorecardByRoleInputPerMerge(t *testing.T) {
 		"  worker: runs 3; input 2000 tokens a run, 6000 per merge; system.md median 6000 bytes, prompt.md median 500 bytes (2 of 3 runs measured); calls median 50 (2 of 3 runs counted)\n" +
 		"    gpt-6.1-sol: runs 2; input 1500 tokens a run, 3000 per merge; system.md median 5000 bytes, prompt.md median 600 bytes (1 of 2 runs measured); calls median 40 (1 of 2 runs counted)\n" +
 		"    claude-opus-5-5: runs 1; input 3000 tokens a run, 3000 per merge; system.md median 7000 bytes, prompt.md median 400 bytes (1 of 1 runs measured); calls median 61 (1 of 1 runs counted)\n" +
-		"  adversary, grok-4.7: runs 1; input 500 tokens a run, 500 per merge; system.md median 3000 bytes, prompt.md median 900 bytes (1 of 1 runs measured); calls uncounted\n"
+		"  adversary, grok-4.7: runs 2; input 500 tokens a run, 500 per merge (1 run without usage); system.md median 3000 bytes, prompt.md median 900 bytes (1 of 2 runs measured); calls uncounted\n"
 	if _, got, _ := strings.Cut(a.stdout.String(), "\nBy role"); "By role"+got != want {
 		t.Errorf("stdout:\n%s\nwant it to end:\n%s", a.stdout.String(), want)
 	}
-	if !strings.Contains(a.stdout.String(), "1 slices merged; 5 runs, 5.0 per merge; input 6500 tokens per merge") {
+	if !strings.Contains(a.stdout.String(), "1 slices merged; 6 runs, 6.0 per merge; input 6500 tokens per merge") {
 		t.Errorf("summary:\n%s", a.stdout.String())
 	}
 }
@@ -158,8 +161,9 @@ func TestScorecardByRoleInputPerMerge(t *testing.T) {
 // The claim (section 11, Throughput; decision 196): status shows each role's
 // newest measured run, by its end, its system.md and prompt.md bytes and
 // its calls when counted, the roles in their order; a run without the
-// lines (launched before them) is passed over, and with none measured
-// the line is left out; --json carries the same, a null for calls not
+// lines (launched before them) is passed over, as is a newer one whose
+// launch failed (no member ran; its launch wrote the lines), and with
+// none measured the line is left out; --json carries the same, a null for calls not
 // counted. No threshold is named.
 func TestStatusShowsContextSizes(t *testing.T) {
 	t.Parallel()
@@ -167,6 +171,7 @@ func TestStatusShowsContextSizes(t *testing.T) {
 	s.runResult("1-worker-1", ran("plan-1-accepted", "09:00:00", "5m", "context system 4000\ncontext prompt 300\ncalls 12\noutcome posted\ncollected\n"), "")
 	s.runResult("2-worker-1", ran("plan-1-accepted", "10:00:00", "5m", "context system 5000\ncontext prompt 600\ncontext task 900\ncalls 30\noutcome posted\ncollected\n"), "")
 	s.runResult("3-worker-1", ran("plan-1-accepted", "11:00:00", "5m", "outcome posted\ncollected\n"), "")
+	s.runResult("4-worker-1", "label swarm:plan-1-accepted\ncontext system 9000\ncontext prompt 90\nlaunch-failed 2026-11-06T12:00:00Z\nfailed: no credential\noutcome failed\ncollected\n", "")
 	s.runResult("1-adversary-1", ran("review-0-ready", "09:30:00", "5m", "context system 3000\ncontext prompt 900\noutcome posted\ncollected\n"), "")
 	s.runResult("0-owner-1", ran("", "08:00:00", "5m", "context system 2000\ncontext prompt 70000\noutcome posted\ncollected\n"), "")
 	if err := s.status(s.forge); err != nil {
@@ -211,8 +216,9 @@ func TestStatusShowsContextSizes(t *testing.T) {
 // collected run without them its context lines, tallied from its kept
 // io/system.md and io/prompt.md as a launch tallies them, and a codex
 // run its calls line from <run>/stdout; a run missing prompt.md gets no
-// context lines, a claude run no calls line, a run not collected
-// nothing; a second backfill writes nothing more.
+// context lines, a claude run no calls line, a run not collected or
+// whose launch failed (no member ran) nothing; a second backfill writes
+// nothing more.
 func TestBackfillContextFromKeptFiles(t *testing.T) {
 	t.Parallel()
 	a := newApplyWS(t)
@@ -229,11 +235,12 @@ func TestBackfillContextFromKeptFiles(t *testing.T) {
 	a.oldRun("3-worker-1", true, codex, "start abc\n"+ended)
 	a.oldRun("4-architect-1", false, claude, "start abc\n"+ended)
 	a.oldRun("5-worker-1", true, codex, "start abc\nstarted 2026-11-05T10:00:00Z\n")
-	for _, run := range []string{"2-worker-1", "4-architect-1", "5-worker-1"} {
+	a.oldRun("6-worker-1", true, codex, "start abc\nlaunch-failed 2026-11-05T10:00:00Z\nfailed: no credential\noutcome failed\ncollected\n")
+	for _, run := range []string{"2-worker-1", "4-architect-1", "5-worker-1", "6-worker-1"} {
 		os.WriteFile(a.state("runs/"+run+"/io/system.md"), []byte(system), 0o644)
 		os.WriteFile(a.state("runs/"+run+"/io/prompt.md"), []byte(prompt), 0o644)
 	}
-	for _, run := range []string{"2-worker-1", "3-worker-1", "4-architect-1", "5-worker-1"} {
+	for _, run := range []string{"2-worker-1", "3-worker-1", "4-architect-1", "5-worker-1", "6-worker-1"} {
 		os.WriteFile(a.state("runs/"+run+"/stdout"), []byte(stream), 0o644)
 	}
 	os.WriteFile(a.state("runs/4-architect-1/stdout"), []byte(claudeResult), 0o644)
@@ -242,7 +249,7 @@ func TestBackfillContextFromKeptFiles(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
 	}
 	csvFile := filepath.Join(home, "metrics", "metrics.csv")
-	if want := "✓ Backfilled 3 rows into " + csvFile + " (3 runs collected, 0 with its row already); 2 runs' results given their context lines, 2 their calls line\n"; a.stdout.String() != want {
+	if want := "✓ Backfilled 4 rows into " + csvFile + " (4 runs collected, 0 with its row already); 2 runs' results given their context lines, 2 their calls line\n"; a.stdout.String() != want {
 		t.Errorf("stdout:\n%s\nwant:\n%s", a.stdout.String(), want)
 	}
 	wantLines := fmt.Sprintf("context system %d\ncontext prompt %d\ncontext persona %d\ncontext prompt-part %d\ncontext head %d\ncontext task %d\ncontext repository %d\ncontext issue %d\n",
@@ -260,8 +267,11 @@ func TestBackfillContextFromKeptFiles(t *testing.T) {
 	if r := a.result("5-worker-1"); strings.Contains(r, "context") || strings.Contains(r, "calls") {
 		t.Errorf("5-worker-1 (not collected):\n%s", r)
 	}
+	if r := a.result("6-worker-1"); strings.Contains(r, "context") || strings.Contains(r, "calls") {
+		t.Errorf("6-worker-1 (launch failed):\n%s", r)
+	}
 	before := map[string]string{}
-	for _, run := range []string{"2-worker-1", "3-worker-1", "4-architect-1"} {
+	for _, run := range []string{"2-worker-1", "3-worker-1", "4-architect-1", "6-worker-1"} {
 		before[run] = a.result(run)
 	}
 	if err := a.backfill(); err != nil {
@@ -277,10 +287,18 @@ func TestBackfillContextFromKeptFiles(t *testing.T) {
 	}
 }
 
-// beforeByRole is a scorecard's output up to its By role section, which
-// the scorecard tests written before it (decision 196) do not hold;
-// TestScorecardByRoleInputPerMerge holds it.
+// beforeByRole is a scorecard's output less its By role section, the
+// header and its indented lines, which the scorecard tests written before
+// it (decision 196) do not hold; TestScorecardByRoleInputPerMerge holds
+// it. What follows the section, a later section or stray text, is kept.
 func beforeByRole(stdout string) string {
-	before, _, _ := strings.Cut(stdout, "By role, ")
-	return before
+	before, after, ok := strings.Cut(stdout, "By role, ")
+	if !ok {
+		return stdout
+	}
+	lines := strings.SplitAfter(after, "\n")[1:]
+	for len(lines) > 0 && strings.HasPrefix(lines[0], "  ") {
+		lines = lines[1:]
+	}
+	return before + strings.Join(lines, "")
 }

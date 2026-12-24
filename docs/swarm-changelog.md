@@ -2086,9 +2086,10 @@ they write.
   older runs from their kept files; the scorecard gains By role (input
   a run and per merge, median sizes, median calls, by role and model)
   and `status`'s Throughput a `context` line, each role's newest
-  measured run. No size is held to a limit. Sections 2 (`<run>/result`),
-  7.6 (The input's size) and 11 (Throughput, `daisy swarm metrics`, The
-  scorecard). Decision
+  measured run; a run whose launch failed, no member run, is read as
+  unmeasured and backfilled with none. No size is held to a limit.
+  Sections 2 (`<run>/result`), 7.6 (The input's size) and 11
+  (Throughput, `daisy swarm metrics`, The scorecard). Decision
   [196](swarm/decisions/0196-context-measured-per-run.md), As built.
 
 ## Moved from the contract, 2026-12-15

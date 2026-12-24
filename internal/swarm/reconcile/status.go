@@ -964,10 +964,11 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 
 // newestContext is cs with run's sizes in place of its role's, when its
 // result is measured and the run is newer than the role's newest so far
-// (newest, by its end, else its start; a later name breaks a tie).
+// (newest, by its end, else its start; a later name breaks a tie); a
+// run whose launch failed is passed over, its lines kept: no member ran.
 func newestContext(cs []StatusContext, newest map[string]time.Time, role, run string, res Result) []StatusContext {
 	_, bytes, ok := res.Context()
-	if !ok {
+	if !ok || res.LaunchFailed() {
 		return cs
 	}
 	at, _ := res.EndTime()

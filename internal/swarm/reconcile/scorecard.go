@@ -57,12 +57,16 @@ type RoleScore struct {
 }
 
 // add counts a run of the role's, or of the model's, its row r and its
-// result res (none when its folder is gone).
+// result res (none when its folder is gone); a run whose launch failed
+// is unmeasured and uncounted, whatever its lines: no member ran.
 func (rs *RoleScore) add(r metrics.Row, res Result) {
 	rs.Runs++
 	if r.TokensIn != "" {
 		rs.Input += atoi(r.TokensIn)
 		rs.WithUsage++
+	}
+	if res.LaunchFailed() {
+		return
 	}
 	if _, bytes, ok := res.Context(); ok {
 		rs.System = append(rs.System, bytes["system"])

@@ -499,8 +499,12 @@ func (s *Swarm) Backfill() (Backfilled, error) {
 // <run>/stdout read by the adapter of the run's persona (none when that
 // output counts no call): `swarm metrics --backfill`'s, for each run
 // collected before the launch and the end wrote them; measured and
-// counted say which lines it wrote.
+// counted say which lines it wrote. A run whose launch failed gets
+// none: no member ran, and no reader counts its lines.
 func (s *Swarm) measure(r Run, res Result) (measured, counted bool, err error) {
+	if res.LaunchFailed() {
+		return false, false, nil
+	}
 	fs := s.O.FS()
 	var lines []entry
 	if !res.Measured() {
