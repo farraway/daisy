@@ -8705,7 +8705,8 @@ It tells what stops a swarm and says nothing (decision
 [203](swarm/decisions/0203-the-swarm-tells-its-silent-stops.md)): it
 reads this machine alone, so it can run every few minutes, from a
 timer or an agent, at no cost. A condition **trips** when it needs no
-threshold and never clears by itself:
+threshold and does not clear by itself (a `no model` mark that names a
+reset time is the one that does, at that time):
 
 - `no apply`: no process holds `<state>/lock` (The platform view's
   stale: no lock file, a pid no process has, or a process not holding
@@ -8717,7 +8718,9 @@ threshold and never clears by itself:
 - `run not collected`: a run whose `<run>/io/exit` is older than the
   running pass's start (`<state>/pass`) while that pass is past its
   collection (its step none of `(2) running set`, `(3) collection` and
-  `drain`), and whose `result` holds no `collected`: a pass that should
+  `drain`), and whose `result` holds no `collected` and no dependency step
+  or check still running (a worker run is collected once its check has
+  ended): a pass that should
   have collected it and did not, `<run> exited at <time>, before the
   running pass's start (<time>), which is at <step>`. No minutes: between
   passes, and while a pass collects, nothing is read.

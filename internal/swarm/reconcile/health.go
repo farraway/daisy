@@ -177,8 +177,9 @@ var collecting = []string{"(2) running set", "(3) collection", "drain"}
 
 // notCollected trips on each run whose io/exit, the member's status, is
 // older than the running pass's start while that pass is past its
-// collection and the run's record says it is not collected; with no
-// running pass, or one still collecting, none is read.
+// collection and the run's record says it is not collected and has no
+// step still running; with no running pass, or one still collecting, none
+// is read.
 func notCollected(fs ops.FS, st state.Dir, pass *StatusSince, h *Health) error {
 	if pass == nil || slices.Contains(collecting, pass.Reason) {
 		return nil
@@ -205,6 +206,11 @@ func notCollected(fs ops.FS, st state.Dir, pass *StatusSince, h *Health) error {
 			return err
 		}
 		if res.Collected() {
+			continue
+		}
+		// A worker run is collected once its check has ended, however
+		// many passes that takes (collect).
+		if step, _ := pending(res); step != "" {
 			continue
 		}
 		h.trip(HealthNotCollected, fmt.Sprintf("%s exited at %s, before the running pass's start (%s), which is at %s", filepath.Base(r.Dir), stamp(fi.ModTime()), pass.Since, pass.Reason))

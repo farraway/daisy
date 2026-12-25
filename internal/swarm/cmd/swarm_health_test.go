@@ -186,11 +186,15 @@ func TestHealthFinishedRunNotCollected(t *testing.T) {
 		{"exited during the running pass", start.Add(time.Minute), "(7) owner batch", false, false},
 		{"the pass still collecting", start.Add(-time.Minute), "(3) collection", false, false},
 		{"collected", start.Add(-time.Minute), "(7) owner batch", true, false},
+		{"its check still running", start.Add(-time.Minute), "(7) owner batch", false, false},
 	} {
 		h := newHealthWS(t)
 		hold(t, h.state(""))
 		writeFile(t, h.state("pass"), "since "+start.Format(time.RFC3339)+": "+c.step+"\n")
 		h.finishedRun("3-worker-1", c.exited, c.collected)
+		if c.name == "its check still running" {
+			writeFile(t, h.state("runs/3-worker-1/result"), "started 2026-11-06T14:00:00Z\ncheck started 2026-11-06T14:49:30Z\n")
+		}
 		err := h.health(procDir)
 		want := "Health: ok\n"
 		if c.trips {

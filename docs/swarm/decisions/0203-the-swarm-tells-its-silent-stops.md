@@ -24,7 +24,8 @@ two hours; half its December entries were "no change".
 declaration and `docker ps`, and nothing else: no forge call, no
 secret, no model, so it costs nothing to run every few minutes. It
 exits 1 when a condition *trips*, 0 otherwise, 2 on usage. A condition
-trips when it needs no threshold and never clears by itself:
+trips when it needs no threshold and does not clear by itself (a *no
+model* mark that names a reset time is the one that does):
 
 - *no apply*: no process holds `<state>/lock`, read as `status --global`
   reads it (decision
@@ -36,7 +37,8 @@ trips when it needs no threshold and never clears by itself:
   that it cannot tell and trips nothing.
 - *run not collected*: a run whose `<run>/io/exit` is older than the running
   pass's start while that pass is past its collection, and whose record
-  has no `collected`: a pass that should have collected it and did not.
+  has no `collected` and no step still running (a worker run waits for
+  its check): a pass that should have collected it and did not.
   Pass-relative, no minutes. Between passes, and while a pass collects,
   nothing is read.
 - *owner held* with no `waits` line, and *qa held*: only `swarm resume`
@@ -102,7 +104,7 @@ next pass collected it, so no pass ever ended its collection with the
 run uncollected. What those four share is the stalled pass, which
 needs the threshold the maintainer is asked for; S9's repeating error
 needs the count. So the facts built here catch four of the eleven
-stops at once, and list a fifth; the ages would catch the rest.
+stops at once, and report two more; the ages would catch the rest.
 
 **Not built here** (each waits on a ruling): a stalled pass, no pass
 ended and a repeating error (a threshold and a count); telling the
