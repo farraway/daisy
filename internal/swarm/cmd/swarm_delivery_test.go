@@ -19,7 +19,7 @@ import (
 // the CLI, Render's bytes are the same, the record reads the file, and
 // no word of the argv carries its text, which a member listing its
 // processes would read. A codex architect's system.md is given in its
-// system config file, <run>/instructions/config.toml mounted read-only
+// managed config file, <run>/instructions/managed_config.toml mounted read-only
 // at /etc/codex, whose developer_instructions reads back as the file's
 // bytes; once the repository notes hold a byte that is not UTF-8, the
 // prompt line names the file instead and the result says `delivery
@@ -106,7 +106,7 @@ func TestRenderSameBytesEitherDelivery(t *testing.T) {
 			t.Errorf("%s: no %q in the result:\n%s", run, want[1:len(want)-1], result)
 		}
 		mount := runner.Mount{Src: dir + "/instructions", Dst: "/etc/codex", ReadOnly: true}
-		file := dir + "/instructions/config.toml"
+		file := dir + "/instructions/managed_config.toml"
 		if n == 3 {
 			mount.Dst, file = "/job/.grok/rules", dir+"/instructions/system.md"
 		}
@@ -115,7 +115,7 @@ func TestRenderSameBytesEitherDelivery(t *testing.T) {
 		case 1:
 			text, err := strconv.Unquote(strings.TrimSuffix(strings.TrimPrefix(string(given), "developer_instructions = "), "\n"))
 			if ferr != nil || err != nil || text != string(system) {
-				t.Errorf("%s: config.toml (%v, %v) does not set system.md's %d bytes:\n%.200q", run, ferr, err, len(system), given)
+				t.Errorf("%s: managed_config.toml (%v, %v) does not set system.md's %d bytes:\n%.200q", run, ferr, err, len(system), given)
 			}
 		case 2:
 			if ferr == nil || slices.ContainsFunc(spec.Mounts, func(m runner.Mount) bool { return strings.HasSuffix(m.Src, "/instructions") }) {

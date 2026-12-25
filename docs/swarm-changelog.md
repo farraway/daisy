@@ -2122,7 +2122,9 @@ they write.
 - 2026-12-24, the Task through the instructions channel (the measured
   baseline: the `codex` worker re-read its `system.md` about five times
   a run): `codex` is given `system.md`'s text as `developer_instructions`
-  (a TOML string) in its system config file, `/etc/codex/config.toml`,
+  (a TOML string) in its managed config file,
+  `/etc/codex/managed_config.toml` (which a repository's
+  `.codex/config.toml` cannot override),
   `grok` in a rules file, `/job/.grok/rules/system.md`, each written as
   `<run>/instructions/<name>` and mounted read-only, never as a word of
   the argv (which a member listing its processes would read, and its

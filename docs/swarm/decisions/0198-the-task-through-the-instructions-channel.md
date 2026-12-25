@@ -28,12 +28,22 @@ text (revised the same day).
 
 **The choices.**
 
-1. **`codex`: `developer_instructions` in `/etc/codex/config.toml`.**
+1. **`codex`: `developer_instructions` in
+   `/etc/codex/managed_config.toml`.**
    A config key of codex 0.166.0 (its `--strict-config` accepts it,
    refuses an unknown key, and refuses a value not a string), sent as a
-   developer message beside codex's own base prompt, set in its system
-   config file, the lowest of its config layers, which the launch
-   mounts per run (`<run>/instructions` at `/etc/codex`, read-only).
+   developer message beside codex's own base prompt, set in its managed
+   config file, the config layer above every other, which the launch
+   mounts per run (`<run>/instructions` at `/etc/codex`, read-only; an
+   image's own `/etc/codex` is hidden, and `daisy-member:1` has none).
+   Not the system `/etc/codex/config.toml`, the lowest layer: `codex
+   exec` marks the folder it starts in trusted, and the repository's
+   `.codex/config.toml` there overrides it, so that a repository, or a
+   worker's branch before its review, could replace the Task (the second
+   review, checked on the installed codex the same way: a project
+   `developer_instructions` replaced the system file's and not the
+   managed file's). Marking the folder untrusted with `-c` was rejected:
+   it drops the repository's `AGENTS.md` too.
    Alternatives: `-c developer_instructions=<text>`, a word (the
    problem); `--profile`, which reads `$CODEX_HOME/<name>.config.toml`,
    and `CODEX_HOME`'s own files, the login slot every run of the
@@ -42,7 +52,7 @@ text (revised the same day).
    base prompt, the tool-use instructions the model was trained with
    (R7's Question 1, recommended against). Checked on 2026-12-24
    against the installed codex without a login or network, the file
-   bound at `/etc/codex/config.toml` in a private mount namespace
+   bound at `/etc/codex` in a private mount namespace
    (`bwrap`): the session record it writes before its first request
    holds a `developer` message equal byte for byte to the text Daisy
    wrote, holding newlines, a carriage return, both quotes, backslashes,
@@ -89,7 +99,7 @@ text (revised the same day).
    as before; the run's record hashes the file (`prompt_hash`,
    `config_hash`), whatever the delivery, and decision 196's `context`
    sizes are the file's. `<run>/instructions/<name>` is the file as the
-   CLI was given it (codex's `config.toml`, grok's copy of `system.md`),
+   CLI was given it (codex's `managed_config.toml`, grok's copy of `system.md`),
    kept with the run.
 
 **What it changes for a live swarm.** After a restart onto this build,

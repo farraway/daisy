@@ -35,14 +35,15 @@ func noText(t *testing.T, name string, a Argv, text string) {
 }
 
 // The claim (section 9, the openai row; decision 198): codex is given
-// system.md's text in its system config file, /etc/codex/config.toml,
-// whose developer_instructions value is a TOML basic string that reads
+// system.md's text in its managed config file,
+// /etc/codex/managed_config.toml (the layer a repository's
+// .codex/config.toml cannot override), whose developer_instructions value is a TOML basic string that reads
 // back as the text byte for byte; no word carries the text, and its
 // prompt line names prompt.md alone, the task being in its developer
 // instructions.
 func TestCodexCommandCarriesInstructions(t *testing.T) {
 	a := Providers["openai"].Adapter.Command("gpt-6.1-sol", "medium", "/job/work/app", "/job/io/system.md", nasty, "/job/io/prompt.md", []string{"/job"})
-	if a.Read || a.File.Dir != "/etc/codex" || a.File.Name != "config.toml" {
+	if a.Read || a.File.Dir != "/etc/codex" || a.File.Name != "managed_config.toml" {
 		t.Fatalf("Read %v, file %s/%s", a.Read, a.File.Dir, a.File.Name)
 	}
 	value, ok := strings.CutPrefix(a.File.Text, "developer_instructions = ")

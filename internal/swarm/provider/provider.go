@@ -290,10 +290,13 @@ func (codex) Reset(fault string, at time.Time) (time.Time, bool) {
 // Command: codex has no system-prompt flag; its config's
 // developer_instructions adds text to its own instructions as a
 // developer message (model_instructions_file would replace its base
-// prompt). The text is set in the system config file codex reads,
-// /etc/codex/config.toml, which the launch mounts per run: not by -c,
-// which would put it on the command line, nor in CODEX_HOME, the login
-// slot every run of the credential shares. The value is a TOML basic
+// prompt). The text is set in codex's managed config file,
+// /etc/codex/managed_config.toml, which the launch mounts per run: not
+// by -c, which would put it on the command line, nor in CODEX_HOME, the
+// login slot every run of the credential shares, nor in the system
+// config.toml, over which a repository's own .codex/config.toml would
+// win (codex exec trusts the folder it starts in), so that a branch
+// could replace its reviewer's Task. The value is a TOML basic
 // string (tomlString), which codex reads back byte for byte. Its
 // --add-dir adds a writable root to its own sandbox, which the
 // container replaces, and is passed for the same mounts as claude's.
@@ -302,12 +305,13 @@ func (codex) Command(model, effort, workdir, system, text, prompt string, readDi
 	for _, d := range readDirs {
 		argv = append(argv, "--add-dir", d)
 	}
-	f := File{Dir: codexConfigDir, Name: "config.toml", Text: "developer_instructions = " + tomlString(text) + "\n"}
+	f := File{Dir: codexConfigDir, Name: "managed_config.toml", Text: "developer_instructions = " + tomlString(text) + "\n"}
 	return instructed(argv, f, false, text, system, prompt, "developer instructions")
 }
 
-// codexConfigDir is the folder of codex's system config file, the
-// lowest of its config layers, below CODEX_HOME's config.toml and -c.
+// codexConfigDir is the folder of codex's system-wide files; its
+// managed_config.toml is the config layer above every other, a
+// repository's .codex/config.toml, CODEX_HOME's and -c.
 const codexConfigDir = "/etc/codex"
 
 // tomlString is s as a TOML basic string: quoted, its backslashes and
