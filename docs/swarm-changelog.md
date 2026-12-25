@@ -2172,7 +2172,7 @@ they write.
   still the last query's. Sections 2 (`<run>/result`'s `cost` line)
   and 9 (the adapter table, the input). `daisy swarm metrics --reprice`
   corrects the rows already written. Decision [201](swarm/decisions/0201-claudes-usage-from-modelusage.md).
-- 2026-12-25, throughput measured from the records (the roadmap's
+- 2026-12-24, throughput measured from the records (the roadmap's
   throughput part, its measuring half, records only): the scorecard
   gains Throughput, the window's members from the runs' `started`,
   `exited` and check lines against `max_members` as declared now, the
@@ -2184,7 +2184,7 @@ they write.
   recorded; no figure is held to a threshold. Section 11 (`daisy swarm
   status`, The scorecard). Decision
   [202](swarm/decisions/0202-throughput-measured-from-the-records.md).
-- 2026-12-25, slice size beside rounds (the roadmap's slice sizing, its
+- 2026-12-24, slice size beside rounds (the roadmap's slice sizing, its
   measuring half, records only): a merged slice's line names its merge
   commit's lines added and removed against its first parent, By
   configuration each configuration's median over the window's merged
