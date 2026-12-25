@@ -212,7 +212,7 @@ func TestSwarmApplyGateNotes(t *testing.T) {
 			"Decide: `daisy swarm merge 4`, `daisy swarm approve 4` first when the forge wants an approving review, or a comment.\n\ncc @jane",
 		5: "**reconciler:** gated at plan-1-accepted: it is blocked, and only the maintainer unblocks it.\n\n" +
 			"- Class: architecture.\n- The note that set it, at 2026-11-06T15:00:00Z: worker run 1 failed: no commits (at swarm:plan-1-accepted). Remove swarm:blocked to resume.\n\n" +
-			"Decide: make the relabel the note names, if it names one, then `daisy swarm unblock 5 <comment>`; or `daisy swarm close 5`.",
+			"Decide: make the relabel the note names, if it names one, then a comment on this issue, which resumes it, or `daisy swarm unblock 5 <comment>`; or `daisy swarm close 5`.",
 	}
 	for n, text := range want {
 		if got := a.gateNotes(n); len(got) != 1 || got[0] != gateNote+text {

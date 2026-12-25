@@ -425,6 +425,42 @@ func TestSwarmApplyUnreadableResultCollectsTheRest(t *testing.T) {
 	}
 }
 
+// A blocking note names the way the block is lifted now (section 6, The
+// maintainer's word; T18): a comment on the thread the stage's role
+// reads, the issue's or, in the review stages, the pull request's, or
+// `daisy swarm unblock`; so does the blocked gate's Decide line.
+func TestBlockingNotesNameTheWayToResume(t *testing.T) {
+	t.Parallel()
+	t.Run("a failure on the issue", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:proposal-accepted"})
+		a.runner.Script(1, "architect", runner.Canned{Out: " \n"})
+		a.pass()
+		want := mark("reconciler", 1) + "architect run 1 failed: no output (at swarm:proposal-accepted). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"
+		if got := a.bodies(1); len(got) != 1 || got[0] != want {
+			t.Errorf("the note:\n%q\nwant:\n%q", got, want)
+		}
+		decide := "Decide: make the relabel the note names, if it names one, then a comment on this issue, which resumes it, or `daisy swarm unblock 1 <comment>`; or `daisy swarm close 1`."
+		if got := a.gateNotes(1); len(got) != 1 || !strings.HasSuffix(got[0], decide) {
+			t.Errorf("the gate note:\n%q\nwant its end:\n%q", got, decide)
+		}
+	})
+	t.Run("blocked in review", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.notMergeable()
+		a.runner.Script(1, "worker", runner.Canned{Out: "BLOCKED: main conflicts in main.go\n"})
+		a.pass()
+		want := mark("reconciler", 2) + "worker run 2 is blocked (at swarm:review-3-changes-requested). Answer on its pull request to resume, or run `daisy swarm unblock 1 <answer>`.\n\ncc @jane"
+		if got := a.bodies(1); got[len(got)-1] != want {
+			t.Errorf("the note:\n%q\nwant:\n%q", got[len(got)-1], want)
+		}
+		decide := "then a comment on its pull request, which resumes it, or `daisy swarm unblock 1 <comment>`; or `daisy swarm close 1`."
+		if got := a.gateNotes(1); len(got) == 0 || !strings.HasSuffix(got[len(got)-1], decide) {
+			t.Errorf("the gate note:\n%q\nwant its end:\n%q", got, decide)
+		}
+	})
+}
+
 // The architect's failures (section 7.7): BLOCKED: posts its text, the
 // note and T17, the stage kept and swarm:blocked beside it; no output and
 // bad slices are T17 with the reason; Docker's own exit is a swarm fault,
@@ -440,18 +476,18 @@ func TestSwarmApplyArchitectFailures(t *testing.T) {
 	}{
 		{"blocked", runner.Canned{Out: "BLOCKED: which repository?\n"}, "swarm:blocked",
 			[]string{"<!-- daisy-swarm role=architect run=1 -->\n**architect:**\n\nBLOCKED: which repository?\n",
-				"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 is blocked (at swarm:proposal-accepted). Answer, then remove swarm:blocked to resume.\n\ncc @jane"}, "blocked"},
+				"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 is blocked (at swarm:proposal-accepted). Answer on this issue to resume, or run `daisy swarm unblock 1 <answer>`.\n\ncc @jane"}, "blocked"},
 		{"no output", runner.Canned{Out: " \n"}, "swarm:blocked",
-			[]string{"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: no output (at swarm:proposal-accepted). Remove swarm:blocked to resume.\n\ncc @jane"}, "failed"},
+			[]string{"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: no output (at swarm:proposal-accepted). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"}, "failed"},
 		{"bad slices", runner.Canned{Out: "## Steps\n\n1. app: one.\n2. other: two.\n3. three.\n"}, "swarm:blocked",
-			[]string{"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: bad slices: 2, 3 (at swarm:proposal-accepted). Remove swarm:blocked to resume.\n\ncc @jane"}, "failed"},
+			[]string{"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: bad slices: 2, 3 (at swarm:proposal-accepted). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"}, "failed"},
 		{"timeout", runner.Canned{Out: archPlan, TimedOut: true, Code: 137}, "swarm:blocked",
 			// The output it had written posted with its failure (section 7.10, rule 5).
-			[]string{"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: timeout after 45m (at swarm:proposal-accepted).\n\nIts output when it was stopped:\n\n" + strings.TrimSpace(archPlan) + "\n\nRemove swarm:blocked to resume.\n\ncc @jane"}, "failed"},
+			[]string{"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: timeout after 45m (at swarm:proposal-accepted).\n\nIts output when it was stopped:\n\n" + strings.TrimSpace(archPlan) + "\n\nComment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"}, "failed"},
 		{"the image missing", runner.Canned{Code: 125}, "swarm:proposal-accepted", nil, "fault"},
 		{"the provider's quota", runner.Canned{Out: archPlan, Code: 1, Stdout: `{"type":"result","is_error":true,"result":"Claude AI usage limit reached"}`}, "swarm:proposal-accepted", nil, "fault"},
 		{"the token in out.md", runner.Canned{Out: "leak oauth-token-0123456789abcdef0123456789\n"}, "swarm:blocked",
-			[]string{"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: secret in output: out.md (at swarm:proposal-accepted). Remove swarm:blocked to resume.\n\ncc @jane"}, "failed"},
+			[]string{"<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: secret in output: out.md (at swarm:proposal-accepted). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"}, "failed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := newApplyWS(t)
@@ -496,7 +532,7 @@ func TestSwarmApplyWordOffItsStageFails(t *testing.T) {
 			if err := a.apply(a.forge, "--once"); err != nil {
 				t.Fatal(err)
 			}
-			note := fmt.Sprintf("<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\n%s run 1 failed: %s off its stage (at %s). Remove swarm:blocked to resume.\n\ncc @jane", tc.role, tc.word, tc.label)
+			note := fmt.Sprintf("<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\n%s run 1 failed: %s off its stage (at %s). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane", tc.role, tc.word, tc.label)
 			if is, bodies := a.issue(1), a.bodies(1); !reflect.DeepEqual(labels(is), []string{tc.label, lifecycle.Blocked, lifecycle.Gated}) || !reflect.DeepEqual(bodies, []string{note}) {
 				t.Errorf("labels %q, comments %q", is.Labels, bodies)
 			}

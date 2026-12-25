@@ -212,7 +212,7 @@ func TestSwarmCheckEnvironmentHeld(t *testing.T) {
 			t.Errorf("labels %v", got)
 		}
 		b := a.bodies(1)
-		note := "worker run 1 failed: " + reason + " (at swarm:plan-1-accepted). Remove swarm:blocked to resume. Its commits are kept in the swarm's mirror as refs/swarm-runs/1-worker-1."
+		note := "worker run 1 failed: " + reason + " (at swarm:plan-1-accepted). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`. Its commits are kept in the swarm's mirror as refs/swarm-runs/1-worker-1."
 		if !strings.Contains(b[len(b)-1], note) {
 			t.Errorf("note %q", b[len(b)-1])
 		}

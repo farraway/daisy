@@ -270,7 +270,7 @@ func TestSecretInBuilderPlan(t *testing.T) {
 		if r := a.result("1-architect-1"); !strings.Contains(r, "failed: secret in output: builder.md\n") {
 			t.Errorf("result:\n%s", r)
 		}
-		want := []string{mark("reconciler", 1) + "architect run 1 failed: secret in output: builder.md (at swarm:proposal-accepted). Remove swarm:blocked to resume.\n\ncc @jane"}
+		want := []string{mark("reconciler", 1) + "architect run 1 failed: secret in output: builder.md (at swarm:proposal-accepted). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"}
 		if bs := a.bodies(1); !reflect.DeepEqual(bs, want) {
 			t.Errorf("the thread: %q", bs)
 		}
@@ -762,7 +762,7 @@ func TestWorkspaceReplayCutPlan(t *testing.T) {
 	if got, ok := a.jobFile(1, "slices/1/slice.md"); !ok || got != "1. app: change main.go.\n" {
 		t.Errorf("slices/1/slice.md (%v): %q", ok, got)
 	}
-	note := mark("reconciler", 1) + "The plan of 1-architect-1 is cut on the forge and runs/1-architect-1/io/out.md is gone, so its slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore the file and remove <state>/jobs/1, or relabel the issue swarm:proposal-accepted for a new plan; then remove swarm:blocked to resume.\n\ncc @jane"
+	note := mark("reconciler", 1) + "The plan of 1-architect-1 is cut on the forge and runs/1-architect-1/io/out.md is gone, so its slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore the file and remove <state>/jobs/1, or relabel the issue swarm:proposal-accepted for a new plan; then comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"
 	is := a.issue(1)
 	if got := labels(is); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", "swarm:blocked", "swarm:gated"}) || !a.built(1) {
 		t.Errorf("after the replay: %v, built %v\n%s", got, a.built(1), a.stdout.String())
@@ -781,7 +781,7 @@ func TestWorkspaceReplayCutPlan(t *testing.T) {
 // run k, for its file Daisy cannot use (section 7.7, a job's file Daisy
 // cannot use).
 func unusableNote(n, k int, file, cause string) string {
-	return mark("reconciler", k) + "Daisy cannot use " + file + ": " + cause + " (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/" + strconv.Itoa(n) + "/, which the replay writes again; then remove swarm:blocked to resume.\n\ncc @jane"
+	return mark("reconciler", k) + "Daisy cannot use " + file + ": " + cause + " (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/" + strconv.Itoa(n) + "/, which the replay writes again; then comment on this issue to resume, or run `daisy swarm unblock " + strconv.Itoa(n) + " <comment>`.\n\ncc @jane"
 }
 
 // The claim (sections 7.7 and 7.8, Rollout; the maintainer's rule of

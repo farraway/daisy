@@ -479,8 +479,8 @@ func (c *collection) replayedWork() error {
 // note naming the missing file.
 func (s *Swarm) blockCut(is forge.Issue, run string) error {
 	r, _ := runOf(run)
-	return s.block(is, r.K, fmt.Sprintf("The plan of %s is cut on the forge and runs/%s/io/out.md is gone, so its slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore the file and remove <state>/jobs/%d, or relabel the issue %s for a new plan; then remove %s to resume.",
-		run, run, is.Number, lifecycle.ProposalAccepted, lifecycle.Blocked))
+	return s.block(is, r.K, fmt.Sprintf("The plan of %s is cut on the forge and runs/%s/io/out.md is gone, so its slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore the file and remove <state>/jobs/%d, or relabel the issue %s for a new plan; then %s",
+		run, run, is.Number, lifecycle.ProposalAccepted, resumeOf(is)))
 }
 
 // blockUnusable is T17 for a job one of whose files Daisy cannot use
@@ -498,8 +498,15 @@ func (s *Swarm) blockUnusable(is forge.Issue, err error) (blocked bool, _ error)
 	if pe := (*iofs.PathError)(nil); errors.As(cause, &pe) {
 		cause = pe.Err // the path is the state's, which the note names from <state>
 	}
-	return true, s.block(is, max(u.k, 1), fmt.Sprintf("Daisy cannot use %s: %v (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/%d/, which the replay writes again; then remove %s to resume.",
-		u.file, cause, is.Number, lifecycle.Blocked))
+	return true, s.block(is, max(u.k, 1), fmt.Sprintf("Daisy cannot use %s: %v (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/%d/, which the replay writes again; then %s",
+		u.file, cause, is.Number, resumeOf(is)))
+}
+
+// resumeOf is resumeWith for a note of block's on is, in a sentence's
+// second half: a comment on the thread its stage's role reads.
+func resumeOf(is forge.Issue) string {
+	stage, _ := StageOf(is)
+	return resumeWith(is.Number, answeredOn(stage), "comment", "comment")
 }
 
 // block is T17 by a pass, no run's (section 7.8, Rollout): the

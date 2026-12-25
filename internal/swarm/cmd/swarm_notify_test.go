@@ -46,7 +46,7 @@ func TestSwarmApplyNotifies(t *testing.T) {
 	a.runner.Script(1, "architect", runner.Canned{Out: "BLOCKED: which repository?\n"})
 	a.pass()
 	b, g := a.bodies(1), a.gateNotes(1)
-	if len(b) != 2 || b[1] != mark("reconciler", 1)+"architect run 1 is blocked (at swarm:proposal-accepted). Answer, then remove swarm:blocked to resume.\n\ncc @jane" ||
+	if len(b) != 2 || b[1] != mark("reconciler", 1)+"architect run 1 is blocked (at swarm:proposal-accepted). Answer on this issue to resume, or run `daisy swarm unblock 1 <answer>`.\n\ncc @jane" ||
 		len(g) != 1 || strings.Contains(g[0], "@jane") {
 		t.Fatalf("the notes: %q %q", b, g)
 	}
@@ -57,7 +57,7 @@ func TestSwarmApplyNotifies(t *testing.T) {
 	if _, line := a.waitingSet(); line != "Waiting for you: blocked #1 (architecture)" {
 		t.Errorf("the note with its mention is not read as blocking: %q", line)
 	}
-	if !strings.Contains(g[0], ": architect run 1 is blocked (at swarm:proposal-accepted). Answer, then remove swarm:blocked to resume.\n") {
+	if !strings.Contains(g[0], ": architect run 1 is blocked (at swarm:proposal-accepted). Answer on this issue to resume, or run `daisy swarm unblock 1 …\n") {
 		t.Errorf("the blocked gate note does not name the note: %q", g[0])
 	}
 
@@ -103,7 +103,7 @@ func TestSwarmApplyMentionsNoOne(t *testing.T) {
 	a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:proposal-accepted"})
 	a.runner.Script(1, "architect", runner.Canned{Out: "BLOCKED: which repository?\n"})
 	a.pass()
-	if b := a.bodies(1); len(b) != 2 || b[1] != mark("reconciler", 1)+"architect run 1 is blocked (at swarm:proposal-accepted). Answer, then remove swarm:blocked to resume." {
+	if b := a.bodies(1); len(b) != 2 || b[1] != mark("reconciler", 1)+"architect run 1 is blocked (at swarm:proposal-accepted). Answer on this issue to resume, or run `daisy swarm unblock 1 <answer>`." {
 		t.Fatalf("the notes: %q", b)
 	}
 }

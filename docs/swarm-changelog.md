@@ -2263,6 +2263,18 @@ they write.
   no new rule): a run whose `result` cannot be read is the pass's error
   as before, and the runs after it are collected in the same pass where
   they had waited behind it. Section 11 (A pass). No decision.
+- 2026-12-24, the blocking notes name the way to resume (a kept defect,
+  no new rule): a run's failure note, its `BLOCKED:` note, a question
+  passed to the maintainer and the pass's blocks (a cut plan, a file
+  Daisy cannot use, a merge check that cannot run) end `Comment on
+  <thread> to resume, or run `daisy swarm unblock <n> <comment>`.`
+  (`Answer … <answer>` for a block or a question), `<thread>` the
+  pull request in the review stages and the issue otherwise, where
+  they said to remove `swarm:blocked`; the blocked gate's Decide line
+  names the comment beside `unblock`. Sections 5 (the gate note), 6 (The
+  question), 7.6, 7.7, 7.8 (Rollout) and 7.9. No decision: the ways a
+  block is lifted are decision
+  [132](swarm/decisions/0132-the-maintainers-word.md)'s, unchanged.
 
 ## Moved from the contract, 2026-12-15
 

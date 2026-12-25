@@ -170,9 +170,9 @@ func TestSwarmApplyWorkFailures(t *testing.T) {
 			a.runner.Script(1, "deps", tc.deps)
 			a.pass()
 			k := map[string]string{"worker": "1", "adversary": "1"}[role]
-			note := mark("reconciler", 1) + role + " run " + k + " failed: " + tc.reason + " (at " + label + "). Remove swarm:blocked to resume."
+			note := mark("reconciler", 1) + role + " run " + k + " failed: " + tc.reason + " (at " + label + "). " + map[string]string{"worker": "Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.", "adversary": "Comment on its pull request to resume, or run `daisy swarm unblock 1 <comment>`."}[role]
 			if strings.HasPrefix(tc.reason, "timeout after ") { // its output posted with it (section 7.10, rule 5)
-				note = strings.Replace(note, "). Remove", ").\n\nIts output when it was stopped:\n\n"+strings.TrimSpace(tc.canned.Out)+"\n\nRemove", 1)
+				note = strings.Replace(note, "). Comment", ").\n\nIts output when it was stopped:\n\n"+strings.TrimSpace(tc.canned.Out)+"\n\nComment", 1)
 			}
 			if tc.kept {
 				note += " Its commits are kept in the swarm's mirror as refs/swarm-runs/1-worker-1."
@@ -704,9 +704,9 @@ func TestSwarmApplyFetchFailsTwice(t *testing.T) {
 			if tc.reason != "" && reason != tc.reason || tc.reason == "" && !strings.HasPrefix(reason, "git fetch --quiet --no-tags <state>/runs/1-worker-1/work/app ") || strings.Contains(reason, a.state("")) || strings.Contains(r, "oauth-token") {
 				t.Errorf("the reason: %q", reason)
 			}
-			note := mark("reconciler", 1) + "worker run 1 failed: fetch: " + reason + " (at swarm:plan-1-accepted). Remove swarm:blocked to resume."
+			note := mark("reconciler", 1) + "worker run 1 failed: fetch: " + reason + " (at swarm:plan-1-accepted). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`."
 			if tc.failed != "" {
-				note = mark("reconciler", 1) + "worker run 1 failed: " + tc.failed + " (at swarm:plan-1-accepted).\n\nIts output when it was stopped:\n\nhalf\n\nRemove swarm:blocked to resume. Its commits could not be fetched from its clone: " + reason + "."
+				note = mark("reconciler", 1) + "worker run 1 failed: " + tc.failed + " (at swarm:plan-1-accepted).\n\nIts output when it was stopped:\n\nhalf\n\nComment on this issue to resume, or run `daisy swarm unblock 1 <comment>`. Its commits could not be fetched from its clone: " + reason + "."
 			}
 			note += "\n\ncc @jane"
 			b := a.bodies(1)
@@ -755,7 +755,7 @@ func TestSwarmApprovalWithoutCheckedLinesFails(t *testing.T) {
 			if !strings.Contains(r, "\nfailed: "+reason+"\n") || !strings.HasSuffix(r, "outcome failed\ncollected\n") {
 				t.Errorf("result:\n%s", r)
 			}
-			note := mark("reconciler", 1) + "adversary run 1 failed: " + reason + " (at swarm:review-0-ready). Remove swarm:blocked to resume.\n\ncc @jane"
+			note := mark("reconciler", 1) + "adversary run 1 failed: " + reason + " (at swarm:review-0-ready). Comment on its pull request to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"
 			b := a.bodies(1)
 			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-0-ready", "swarm:blocked", lifecycle.Gated}) || b[len(b)-1] != note {
 				t.Errorf("T17: %v %q", got, b[len(b)-1])
@@ -815,7 +815,7 @@ func TestSwarmBlockingLineWithoutAKindFails(t *testing.T) {
 			if !strings.Contains(r, "\nfailed: "+reason+"\n") || !strings.HasSuffix(r, "outcome failed\ncollected\n") {
 				t.Errorf("result:\n%s", r)
 			}
-			note := mark("reconciler", 1) + "adversary run 1 failed: " + reason + " (at swarm:review-0-ready). Remove swarm:blocked to resume.\n\ncc @jane"
+			note := mark("reconciler", 1) + "adversary run 1 failed: " + reason + " (at swarm:review-0-ready). Comment on its pull request to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"
 			b := a.bodies(1)
 			if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-0-ready", "swarm:blocked", lifecycle.Gated}) || b[len(b)-1] != note {
 				t.Errorf("T17: %v %q", got, b[len(b)-1])

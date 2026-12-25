@@ -167,7 +167,7 @@ func (c *collection) toMaintainer(text, first string) error {
 		return err
 	}
 	q := strings.TrimSpace(strings.TrimPrefix(strings.TrimRight(first, "\r "), question))
-	return c.note(fmt.Sprintf("%s run %d passed a question to the maintainer (at %s): %s", c.r.Role, c.r.K, c.home(), q), "Answer, then remove "+lifecycle.Blocked+" to resume.", "", "blocked")
+	return c.note(fmt.Sprintf("%s run %d passed a question to the maintainer (at %s): %s", c.r.Role, c.r.K, c.home(), q), resumeWith(c.is.Number, "this issue", "Answer", "answer"), "", "blocked")
 }
 
 // unquestion clears swarm:question from an issue just blocked (T17, T30):

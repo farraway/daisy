@@ -56,7 +56,7 @@ func TestSwarmApplyAnswerAmends(t *testing.T) {
 func TestOffItsStageAmendment(t *testing.T) {
 	t.Parallel()
 	note := func(role string, k int, label string) string {
-		return fmt.Sprintf("<!-- daisy-swarm role=reconciler run=%d -->\n**reconciler:**\n\n%s run %d failed: AMENDMENT: off its stage (at %s). Remove swarm:blocked to resume.\n\ncc @jane", k, role, k, label)
+		return fmt.Sprintf("<!-- daisy-swarm role=reconciler run=%d -->\n**reconciler:**\n\n%s run %d failed: AMENDMENT: off its stage (at %s). Comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane", k, role, k, label)
 	}
 	t.Run("the owner's answer", func(t *testing.T) {
 		a := newApplyWS(t)

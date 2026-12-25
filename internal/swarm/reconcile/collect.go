@@ -502,6 +502,24 @@ func notBlocked(now string) string {
 // notBlockedTail is notBlocked's end, which blocks reads.
 const notBlockedTail = ", so it is not blocked."
 
+// resumeWith is a blocking note's sentence naming how the block on issue
+// n is lifted (section 6, The maintainer's word; T18): verb ("Comment",
+// "Answer") on where, the thread the stage's role reads the maintainer
+// in (answeredOn), or `daisy swarm unblock` with its word.
+func resumeWith(n int, where, verb, word string) string {
+	return fmt.Sprintf("%s on %s to resume, or run `daisy swarm unblock %d <%s>`.", verb, where, n, word)
+}
+
+// answeredOn is the thread whose maintainer's comment lifts a block at
+// stage: the pull request's in the stages whose role reads it (onPull),
+// else the issue's, where the note is.
+func answeredOn(stage string) string {
+	if onPull(stage) {
+		return "its pull request"
+	}
+	return "this issue"
+}
+
 // home is where a run that does not move the issue on leaves it (section
 // 5, T22): review-0-ready for a reviewer, whichever of the pair it was,
 // and the stage it was launched on for every other role.
@@ -653,7 +671,7 @@ func (c *collection) fail(reason string) error {
 		}
 		head += stopped
 	}
-	return c.note(head, "Remove "+lifecycle.Blocked+" to resume.", kept, "failed")
+	return c.note(head, resumeWith(c.is.Number, answeredOn(c.home()), "Comment", "comment"), kept, "failed")
 }
 
 // stoppedOutput is what a run stopped at its deadline had written to
@@ -697,7 +715,7 @@ func (c *collection) blocked(text string, pull *forge.Pull) error {
 	if err != nil {
 		return err
 	}
-	return c.note(fmt.Sprintf("%s run %d is blocked (at %s).", c.r.Role, c.r.K, c.home()), "Answer, then remove "+lifecycle.Blocked+" to resume.", kept, "blocked")
+	return c.note(fmt.Sprintf("%s run %d is blocked (at %s).", c.r.Role, c.r.K, c.home()), resumeWith(c.is.Number, answeredOn(c.home()), "Answer", "answer"), kept, "blocked")
 }
 
 // keptNote keeps a worker run's commits (section 7.6, step 2) and is the

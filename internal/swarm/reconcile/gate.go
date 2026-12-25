@@ -62,11 +62,31 @@ func (s *Swarm) gateText(is forge.Issue, open []forge.Issue) (text, decision str
 		if err != nil {
 			return "", "", err
 		}
-		if cur, ok := forge.CurrentPull(pulls); ok && cur.Open {
+		cur, ok := forge.CurrentPull(pulls)
+		open := ok && cur.Open
+		if open {
 			why += "; its pull request is " + pullLink(s.owner(), cur)
 		}
 		items = s.blockedItems(is)
-		decide = fmt.Sprintf("make the relabel the note names, if it names one, then `daisy swarm unblock %d <comment>`; or %s", n, verb("close"))
+		// The thread whose maintainer's comment lifts the block (section
+		// 6, The maintainer's word), as lift reads it: none in a review
+		// stage with no open pull request, but at a question.
+		where := answeredOn(stage)
+		if question := AtAQuestion(is, s.SwarmLogin); onPull(stage) {
+			switch {
+			case open && question:
+				where = "this issue or its pull request"
+			case question:
+				where = "this issue"
+			case !open:
+				where = ""
+			}
+		}
+		then := fmt.Sprintf("`daisy swarm unblock %d <comment>`", n)
+		if where != "" {
+			then = "a comment on " + where + ", which resumes it, or " + then
+		}
+		decide = fmt.Sprintf("make the relabel the note names, if it names one, then %s; or %s", then, verb("close"))
 	case stage == lifecycle.ProposalPosted:
 		why = "the triage gate holds a proposal until the maintainer triages it"
 		var err error

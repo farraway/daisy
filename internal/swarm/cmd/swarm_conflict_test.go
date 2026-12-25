@@ -204,7 +204,7 @@ func TestSwarmApplyConflictBlocked(t *testing.T) {
 	comments, _ := a.forge.PullComments(forge.Ref{Repo: "app", N: 1})
 	if got := labels(a.issue(1)); !reflect.DeepEqual(got, []string{"swarm:review-3-changes-requested", "swarm:blocked", lifecycle.Gated}) ||
 		!strings.HasPrefix(comments[len(comments)-1].Body, mark("worker", 2)+"BLOCKED: main conflicts in main.go") ||
-		a.bodies(1)[len(a.bodies(1))-1] != mark("reconciler", 2)+"worker run 2 is blocked (at swarm:review-3-changes-requested). Answer, then remove swarm:blocked to resume.\n\ncc @jane" {
+		a.bodies(1)[len(a.bodies(1))-1] != mark("reconciler", 2)+"worker run 2 is blocked (at swarm:review-3-changes-requested). Answer on its pull request to resume, or run `daisy swarm unblock 1 <answer>`.\n\ncc @jane" {
 		t.Errorf("blocked: %v %q %+v\n%s", got, a.bodies(1), comments, a.stdout.String())
 	}
 }

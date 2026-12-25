@@ -652,14 +652,14 @@ func TestSwarmTimeoutPostsItsPartialOutput(t *testing.T) {
 	a.runner.Script(1, "architect", runner.Canned{Out: "## Research\n\nHalf of it.\n", TimedOut: true})
 	a.runner.Script(2, "architect", runner.Canned{Out: "## Research\n\nThe token is " + a.vars["CLAUDE_CODE_OAUTH_TOKEN"] + ".\n", TimedOut: true})
 	a.pass()
-	want := "<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: timeout after 45m (at swarm:proposal-accepted).\n\nIts output when it was stopped:\n\n## Research\n\nHalf of it.\n\nRemove swarm:blocked to resume.\n\ncc @jane"
+	want := "<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: timeout after 45m (at swarm:proposal-accepted).\n\nIts output when it was stopped:\n\n## Research\n\nHalf of it.\n\nComment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"
 	if b := a.bodies(1); len(b) == 0 || b[len(b)-1] != want {
 		t.Errorf("#1's note:\n%q\nwant\n%q", b, want)
 	}
 	if fileExists(a.state("jobs/1/plan.md")) || !strings.Contains(a.result("1-architect-1"), "failed: timeout after 45m\n") {
 		t.Errorf("#1 read as a plan, or not a timeout:\n%s", a.result("1-architect-1"))
 	}
-	want = "<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: timeout after 45m (at swarm:proposal-accepted). Its output when it was stopped held a secret the member was given and is not posted. Remove swarm:blocked to resume.\n\ncc @jane"
+	want = "<!-- daisy-swarm role=reconciler run=1 -->\n**reconciler:**\n\narchitect run 1 failed: timeout after 45m (at swarm:proposal-accepted). Its output when it was stopped held a secret the member was given and is not posted. Comment on this issue to resume, or run `daisy swarm unblock 2 <comment>`.\n\ncc @jane"
 	if b := a.bodies(2); len(b) == 0 || b[len(b)-1] != want || strings.Contains(strings.Join(b, "\n"), a.vars["CLAUDE_CODE_OAUTH_TOKEN"]) {
 		t.Errorf("#2's note:\n%q", b)
 	}

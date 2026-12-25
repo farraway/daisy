@@ -1169,8 +1169,13 @@ other than the swarm's, or a gate note of another gate, posted only
 while the issue was not blocked, follows that note, that none is since
 its block was lifted, the flag set again by hand; the blocked gate's own
 notes tell nothing, one following that note and another when a verb
-clears the flag of an issue still blocked), deciding `swarm unblock <n> <comment>` after the relabel that
-note names, if it names one, or `swarm close <n>`. At
+clears the flag of an issue still blocked), deciding, after the relabel that
+note names, if it names one, a comment on the thread that lifts the
+block (section 6, The maintainer's word: `this issue`, or in a review
+stage `its pull request` while it is open, `this issue or its pull
+request` at a question passed to the maintainer, and none in a review
+stage with no open pull request but at a question), which resumes it,
+or `swarm unblock <n> <comment>`; or `swarm close <n>`. At
 `swarm:proposal-posted` (triage): the brief and milestone its `Brief:`
 line names (or none), the other open swarm issues whose `Brief:` line
 names the same milestone, and each issue its body names (`#<m>`, open
@@ -2053,7 +2058,7 @@ then the reconciler's note on the issue,
 <!-- daisy-swarm role=reconciler run=<k> -->
 **reconciler:**
 
-owner run <k> passed a question to the maintainer (at swarm:<stage>): <the question>. Answer, then remove swarm:blocked to resume.
+owner run <k> passed a question to the maintainer (at swarm:<stage>): <the question>. Answer on this issue to resume, or run `daisy swarm unblock <n> <answer>`.
 ```
 
 `<the question>` its first line without `QUESTION:`, then
@@ -4536,11 +4541,19 @@ reviewer, launched on review-1-in-progress, that finds the issue at
 review-0-ready moved there during its run is skipped and warned. `<marked text>` is the marker for the role and run,
 then the output. A reconciler note is `<!-- daisy-swarm role=reconciler
 run=<k> -->`, `**reconciler:**`, a blank line, and one sentence, naming
-the stage the issue is at: `<role> run <k> failed: <reason> (at
-swarm:<label>). Remove swarm:blocked to resume.` (a worker's adds `Its
+the stage the issue is at: ``<role> run <k> failed: <reason> (at
+swarm:<label>). Comment on <thread> to resume, or run `daisy swarm
+unblock <n> <comment>`.`` (a worker's adds `Its
 commits are kept in the swarm's mirror as
-refs/swarm-runs/<n>-worker-<k>.`), `<role> run <k> is blocked (at
-swarm:<label>). Answer, then remove swarm:blocked to resume.`, `Review
+refs/swarm-runs/<n>-worker-<k>.`), ``<role> run <k> is blocked (at
+swarm:<label>). Answer on <thread> to resume, or run `daisy swarm
+unblock <n> <answer>`.``, `<thread>` the thread whose maintainer's
+comment lifts the block (section 6, The maintainer's word): `its pull
+request` when `<label>` is `swarm:review-0-ready`,
+`swarm:review-1-in-progress` or `swarm:review-3-changes-requested`,
+else `this issue` (a note posted before 2026-12-24 ends `Remove
+swarm:blocked to resume.` or `Answer, then remove swarm:blocked to
+resume.`), `Review
 round <r> of <max_rounds> on <pull link> requested changes (was
 swarm:review-1-in-progress). The architect judges the last round's
 blocking findings, then overrules them or revises the plan.` the first
@@ -4557,8 +4570,8 @@ one; the pull request linked as section 5's block links it),
 or the refused merge's (section 12). `<label>` is the run's home, where
 T22 leaves it. When the maintainer moved the issue during the run off
 the run's stage and its home (the round limit's second time: off the
-run's stage), so T17 sets nothing, the note's instruction to remove
-`swarm:blocked` (the round limit's `Relabel …` sentence) is replaced, at
+run's stage), so T17 sets nothing, the note's instruction to resume
+(the round limit's `Relabel …` sentence) is replaced, at
 its end, after a worker's kept commits, by `The issue was moved to
 <stage> during the run, so it is not blocked.`, `<stage>` the one it
 carries (`no stage` for none): a note that blocked nothing, which
@@ -4835,7 +4848,7 @@ honest word among the nine, and none for a row that is no stop.
 | stale (reviewer) | — | 7.6: the pull request's head moved during the run | `stale <sha>`, `outcome stale`, `collected` | T22 only; relaunched on the new head | none: no stop |
 | discarded | — | 7.6: the issue was closed, or the run's pull request is no longer open | `outcome discarded`, `collected` | T22 only, when the pull request closed; none for a closed issue | none: no stop |
 | the batch run, any work failure above, *proposed nothing* (or *title over 200 characters*, 7.5), or the owner's *bad Retitled line* (7.5) | work | as above | as above | none: `<state>/owner-held` written, the QA's `<state>/qa-held` | as above; *proposed nothing* empty |
-| a job's file Daisy cannot use | — | pass step (5), before the role rule (the replay of a job without `built`, 7.8, Rollout, and the read of its `plan.md`, 7.8, Daisy's own reads), at a launch (a worker's: its slice's `kept`, the kept run's `<run>/result` and the architect's texts in `texts/`, 7.8, The start; every role's on an issue: the files `# Job` reads and the member texts its prompt shows, 7.8, The prompt), and the merge step (its read of the plan, `plan.md`, 7.8, Daisy's own reads): a file of one of the job's runs (`<run>/result`, `<run>/io/out.md`, `<run>/io/builder.md`) or of its workspace that is there and cannot be read; never a forge's read, a mirror's git error or a write, which are the pass's | none: the block is a pass's, no run's | T17 beside its stage, `swarm:question` cleared, and the reconciler's note, marked with the run's number, `Daisy cannot use <file>: <cause> (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/<n>/, which the replay writes again; then remove swarm:blocked to resume.` and the maintainer's mention (`<file>` from `<state>`, `<cause>` the read's error without its path), not posted again when the issue holds it; no `built` written, nothing launched or merged for the issue, and the pass goes on with the others | none: no metrics row |
+| a job's file Daisy cannot use | — | pass step (5), before the role rule (the replay of a job without `built`, 7.8, Rollout, and the read of its `plan.md`, 7.8, Daisy's own reads), at a launch (a worker's: its slice's `kept`, the kept run's `<run>/result` and the architect's texts in `texts/`, 7.8, The start; every role's on an issue: the files `# Job` reads and the member texts its prompt shows, 7.8, The prompt), and the merge step (its read of the plan, `plan.md`, 7.8, Daisy's own reads): a file of one of the job's runs (`<run>/result`, `<run>/io/out.md`, `<run>/io/builder.md`) or of its workspace that is there and cannot be read; never a forge's read, a mirror's git error or a write, which are the pass's | none: the block is a pass's, no run's | T17 beside its stage, `swarm:question` cleared, and the reconciler's note, marked with the run's number, `Daisy cannot use <file>: <cause> (docs/swarm.md section 7.8, Rollout). Make the file readable, or remove it if it is an out.md, its run's text then taken from its post, or under jobs/<n>/, which the replay writes again; then comment on <thread> to resume, or run `daisy swarm unblock <n> <comment>`.` and the maintainer's mention (`<thread>` as for a run's note, 7.6, from the stage the issue is at) (`<file>` from `<state>`, `<cause>` the read's error without its path), not posted again when the issue holds it; no `built` written, nothing launched or merged for the issue, and the pass goes on with the others | none: no metrics row |
 | a forge or git error while collecting | — | 7.6 | the steps done so far; no `collected` | none further this pass; retried at the next (`--once`: exit 1) | none: no record until the collection ends |
 
 Capacity and the deadline (7.10) add to these rows. *Provider
@@ -5352,8 +5365,10 @@ reconciler's note, marked with the architect run's number, `The plan of
 <run> is cut on the forge and runs/<run>/io/out.md is gone, so its
 slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore
 the file and remove <state>/jobs/<n>, or relabel the issue
-swarm:proposal-accepted for a new plan; then remove swarm:blocked to
-resume.` and the maintainer's mention, not posted again when the issue
+swarm:proposal-accepted for a new plan; then comment on <thread> to
+resume, or run `daisy swarm unblock <n> <comment>`.` (`<thread>` as for
+a run's note, 7.6, from the stage the issue is at) and the
+maintainer's mention, not posted again when the issue
 holds it; an earlier plan so taken, which a later plan replaced, blocks
 nothing. The block is a pass's, no run's: no metrics row, and so no
 cause. `built` is written last, after the block, so a replay that
@@ -5818,9 +5833,10 @@ then the check, as at first. The collection then reads the lines after
 | fails, and is not classified | the change's failure: posted as any failing check, its check block and `checks/<sha>.log` the rerun's | the rerun's failure, which is the change's |
 | fails, and is classified again | the failure persists: `failed: check environment: <reason>` (the rerun's reason), a failure of the work (7.7): the reconciler's note on the issue, `swarm:blocked`, the run's row with cause `environment`; its commits kept as its run's ref and its slice's `kept` (7.6, step 2; 7.8; from a start at kept commits not yet on the branch, `kept` still the kept run's, below); nothing pushed, nothing posted on the pull request, no `checks/<sha>.log` | nothing: no post, no check block, no workspace file; the note is on the issue, which no worker's or reviewer's prompt shows (7.3) |
 
-The note reads `worker run <k> failed: check environment: <reason> (at
-swarm:<label>). Remove swarm:blocked to resume. Its commits are kept in
-the swarm's mirror as refs/swarm-runs/<n>-worker-<k>.` (7.6), and the
+The note reads ``worker run <k> failed: check environment: <reason> (at
+swarm:<label>). Comment on this issue to resume, or run `daisy swarm
+unblock <n> <comment>`. Its commits are kept in the swarm's mirror as
+refs/swarm-runs/<n>-worker-<k>.`` (7.6), and the
 two outputs are the run's `check-1.out` and `check.out`. A failure the
 maintainer finds the change's after all (an untouched package failing
 through a coupling no import shows) is said so in the comment that
