@@ -256,6 +256,53 @@ type StatusThroughput struct {
 	// roles' order, only the roles with one (left out with none, as
 	// before the lines); a figure, never held to a limit (decision 196).
 	Context []StatusContext `json:"context,omitempty"`
+	// Idle is the last 24 hours' members and the time no member ran
+	// (decision 202): a figure, never a rule; left out for a swarm with
+	// no run on record.
+	Idle *StatusIdle `json:"idle_24h,omitempty"`
+}
+
+// StatusIdle is the last 24 hours as the scorecard's Throughput reads a
+// window (decision 202): the members running on average over its
+// unpaused part, max_members, their share of max_members × that time,
+// the share of it no member ran, the cause with the most of that time
+// (IdleCauses' precedence; "" for none) and its share of it, and the
+// paused minutes.
+type StatusIdle struct {
+	MeanMembers   float64 `json:"mean_members"`
+	MaxMembers    int     `json:"max_members"`
+	Used          float64 `json:"used"`
+	NoMember      float64 `json:"no_member"`
+	Largest       string  `json:"largest_cause"`
+	LargestShare  float64 `json:"largest_cause_share"`
+	PausedMinutes float64 `json:"paused_minutes"`
+}
+
+// idleOf is StatusIdle over the 24 hours to now: the runs' records, the
+// issues status read, the pause <state>/paused holds; nil with no run.
+func idleOf(fs ops.FS, st state.Dir, now time.Time, max int, issues map[int]statusIssue, paused *StatusSince) (*StatusIdle, error) {
+	runs, err := readTimedRuns(fs, st)
+	if err != nil || len(runs) == 0 {
+		return nil, err
+	}
+	tl := timeline{from: now.Add(-24 * time.Hour), to: now, max: max, runs: runs}
+	for _, n := range slices.Sorted(maps.Keys(issues)) {
+		tl.issues = append(tl.issues, issues[n].Issue)
+	}
+	if paused != nil {
+		if at, err := time.Parse(time.RFC3339, paused.Since); err == nil {
+			tl.paused = append(tl.paused, Span{at.UTC(), now})
+		}
+	}
+	t := tl.measure()
+	id := &StatusIdle{MeanMembers: t.MeanMembers(), MaxMembers: max, Used: t.Used(), Largest: t.LargestIdle(), PausedMinutes: t.Paused}
+	if un := t.Unpaused(); un > 0 {
+		id.NoMember = t.Zero / un
+	}
+	if t.Zero > 0 {
+		id.LargestShare = t.Idle[id.Largest] / t.Zero
+	}
+	return id, nil
 }
 
 // StatusContext is a role's newest measured run (by its end, else its
@@ -471,6 +518,9 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 		return nil, statusRead{}, fmt.Errorf("reading the runs: %w", err)
 	}
 	r.Throughput.Budget = cfg.Budget
+	if r.Throughput.Idle, err = idleOf(o.FS(), state, o.Now().UTC(), cfg.MaxMembers, issues, r.State.Paused); err != nil {
+		return nil, statusRead{}, fmt.Errorf("reading the runs: %w", err)
+	}
 	pr, err := ReadPullReverts(o, state, cfg.Base, time.Time{})
 	if err != nil {
 		return nil, statusRead{}, fmt.Errorf("reading the reverts in the mirrors: %w", err)

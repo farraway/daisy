@@ -691,6 +691,18 @@ var amendedRe = regexp.MustCompile(`^amended ([1-9][0-9]*) at (\S+)$`)
 // Propose is the number of proposals a batch run's pacing allowed.
 func (res Result) Propose() int { p, _ := strconv.Atoi(res.get(keyPropose)); return p }
 
+// Proposed is how many proposals a batch run created, its `creating <i>`
+// lines (the throughput's owner runs per proposal, decision 202).
+func (res Result) Proposed() int {
+	k := 0
+	for _, l := range res {
+		if f := strings.Fields(l); len(f) == 2 && f[0] == keyCreating.word {
+			k++
+		}
+	}
+	return k
+}
+
 // FollowUps is the issues, `#<f>`, a batch run's prompt holds under its
 // `# Follow-ups`.
 func (res Result) FollowUps() []string { return strings.Fields(res.get(keyFollowUps)) }

@@ -342,6 +342,9 @@ func TestSwarmStatusJSON(t *testing.T) {
 	} {
 		var v any
 		json.Unmarshal(doc[key], &v)
+		if key == "throughput" {
+			delete(v.(map[string]any), "idle_24h") // decision 202's, TestStatusIdleLine's
+		}
 		if got, _ := json.Marshal(v); string(got) != want {
 			t.Errorf("%s:\n%s\nwant\n%s", key, got, want)
 		}
@@ -688,7 +691,7 @@ Briefs:
 Waiting for you: triage #7
 Held: nothing
 `
-	if out := s.stdout.String(); !strings.HasSuffix(out, wantTail) {
+	if out := withoutIdleLine(s.stdout.String()); !strings.HasSuffix(out, wantTail) {
 		t.Errorf("stdout:\n%s\nwant it to end:\n%s", out, wantTail)
 	}
 }
@@ -770,7 +773,7 @@ func TestSwarmStatusCorrections(t *testing.T) {
 Briefs:
   docs/briefs/m0.md: lib measured against upstream 2.0.0 (4 open, 0 closed); Later (0 open, 1 closed); met (owner run 2)
 `
-	if out := s.stdout.String(); !strings.Contains(out, wantTail+"Waiting for you: ") {
+	if out := withoutIdleLine(s.stdout.String()); !strings.Contains(out, wantTail+"Waiting for you: ") {
 		t.Errorf("stdout:\n%s\nwant it to end, before Waiting for you and Held:\n%s", out, wantTail)
 	}
 

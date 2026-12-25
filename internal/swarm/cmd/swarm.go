@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -855,6 +856,9 @@ func writeThroughput(out io.Writer, t reconcile.StatusThroughput) {
 		medians = []string{"none"}
 	}
 	fmt.Fprintf(out, "  %-12s %s\n", "stage time", strings.Join(medians, ", "))
+	if id := t.Idle; id != nil {
+		fmt.Fprintf(out, "  %-12s %s\n", "last 24 h", idleLine(id))
+	}
 	if len(t.Context) > 0 {
 		var sizes []string
 		for _, c := range t.Context {
@@ -866,6 +870,23 @@ func writeThroughput(out io.Writer, t reconcile.StatusThroughput) {
 		}
 		fmt.Fprintf(out, "  %-12s %s\n", "context", strings.Join(sizes, "; "))
 	}
+}
+
+// idleLine is Throughput's last 24 h line (decision 202): the members
+// used, and the time no member ran with its largest cause.
+func idleLine(id *reconcile.StatusIdle) string {
+	paused := ""
+	if id.PausedMinutes > 0 {
+		paused = fmt.Sprintf(" (paused %.0f minutes, left out)", id.PausedMinutes)
+	}
+	if id.PausedMinutes >= 24*60 {
+		return "paused throughout"
+	}
+	idle := "no member 0% of the time"
+	if id.Largest != "" {
+		idle = fmt.Sprintf("no member %.0f%% of the time, most of it %s (%.0f%%)", 100*id.NoMember, id.Largest, 100*id.LargestShare)
+	}
+	return fmt.Sprintf("members %.2f mean of max_members %d (%.0f%% used); %s%s", id.MeanMembers, id.MaxMembers, 100*id.Used, idle, paused)
 }
 
 // SwarmApply is `daisy swarm apply [--once]` (docs/swarm.md section 11):
@@ -1397,6 +1418,66 @@ func writeScorecard(out io.Writer, repo string, sc reconcile.Scorecard) {
 			fmt.Fprintf(out, "    %s: %s\n", dash(m.Model), roleFigures(m, sm.Merges))
 		}
 	}
+	writeScoreThroughput(out, window, sc)
+}
+
+// writeScoreThroughput writes the scorecard's Throughput (docs/swarm.md
+// section 11, The scorecard; decision 202).
+func writeScoreThroughput(out io.Writer, window string, sc reconcile.Scorecard) {
+	t := sc.Throughput
+	fmt.Fprintf(out, "Throughput, %s (max_members %d as swarm.json declares it now):\n", window, t.MaxMembers)
+	if t.Minutes <= 0 {
+		fmt.Fprintln(out, "  no time")
+		return
+	}
+	pct := func(part, whole float64) string {
+		if whole <= 0 {
+			return "—"
+		}
+		return fmt.Sprintf("%.0f%%", 100*part/whole)
+	}
+	un := t.Unpaused()
+	fmt.Fprintf(out, "  members: %.0f member-minutes of %d × %.0f unpaused minutes (%s), mean %.2f; no member %s of the time, max_members or more %s; paused %.0f minutes, dropped\n",
+		t.MemberMinutes, t.MaxMembers, un, pct(t.Used(), 1), t.MeanMembers(), pct(t.Zero, un), pct(t.AtMax, un), t.Paused)
+	kinds := slices.Collect(maps.Keys(t.ByKind))
+	slices.SortStableFunc(kinds, func(a, b string) int {
+		if c := cmp.Compare(t.ByKind[b], t.ByKind[a]); c != 0 {
+			return c
+		}
+		return strings.Compare(a, b)
+	})
+	var parts []string
+	for _, k := range kinds {
+		parts = append(parts, fmt.Sprintf("%s %s", k, pct(t.ByKind[k], t.MemberMinutes)))
+	}
+	if len(parts) == 0 {
+		parts = []string{"none"}
+	}
+	fmt.Fprintf(out, "  member-minutes by kind: %s\n", strings.Join(parts, ", "))
+	parts = nil
+	for _, c := range reconcile.IdleCauses {
+		parts = append(parts, fmt.Sprintf("%s %.0f (%s)", c, t.Idle[c], pct(t.Idle[c], t.Zero)))
+	}
+	fmt.Fprintf(out, "  no member, minutes by cause, the first that holds: %s\n", strings.Join(parts, ", "))
+	parts = nil
+	for i, seg := range reconcile.LeadSegments {
+		q1, q2, q3, ok := reconcile.Quartiles(t.Lead[i])
+		if !ok {
+			parts = append(parts, seg+" —")
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s %.2f (%.2f–%.2f)", seg, q2, q1, q3))
+	}
+	skipped := ""
+	if t.LeadSkipped > 0 {
+		skipped = fmt.Sprintf(" (%d more without an architect or worker run on record)", t.LeadSkipped)
+	}
+	fmt.Fprintf(out, "  lead time of %d first slices%s, hours, median (p25–p75): %s\n", len(t.Lead[0]), skipped, strings.Join(parts, "; "))
+	perProposal := "—"
+	if t.Proposals > 0 {
+		perProposal = fmt.Sprintf("%.2f", float64(t.OwnerRuns)/float64(t.Proposals))
+	}
+	fmt.Fprintf(out, "  owner: %d runs, %d proposals, %s runs per proposal; held %d times, %.1f h\n", t.OwnerRuns, t.Proposals, perProposal, t.Holds, t.HeldMinutes/60)
 }
 
 // roleFigures is a By role line's figures (docs/swarm.md section 11,

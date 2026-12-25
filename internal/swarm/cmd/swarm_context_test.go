@@ -150,7 +150,7 @@ func TestScorecardByRoleInputPerMerge(t *testing.T) {
 		"    gpt-6.1-sol: runs 2; input 1500 tokens a run, 3000 per merge; system.md median 5000 bytes, prompt.md median 600 bytes (1 of 2 runs measured); calls median 40 (1 of 2 runs counted)\n" +
 		"    claude-opus-5-5: runs 1; input 3000 tokens a run, 3000 per merge; system.md median 7000 bytes, prompt.md median 400 bytes (1 of 1 runs measured); calls median 61 (1 of 1 runs counted)\n" +
 		"  adversary, grok-4.7: runs 2; input 500 tokens a run, 500 per merge (1 run without usage); system.md median 3000 bytes, prompt.md median 900 bytes (1 of 2 runs measured); calls uncounted\n"
-	if _, got, _ := strings.Cut(a.stdout.String(), "\nBy role"); "By role"+got != want {
+	if _, got, _ := strings.Cut(without202(a.stdout.String()), "\nBy role"); "By role"+got != want {
 		t.Errorf("stdout:\n%s\nwant it to end:\n%s", a.stdout.String(), want)
 	}
 	if !strings.Contains(a.stdout.String(), "1 slices merged; 6 runs, 6.0 per merge; input 6500 tokens per merge") {
@@ -290,9 +290,11 @@ func TestBackfillContextFromKeptFiles(t *testing.T) {
 // beforeByRole is a scorecard's output less its By role section, the
 // header and its indented lines, which the scorecard tests written before
 // it (decision 196) do not hold; TestScorecardByRoleInputPerMerge holds
-// it. What follows the section, a later section or stray text, is kept.
+// it. What follows the section, a later section or stray text, is kept;
+// what decision 202 added is left out first (without202), as those
+// tests predate it too.
 func beforeByRole(stdout string) string {
-	before, after, ok := strings.Cut(stdout, "By role, ")
+	before, after, ok := strings.Cut(without202(stdout), "By role, ")
 	if !ok {
 		return stdout
 	}

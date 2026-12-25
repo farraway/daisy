@@ -38,6 +38,7 @@ type Scorecard struct {
 	Summary                  ScoreSummary
 	Configs                  []ConfigScore
 	Roles                    []RoleScore
+	Throughput               Throughput // the window's (decision 202)
 }
 
 // RoleScore is the window's runs of one role (Model ""), or of one model
@@ -406,7 +407,60 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 		c.Summary.Items += len(row.Items)
 		c.Summary.ProvedReal += row.ProvedReal()
 	}
+	if !c.Start.IsZero() {
+		tl, err := s.timeline(c, recs, issues)
+		if err != nil {
+			return c, err
+		}
+		c.Throughput = tl.measure()
+		var firsts []SliceScore
+		for _, row := range c.Slices {
+			if row.FromOpening {
+				firsts = append(firsts, row)
+			}
+		}
+		tl.leadTimes(&c.Throughput, firsts)
+	}
 	return c, nil
+}
+
+// timeline is the scorecard's window as Throughput reads it (decision
+// 202): every run's record under <state>/runs; the pauses, each from an
+// issue-0 pause intervention to the next issue-0 resume (or the window's
+// end), and <state>/paused's from its time; the resumes; the issues read.
+func (s *Swarm) timeline(c Scorecard, recs []scoreRecord, issues []forge.Issue) (timeline, error) {
+	runs, err := readTimedRuns(s.O.FS(), s.state())
+	if err != nil {
+		return timeline{}, err
+	}
+	tl := timeline{from: c.Start, to: c.End, max: s.Cfg.MaxMembers, runs: runs, issues: issues}
+	var open time.Time
+	for _, r := range recs {
+		if r.Kind != metrics.Intervention || r.n != 0 {
+			continue
+		}
+		switch r.Outcome {
+		case "pause":
+			if open.IsZero() {
+				open = r.when
+			}
+		case "resume":
+			tl.resumes = append(tl.resumes, r.when)
+			if !open.IsZero() {
+				tl.paused = append(tl.paused, Span{open, r.when})
+				open = time.Time{}
+			}
+		}
+	}
+	if !open.IsZero() {
+		tl.paused = append(tl.paused, Span{open, c.End})
+	}
+	if b, err := s.O.FS().ReadFile(s.state().Paused()); err == nil {
+		if at, err := time.Parse(time.RFC3339, PausedSince(b).Since); err == nil {
+			tl.paused = append(tl.paused, Span{at.UTC(), c.End})
+		}
+	}
+	return tl, nil
 }
 
 // byRole counts the window's run r in c.Roles, under its role and its
