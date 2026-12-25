@@ -25,6 +25,7 @@ type platform struct {
 	asked          []string
 	ps             string
 	psErr          error
+	http           int
 	stdout, stderr bytes.Buffer
 }
 
@@ -45,6 +46,7 @@ func (p *platform) run(fn func(*Context) error, readOnly bool, cwd string, flags
 			p.asked = append(p.asked, k)
 			return map[string]string{"DAISY_ROOT": p.root, "DAISY_LOCAL": p.local}[k]
 		},
+		HTTPFn: func() ops.Doer { return refusingDoer{&p.http} },
 		ExecFn: func(dir, name string, args ...string) ([]byte, []byte, error) {
 			if name == "docker" && len(args) > 0 && args[0] == "ps" {
 				if p.psErr != nil {

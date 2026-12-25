@@ -303,6 +303,35 @@ func TestHealthMakesNoForgeCall(t *testing.T) {
 	}
 }
 
+// The claim: --global, reading a swarm's recorded clone and its stray
+// containers, makes no forge request, asks for no token and runs no
+// command but docker's reading ones (p.run fails on another).
+func TestHealthGlobalMakesNoForgeCall(t *testing.T) {
+	t.Parallel()
+	h := newHealthWS(t)
+	writeFile(t, h.state("clone"), h.ws+"\n")
+	writeFile(t, h.state("lock"), goneLock)
+	h.edit(func(c *declare.Config) {
+		for i := range c.Repos {
+			c.Repos[i].Image = "daisy-member-example:9"
+		}
+	})
+	p := newPlatform(t, h.local)
+	p.ps = strayPs
+	err := p.run(func(ctx *Context) error { return swarmHealthGlobal(ctx, fakeProc(t, "kthreadd")) }, true, t.TempDir(), nil, nil)
+	if !errors.Is(err, verb.ErrReported) || !strings.Contains(p.stdout.String(), "container e714344be6e2 ") {
+		t.Errorf("%v\n%s", err, p.stdout.String())
+	}
+	if p.http != 0 {
+		t.Errorf("%d forge requests", p.http)
+	}
+	for _, k := range p.asked {
+		if strings.HasSuffix(k, "TOKEN") {
+			t.Errorf("asked the environment for %s", k)
+		}
+	}
+}
+
 // The claim: exit 0 when nothing trips, whatever is reported; exit 1
 // (ErrReported) once one condition trips, its report printed first; with
 // --json the report is one document, written either way.
