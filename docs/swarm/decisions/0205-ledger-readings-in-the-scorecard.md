@@ -2,10 +2,10 @@
 
 From the roadmap's rules-ledger part (R8, the maintainer's order of
 2026-12-14: the rules ledger last) and its measured baseline of
-2026-12-25, which counted the swarm's own text by hand from the swarm
+2026-12-24, which counted the swarm's own text by hand from the swarm
 repositories and the verbs used from the metrics CSV by a script: the
 reading half, before any rule on pruning or on new surface. Built on
-2026-12-25: `docs/swarm.md` section 11 (The scorecard, By role's swarm
+2026-12-24: `docs/swarm.md` section 11 (The scorecard, By role's swarm
 text and Surface). Records only: nothing new is recorded, nothing a
 member reads changes, and no figure is held to a threshold or warns.
 

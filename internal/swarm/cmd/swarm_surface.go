@@ -33,7 +33,7 @@ func swarmTextFigures(rs reconcile.RoleScore) string {
 // none does. Readings only: nothing in it is a warning.
 func writeSurface(out io.Writer, window string, sf reconcile.Surface) {
 	fmt.Fprintf(out, "Surface, %s:\n", window)
-	fmt.Fprintf(out, "  verbs recorded: %s; none recorded: %s\n", countsByMost(sf.Verbs), orNoneList(sf.VerbsUnused))
+	fmt.Fprintf(out, "  verbs recorded with --type: %s; none recorded: %s\n", countsByMost(sf.Verbs), orNoneList(sf.VerbsUnused))
 	fmt.Fprintf(out, "  roles declared: %s; built, not declared: %s\n", roleList(sf.Declared), roleList(sf.Undeclared))
 	fmt.Fprintf(out, "  labels on the %d issues of the window, as they stand: %s; on none: %s\n", sf.Issues, countsByMost(sf.Labels), orNoneList(sf.LabelsUnused))
 }

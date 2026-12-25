@@ -2,11 +2,13 @@ package cmd
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/lifecycle"
+	"daisy/internal/swarm/reconcile"
 )
 
 // swarmTextClause is a By role line's swarm-text clause (decision 205).
@@ -96,7 +98,9 @@ func TestScorecardVerbsUnused(t *testing.T) {
 	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T09:45:00Z"}); err != nil {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
 	}
-	want := "  verbs recorded: unblock 2, merge 1; none recorded: triage, accept, class, approve, block, pause, resume, replan, amend, close, restart, intervene\n"
+	// Every verb that records one, less the two with a row in the window.
+	none := slices.DeleteFunc(reconcile.RecordedVerbs(), func(v string) bool { return v == "unblock" || v == "merge" })
+	want := "  verbs recorded with --type: unblock 2, merge 1; none recorded: " + strings.Join(none, ", ") + "\n"
 	if got := sectionOf(a.stdout.String(), "Surface, "); !strings.HasPrefix(got, want) {
 		t.Errorf("Surface:\n%s\nwant to start:\n%s", got, want)
 	}

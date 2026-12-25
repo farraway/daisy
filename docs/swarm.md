@@ -8920,7 +8920,7 @@ By role, since <time> until <time>:
     <model>: <the same figures>
   …        (or:   no run)
 Surface, since <time> until <time>:
-  verbs recorded: <verb> <k>, …; none recorded: <verb>, …
+  verbs recorded with --type: <verb> <k>, …; none recorded: <verb>, …
   roles declared: <role>, …; built, not declared: <role>, …
   labels on the <k> issues of the window, as they stand: <label> <k>, …; on none: <label>, …
 Rounds by slice size, since <time> until <time> (lines added and removed; <k> of <m> merged slices measured):
@@ -9076,13 +9076,16 @@ median bytes of the `context persona`, `context prompt-part` and
 repositories' notes, each a block as 7.6, The input's size, names it)
 over the same measured runs, a run whose input held no such block
 counted at 0 (a persona with no prompt part); left out with no run
-measured. A prune of the swarm's text reads here between two windows.
+measured. A role's median is over its runs in every repository, so a
+worker's or a reviewer's repository-notes reads near the notes of the
+repository most of those runs were in. A prune of the swarm's text reads here between two windows.
 No figure is held to a limit.
 
 **Surface** (decision
 [205](swarm/decisions/0205-ledger-readings-in-the-scorecard.md)) reads
 the surface the maintainer uses against the one built, its heading
-naming the window as the summary's does. **verbs recorded**: the
+naming the window as the summary's does. **verbs recorded with
+--type**: the
 window's intervention records (The interventions' record, below) by the
 verb that made them, their `outcome`, the most first and a tie by name;
 **none recorded**: each verb that records one (the cli's rows taking
