@@ -3,7 +3,7 @@
 From a live report of 2026-12-24 (ST5). It amends decision [140](0140-every-providers-input-count-holds-its-cache.md) for `claude`.
 
 **`claude`'s tokens are read from `modelUsage`, every model's added
-(2026-12-25).** The `claude` adapter read the result's `usage`, which
+(2026-12-24).** The `claude` adapter read the result's `usage`, which
 counts the session's last query alone. A worker that starts a
 background task ends its first query, and the task's notification
 resumes the session (the result's `origin.kind` `task-notification`,
@@ -16,7 +16,7 @@ each model's `costUSD` adding up to `total_cost_usd` on every live
 had a `usage` short of `modelUsage`: 69 resumed by a notification, 34
 whose session ran a second model (a subagent's), the rest a session
 whose own model's calls `usage` leaves out (a compaction's); none had a
-`usage` above it, and none lacked `modelUsage`. The cost line was right
+`usage` above it, and none lacked `modelUsage`. The cost was right
 throughout; the tokens, and so `tokens_in`, `tokens_out`,
 `tokens_cached` and `cost_estimated` (the scorecard's estimate beside
 the reported cost), were low: worker run 564-2 recorded 331,414/1,136
