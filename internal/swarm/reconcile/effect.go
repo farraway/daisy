@@ -132,7 +132,8 @@ func overruledReviews(fs ops.FS, runs []Run) (map[string]bool, error) {
 	for _, a := range overrules {
 		newest := -1
 		for i, r := range reviews {
-			if r.n == a.N && r.end.Before(starts[a.Dir]) && (newest < 0 || r.end.After(reviews[newest].end)) {
+			// `started` is to the second, an end line to the nanosecond.
+			if r.n == a.N && !r.end.Truncate(time.Second).After(starts[a.Dir]) && (newest < 0 || r.end.After(reviews[newest].end)) {
 				newest = i
 			}
 		}

@@ -113,7 +113,7 @@ func TestEffectCountsAnOverruledApproval(t *testing.T) {
 	}
 	h1, h2 := strings.Repeat("a", 40), strings.Repeat("b", 40)
 	write("5-adversary-1", review("1", h1, "10:00"), rc(2))
-	write("5-adversary-2", strings.Replace(review("2", h2, "11:00"), "exited 0 ", "ended ", 1), rc(1))
+	write("5-adversary-2", strings.NewReplacer("exited 0 ", "ended ", "11:00:00Z", "11:30:00.4Z").Replace(review("2", h2, "11:00")), rc(1))
 	write("5-architect-1", architect("11:30", "swarm:plan-0-posted", "swarm:review-1-in-progress"), "OVERRULED: none qualifies.\n")
 	write("6-adversary-1", review("1", h1, "10:00"), rc(1))
 	write("6-architect-1", architect("10:30", "swarm:plan-0-posted", "swarm:plan-1-accepted"), "## Research\n")

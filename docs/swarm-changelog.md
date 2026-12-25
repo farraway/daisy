@@ -2226,8 +2226,8 @@ they write.
 - 2026-12-24, plans and review by class in the scorecard (the roadmap's
   plan and review parts, their measuring half, records only): a Plans
   section reads the window's worker stops by cause, the plan stops by
-  first word (`QUESTION:`, `BLOCKED:`) with the wait from each stop's
-  collection to its issue's next run by that run's role, and the
+  first word (`QUESTION:`, `BLOCKED:`) with the wait from each stop (the
+  stopped run's end) to its issue's next run by that run's role, and the
   architect's first plans' tokens; a By class section the window's
   merged slices by their issue's class, with their mean review rounds,
   those reaching `max_rounds`, each reviewer's request-changes and the
