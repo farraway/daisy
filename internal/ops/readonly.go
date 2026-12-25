@@ -63,8 +63,11 @@ func gitReads(args []string) bool {
 	return false
 }
 
-// dockerReads: `docker ps`, which lists containers and changes nothing.
-func dockerReads(args []string) bool { return len(args) > 0 && args[0] == "ps" }
+// dockerReads: `docker ps` and `docker inspect`, which list and describe
+// containers and change nothing.
+func dockerReads(args []string) bool {
+	return len(args) > 0 && (args[0] == "ps" || args[0] == "inspect")
+}
 
 func (r readOnly) Exec(dir, name string, args ...string) ([]byte, []byte, error) {
 	if !(name == "git" && gitReads(args)) && !(name == "docker" && dockerReads(args)) {

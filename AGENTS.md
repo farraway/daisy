@@ -49,7 +49,7 @@ dependency it avoids.
 
 | Package | Holds |
 |---|---|
-| `internal/ops` | every side effect in one value: `Real`, `ReadOnly` (refuses every write; since the swarm build it lets a forge `GET`/`HEAD` and `docker ps` through for the read-only commands), `Fake` |
+| `internal/ops` | every side effect in one value: `Real`, `ReadOnly` (refuses every write; since the swarm build it lets a forge `GET`/`HEAD`, `docker ps` and `docker inspect` through for the read-only commands), `Fake` |
 | `internal/env` | root, registry, workspace, home, identity and projects resolution; `.env.sh` read without being run; the homes a root commit leaves out (`RootExclusions`) |
 | `internal/cli` | `Run` and the command table (`internal/cli/table.go`), from which the help, `docs/cli.md`'s tree and the Command Reference below are rendered |
 | `internal/verb` | the frame every command runs in: `Context` (built by the cli, the swarm's `Swarms` wired in), `UsageError`, `ErrReported`, `ReadOnly` for a `--healthcheck` hook and the `--json` report (`PrintReport`, `WriteJSON`); the two command packages name its `Context`, `Value` and `UsageError` as their own (type aliases) |

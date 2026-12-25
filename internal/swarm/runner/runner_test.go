@@ -573,3 +573,40 @@ func TestDockerWarnsBeforeTheWallClock(t *testing.T) {
 		t.Errorf("exit %+v %v, %d writes", exit, err, writes)
 	}
 }
+
+// The claim: ByImage finds a container of a member image whose tag has
+// since moved, which `docker ps` shows by the image's id, by the name it
+// was started with; one gone before it is inspected is left out, and any
+// other refusal is the read's.
+func TestDockerByImageAfterARebuild(t *testing.T) {
+	old, gone := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	refusal := "Error response from daemon: No such container: " + gone
+	var inspected []string
+	o := &ops.Fake{ExecFn: func(_, _ string, args ...string) ([]byte, []byte, error) {
+		id := args[len(args)-1]
+		switch {
+		case args[0] == "ps":
+			return []byte(old + "\tsha256:" + strings.Repeat("1", 64) + "\t\t6 days ago\n" +
+				gone + "\tsha256:" + strings.Repeat("2", 64) + "\t\t1 second ago\n" +
+				strings.Repeat("c", 64) + "\tpostgres:16\t\t6 days ago\n"), nil, nil
+		case args[0] == "inspect" && id == old:
+			inspected = append(inspected, id)
+			return []byte("daisy-member-example:9\n"), nil, nil
+		}
+		inspected = append(inspected, id)
+		return nil, []byte(refusal + "\n"), errors.New("exit status 1")
+	}}
+	d := Docker{O: o}
+	got, err := d.ByImage([]string{"daisy-member-example:9"})
+	want := []Imaged{{ID: "aaaaaaaaaaaa", Image: "daisy-member-example:9", Up: "6 days ago"}}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("%v\n got %+v\nwant %+v", err, got, want)
+	}
+	if !reflect.DeepEqual(inspected, []string{old, gone}) {
+		t.Errorf("inspected %q", inspected)
+	}
+	refusal = "permission denied"
+	if _, err := d.ByImage([]string{"daisy-member-example:9"}); err == nil || err.Error() != "docker: permission denied" {
+		t.Errorf("a refused inspect: %v", err)
+	}
+}

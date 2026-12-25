@@ -2218,8 +2218,10 @@ they write.
   2026-12-15): `apply` warns of a running container of a declared
   member image, any tag, that carries no `daisy.swarm` label, at its
   first pass and when the set changes; `health` reports it, tripping
-  nothing until the maintainer rules. Section 11 (A pass, step 2;
-  Stderr; `daisy swarm health`). Decision
+  nothing until the maintainer rules. A container whose image was
+  rebuilt since it started is found by the name `docker inspect` reads,
+  so `ReadOnly` lets `inspect` through beside `ps`. Section 11 (A pass,
+  step 2; Stderr; `daisy swarm health`). Decision
   [203](swarm/decisions/0203-the-swarm-tells-its-silent-stops.md).
 
 ## Moved from the contract, 2026-12-15

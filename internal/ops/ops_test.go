@@ -137,7 +137,7 @@ func (f doerFunc) Do(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(""))}, nil
 }
 
-func TestReadOnlyExecAllowsDockerPsOnly(t *testing.T) {
+func TestReadOnlyExecAllowsDockerReadsOnly(t *testing.T) {
 	var ran []string
 	inner := &ops.Fake{ExecFn: func(_, name string, args ...string) ([]byte, []byte, error) {
 		ran = append(ran, name+" "+strings.Join(args, " "))
@@ -147,12 +147,15 @@ func TestReadOnlyExecAllowsDockerPsOnly(t *testing.T) {
 	if _, _, err := ro.Exec("", "docker", "ps", "--filter", "label=daisy.swarm"); err != nil {
 		t.Errorf("docker ps under ReadOnly: %v", err)
 	}
+	if _, _, err := ro.Exec("", "docker", "inspect", "c"); err != nil {
+		t.Errorf("docker inspect under ReadOnly: %v", err)
+	}
 	for _, args := range [][]string{{"run", "img"}, {"stop", "c"}, {"rm", "c"}, {}} {
 		if _, _, err := ro.Exec("", "docker", args...); err == nil || !strings.Contains(err.Error(), "read-only") {
 			t.Errorf("docker %v under ReadOnly: %v", args, err)
 		}
 	}
-	if strings.Join(ran, ";") != "docker ps --filter label=daisy.swarm" {
+	if strings.Join(ran, ";") != "docker ps --filter label=daisy.swarm;docker inspect c" {
 		t.Errorf("ran %q", ran)
 	}
 }

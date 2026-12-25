@@ -18,13 +18,14 @@ import (
 )
 
 // healthWS is a swarm's clone and <state> for `swarm health`: docker's
-// answer to `docker ps`, and every forge request and other command the
-// verb made.
+// answers to `docker ps` and `docker inspect`, and every forge request
+// and other command the verb made.
 type healthWS struct {
 	*statusWS
-	ps   string
-	http int
-	ran  []string
+	ps      string
+	inspect string
+	http    int
+	ran     []string
 }
 
 func newHealthWS(t *testing.T) *healthWS {
@@ -53,6 +54,9 @@ func (h *healthWS) health(proc string, flags ...string) error {
 		ExecFn: func(dir, name string, args ...string) ([]byte, []byte, error) {
 			if name == "docker" && len(args) > 0 && args[0] == "ps" {
 				return []byte(h.ps), nil, nil
+			}
+			if name == "docker" && len(args) > 0 && args[0] == "inspect" && h.inspect != "" {
+				return []byte(h.inspect), nil, nil
 			}
 			h.ran = append(h.ran, name+" "+strings.Join(args, " "))
 			return nil, nil, errors.New("refused by the test")

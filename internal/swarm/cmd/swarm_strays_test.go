@@ -35,6 +35,24 @@ func TestHealthListsStrayContainers(t *testing.T) {
 	}
 }
 
+// The claim (R9-B): under ReadOnly, health finds a stray container of a
+// member image rebuilt since it started, which `docker ps` shows by id.
+func TestHealthListsAStrayOfARebuiltImage(t *testing.T) {
+	t.Parallel()
+	h := newHealthWS(t)
+	hold(t, h.state(""))
+	h.edit(func(c *declare.Config) {
+		for i := range c.Repos {
+			c.Repos[i].Image = "daisy-member-example:9"
+		}
+	})
+	h.ps = "e714344be6e2\tsha256:" + strings.Repeat("1", 64) + "\t\t6 days ago\n"
+	h.inspect = "daisy-member-example:9\n"
+	if err := h.health(procDir); err != nil || !strings.Contains(h.stdout.String(), "container e714344be6e2 (daisy-member-example:9, up 6 days)") {
+		t.Errorf("%v\n%s", err, h.stdout.String())
+	}
+}
+
 // memberImage gives every declared repository image.
 func (a *applyWS) memberImage(image string) {
 	a.edit(func(c *declare.Config) {

@@ -371,11 +371,15 @@ const psFormat = `{{.Names}} {{.Label "daisy.swarm"}} {{.Label "daisy.credential
 const imagedFormat = "{{.ID}}\t{{.Image}}\t{{.Label \"daisy.swarm\"}}\t{{.RunningFor}}"
 
 // ByImage is `docker ps` of every running container, read for those
-// whose image is one of images, any tag (OfImages): one docker call
-// whatever the images, where `--filter ancestor=` takes one image and
-// its tag; a failure carries docker's first line of error.
+// whose image is one of images, any tag (OfImages): one listing whatever
+// the images, where `--filter ancestor=` takes one image and resolves its
+// tag as it is now. Once a container's tag names another image (a member
+// image rebuilt under it) or none, `docker ps` shows the image's id, so
+// for such a container alone `docker inspect` reads the name it was
+// started with; one gone by then is left out. A failure carries docker's
+// first line of error.
 func (d Docker) ByImage(images []string) ([]Imaged, error) {
-	stdout, err := d.docker("ps", "--format", imagedFormat)
+	stdout, err := d.docker("ps", "--no-trunc", "--format", imagedFormat)
 	if err != nil {
 		return nil, fmt.Errorf("docker: %v", err)
 	}
@@ -385,7 +389,19 @@ func (d Docker) ByImage(images []string) ([]Imaged, error) {
 		if len(f) < 4 || f[0] == "" {
 			continue
 		}
-		all = append(all, Imaged{ID: f[0], Image: f[1], Swarm: f[2], Up: f[3]})
+		c := Imaged{ID: f[0], Image: f[1], Swarm: f[2], Up: f[3]}
+		if strings.HasPrefix(c.Image, "sha256:") {
+			name, err := d.docker("inspect", "--type", "container", "--format", "{{.Config.Image}}", c.ID)
+			if err != nil {
+				if strings.Contains(strings.ToLower(err.Error()), "no such") {
+					continue
+				}
+				return nil, fmt.Errorf("docker: %v", err)
+			}
+			c.Image = strings.TrimSpace(name)
+		}
+		c.ID = c.ID[:min(len(c.ID), 12)] // as `docker ps` shortens it
+		all = append(all, c)
 	}
 	return OfImages(all, images), nil
 }

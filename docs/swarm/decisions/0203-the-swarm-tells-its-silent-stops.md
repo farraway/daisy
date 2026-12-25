@@ -21,7 +21,7 @@ read `status`, grepped the journal and ran `systemctl is-active` every
 two hours; half its December entries were "no change".
 
 **`daisy swarm health [--global] [--json]`** reads `<state>`, the
-declaration and `docker ps`, and nothing else: no forge call, no
+declaration, `docker ps` and `docker inspect`, and nothing else: no forge call, no
 secret, no model, so it costs nothing to run every few minutes. It
 exits 1 when a condition *trips*, 0 otherwise, 2 on usage. A condition
 trips when it needs no threshold and does not clear by itself (a *no
@@ -81,6 +81,11 @@ image); the platform view already counts a labelled one no listed swarm
 owns. `health` lists the same containers, reported only until the
 maintainer rules whether they trip. A warning, never a stop: Daisy
 stops no container it did not start.
+A container started before its image was rebuilt under the same tag,
+as the six-day one may be, is shown by `docker ps` with the image's id,
+not its name, so for each such container `docker inspect` reads the
+name it was started with; `ReadOnly` lets `inspect` through beside
+`ps` for this.
 
 **`resume` releases one hold** (the 12-16 case: a `resume` for the
 owner's hold also cleared a Fable capacity mark before its reset).
