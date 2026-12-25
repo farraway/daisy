@@ -4,7 +4,7 @@ From the roadmap's throughput part (R10, the maintainer's order of
 2026-12-14: throughput second) and its measured baseline of 2026-12-24,
 which found the swarm idle most of the time with capacity rarely the
 cause: the measuring half, before any rule changes how work is paced or
-ordered. Built on 2026-12-25: `docs/swarm.md` section 11 (`daisy swarm
+ordered. Built on 2026-12-24: `docs/swarm.md` section 11 (`daisy swarm
 status`, Throughput; The scorecard, Throughput, slice size and Rounds
 by slice size). Records only: nothing
 new is recorded, nothing a member reads changes, and no figure is held
@@ -26,7 +26,10 @@ own records.
    start (or its `check started`) to its `check exited`, as `stage
    time` times it. Each is one member while it runs, as the pass counts
    the slots it fills (section 6, rule 4), so a worker's check and
-   another run overlap as they ran. The sweep is over time, not minutes
+   another run overlap as they ran. A run or a check with no end on
+   record whose run is not collected is still running, to the window's
+   end: left out, a member an hour into its job would read as idle time
+   in `status`. The sweep is over time, not minutes
    sampled, so a figure is exact to the second of the lines.
    Alternatives: minute sampling (as the baseline's script did: the same
    figures to a minute, at a cost per minute of window); the metrics
@@ -44,7 +47,8 @@ own records.
    `blocked`, from its collection to the next owner run's start or a
    recorded resume); **held proposals** (a proposal the swarm created
    whose body declares a `Depends:` on another issue, from its opening
-   to its first architect run or its closing); **blocked** (an issue
+   to its first architect run, its closing or the closing of the last
+   issue it declares); **blocked** (an issue
    after a run's `blocked` outcome, from that run's collection to the
    issue's next run or its closing); **capacity** (a role after a run's
    capacity fault, section 7.10, from its collection to that role's
@@ -60,11 +64,18 @@ own records.
    from every figure, the members and the causes alike, and shown on
    its own: from an issue-0 `pause` intervention to the next issue-0
    `resume` (the record `--type` makes, section 11), and from
-   `<state>/paused`'s time to the window's end. A pause made without
+   `<state>/paused`'s time to the window's end. A recorded pause resumed
+   without `--type` ends at the first member launched more than five
+   minutes into it (a launch begun before the pause has its grace): a
+   paused swarm launches none, and left open the pause would drop every
+   figure after it. A pause made without
    `--type` is recorded nowhere Daisy reads, so it reads as time no
    member ran (the 123-hour pause of 2026-12-17 is one). Recording every
    pause is a new record, the maintainer's question, not this
-   decision's.
+   decision's. The scorecard's `members` line and `status`'s line say
+   what a reader would otherwise mistake: an unrecorded pause, or for
+   `status`, which reads only the pause now in force, an ended one,
+   reads as time no member ran.
 5. **`max_members` as declared now.** The used share divides by
    swarm.json's `max_members` as it is when the scorecard runs; the
    header says so. A window across a change reads the share against the
@@ -84,7 +95,9 @@ own records.
    window.
 7. **`status` says the last 24 hours in one line.** The members used
    (mean, against `max_members`) and the time no member ran with its
-   largest cause, from the same reading over the issues status reads;
+   largest cause, from the same reading over every swarm issue status
+   lists, the long closed too (a run blocked on one holds nothing), and
+   the run records status already reads, read once;
    left out for a swarm with no run on record. No threshold: the line
    is a figure, never a warning.
 

@@ -8522,7 +8522,7 @@ Throughput:
   reverted     <k> of <m> merged pull requests (as of the mirrors' last fetch, <time>)        (or: (fetch time unknown), (no mirror fetched))
   auto         <t+p> gates passed for routine jobs (triage <t>, plan <p>)
   stage time   <stage> <median> (<runs>), …        (or: none)
-  last 24 h    members <x> mean of max_members <k> (<u>% used); no member <z>% of the time, most of it <cause> (<c>%)[ (paused <p> minutes, left out)]        (or: no member 0% of the time; paused throughout; left out with no run on record)
+  last 24 h    members <x> mean of max_members <k> (<u>% used); no member <z>% of the time, most of it <cause> (<c>%); a pause since resumed is not left out[ (paused <p> minutes, left out)]        (or: no member 0% of the time; paused throughout; left out with no run on record)
   context      <role> <run> system.md <s>, prompt.md <p> bytes[, <c> calls]; …        (left out when no run is measured)
   #<n>         plan revisions <v>, blocks <k>; <name>#<m> rounds <d>, maintainer comments <c>; …
 ```
@@ -8607,8 +8607,10 @@ is measured (a swarm whose runs all predate the lines). The sizes are
 shown as they are, against no threshold (decision
 [196](swarm/decisions/0196-context-measured-per-run.md)).
 `last 24 h` reads the 24 hours to now as the scorecard's Throughput
-reads a window (The scorecard, below), over the issues status reads
-and the pause `<state>/paused` holds: `<x>` the members running on
+reads a window (The scorecard, below), over every swarm issue status
+lists, open and closed, and the pause `<state>/paused` holds alone (a
+pause since resumed reads as time like any other, and the line says
+so): `<x>` the members running on
 average over its unpaused part, to two decimals, `<u>` their share of
 `max_members` × that time, `<z>` the share of it no member ran, and
 `<cause>` the cause with the most of that time, by the scorecard's
@@ -8843,7 +8845,7 @@ Rounds by slice size, since <time> until <time> (lines added and removed; <k> of
   quartile <q>, <lo>–<hi> lines: <n> slices, review rounds <r> a slice, <o> merged in one round (<p>%)
   …        (or:   no slice measured)
 Throughput, since <time> until <time> (max_members <k> as swarm.json declares it now):
-  members: <mm> member-minutes of <k> × <u> unpaused minutes (<p>%), mean <x>; no member <z>% of the time, max_members or more <a>%; paused <q> minutes, dropped
+  members: <mm> member-minutes of <k> × <u> unpaused minutes (<p>%), mean <x>; no member <z>% of the time, max_members or more <a>%; paused <q> minutes as recorded, dropped (a pause made without --type is not recorded: it reads as no member)
   member-minutes by kind: <kind> <p>%, …        (or: none)
   no member, minutes by cause, the first that holds: owner held <m> (<p>%), held proposals <m> (<p>%), blocked <m> (<p>%), capacity <m> (<p>%), other <m> (<p>%)
   lead time of <n> first slices[ (<k> more without an architect or worker run on record)], hours, median (p25–p75): opened → architect <m> (<a>–<b>); architect → planned …; planned → first worker …; first worker → merged …
@@ -8996,12 +8998,17 @@ writes nothing; its heading names the window as the summary's does and
 *member* runs from a run's `started` line to its `exited` or `timeout`
 line, and a check (a worker run's, a merge or main check's) over the
 span `stage time` gives it (status, above): each one member while it
-runs, overlapping as they ran, timed to the second. A run is read as
+runs, overlapping as they ran, timed to the second; a run or a check
+with no end on record, its run not collected, is still running, to the
+window's end (one that ended without that line, abandoned or ended
+under another apply, is not counted). A run is read as
 collected at its last end, its container's or its check's. A pause is
 dropped from every figure but `paused`: from an issue-0 `pause`
 intervention to the next issue-0 `resume` (The interventions' record,
-below; a pause made without `--type` is recorded nowhere it reads), and
-from `<state>/paused`'s time to the window's end. **members**: `<mm>`
+below; a pause made without `--type` is recorded nowhere it reads),
+or, when the resume was made without `--type`, to the first member
+launched more than five minutes into the pause and before the next
+record, and from `<state>/paused`'s time to the window's end. **members**: `<mm>`
 the member-minutes in the unpaused time `<u>`, `<p>` their share of
 `max_members` × `<u>`, `<x>` their mean, `<z>` the share of `<u>` no
 member ran, `<a>` the share with `max_members` or more running;
@@ -9012,7 +9019,8 @@ batch run whose outcome was `failed` or `blocked` to the next owner
 run's start or a recorded resume; `held proposals`, from the opening
 of a proposal the swarm created (its body's marker an owner's or the
 QA's) whose body declares a `Depends:` on another issue (section
-12.1, rule 1) to its first architect run or its closing; `blocked`,
+12.1, rule 1) to its first architect run, its closing or the closing
+of the last issue it declares; `blocked`,
 from the collection of a run on an issue whose outcome was `blocked`
 to the issue's next run or its closing; `capacity`, from the
 collection of a run whose `fault:` is a capacity fault (7.10) to that
@@ -9023,7 +9031,8 @@ to its first architect run's `started`, to the end of its first
 architect run from then whose outcome is `posted`, to its first worker
 run's `started`, to its merge; the median and the first and third
 quartiles of each (the exclusive method), `—` with none, a slice whose
-issue has no architect or no worker run on record counted apart.
+issue has no architect or no worker run on record (or no end for that
+architect run) counted apart.
 **owner**: the owner's batch runs `started` in the window, the
 proposals they created (their `creating` lines), runs per proposal to
 two decimals (`—` with none), and the `owner held` spans that meet the

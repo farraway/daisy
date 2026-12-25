@@ -884,7 +884,7 @@ func idleLine(id *reconcile.StatusIdle) string {
 	}
 	idle := "no member 0% of the time"
 	if id.Largest != "" {
-		idle = fmt.Sprintf("no member %.0f%% of the time, most of it %s (%.0f%%)", 100*id.NoMember, id.Largest, 100*id.LargestShare)
+		idle = fmt.Sprintf("no member %.0f%% of the time, most of it %s (%.0f%%); a pause since resumed is not left out", 100*id.NoMember, id.Largest, 100*id.LargestShare)
 	}
 	return fmt.Sprintf("members %.2f mean of max_members %d (%.0f%% used); %s%s", id.MeanMembers, id.MaxMembers, 100*id.Used, idle, paused)
 }
@@ -1501,7 +1501,7 @@ func writeScoreThroughput(out io.Writer, window string, sc reconcile.Scorecard) 
 		return fmt.Sprintf("%.0f%%", 100*part/whole)
 	}
 	un := t.Unpaused()
-	fmt.Fprintf(out, "  members: %.0f member-minutes of %d × %.0f unpaused minutes (%s), mean %.2f; no member %s of the time, max_members or more %s; paused %.0f minutes, dropped\n",
+	fmt.Fprintf(out, "  members: %.0f member-minutes of %d × %.0f unpaused minutes (%s), mean %.2f; no member %s of the time, max_members or more %s; paused %.0f minutes as recorded, dropped (a pause made without --type is not recorded: it reads as no member)\n",
 		t.MemberMinutes, t.MaxMembers, un, pct(t.Used(), 1), t.MeanMembers(), pct(t.Zero, un), pct(t.AtMax, un), t.Paused)
 	kinds := slices.Collect(maps.Keys(t.ByKind))
 	slices.SortStableFunc(kinds, func(a, b string) int {

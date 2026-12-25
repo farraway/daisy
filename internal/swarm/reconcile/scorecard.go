@@ -468,10 +468,14 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 	return c, nil
 }
 
+// pauseGrace is how long after a pause a launch begun before it may
+// still start its container.
+const pauseGrace = 5 * time.Minute
+
 // timeline is the scorecard's window as Throughput reads it (decision
 // 202): every run's record under <state>/runs; the pauses, each from an
-// issue-0 pause intervention to the next issue-0 resume (or the window's
-// end), and <state>/paused's from its time; the resumes; the issues read.
+// issue-0 pause intervention to the next issue-0 resume, the next member
+// launched or the window's end, and <state>/paused's from its time; the resumes; the issues read.
 func (s *Swarm) timeline(c Scorecard, recs []scoreRecord, issues []forge.Issue) (timeline, error) {
 	runs, err := readTimedRuns(s.O.FS(), s.state())
 	if err != nil {
@@ -479,25 +483,43 @@ func (s *Swarm) timeline(c Scorecard, recs []scoreRecord, issues []forge.Issue) 
 	}
 	tl := timeline{from: c.Start, to: c.End, max: s.Cfg.MaxMembers, runs: runs, issues: issues}
 	var open time.Time
+	// closePause ends the open pause at until, or at the first member
+	// launched in it: a paused swarm launches none, so it was resumed by
+	// then, by a resume made without --type. A launch already past the
+	// pause's check when it was made may start pauseGrace after it.
+	closePause := func(until time.Time) {
+		for _, m := range runs {
+			if m.launched && m.start.After(open.Add(pauseGrace)) && m.start.Before(until) {
+				until = m.start
+				break
+			}
+		}
+		tl.paused = append(tl.paused, Span{open, until})
+		open = time.Time{}
+	}
 	for _, r := range recs {
 		if r.Kind != metrics.Intervention || r.n != 0 {
 			continue
 		}
 		switch r.Outcome {
 		case "pause":
+			if !open.IsZero() && slices.ContainsFunc(runs, func(m timedRun) bool {
+				return m.launched && m.start.After(open.Add(pauseGrace)) && m.start.Before(r.when)
+			}) {
+				closePause(r.when) // resumed untyped since, and paused again
+			}
 			if open.IsZero() {
 				open = r.when
 			}
 		case "resume":
 			tl.resumes = append(tl.resumes, r.when)
 			if !open.IsZero() {
-				tl.paused = append(tl.paused, Span{open, r.when})
-				open = time.Time{}
+				closePause(r.when)
 			}
 		}
 	}
 	if !open.IsZero() {
-		tl.paused = append(tl.paused, Span{open, c.End})
+		closePause(c.End)
 	}
 	if b, err := s.O.FS().ReadFile(s.state().Paused()); err == nil {
 		if at, err := time.Parse(time.RFC3339, PausedSince(b).Since); err == nil {

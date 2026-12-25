@@ -31,7 +31,7 @@ import (
 //     the swarm's resume;
 //   - held proposals: a proposal the swarm created whose body declares a
 //     `Depends:` on another issue, from its opening to its first architect
-//     run (or its closing);
+//     run, its closing or the closing of the last issue it declares;
 //   - blocked: an issue waiting after a run's blocked outcome, from that
 //     run's collection to the issue's next run (or its closing);
 //   - capacity: a role waiting after a run's capacity fault (section
@@ -103,13 +103,15 @@ func (t Throughput) LargestIdle() string {
 
 // timedRun is a run as the timeline reads its record: its issue, its
 // word (a role, or merge or main for a check), its container's span and
-// its check's (zero for what it lacks), its last outcome, whether it
-// ended in a capacity fault and the proposals it created.
+// its check's (zero for what it lacks), whether either is still running
+// (no end, the run not collected), its last outcome, whether it ended in
+// a capacity fault and the proposals it created.
 type timedRun struct {
 	n            int
 	word         string
 	start, end   time.Time
 	cstart, cend time.Time
+	open, copen  bool
 	outcome      string
 	capacity     bool
 	proposed     int
@@ -145,8 +147,13 @@ func readTimedRuns(fs ops.FS, st state.Dir) ([]timedRun, error) {
 		}
 		out = append(out, timedRunOf(r, res))
 	}
-	slices.SortFunc(out, func(a, b timedRun) int { return a.start.Compare(b.start) })
+	sortRuns(out)
 	return out, nil
+}
+
+// sortRuns orders runs by their starts, as the timeline reads them.
+func sortRuns(runs []timedRun) {
+	slices.SortStableFunc(runs, func(a, b timedRun) int { return a.start.Compare(b.start) })
 }
 
 // timedRunOf is run r, its result res, as the timeline reads it.
@@ -154,6 +161,10 @@ func timedRunOf(r Run, res Result) timedRun {
 	t := timedRun{n: r.N, word: r.Word(), outcome: res.LastOutcome(), proposed: res.Proposed()}
 	t.start, t.end = res.Span()
 	t.cstart, t.cend = res.CheckSpan()
+	if !res.Collected() {
+		t.open = !t.start.IsZero() && t.end.IsZero() && !res.Ended()
+		t.copen = !t.cstart.IsZero() && t.cend.IsZero()
+	}
 	if reason, ok := res.Fault(); ok && isCapacity(reason) {
 		t.capacity = true
 	}
@@ -235,7 +246,24 @@ func (tl timeline) causeSpans() map[string][]Span {
 			continue
 		}
 		deps, ok := declaredIn(swarmText(withoutPulls(is.Body)))
-		if !ok || len(slices.DeleteFunc(deps, func(d int) bool { return d == is.Number })) == 0 {
+		deps = slices.DeleteFunc(deps, func(d int) bool { return d == is.Number })
+		if !ok || len(deps) == 0 {
+			continue
+		}
+		// freed is when the last declared issue closed, zero while one is
+		// open (or was not read).
+		var freed time.Time
+		for _, d := range deps {
+			at, ok := closed[d]
+			if !ok {
+				freed = time.Time{}
+				break
+			}
+			if at.After(freed) {
+				freed = at
+			}
+		}
+		if !freed.IsZero() && !freed.After(is.Created) {
 			continue
 		}
 		var first time.Time
@@ -245,7 +273,7 @@ func (tl timeline) causeSpans() map[string][]Span {
 				break
 			}
 		}
-		out["held proposals"] = append(out["held proposals"], upTo(is.Created, first, closed[is.Number]))
+		out["held proposals"] = append(out["held proposals"], upTo(is.Created, first, closed[is.Number], freed))
 	}
 	for _, r := range tl.runs {
 		c := r.collected()
@@ -309,6 +337,12 @@ func (tl timeline) measure() Throughput {
 		return i
 	}
 	for _, r := range tl.runs {
+		if r.open {
+			r.end = tl.to // still running: it runs to the window's end
+		}
+		if r.copen {
+			r.cend = tl.to
+		}
 		if !r.start.IsZero() && r.end.After(r.start) && r.word != string(MergeCheck) && r.word != string(MainCheck) {
 			add(Span{r.start, r.end}, 0)
 			add(Span{r.start, r.end}, kindTrack(r.word))
@@ -422,6 +456,10 @@ func (tl timeline) leadTimes(t *Throughput, firsts []SliceScore) {
 			}
 		}
 		points := []time.Time{sl.From, arch[0].start, planned.collected(), work[0].start, sl.At}
+		if planned.collected().IsZero() { // no end on record: nothing to time the plan by
+			t.LeadSkipped++
+			continue
+		}
 		for i := range 4 {
 			t.Lead[i] = append(t.Lead[i], points[i+1].Sub(points[i]).Hours())
 		}

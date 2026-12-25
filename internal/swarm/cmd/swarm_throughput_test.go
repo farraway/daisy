@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"daisy/internal/metrics"
 	"daisy/internal/swarm/declare"
@@ -158,7 +159,7 @@ func TestScorecardThroughputMemberMinutes(t *testing.T) {
 	// Unpaused 40 minutes; members 10 + 10 + 10 + 2 = 32 member-minutes;
 	// none 10:20–10:25 and 10:45–11:00, 20 minutes; two or more
 	// 10:05–10:15, 10 minutes.
-	want := "  members: 32 member-minutes of 2 × 40 unpaused minutes (40%), mean 0.80; no member 50% of the time, max_members or more 25%; paused 20 minutes, dropped\n" +
+	want := "  members: 32 member-minutes of 2 × 40 unpaused minutes (40%), mean 0.80; no member 50% of the time, max_members or more 25%; paused 20 minutes as recorded, dropped (a pause made without --type is not recorded: it reads as no member)\n" +
 		"  member-minutes by kind: worker 62%, check 38%\n"
 	if got := throughputOf(a.stdout.String()); !strings.HasPrefix(got, want) {
 		t.Errorf("throughput:\n%s\nwant to start:\n%s", got, want)
@@ -199,7 +200,7 @@ func TestScorecardIdleByCause(t *testing.T) {
 	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}, Value{Flag: "--until", Value: "2026-11-06T10:07:00Z"}); err != nil {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
 	}
-	want := "  members: 1 member-minutes of 2 × 6 unpaused minutes (8%), mean 0.17; no member 83% of the time, max_members or more 0%; paused 1 minutes, dropped\n" +
+	want := "  members: 1 member-minutes of 2 × 6 unpaused minutes (8%), mean 0.17; no member 83% of the time, max_members or more 0%; paused 1 minutes as recorded, dropped (a pause made without --type is not recorded: it reads as no member)\n" +
 		"  member-minutes by kind: worker 100%\n" +
 		"  no member, minutes by cause, the first that holds: owner held 1 (20%), held proposals 1 (20%), blocked 1 (20%), capacity 1 (20%), other 1 (20%)\n"
 	if got := throughputOf(a.stdout.String()); !strings.HasPrefix(got, want) {
@@ -369,7 +370,7 @@ func TestStatusIdleLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 360 member-minutes of 2 × 1440; none 18 h, all of it blocked.
-	if want := "\n  last 24 h    members 0.25 mean of max_members 2 (12% used); no member 75% of the time, most of it blocked (100%)\n"; !strings.Contains(s.stdout.String(), want) {
+	if want := "\n  last 24 h    members 0.25 mean of max_members 2 (12% used); no member 75% of the time, most of it blocked (100%); a pause since resumed is not left out\n"; !strings.Contains(s.stdout.String(), want) {
 		t.Errorf("stdout:\n%s\nwant within:\n%s", s.stdout.String(), want)
 	}
 	s.flags = []string{"--json"}
@@ -387,5 +388,74 @@ func TestStatusIdleLine(t *testing.T) {
 	got, _ := json.Marshal(v)
 	if want := `{"largest_cause":"blocked","largest_cause_share":1,"max_members":2,"mean_members":0.25,"no_member":0.75,"paused_minutes":0,"used":0.125}`; string(got) != want {
 		t.Errorf("idle_24h: %s\nwant %s", got, want)
+	}
+}
+
+// The claim (decision 202): a run still running, no end line and not
+// collected, counts to the window's end, its container and a check
+// alike; and status reads every closed issue it lists, so a run blocked
+// on an issue closed long ago holds nothing.
+func TestStatusIdleRunningAndClosed(t *testing.T) {
+	t.Parallel()
+	s := newStatusWS(t)
+	s.edit(func(c *declare.Config) { c.MaxMembers = 2 })
+	// #1 blocked, then closed; status reads it 40 days later, past the
+	// recent closures it reads in full.
+	s.forge.CreateIssue("Old", "old", []string{lifecycle.ProposalAccepted})
+	if err := s.forge.CloseIssue(1); err != nil {
+		t.Fatal(err)
+	}
+	s.now = fixedClock().Now().Add(40 * 24 * time.Hour) // 2026-12-16T15:00
+	s.runResult("1-worker-1", "started 2026-11-06T14:00:00Z\nexited 0 2026-11-06T14:30:00Z\noutcome blocked\ncollected\n", "")
+	s.runResult("30-worker-1", "started 2026-12-16T03:00:00Z\n", "")
+	s.runResult("31-worker-1", "started 2026-12-16T02:00:00Z\nexited 0 2026-12-16T03:00:00Z\ncheck started 2026-12-16T03:00:00Z\n", "")
+	if err := s.status(s.forge); err != nil {
+		t.Fatal(err)
+	}
+	// 12 h of the running member, 1 h and 12 h of the check: 1500
+	// member-minutes of 2 × 1440; none from 15:00 to 02:00, 11 h, other.
+	if want := "\n  last 24 h    members 1.04 mean of max_members 2 (52% used); no member 46% of the time, most of it other (100%); a pause since resumed is not left out\n"; !strings.Contains(s.stdout.String(), want) {
+		t.Errorf("stdout:\n%s\nwant within:\n%s", s.stdout.String(), want)
+	}
+}
+
+// The claim (decision 202): a pause recorded with --type and resumed
+// without it ends at the next member launched, past the grace a launch
+// already begun has.
+func TestScorecardPauseEndedByALaunch(t *testing.T) {
+	t.Parallel()
+	a := throughputWS(t)
+	a.runResult("1-worker-1", "started 2026-11-06T10:02:00Z\nexited 0 2026-11-06T10:10:00Z\noutcome posted\ncollected\n", "")
+	a.runResult("1-worker-2", "started 2026-11-06T10:30:00Z\nexited 0 2026-11-06T10:40:00Z\noutcome posted\ncollected\n", "")
+	a.appendCSV(swarmIntervention("2026-11-06T10:00:00Z", 1, "pause"))
+	a.setNow("2026-11-06T12:00:00Z")
+	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}, Value{Flag: "--until", Value: "2026-11-06T11:00:00Z"}); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	// Paused 10:00–10:30; the run at 10:02, in the grace, resumes nothing.
+	if want := "paused 30 minutes as recorded"; !strings.Contains(throughputOf(a.stdout.String()), want) {
+		t.Errorf("throughput:\n%s\nwant within: %s", throughputOf(a.stdout.String()), want)
+	}
+}
+
+// The claim (decision 202): a held proposal is held until the last issue
+// its body declares closed, its first architect run or its closing.
+func TestScorecardHeldProposalFreed(t *testing.T) {
+	t.Parallel()
+	a := throughputWS(t)
+	a.setNow("2026-11-06T09:00:00Z")
+	a.forge.CreateIssue("One", "one", []string{lifecycle.ProposalAccepted})
+	a.setNow("2026-11-06T10:00:00Z")
+	a.forge.CreateIssue("Two", "<!-- daisy-swarm role=owner run=1 -->\n**owner:**\n\nThe job.\n\nDepends: #1\n", []string{lifecycle.ProposalAccepted})
+	a.setNow("2026-11-06T10:15:00Z")
+	if err := a.forge.CloseIssue(1); err != nil {
+		t.Fatal(err)
+	}
+	a.setNow("2026-11-06T12:00:00Z")
+	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}, Value{Flag: "--until", Value: "2026-11-06T11:00:00Z"}); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	if want := "owner held 0 (0%), held proposals 15 (25%), blocked 0 (0%), capacity 0 (0%), other 45 (75%)\n"; !strings.Contains(throughputOf(a.stdout.String()), want) {
+		t.Errorf("throughput:\n%s\nwant within: %s", throughputOf(a.stdout.String()), want)
 	}
 }

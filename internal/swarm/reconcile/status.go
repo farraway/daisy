@@ -260,6 +260,8 @@ type StatusThroughput struct {
 	// (decision 202): a figure, never a rule; left out for a swarm with
 	// no run on record.
 	Idle *StatusIdle `json:"idle_24h,omitempty"`
+
+	timed []timedRun // every run's record as the runs were read, for Idle
 }
 
 // StatusIdle is the last 24 hours as the scorecard's Throughput reads a
@@ -279,16 +281,14 @@ type StatusIdle struct {
 }
 
 // idleOf is StatusIdle over the 24 hours to now: the runs' records, the
-// issues status read, the pause <state>/paused holds; nil with no run.
-func idleOf(fs ops.FS, st state.Dir, now time.Time, max int, issues map[int]statusIssue, paused *StatusSince) (*StatusIdle, error) {
-	runs, err := readTimedRuns(fs, st)
-	if err != nil || len(runs) == 0 {
-		return nil, err
+// issues status listed, the pause <state>/paused holds; nil with no run.
+func idleOf(runs []timedRun, now time.Time, max int, issues []forge.Issue, paused *StatusSince) *StatusIdle {
+	if len(runs) == 0 {
+		return nil
 	}
-	tl := timeline{from: now.Add(-24 * time.Hour), to: now, max: max, runs: runs}
-	for _, n := range slices.Sorted(maps.Keys(issues)) {
-		tl.issues = append(tl.issues, issues[n].Issue)
-	}
+	sortRuns(runs)
+	tl := timeline{from: now.Add(-24 * time.Hour), to: now, max: max, runs: runs, issues: issues}
+	slices.SortFunc(tl.issues, func(a, b forge.Issue) int { return a.Number - b.Number })
 	if paused != nil {
 		if at, err := time.Parse(time.RFC3339, paused.Since); err == nil {
 			tl.paused = append(tl.paused, Span{at.UTC(), now})
@@ -302,7 +302,7 @@ func idleOf(fs ops.FS, st state.Dir, now time.Time, max int, issues map[int]stat
 	if t.Zero > 0 {
 		id.LargestShare = t.Idle[id.Largest] / t.Zero
 	}
-	return id, nil
+	return id
 }
 
 // StatusContext is a role's newest measured run (by its end, else its
@@ -518,9 +518,9 @@ func readStatus(o ops.Ops, at declare.Place, cfg declare.Config, local string, f
 		return nil, statusRead{}, fmt.Errorf("reading the runs: %w", err)
 	}
 	r.Throughput.Budget = cfg.Budget
-	if r.Throughput.Idle, err = idleOf(o.FS(), state, o.Now().UTC(), cfg.MaxMembers, issues, r.State.Paused); err != nil {
-		return nil, statusRead{}, fmt.Errorf("reading the runs: %w", err)
-	}
+	// Every closed issue listed, not the recent ones alone: a run blocked
+	// on an issue closed long ago holds nothing.
+	r.Throughput.Idle = idleOf(r.Throughput.timed, o.Now().UTC(), cfg.MaxMembers, append(opened, closed...), r.State.Paused)
 	pr, err := ReadPullReverts(o, state, cfg.Base, time.Time{})
 	if err != nil {
 		return nil, statusRead{}, fmt.Errorf("reading the reverts in the mirrors: %w", err)
@@ -924,8 +924,8 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 	}
 	for _, e := range entries {
 		m := runName.FindStringSubmatch(e.Name())
-		if !e.IsDir() || m != nil && (Kind(m[2]) == MergeCheck || Kind(m[2]) == MainCheck) {
-			continue // a merge or main check is no member's run (section 12.1)
+		if !e.IsDir() {
+			continue
 		}
 		res, err := Run{Dir: state.Run(e.Name())}.Result(o.FS())
 		if err != nil {
@@ -933,6 +933,12 @@ func throughput(o ops.Ops, state state.Dir) (StatusThroughput, error) {
 		}
 		if res == nil {
 			continue
+		}
+		if r, ok := runOf(state.Run(e.Name())); ok {
+			t.timed = append(t.timed, timedRunOf(r, res))
+		}
+		if m != nil && (Kind(m[2]) == MergeCheck || Kind(m[2]) == MainCheck) {
+			continue // a merge or main check is no member's run (section 12.1)
 		}
 		t.Runs.Total++
 		if m != nil {
