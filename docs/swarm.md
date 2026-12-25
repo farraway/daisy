@@ -4817,7 +4817,7 @@ honest word among the nine, and none for a row that is no stop.
 | resource refused | fault | 7.1 step 3: a `resources` entry or a reference's path, read at the pass's commit, fails section 3's checks there (a path removed in the pushed head, say, or a pin the fetch did not bring) | `launch-failed <time>`, `fault: swarm.json: resources[<i>]: <problem>` | none, as a launch that fails | `environment` |
 | clone failed | fault | 7.1 step 3: the clone from the mirror, the worker's `checkout -b` or a step of the clone's preparation fails (a branch gone from the mirror, say; no mount point is in a clone, so a product's tree cannot refuse one) | `launch-failed <time>`, `fault: clone: <git's error>` | none, as a launch that fails | `environment` |
 | slot refused | fault | 7.1 step 4: `<slot>/auth.json` is not a regular file, or the slot has no login (absent or empty) | `launch-failed <time>`, `fault: slot <provider>/<j>: auth.json is not a regular file` or `fault: slot <provider>/<j>: no login; run '<login>'` (section 3, Secret values: `CODEX_HOME=<slot> codex login -c cli_auth_credentials_store=file`, `GROK_HOME=<slot> grok login --device-auth`) | none, as a launch that fails | `environment` |
-| provider authentication or quota | fault | `Report.Fault` (section 9): `claude`'s JSON result with `is_error` true, or an error event in `codex`'s stream, whose message names authentication, a quota, a rate limit or the credit (`claude`'s `out of usage credits` among them). The fields and messages are *to confirm* | `exited <code> <time>`, `fault: provider: <message>` | T22 only | `capacity` for a limit, a quota or the credit; `environment` for the sign-in |
+| provider authentication or quota | fault | `Report.Fault` (section 9): `claude`'s JSON result with `is_error` true, or an error event in `codex`'s stream, whose message names authentication, a quota, a rate limit or the credit (`claude`'s `out of usage credits`, `requires usage credits`, `spend limit` and `group budget` among them). The fields and messages are *to confirm* | `exited <code> <time>`, `fault: provider: <message>` | T22 only | `capacity` for a limit, a quota or the credit; `environment` for the sign-in |
 | the wait fails | fault | waiting on a started container returns an error | `exited -1 <time>`, `fault: wait: <error>` (a check's: `fault: check: wait: <error>`; a dependency step's: `fault: deps: wait: <error>`) | T22 only | `environment` |
 | check cannot start | fault | the check container's launch fails or exits 125–127 | `fault: check: <error>` (`fault: check: exit <code>`) | T22 only | `environment` |
 | test services cannot start | fault | 7.6, step 4: a test service's `docker run --detach` fails (an image not on the host: `--pull never`), or its network's creation does | `fault: services: <service>: <docker's first line of error>` (`fault: services: network <net>: …`); for a worker's or a reviewer's, at its launch, after `launch-failed <time>` | T22 only; what was made of them removed by the collection (`services <worker\|adversary\|sympathetic\|check> down`) | `environment` |
@@ -7161,7 +7161,11 @@ Switch to another model …`, a 429 whose status and code,
 `model_requires_usage_credits`, are fields of the result that `Report`
 does not read, a capacity fault naming no reset; its shape, read from
 Claude Code 2.1.328's binary, confirmed on four live runs' output on
-2026-11-22, decision 170); any
+2026-11-22, decision 170) and its siblings, `requires usage credits`
+(`<model> requires usage credits. Switch models to continue.`), a
+`spend limit` (`You've hit your monthly spend limit. …`) and a team's
+pooled `group budget`, each read from Claude Code 2.1.358's binary and
+met on no live run yet, capacity faults naming no reset; any
 other error result is the work's (its exit code decides, 7.7). The words
 are *to confirm* on a real fault; for `grok` the fault reaches the
 JSON error object (its `resource-exhausted`, 2026-12-16), not only its

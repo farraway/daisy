@@ -2275,6 +2275,11 @@ they write.
   question), 7.6, 7.7, 7.8 (Rollout) and 7.9. No decision: the ways a
   block is lifted are decision
   [132](swarm/decisions/0132-the-maintainers-word.md)'s, unchanged.
+- 2026-12-24: `claude`'s sibling refusals of the credit, `<model>
+  requires usage credits.`, the monthly `spend limit` and a team's
+  pooled `group budget` (Claude Code 2.1.358's strings), are capacity
+  faults naming no reset, no longer `failed: exit 1`. Sections 7.7 and 9.
+  Decision [170](swarm/decisions/0170-capacity.md), As built.
 
 ## Moved from the contract, 2026-12-15
 

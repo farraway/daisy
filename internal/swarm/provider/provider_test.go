@@ -170,6 +170,35 @@ func TestClaudeOutOfUsageCredits(t *testing.T) {
 	}
 }
 
+// claude's sibling refusals of the credit (a model that needs usage
+// credits, the monthly spend limit, the team's pooled group budget) read
+// as capacity faults naming no reset, as its out of usage credits does
+// (section 9 and section 7.10, rule 1). No live run has met them: the
+// texts are Claude Code 2.1.358's (its binary's strings), the model's
+// name and the reset's date filled in, in the result's shape of the
+// usage credits' live refusal.
+func TestClaudeCreditRefusalsAreCapacity(t *testing.T) {
+	claude := Providers["anthropic"].Adapter
+	for _, msg := range []string{
+		"Fable 5 requires usage credits. Switch models to continue.",
+		"You've hit your monthly spend limit. It resets Jan 1, 12am (UTC). Run /usage-credits to raise it and keep using Fable 5.",
+		"You've hit your team's pooled group budget. It resets Jan 1, 12am (UTC).",
+	} {
+		rep := claude.Report([]byte(`{"type":"result","subtype":"success","is_error":true,"api_error_status":429,"duration_ms":1204,"num_turns":1,"result":"` + msg +
+			`","stop_reason":"stop_sequence","session_id":"s","total_cost_usd":0,"usage":{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0}}`))
+		if want := (Report{Known: true, CostKnown: true, CachedKnown: true, Turns: 1, Fault: msg}); rep != want {
+			t.Errorf("Report %+v, want %+v", rep, want)
+		}
+		if !Capacity(rep.Fault) {
+			t.Errorf("fault %q is no capacity fault", rep.Fault)
+		}
+	}
+	// A reply of the member's that names them is no fault.
+	if rep := claude.Report([]byte(`{"type":"result","is_error":false,"result":"The doc says a model requires usage credits past the monthly spend limit."}`)); rep.Fault != "" {
+		t.Errorf("a success read as the fault %q", rep.Fault)
+	}
+}
+
 // grok's reply when xAI has no capacity for the model reads as a capacity
 // fault naming no reset (section 9 and section 7.10, rule 1), not as a
 // failure of the work: the error object is the live output of two

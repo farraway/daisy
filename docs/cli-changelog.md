@@ -86,3 +86,4 @@ made the change. The swarm's own history is
 - 2026-12-24: swarm metrics --scorecard's By role names each role's swarm-text bytes (persona, prompt-part, repository-notes medians), and a Surface section follows By role: verbs recorded and unused, roles declared and not, labels on the window's issues and on none; decision [205](swarm/decisions/0205-ledger-readings-in-the-scorecard.md).
 - 2026-12-24: swarm apply collects the runs after one whose result cannot be read, that run still the pass's error.
 - 2026-12-24: swarm apply's blocking notes and the blocked gate note name a comment on the thread the stage's role reads, or swarm unblock, as the way to resume, no longer "remove swarm:blocked".
+- 2026-12-24: swarm apply reads claude's "requires usage credits", monthly spend limit and pooled group budget refusals as capacity faults, as its out of usage credits; decision [170](swarm/decisions/0170-capacity.md).

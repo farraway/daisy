@@ -465,3 +465,16 @@ the two swarms, started within 25 minutes, succeeded. The line stays all the sam
 on that slot alone, so a spike that refuses a run on each slot keeps both
 reviewers off the model until `resume`. Test:
 `TestGrokResourceExhausted`.
+
+**As built: `claude`'s other credit refusals (2026-12-24).** The
+siblings of `out of usage credits` that the 2026-11-22 entry left out,
+`<model> requires usage credits. Switch models to continue.`, `You've
+hit your monthly spend limit. …` and a team's pooled group budget
+(Claude Code 2.1.358's strings; no live run has met them), are
+capacity faults naming no reset, read by `requires usage credits`,
+`spend limit` and `group budget` among `limitWords`, where they had
+ended `failed: exit 1`. The message, not the result's 429, is read, as
+before, so `Capacity` reads the `fault:` line again alike. A spend
+limit or a budget may state its reset (`It resets …`); `claude`'s
+`Reset` reads none, so its line is held until `resume`. Test:
+`TestClaudeCreditRefusalsAreCapacity`.
