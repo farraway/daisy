@@ -51,8 +51,13 @@ func (c *collection) record(outcome string) error {
 		return err
 	}
 	s.central(c.head, row)
-	if c.r.Role.Reviews() && outcome == "posted" {
-		c.earlierEffects(outcome)
+	switch {
+	case c.r.Role.Reviews() && outcome == "posted":
+		c.earlierEffects(c.r, outcome)
+	case c.r.Role == declare.ArchitectRole && overruling(c.res):
+		// No later adversary run decides the overruled review: the
+		// overrule itself does (7.11, The round limit).
+		c.earlierEffects(Run{N: c.r.N, K: math.MaxInt, Role: declare.AdversaryRole}, "")
 	}
 	return c.step(keyRecorded.line())
 }

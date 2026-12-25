@@ -1081,3 +1081,27 @@ func TestSwarmUnblockRetagsTheCause(t *testing.T) {
 		}
 	})
 }
+
+// The architect's overrule supersedes the overruled review's row, written
+// with its effect unknown: no later adversary run decides it, and it
+// stands as an approval (section 7.11, The round limit).
+func TestSwarmApplyRecordsAnOverruledReviewsEffect(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	home := a.metricsHome()
+	a.edit(func(c *declare.Config) { c.MaxRounds = 1 })
+	a.inReview(oneSlice)
+	a.runner.Script(1, "adversary", runner.Canned{Out: requestChanges})
+	a.runner.Script(1, "architect", runner.Canned{Out: overruling})
+	a.pass() // T11
+	a.pass() // T33
+	var effects []string
+	for _, r := range rows(t, home) {
+		if r["step_or_run"] == "1-adversary-1" {
+			effects = append(effects, r["review_effect"])
+		}
+	}
+	if !slices.Equal(effects, []string{"", "0"}) {
+		t.Errorf("1-adversary-1's review_effect, row by row: %q\n%s", effects, a.stderr.String())
+	}
+}

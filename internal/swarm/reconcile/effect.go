@@ -116,11 +116,14 @@ func overruledReviews(fs ops.FS, runs []Run) (map[string]bool, error) {
 		if err != nil {
 			return nil, err
 		}
-		from, to := res.Span()
+		// The end by any end line: Span reads no `ended` (7.7), whose run
+		// posts its review as any other.
+		from, _ := res.Span()
+		to := res.LastEnd()
 		switch {
 		case o.Role == declare.AdversaryRole && res.Outcome() == "posted":
 			reviews = append(reviews, ended{o.N, to, filepath.Base(o.Dir)})
-		case o.Role == declare.ArchitectRole && slices.ContainsFunc(res.Relabels(), func(m [2]string) bool { return m[1] == lifecycle.ReviewInProgress }):
+		case o.Role == declare.ArchitectRole && overruling(res):
 			overrules = append(overrules, o)
 			starts[o.Dir] = from
 		}
@@ -138,6 +141,13 @@ func overruledReviews(fs ops.FS, runs []Run) (map[string]bool, error) {
 		}
 	}
 	return out, nil
+}
+
+// overruling: res is an architect run's whose collection overruled the
+// round limit's request for changes, T33, its one move to
+// review-1-in-progress.
+func overruling(res Result) bool {
+	return slices.ContainsFunc(res.Relabels(), func(m [2]string) bool { return m[1] == lifecycle.ReviewInProgress })
 }
 
 // effectOf is a review's effect given the reviews of its role on its
@@ -173,12 +183,12 @@ func (c *collection) reviewEffect(outcome string) string {
 }
 
 // earlierEffects supersedes, in the metrics CSV of the home
-// <state>/home names, the last row of each earlier run of the recorded
-// run's role on its issue whose effect the runs now give otherwise: a
+// <state>/home names, the last row of each run of r's role on its issue
+// before r (the recorded run; after an overrule, every adversary run) whose effect the runs now give otherwise: a
 // review requesting changes has its effect once the next is collected
 // (reviewEffects). Every other cell is carried over. No home named, no
 // row; a failure is a warning.
-func (c *collection) earlierEffects(outcome string) {
+func (c *collection) earlierEffects(r Run, outcome string) {
 	s := c.s
 	warn := func(err error) { fmt.Fprintf(s.Err, "⚠ %searlier review_effect not written: %v\n", c.head, err) }
 	home, err := s.metricsHome()
@@ -188,14 +198,14 @@ func (c *collection) earlierEffects(outcome string) {
 		}
 		return
 	}
-	effects, err := s.reviewEffects(c.r, outcome)
+	effects, err := s.reviewEffects(r, outcome)
 	if err != nil {
 		warn(err)
 		return
 	}
-	effects = slices.DeleteFunc(effects, func(e runEffect) bool { return e.k >= c.r.K })
+	effects = slices.DeleteFunc(effects, func(e runEffect) bool { return e.k >= r.K })
 	supersede := func(fsys ops.FS, file string, _ ...metrics.Row) (int, error) {
-		return s.supersedeEffects(fsys, file, c.r.Role, effects)
+		return s.supersedeEffects(fsys, file, r.Role, effects)
 	}
 	if _, err := s.locked(supersede, env.MetricsFile(home), "swarm apply"); err != nil {
 		warn(err)

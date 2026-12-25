@@ -89,7 +89,9 @@ with the measuring half, records and fixes, no new rule:
    and its head counted no approval. The overruled review is the newest
    posted adversary review of the issue that ended before the start of
    the architect's run whose collection moved the issue to
-   `review-1-in-progress` (T33's one move). Alternatives: credit the
+   `review-1-in-progress` (T33's one move). The overrule's collection
+   supersedes that review's row, which no later adversary run would.
+   Alternatives: credit the
    architect's run with the approval (a reviewer configuration's balance
    would lose a head its review let through); a result line recorded at
    the overrule's collection (a new record; the runs already tell it).
