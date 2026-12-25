@@ -1471,7 +1471,95 @@ func writeScorecard(out io.Writer, repo string, sc reconcile.Scorecard) {
 		}
 	}
 	writeRoundsBySize(out, window, sc.Slices)
+	writePlans(out, window, sc.Plans)
+	writeByClass(out, window, sc)
 	writeScoreThroughput(out, window, sc)
+}
+
+// share is part of whole as a whole percentage, `—` for no whole.
+func share(part, whole int) string {
+	if whole <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%.0f%%", 100*float64(part)/float64(whole))
+}
+
+// writePlans writes the scorecard's Plans (docs/swarm.md section 11, The
+// scorecard; decision 204): the window's worker stops by cause, the plan
+// stops by first word with their waits by the next run's word, and the
+// architect's first plans' usage.
+func writePlans(out io.Writer, window string, p reconcile.PlanScore) {
+	fmt.Fprintf(out, "Plans, %s:\n", window)
+	causes := []string{"none"}
+	if p.Stops > 0 {
+		causes = nil
+		for _, k := range slices.Sorted(maps.Keys(p.ByCause)) {
+			causes = append(causes, fmt.Sprintf("%s %d (%s)", k, p.ByCause[k], share(p.ByCause[k], p.WorkerRuns)))
+		}
+	}
+	fmt.Fprintf(out, "  worker stops: %d of %d worker runs (%s); by cause, of the worker runs: %s\n", p.Stops, p.WorkerRuns, share(p.Stops, p.WorkerRuns), strings.Join(causes, ", "))
+	var words []string
+	for _, w := range []string{"QUESTION:", "BLOCKED:"} {
+		var waits []string
+		for _, role := range slices.Sorted(maps.Keys(p.Waits[w])) {
+			hs := p.Waits[w][role]
+			sum := 0.0
+			for _, h := range hs {
+				sum += h
+			}
+			_, m, _, _ := reconcile.Quartiles(hs)
+			waits = append(waits, fmt.Sprintf("%s %d, median %.2f h, %.1f h in all", role, len(hs), m, sum))
+		}
+		if k := p.Unanswered[w]; k > 0 {
+			waits = append(waits, fmt.Sprintf("no next run %d", k))
+		}
+		if len(waits) == 0 {
+			waits = []string{"none"}
+		}
+		words = append(words, fmt.Sprintf("%s %d (next run: %s)", w, p.ByWord[w], strings.Join(waits, "; ")))
+	}
+	fmt.Fprintf(out, "  plan stops by first word, the issue's next run after the stop's collection by its role: %s\n", strings.Join(words, "; "))
+	first := "no first plan"
+	if p.FirstPlans > 0 {
+		first = fmt.Sprintf("%d first plans; tokens median %d in, %d out%s", p.FirstPlans, reconcile.MedianInt(p.FirstIn), reconcile.MedianInt(p.FirstOut), without(p.FirstPlans-len(p.FirstIn), "usage"))
+		if len(p.FirstIn) == 0 {
+			first = fmt.Sprintf("%d first plans; tokens unreported%s", p.FirstPlans, without(p.FirstPlans, "usage"))
+		}
+	}
+	fmt.Fprintf(out, "  architect, each issue's first posted run: %s\n", first)
+}
+
+// writeByClass writes the scorecard's By class (docs/swarm.md section
+// 11, The scorecard; decision 204): the window's merged slices by their
+// issue's class, their rounds, those reaching max_rounds, each
+// reviewer's request-changes and the review input per merge.
+func writeByClass(out io.Writer, window string, sc reconcile.Scorecard) {
+	fmt.Fprintf(out, "By class, %s (the slices merged in it, each by its issue's class as it reads now; max_rounds %d):\n", window, sc.MaxRounds)
+	reviewers := []declare.Role{declare.AdversaryRole, declare.SympatheticRole}
+	for _, cs := range sc.Classes {
+		rounds := "—"
+		if cs.Reviewed > 0 {
+			rounds = fmt.Sprintf("%.2f", float64(cs.Rounds)/float64(cs.Reviewed))
+		}
+		var req, input []string
+		total := 0
+		for _, role := range reviewers {
+			r := string(role)
+			req = append(req, fmt.Sprintf("%s %d of %d (%s)", r, cs.Requests[r], cs.Reviews[r], share(cs.Requests[r], cs.Reviews[r])))
+			total += cs.ReviewInput[r]
+		}
+		perMerge := func(n int) string {
+			if cs.Merged == 0 {
+				return "—"
+			}
+			return fmt.Sprintf("%.0f", float64(n)/float64(cs.Merged))
+		}
+		for _, role := range reviewers {
+			input = append(input, fmt.Sprintf("%s %s", role, perMerge(cs.ReviewInput[string(role)])))
+		}
+		fmt.Fprintf(out, "  %s: %d merged slices, %d reviewed; review rounds %s a reviewed slice, %d reaching max_rounds (%s); request-changes of the posted reviews: %s; review input %s tokens per merge (%s)\n",
+			cs.Class, cs.Merged, cs.Reviewed, rounds, cs.AtLimit, share(cs.AtLimit, cs.Reviewed), strings.Join(req, ", "), perMerge(total), strings.Join(input, ", "))
+	}
 }
 
 // sliceLines is a slice row's size (decision 202): `lines <added>/<removed>`,

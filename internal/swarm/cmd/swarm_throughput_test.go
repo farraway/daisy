@@ -91,6 +91,26 @@ func without202(stdout string) string {
 	return strings.Join(kept, "")
 }
 
+// without204 is a scorecard's output less the Plans and By class
+// sections decision 204 added, each header and its indented lines, for
+// the tests written before it; the rest exactly as printed.
+func without204(stdout string) string {
+	var kept []string
+	skipping := false
+	for _, l := range strings.SplitAfter(stdout, "\n") {
+		switch {
+		case strings.HasPrefix(l, "Plans, "), strings.HasPrefix(l, "By class, "):
+			skipping = true
+			continue
+		case skipping && strings.HasPrefix(l, "  "):
+			continue
+		}
+		skipping = false
+		kept = append(kept, l)
+	}
+	return strings.Join(kept, "")
+}
+
 // withoutIdleLine is status's text less Throughput's `last 24 h` line
 // (decision 202), for the status tests written before it.
 func withoutIdleLine(stdout string) string {

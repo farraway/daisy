@@ -39,7 +39,10 @@ type Scorecard struct {
 	Summary                  ScoreSummary
 	Configs                  []ConfigScore
 	Roles                    []RoleScore
-	Throughput               Throughput // the window's (decision 202)
+	Throughput               Throughput   // the window's (decision 202)
+	Plans                    PlanScore    // the window's (decision 204)
+	Classes                  []ClassScore // the window's merged slices by class, Classes' order (decision 204)
+	MaxRounds                int          // max_rounds as swarm.json declares it now
 }
 
 // RoleScore is the window's runs of one role (Model ""), or of one model
@@ -159,6 +162,12 @@ type SliceScore struct {
 	Items         []FollowUpItem // the follow-up's items, in its order
 	Approvers     []string       // the reviewer runs whose approval of its head stood
 	Lines         *metrics.Lines // its merge commit's lines against base's first parent, nil when unmeasured (decision 202)
+	// Its issue's class as ClassOf reads it when the scorecard runs; its
+	// reviewer runs' posted reviews, those requesting changes (their
+	// out.md's verdict) and their tokens_in, by role (decision 204). Read
+	// for the slices merged in the window.
+	Class                          string
+	Reviews, Requests, ReviewInput map[string]int
 }
 
 // Size is the slice's lines added and removed, code, tests and prose
@@ -251,7 +260,7 @@ type scoreRecord struct {
 // s.Forge. The records and merges after until (none when it is zero)
 // are left out altogether, of the slices' rows as of the summary.
 func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
-	c := Scorecard{Since: since, Until: until, Start: since, End: s.O.Now().UTC(), Summary: ScoreSummary{Blocking: map[string]int{}}}
+	c := Scorecard{Since: since, Until: until, Start: since, End: s.O.Now().UTC(), Summary: ScoreSummary{Blocking: map[string]int{}}, Plans: newPlanScore(), MaxRounds: s.Cfg.MaxRounds}
 	after := func(t time.Time) bool { return !until.IsZero() && t.After(until) }
 	if !until.IsZero() && until.Before(c.End) {
 		c.End = until
@@ -305,7 +314,8 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 	}
 	rows := make([]SliceScore, len(merges))
 	for i, m := range merges {
-		rows[i] = SliceScore{Merge: m, Runs: map[string]int{}, Stops: map[string]int{}, Interventions: map[string]int{}, Escapes: Escapes{Reverted: m.Reverted}}
+		rows[i] = SliceScore{Merge: m, Runs: map[string]int{}, Stops: map[string]int{}, Interventions: map[string]int{}, Escapes: Escapes{Reverted: m.Reverted},
+			Reviews: map[string]int{}, Requests: map[string]int{}, ReviewInput: map[string]int{}}
 	}
 	var issues []forge.Issue // forge.repo's, open and closed, opened up to until
 	for _, state := range []forge.State{forge.Open, forge.Closed} {
@@ -326,6 +336,8 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 	ofRun := map[string]int{}           // a window's run's configuration, by its index
 	merged := map[int]map[int]bool{}    // a configuration's merged slices, by their indexes in merges
 	reviews := map[slotOf]scoreRecord{} // a slice's newest posted review of a role
+	planned := map[int]bool{}           // the issues whose first plan is read
+	var stops []planStop                // the window's worker stops with cause plan
 	for _, r := range recs {
 		if i, ok := sliceOfRecord(r, merges, byIssue[r.n]); ok {
 			rows[i].add(r)
@@ -335,9 +347,26 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 					reviews[k] = r
 				}
 			}
+			if r.Kind == metrics.SwarmRun && declare.Role(r.Role).Reviews() && !merges[i].At.Before(since) {
+				if err := s.addReview(&rows[i], r); err != nil {
+					return c, err
+				}
+			}
+		}
+		first := r.Kind == metrics.SwarmRun && r.n > 0 && declare.Role(r.Role) == declare.ArchitectRole && r.Outcome == "posted" && !planned[r.n]
+		if first {
+			planned[r.n] = true
 		}
 		if r.when.Before(since) {
 			continue
+		}
+		if first {
+			c.Plans.firstPlan(r)
+		}
+		if r.Kind == metrics.SwarmRun {
+			if st, ok := c.Plans.add(r); ok {
+				stops = append(stops, st)
+			}
 		}
 		switch r.Kind {
 		case metrics.Intervention:
@@ -423,23 +452,33 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 	}
 	slices.SortStableFunc(c.Configs, func(a, b ConfigScore) int { return order(declare.Role(a.Role)) - order(declare.Role(b.Role)) })
 	slices.SortStableFunc(c.Roles, func(a, b RoleScore) int { return order(declare.Role(a.Role)) - order(declare.Role(b.Role)) })
-	opened := map[int]time.Time{}
+	read := map[int]forge.Issue{} // a merged issue, with its comments
+	login := s.SwarmLogin
 	for i, m := range merges {
 		if m.At.Before(since) {
 			continue
 		}
 		row := rows[i]
+		is, ok := read[m.N]
+		if !ok {
+			var err error
+			if is, err = s.Forge.Issue(m.N); err != nil {
+				return c, fmt.Errorf("cannot read #%d's opening: %v", m.N, err)
+			}
+			read[m.N] = is
+			if login == "" {
+				acct, err := s.Forge.Login()
+				if err != nil {
+					return c, fmt.Errorf("cannot read the swarm's login: %v", err)
+				}
+				login = acct.Login
+			}
+		}
+		row.Class = ClassOf(is, login, s.Cfg.Trusted)
 		if j := slices.Index(byIssue[m.N], i); j > 0 {
 			row.From = merges[byIssue[m.N][j-1]].At
 		} else {
-			if _, ok := opened[m.N]; !ok {
-				is, err := s.Forge.Issue(m.N)
-				if err != nil {
-					return c, fmt.Errorf("cannot read #%d's opening: %v", m.N, err)
-				}
-				opened[m.N] = is.Created.UTC()
-			}
-			row.From, row.FromOpening = opened[m.N], true
+			row.From, row.FromOpening = is.Created.UTC(), true
 		}
 		c.Slices = append(c.Slices, row)
 		c.Summary.Merges++
@@ -464,8 +503,33 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 			}
 		}
 		tl.leadTimes(&c.Throughput, firsts)
+		c.Plans.waits(stops, tl.runs, c.End)
 	}
+	c.Classes = ByClass(c.Slices, s.Cfg.MaxRounds)
 	return c, nil
+}
+
+// addReview counts the reviewer run r in its slice's reviews (decision
+// 204): its tokens_in, and when posted, the review, and its request for
+// changes when its out.md's verdict is one (a run whose out.md is gone
+// requested none).
+func (s *Swarm) addReview(row *SliceScore, r scoreRecord) error {
+	row.ReviewInput[r.Role] += atoi(r.TokensIn)
+	if r.Outcome != "posted" {
+		return nil
+	}
+	row.Reviews[r.Role]++
+	out, err := Run{Dir: s.state().Run(r.Unit)}.Output(s.O.FS())
+	if errors.Is(err, iofs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if verdictOf(string(out)) == "request-changes" {
+		row.Requests[r.Role]++
+	}
+	return nil
 }
 
 // pauseGrace is how long after a pause a launch begun before it may

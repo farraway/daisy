@@ -2223,6 +2223,17 @@ they write.
   so `ReadOnly` lets `inspect` through beside `ps`. Section 11 (A pass,
   step 2; Stderr; `daisy swarm health`). Decision
   [203](swarm/decisions/0203-the-swarm-tells-its-silent-stops.md).
+- 2026-12-24, plans and review by class in the scorecard (the roadmap's
+  plan and review parts, their measuring half, records only): a Plans
+  section reads the window's worker stops by cause, the plan stops by
+  first word (`QUESTION:`, `BLOCKED:`) with the wait from each stop's
+  collection to its issue's next run by that run's role, and the
+  architect's first plans' tokens; a By class section the window's
+  merged slices by their issue's class, with their mean review rounds,
+  those reaching `max_rounds`, each reviewer's request-changes and the
+  review input per merge. Nothing new is recorded; no figure is held to
+  a limit. Section 11 (The scorecard). Decision
+  [204](swarm/decisions/0204-plans-and-review-by-class-in-the-scorecard.md).
 
 ## Moved from the contract, 2026-12-15
 
