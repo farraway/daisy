@@ -37,7 +37,7 @@ func without205(stdout string) string {
 
 // sectionOf is the indented lines of the scorecard's section whose
 // header starts with head, "" when there is none.
-func sectionOf(stdout, head string) string {
+func surfaceSectionOf(stdout, head string) string {
 	_, after, ok := strings.Cut(stdout, "\n"+head)
 	if !ok {
 		return ""
@@ -75,7 +75,7 @@ func TestScorecardSwarmTextByRole(t *testing.T) {
 	want := "  architect, —: runs 1; input — tokens a run, — per merge (1 run without usage); system.md and prompt.md unmeasured; calls uncounted\n" +
 		"  worker, —: runs 3; input — tokens a run, — per merge (3 runs without usage); system.md median 6000 bytes, prompt.md median 500 bytes (2 of 3 runs measured); " +
 		"swarm text median persona 400, prompt-part 100, repository-notes 2000 bytes; calls uncounted\n"
-	if got := sectionOf(a.stdout.String(), "By role, "); got != want {
+	if got := surfaceSectionOf(a.stdout.String(), "By role, "); got != want {
 		t.Errorf("By role:\n%s\nwant:\n%s", got, want)
 	}
 	if got := without205(a.stdout.String()); strings.Contains(got, "swarm text") || strings.Contains(got, "Surface, ") {
@@ -101,7 +101,7 @@ func TestScorecardVerbsUnused(t *testing.T) {
 	// Every verb that records one, less the two with a row in the window.
 	none := slices.DeleteFunc(reconcile.RecordedVerbs(), func(v string) bool { return v == "unblock" || v == "merge" })
 	want := "  verbs recorded with --type: unblock 2, merge 1; none recorded: " + strings.Join(none, ", ") + "\n"
-	if got := sectionOf(a.stdout.String(), "Surface, "); !strings.HasPrefix(got, want) {
+	if got := surfaceSectionOf(a.stdout.String(), "Surface, "); !strings.HasPrefix(got, want) {
 		t.Errorf("Surface:\n%s\nwant to start:\n%s", got, want)
 	}
 	if !strings.Contains(a.stdout.String(), "\nSurface, since 2026-11-06T09:45:00Z:\n") {
@@ -120,7 +120,7 @@ func TestScorecardRolesDeclared(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
 	}
 	want := "  roles declared: owner, architect, worker, adversary, sympathetic; built, not declared: qa\n"
-	if got := sectionOf(a.stdout.String(), "Surface, "); !strings.Contains(got, want) {
+	if got := surfaceSectionOf(a.stdout.String(), "Surface, "); !strings.Contains(got, want) {
 		t.Errorf("Surface:\n%s\nwant it to hold:\n%s", got, want)
 	}
 	a.edit(func(c *declare.Config) { c.Personas[declare.QARole] = c.Personas[declare.OwnerRole] })
@@ -128,7 +128,7 @@ func TestScorecardRolesDeclared(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
 	}
 	want = "  roles declared: owner, architect, worker, adversary, sympathetic, qa; built, not declared: none\n"
-	if got := sectionOf(a.stdout.String(), "Surface, "); !strings.Contains(got, want) {
+	if got := surfaceSectionOf(a.stdout.String(), "Surface, "); !strings.Contains(got, want) {
 		t.Errorf("QA declared, Surface:\n%s\nwant it to hold:\n%s", got, want)
 	}
 }
@@ -162,7 +162,7 @@ func TestScorecardLabelsUnused(t *testing.T) {
 		}
 	}
 	want := "  labels on the 2 issues of the window, as they stand: " + lifecycle.PlanAccepted + " 2, " + lifecycle.Blocked + " 1; on none: " + strings.Join(unused, ", ") + "\n"
-	if got := sectionOf(a.stdout.String(), "Surface, "); !strings.HasSuffix(got, want) {
+	if got := surfaceSectionOf(a.stdout.String(), "Surface, "); !strings.HasSuffix(got, want) {
 		t.Errorf("Surface:\n%s\nwant to end:\n%s", got, want)
 	}
 }
