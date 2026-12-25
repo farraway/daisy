@@ -233,18 +233,43 @@ func (u *usage) report(cost *float64, turns int) Report {
 	return rep
 }
 
-// Report reads claude's JSON result: its cost, usage and turns, and an
-// is_error result whose message names a provider fault.
+// modelUsage is one model's entry of claude's modelUsage: the whole
+// session's usage of that model, every query of it (a turn resumed by a
+// background task's notification included), its subagents' and its
+// compactions', as total_cost_usd is; input as usage's, its cache apart.
+type modelUsage struct {
+	In         int `json:"inputTokens"`
+	CacheWrite int `json:"cacheCreationInputTokens"`
+	CacheRead  int `json:"cacheReadInputTokens"`
+	Out        int `json:"outputTokens"`
+}
+
+// Report reads claude's JSON result: its cost, its usage, every model's
+// of modelUsage added (usage, which holds the last query's alone, when
+// the result has none), and its turns, and an is_error result whose
+// message names a provider fault. num_turns is the last query's: a run
+// resumed by a background task's notification counts those after it.
 func (claude) Report(stdout []byte) Report {
 	var r struct {
-		IsError bool     `json:"is_error"`
-		Result  string   `json:"result"`
-		Cost    *float64 `json:"total_cost_usd"`
-		Turns   int      `json:"num_turns"`
-		Usage   *usage   `json:"usage"`
+		IsError    bool                  `json:"is_error"`
+		Result     string                `json:"result"`
+		Cost       *float64              `json:"total_cost_usd"`
+		Turns      int                   `json:"num_turns"`
+		Usage      *usage                `json:"usage"`
+		ModelUsage map[string]modelUsage `json:"modelUsage"`
 	}
 	if json.Unmarshal(bytes.TrimSpace(stdout), &r) != nil {
 		return Report{}
+	}
+	if len(r.ModelUsage) > 0 {
+		var u usage
+		for _, m := range r.ModelUsage {
+			u.In += m.In
+			u.CacheWrite += m.CacheWrite
+			u.CacheRead += m.CacheRead
+			u.Out += m.Out
+		}
+		r.Usage = &u
 	}
 	rep := r.Usage.report(r.Cost, r.Turns)
 	if r.IsError && isFault(r.Result) {

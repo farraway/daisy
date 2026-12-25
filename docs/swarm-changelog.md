@@ -2163,6 +2163,15 @@ they write.
   amendment, which holds over the slice. Decision
   [200](swarm/decisions/0200-the-slice-is-the-runs-plan.md), amending
   [159](swarm/decisions/0159-one-folder-per-run-and-the-builder-plan.md).
+- 2026-12-25, `claude`'s usage from `modelUsage` (a live report: a
+  `claude` run's tokens about a tenth of what its reported cost paid
+  for): the adapter adds every model's `modelUsage` counts, which hold
+  the whole session, where `usage` holds its last query's alone (a run
+  resumed by a background task's notification, a subagent's model, a
+  compaction); `usage` read when there is no `modelUsage`; `num_turns`
+  still the last query's. Sections 2 (`<run>/result`'s `cost` line)
+  and 9 (the adapter table, the input). `daisy swarm metrics --reprice`
+  corrects the rows already written. Decision [201](swarm/decisions/0201-claudes-usage-from-modelusage.md).
 
 ## Moved from the contract, 2026-12-15
 
