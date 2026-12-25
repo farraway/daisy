@@ -831,32 +831,19 @@ func TestSwarmStatusPassBusy(t *testing.T) {
 }
 
 // status tells a dead apply from a busy one (section 11, status): with
-// <state>/pass left and no apply holding the swarm's lock, no lock file
-// or one naming a process gone, the State line says the apply is not
-// running, with the pass's record, whatever its age, and never "pass
-// busy"; --json gives it as apply_not_running, pass_busy null.
+// <state>/pass left and no apply having run here (no lock file), the
+// State line says the apply is not running, with the pass's record,
+// whatever its age, and never "pass busy"; --json gives it as
+// apply_not_running, pass_busy null.
 func TestSwarmStatusApplyNotRunning(t *testing.T) {
 	t.Parallel()
 	s := newStatusWS(t)
 	s.edit(func(c *declare.Config) { c.Interval = "5m" })
 	os.MkdirAll(s.state(""), 0o755)
 	want := " — apply not running (its last pass, since 2026-11-06T14:00:00Z, stopped at (7) owner batch) — "
-	for _, c := range []struct{ name, pass string }{
-		{"no lock file", "since 2026-11-06T14:00:00Z: (7) owner batch\n"},
-		{"its holder gone", "since 2026-11-06T14:00:00Z: (7) owner batch\n"},
-	} {
-		if c.name == "its holder gone" {
-			os.WriteFile(s.state("lock"), []byte(fmt.Sprintf("apply since 2026-11-06T13:00:00Z pid %d\n", deadPid(t))), 0o644)
-		}
-		os.WriteFile(s.state("pass"), []byte(c.pass), 0o644)
-		out := ""
-		if err := s.status(s.forge); err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
-		out = s.stdout.String()
-		if !strings.Contains(out, "\nState: "+s.state("")+want) || strings.Contains(out, "pass busy") {
-			t.Errorf("%s:\n%s", c.name, out)
-		}
+	os.WriteFile(s.state("pass"), []byte("since 2026-11-06T14:00:00Z: (7) owner batch\n"), 0o644)
+	if err := s.status(s.forge); err != nil || !strings.Contains(s.stdout.String(), "\nState: "+s.state("")+want) || strings.Contains(s.stdout.String(), "pass busy") {
+		t.Errorf("no lock file: %v\n%s", err, s.stdout.String())
 	}
 	s.flags = []string{"--json"}
 	if err := s.status(s.forge); err != nil || !strings.Contains(s.stdout.String(), `"apply_not_running": {`) || !strings.Contains(s.stdout.String(), `"pass_busy": null`) {
@@ -866,6 +853,35 @@ func TestSwarmStatusApplyNotRunning(t *testing.T) {
 	os.Remove(s.state("pass"))
 	if err := s.status(s.forge); err != nil || strings.Contains(s.stdout.String(), "apply not running") {
 		t.Errorf("no pass record: %v\n%s", err, s.stdout.String())
+	}
+}
+
+// A lock naming a process gone says the apply is not running only as
+// read from the host's process namespace (kthreadd its process 2): from
+// a sandbox's or a container's own, where a live apply's pid is not
+// there either, the pass note stays busy (section 11, status).
+func TestSwarmStatusApplyHolderGone(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, second string // second is <proc>/2/comm, "" for no process 2
+		dead         bool
+	}{
+		{"the host's namespace", "kthreadd\n", true},
+		{"a namespace of its own", "zsh\n", false},
+		{"no process 2", "", false},
+	} {
+		st, proc := state.Dir(t.TempDir()), t.TempDir()
+		writeFile(t, st.Pass(), "since 2026-11-06T14:00:00Z: (7) owner batch\n")
+		writeFile(t, st.Lock(), "apply since 2026-11-06T13:00:00Z pid 4242\n")
+		os.MkdirAll(filepath.Join(proc, "self", "fd"), 0o755)
+		if c.second != "" {
+			writeFile(t, filepath.Join(proc, "2", "comm"), c.second)
+		}
+		s := reconcile.StatusState{PassBusy: &reconcile.StatusSince{Since: "2026-11-06T14:00:00Z", Reason: "(7) owner batch"}}
+		notRunning(ops.Real().FS(), proc, st, &s)
+		if (s.ApplyNotRunning != nil) != c.dead || (s.PassBusy == nil) != c.dead {
+			t.Errorf("%s: pass busy %v, apply not running %v", c.name, s.PassBusy, s.ApplyNotRunning)
+		}
 	}
 }
 

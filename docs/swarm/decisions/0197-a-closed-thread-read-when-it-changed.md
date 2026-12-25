@@ -89,13 +89,20 @@ there and the lock stale, the State line says ` — apply not running
 (its last pass, since <time>, stopped at <step>)` in place of the busy
 note, whatever the record's age; a lock held, or one whose holder
 cannot be told, leaves the busy note as it was. No new threshold: the
-lock is the existing fact for "an `apply` runs".
+lock is the existing fact for "an `apply` runs". With a lock file, the
+line is said only from the host's process namespace (process 2 is the
+kernel's `kthreadd`): a sandbox or container of its own, where a
+maintainer's session may run `status`, does not show a live `apply`'s
+pid, and would read it as dead; there the busy note stays. `--global`
+keeps its documented reading (`docs/swarm.md` section 11, Live and
+stale).
 
 **As built: the dead apply (2026-12-24).** `reconcile.PassRecord`
 (which `PassBusy` now reads through); `notRunning` in `swarm status`,
 over `applyHolds`; `StatusState.ApplyNotRunning`, `apply_not_running`.
-Tests: `TestSwarmStatusApplyNotRunning` (no lock file, and a lock
-naming a process gone: the line, never "pass busy", and in `--json`),
+Tests: `TestSwarmStatusApplyNotRunning` (no lock file: the line, never
+"pass busy", and in `--json`), `TestSwarmStatusApplyHolderGone` (a lock
+naming a process gone: the line in the host's namespace only),
 `TestSwarmStatusPassHolderUnknown` (no `<proc>/self/fd`: the busy note
 kept). `TestSwarmStatusPassBusy` now holds the lock, as the `apply`
 running the pass does; `TestSwarmStatusJSON`,

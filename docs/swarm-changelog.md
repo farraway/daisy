@@ -2100,7 +2100,8 @@ they write.
 - 2026-12-24, a dead `apply` told from a busy one: `status` shows ` —
   apply not running (its last pass, since <time>, stopped at <step>)`
   in place of ` — pass busy` when `<state>/pass` is left and no
-  `apply` holds the lock, read as `--global` reads it. Sections 2 and
+  `apply` holds the lock, read as `--global` reads it (with a lock
+  file, only from the host's process namespace). Sections 2 and
   11 (`daisy swarm status`). Decision
   [197](swarm/decisions/0197-a-closed-thread-read-when-it-changed.md).
 

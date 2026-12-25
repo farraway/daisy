@@ -498,15 +498,30 @@ func readStatus(c *Context, open opener) (*statusReport, error) {
 // swarm's lock (applyHolds, as --global reads it: stale), the pass it
 // records is no longer running, so the State line says the apply is not
 // running, with that record, in place of "pass busy". A lock held, or
-// one whose holder cannot be told (unknown), leaves the note as it was.
+// one whose holder cannot be told (unknown), leaves the note as it was;
+// so does a lock file read from a process namespace other than the
+// host's, a sandbox's or a container's, where a live apply's pid is not
+// there to find.
 func notRunning(fs ops.FS, proc string, state state.Dir, s *reconcile.StatusState) {
 	p := reconcile.PassRecord(fs, state)
 	if p == nil {
 		return
 	}
-	if word, _, _ := applyHolds(fs, proc, state); word == stale {
-		s.ApplyNotRunning, s.PassBusy = p, nil
+	if word, _, _ := applyHolds(fs, proc, state); word != stale {
+		return
 	}
+	if _, err := fs.Stat(state.Lock()); err == nil && !hostProcesses(fs, proc) {
+		return
+	}
+	s.ApplyNotRunning, s.PassBusy = p, nil
+}
+
+// hostProcesses: proc lists the host's process namespace, whose process
+// 2 is the Linux kernel's kthreadd; a namespace of its own has another
+// process there, or none.
+func hostProcesses(fs ops.FS, proc string) bool {
+	b, err := fs.ReadFile(filepath.Join(proc, "2", "comm"))
+	return err == nil && strings.TrimSpace(string(b)) == "kthreadd"
 }
 
 // openStatus is what status reads before the forge, and the forge: the
