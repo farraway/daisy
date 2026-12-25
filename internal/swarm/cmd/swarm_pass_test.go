@@ -762,3 +762,76 @@ func TestSwarmBatchReadsClosedThreadsOnlyWhenChanged(t *testing.T) {
 		}
 	}
 }
+
+// refusedListing is the forge with step (8)'s one read of the open
+// issues' pull requests refused, as a declared repository the forge
+// fails to list refuses it: PullsOf fails, each issue's Pulls(n) does not.
+type refusedListing struct{ gitForge }
+
+func (refusedListing) PullsOf([]int, []string) (map[int][]forge.Pull, error) {
+	return nil, errors.New("forge: GET /repos/acme/lib/pulls?…: 500 Internal Server Error")
+}
+
+// refusedPulls is the forge, read issue by issue (no PullsOf), with each
+// Pulls(n) refused once the pass reaches step (8), as before the one read.
+type refusedPulls struct {
+	hidePullsOf
+	step8 *bool
+}
+
+func (f refusedPulls) Issues(st forge.State, label string) ([]forge.Issue, error) {
+	if label == "swarm:gated" {
+		*f.step8 = true // the flag's list: step (8) has begun
+	}
+	return f.hidePullsOf.Issues(st, label)
+}
+
+func (f refusedPulls) Pulls(n int, openers []string) ([]forge.Pull, error) {
+	if *f.step8 {
+		return nil, errors.New("forge: GET /repos/acme/lib/pulls?…: 500 Internal Server Error")
+	}
+	return f.hidePullsOf.Pulls(n, openers)
+}
+
+// A refused read of the open issues' pull requests in step (8) is each
+// issue's warning, as each refused Pulls(n) was before the one read
+// (section 11, A pass, step 8): `⚠ #<n>: pull requests: <error>` for
+// every open issue, no block written, and the pass goes on to its end,
+// exit 0, as it does through an adapter read issue by issue.
+func TestSwarmPassListingRefusedWarnsEachIssue(t *testing.T) {
+	t.Parallel()
+	pass := func(f func(*applyWS) forge.Adapter) []string {
+		a := newApplyWS(t)
+		a.edit(func(c *declare.Config) { c.Gates.Triage = true }) // held at proposal-accepted, unlaunched
+		a.publish("gated")
+		a.openWithPulls(3)
+		a.tick()
+		if err := a.apply(f(a), "--once"); err != nil {
+			t.Fatalf("%v\n%s", err, a.stderr.String())
+		}
+		if !strings.Contains(a.stdout.String(), "Pass ") {
+			t.Errorf("the pass did not end:\n%s", a.stdout.String())
+		}
+		for n := 1; n <= 3; n++ {
+			if strings.Contains(a.issue(n).Body, "**Pull requests:**") {
+				t.Errorf("#%d's block written from a refused read:\n%s", n, a.issue(n).Body)
+			}
+		}
+		var warned []string
+		for _, l := range strings.Split(a.stderr.String(), "\n") {
+			if strings.Contains(l, ": pull requests: ") {
+				warned = append(warned, l)
+			}
+		}
+		return warned
+	}
+	once := pass(func(a *applyWS) forge.Adapter { return refusedListing{a.git()} })
+	each := pass(func(a *applyWS) forge.Adapter { return refusedPulls{hidePullsOf{a.git()}, new(bool)} })
+	var want []string
+	for n := 1; n <= 3; n++ {
+		want = append(want, fmt.Sprintf("⚠ #%d: pull requests: forge: GET /repos/acme/lib/pulls?…: 500 Internal Server Error", n))
+	}
+	if !reflect.DeepEqual(once, want) || !reflect.DeepEqual(each, want) {
+		t.Errorf("warnings through the one read:\n%q\nissue by issue:\n%q\nwant:\n%q", once, each, want)
+	}
+}

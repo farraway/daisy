@@ -132,6 +132,11 @@ adapter without `PullsOf` is byte for byte the one through it),
 issues, each answer `Pulls(n)`'s) and `TestPullsOfFallsBackToPulls`.
 Decision 173's test now finds the closed issue's pull requests in the
 pass's `PullsOf [2]` read, in place of `Pulls 2`.
+`TestSwarmPassListingRefusedWarnsEachIssue` (added with decision
+[197](0197-a-closed-thread-read-when-it-changed.md)): step (8)'s one
+read refused is `⚠ #<n>: pull requests: <error>` for each open issue,
+no block written and the pass ended, exit 0, the warnings those of an
+adapter read issue by issue whose every `Pulls(n)` is refused there.
 
 **As built: the repositories (2026-12-24).** `forge.Declarer`;
 `Declare` on the gitea adapter and the Fake, called by `Pass` after
