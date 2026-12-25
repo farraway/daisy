@@ -2119,6 +2119,20 @@ they write.
   at most 200 characters with the detail in the body, a longer title
   starting no job (7.5). Section 7.4. No decision: the limit and the
   failure's path are unchanged.
+- 2026-12-24, the Task through the instructions channel (the measured
+  baseline: the `codex` worker re-read its `system.md` about five times
+  a run): `codex` is given `system.md`'s text in `-c
+  developer_instructions=<TOML string>`, `grok` in `--rules=<text>`,
+  each prompt line naming `prompt.md` alone; `claude` unchanged. A text
+  no argv word can carry (over Linux's one-word limit, a NUL for
+  `grok`, not UTF-8) falls back to the old line, the result recording
+  `delivery file`; the file is still written and the record reads it;
+  `<run>/argv` records the carried word as a mention of the file.
+  Sections 2 (`<run>/argv`, `<run>/result`), 7.3 (The prompt files),
+  9 (the adapter table, `Command`, how each CLI receives the files) and
+  the tests' opt-in checks. Decision
+  [198](swarm/decisions/0198-the-task-through-the-instructions-channel.md),
+  amending section 9's reason for naming both files.
 
 ## Moved from the contract, 2026-12-15
 

@@ -46,14 +46,18 @@ func TestRealGrokTakesTheArgv(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	argv := Providers["xai"].Adapter.Command(model, "high", w, filepath.Join(w, "io/system.md"), filepath.Join(w, "io/prompt.md"),
-		[]string{filepath.Join(w, "resources/docs"), t.TempDir()})
+	text, err := os.ReadFile(filepath.Join(w, "io/system.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	argv := Providers["xai"].Adapter.Command(model, "high", w, filepath.Join(w, "io/system.md"), string(text), filepath.Join(w, "io/prompt.md"),
+		[]string{filepath.Join(w, "resources/docs"), t.TempDir()}).Words
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = w
 	cmd.Env = append(os.Environ(), "GROK_HOME="+home)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
+	err = cmd.Run()
 	if err != nil || strings.Contains(stderr.String(), "Couldn't create session") {
 		t.Fatalf("grok %q: %v\nstdout:\n%s\nstderr:\n%s", argv[1:], err, stdout.String(), stderr.String())
 	}

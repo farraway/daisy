@@ -20,7 +20,7 @@ import (
 func Persona(argv []string) (name, model, effort string, ok bool) {
 	const m, e = "\x00model", "\x00effort"
 	for _, name := range slices.Sorted(maps.Keys(Providers)) {
-		words := Providers[name].Adapter.Command(m, e, "", "", "", nil)
+		words := Providers[name].Adapter.Command(m, e, "", "", "", "", nil).Words
 		last := 0
 		for j, w := range words {
 			if strings.Contains(w, "\x00") {
