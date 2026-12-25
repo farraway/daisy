@@ -8773,7 +8773,7 @@ and are not read. Tests: `TestHealthApplyNotRunning`,
 | Field | Value |
 |---|---|
 | Usage | `daisy swarm metrics --backfill \| --reprice [--dry-run] \| --scorecard [--since <time>] [--until <time>]`; none of the three actions or more than one, `--dry-run` without `--reprice`, `--since` or `--until` without `--scorecard`, or `--until` before `--since` (`--until <value> is before --since <value>: the window would hold nothing`, before anything is read), usage (exit 2) |
-| Reads | `swarm.json`'s forge fields (to name `<state>`) and its personas; `<state>/home`, the registry, `<run>/result`, `<run>/argv` and `<run>/io/system.md` (both), `<run>/stdout` (`--reprice`, and `--backfill` for a run with no `calls` line), `<run>/io/prompt.md` (`--backfill`, for a run with no `context` lines), a reviewer's `<run>/io/out.md` (both) and a stopped run's (`--backfill`, its cause), the home's metrics CSV; a worker's range in its mirror (`git diff --numstat`); no secret, no forge call, no Docker. `--scorecard`: `swarm.json`'s forge fields and `base`, `<state>/home`, the registry, the home's metrics CSV, each worker run's `<run>/result` (its `branch` and `pushed` lines), each such repository's mirror's `base` (`git log --first-parent --merges`, the reverts' `git log`) and its `FETCH_HEAD`'s time, as `status`'s reverted line reads them; each worker run's `created pull` line, each declared repository's mirror's first-parent log of `base` (the hand fixes, 7.11, The balance), each reviewer run's `<run>/result` (its `start` line) and `<run>/io/out.md` (its verdict and `[blocking]` lines), each window run's `<run>/result` (its `context` and `calls` lines, By role); every run's `<run>/result` (its `started` line, Plans' waits, and Throughput); `<state>/env` (the token) and the forge's `Issue(n)` for each issue with a slice merged in the window (its opening, and its class, By class), `Login()` once when there is one (the account class statements are read against), and `Issues(<state>, "")`, open and closed (the escapes filed and the follow-ups); no Docker |
+| Reads | `swarm.json`'s forge fields (to name `<state>`) and its personas; `<state>/home`, the registry, `<run>/result`, `<run>/argv` and `<run>/io/system.md` (both), `<run>/stdout` (`--reprice`, and `--backfill` for a run with no `calls` line), `<run>/io/prompt.md` (`--backfill`, for a run with no `context` lines), a reviewer's `<run>/io/out.md` (both) and a stopped run's (`--backfill`, its cause), the home's metrics CSV; a worker's range in its mirror (`git diff --numstat`); no secret, no forge call, no Docker. `--scorecard`: `swarm.json`'s forge fields and `base`, `<state>/home`, the registry, the home's metrics CSV, each worker run's `<run>/result` (its `branch` and `pushed` lines), each such repository's mirror's `base` (`git log --first-parent --merges`, the reverts' `git log`) and its `FETCH_HEAD`'s time, as `status`'s reverted line reads them; each worker run's `created pull` line, each declared repository's mirror's first-parent log of `base` (the hand fixes, 7.11, The balance), each reviewer run's `<run>/result` (its `start` line) and `<run>/io/out.md` (its verdict and `[blocking]` lines), each window run's `<run>/result` (its `context` and `calls` lines, By role); every run's `<run>/result` (its `started` line, Plans' waits, and Throughput); `swarm.json`'s personas (Surface); `<state>/env` (the token) and the forge's `Issue(n)` for each issue with a slice merged in the window (its opening, and its class, By class), `Login()` once when there is one (the account class statements are read against), and `Issues(<state>, "")`, open and closed (the escapes filed and the follow-ups); no Docker |
 | Writes | the metrics CSV of the home `<state>/home` names (section 2): `--backfill`, a `swarm-run` row for each collected run (its `result` holding `collected`) the CSV holds no row of, in the order of their times, in one rewrite, then, in a second, a row superseding each earlier review's whose effect a backfilled review decides (below), and, before either, to each collected run's `<run>/result` without them, its `context` lines and its `calls` line (7.6, The input's size; none for a run whose launch failed), appended; `--reprice`, in one rewrite, a row superseding the row of each collected run the CSV holds whose output, or for a reviewer the runs' effect, or its kept `system.md`'s configuration, now reads otherwise (below), in the order of the runs' names; `--dry-run` and `--scorecard`, nothing; no journal line |
 | Stdout | `✓ Backfilled <w> rows into <file> (<c> runs collected, <h> with its row already)`, then `; <e> earlier reviews' rows superseded with their review_effect` when it superseded any, then `; <m> runs' results given their context lines, <k> their calls line` when it gave any; `✓ Repriced <w> rows into <file> (<c> runs collected, <h> with a row: <k> current, <u> with no usage to read)` (`<k>` the rows left as they are whose usage was read); with `--dry-run`, a line per row it would write, `  <run> <provider> <model>: tokens_in <a> → <b>, tokens_cached <a> → <b>, tokens_total <a> → <b>, cost_estimated <a> → <b>` (`—` for empty), a reviewer's ending `, review_effect <a> → <b>`, and a row whose `config_hash` changes then `, config_hash <a> → <b>`, then `Would reprice <w> rows in <file> (…); nothing written`; `--scorecard`, The scorecard (below) |
 | Stderr | `⚠ #<n> worker run <k>: lines not counted: <reason>`; `⚠ #<n> <role> run <k>: cause left empty: …` (7.6, The run's record); `⚠ #<n> <role> run <k>: no row: its result has no end line or started line to date it`; `--scorecard`, a warning of the secrets file (section 3) |
@@ -8915,10 +8915,14 @@ By configuration, since <time> until <time>:
   <role> <provider> <model> <effort>, config <hash>: runs <r>; tokens <u> uncached, <c> cached, <o> out[ (<k> runs without usage)]; estimated $<e> at list price[ (<k> runs without an estimate)]; stops <s>[; review effect <f> (<k> of <r> runs known); merged heads approved <a>, escaped <e>; follow-up items raised <f>, <p> proved real][; lines median <a>/<r> over <k> merged slices[ (<u> unmeasured)]]
   …        (or:   no run)
 By role, since <time> until <time>:
-  <role>, <model>: runs <r>; input <i/r> tokens a run, <i/m> per merge[ (<k> runs without usage)]; system.md median <s> bytes, prompt.md median <p> bytes (<n> of <r> runs measured); calls median <c> (<n> of <r> runs counted)
+  <role>, <model>: runs <r>; input <i/r> tokens a run, <i/m> per merge[ (<k> runs without usage)]; system.md median <s> bytes, prompt.md median <p> bytes (<n> of <r> runs measured); swarm text median persona <a>, prompt-part <b>, repository-notes <c> bytes; calls median <c> (<n> of <r> runs counted)
   <role>: <the same figures>        (a role whose runs ran on more than one model)
     <model>: <the same figures>
   …        (or:   no run)
+Surface, since <time> until <time>:
+  verbs recorded: <verb> <k>, …; none recorded: <verb>, …
+  roles declared: <role>, …; built, not declared: <role>, …
+  labels on the <k> issues of the window, as they stand: <label> <k>, …; on none: <label>, …
 Rounds by slice size, since <time> until <time> (lines added and removed; <k> of <m> merged slices measured):
   quartile <q>, <lo>–<hi> lines: <n> slices, review rounds <r> a slice, <o> merged in one round (<p>%)
   …        (or:   no slice measured)
@@ -9064,7 +9068,36 @@ and the median of the `calls` lines, likewise (`calls uncounted` with
 none: a `claude` or `grok` run counts no call). The role's input per
 merge is what the roadmap's input per merged pull request splits into,
 so a change to one role's input reads in its own line between two
-windows. No figure is held to a limit.
+windows. **swarm text** (decision
+[205](swarm/decisions/0205-ledger-readings-in-the-scorecard.md)) is
+the part of system.md that is the swarm's own text, not Daisy's: the
+median bytes of the `context persona`, `context prompt-part` and
+`context repository-notes` lines (the persona, its prompt parts and the
+repositories' notes, each a block as 7.6, The input's size, names it)
+over the same measured runs, a run whose input held no such block
+counted at 0 (a persona with no prompt part); left out with no run
+measured. A prune of the swarm's text reads here between two windows.
+No figure is held to a limit.
+
+**Surface** (decision
+[205](swarm/decisions/0205-ledger-readings-in-the-scorecard.md)) reads
+the surface the maintainer uses against the one built, its heading
+naming the window as the summary's does. **verbs recorded**: the
+window's intervention records (The interventions' record, below) by the
+verb that made them, their `outcome`, the most first and a tie by name;
+**none recorded**: each verb that records one (the cli's rows taking
+`--type`: the maintainer's verbs, `restart` and `intervene`) with no
+record in the window, in section 11's order (a verb run without
+`--type` records nothing, so it reads as unused here). **roles
+declared**: swarm.json's `personas` as it is when the scorecard runs,
+against every role built, in their order (`none` for none). **labels**:
+the window's issues, each opened in it or with a record in it, read
+from the `Issues` the scorecard reads already, and the eighteen labels
+(section 5) they carry as the forge holds them now, issues per label,
+the most first, then those none carries, in section 5's order: a stage
+label an issue has moved past is not counted, so the line reads which
+labels issues stand at, not every one they passed through. No figure is
+held to a limit, and none is a warning.
 
 **Rounds by slice size** (decision
 [202](swarm/decisions/0202-throughput-measured-from-the-records.md))

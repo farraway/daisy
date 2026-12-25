@@ -43,6 +43,7 @@ type Scorecard struct {
 	Plans                    PlanScore    // the window's (decision 204)
 	Classes                  []ClassScore // the window's merged slices by class, Classes' order (decision 204)
 	MaxRounds                int          // max_rounds as swarm.json declares it now
+	Surface                  Surface      // the window's (decision 205)
 }
 
 // RoleScore is the window's runs of one role (Model ""), or of one model
@@ -51,13 +52,15 @@ type Scorecard struct {
 // runs that report usage; each measured run's system.md and prompt.md
 // bytes (its result's context lines, Result.Context); each counted
 // run's tool calls (its calls line); and a role's runs by model, in the
-// order of their first run.
+// order of their first run. Text is each measured run's bytes of the
+// swarm's own text, a slice per SwarmTextBlocks block (decision 205).
 type RoleScore struct {
 	Role, Model      string
 	Runs             int
 	Input, WithUsage int
 	System, Prompt   []int
 	Calls            []int
+	Text             [][]int
 	Models           []RoleScore
 }
 
@@ -76,6 +79,7 @@ func (rs *RoleScore) add(r metrics.Row, res Result) {
 	if _, bytes, ok := res.Context(); ok {
 		rs.System = append(rs.System, bytes["system"])
 		rs.Prompt = append(rs.Prompt, bytes["prompt"])
+		rs.addText(bytes)
 	}
 	if n, ok := res.Calls(); ok {
 		rs.Calls = append(rs.Calls, n)
@@ -506,6 +510,7 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 		c.Plans.waits(stops, tl.runs, c.End)
 	}
 	c.Classes = ByClass(c.Slices, s.Cfg.MaxRounds)
+	c.Surface = s.surface(recs, issues, since)
 	return c, nil
 }
 

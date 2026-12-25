@@ -65,3 +65,25 @@ func TestMaintainerVerbsAreTheTables(t *testing.T) {
 		}
 	}
 }
+
+// The verbs that record an intervention, reconcile.RecordedVerbs, which
+// the scorecard's Surface lists unused (decision 205), are exactly the
+// rows taking --type, in this table's order or any other.
+func TestRecordedVerbsAreTheTablesTyped(t *testing.T) {
+	t.Parallel()
+	var rows []string
+	for _, cmd := range table {
+		if slices.Contains(cmd.Values, "--type") {
+			rows = append(rows, cmd.Name)
+		}
+	}
+	var verbs []string
+	for _, v := range reconcile.RecordedVerbs() {
+		verbs = append(verbs, "swarm "+v)
+	}
+	slices.Sort(rows)
+	slices.Sort(verbs)
+	if !slices.Equal(rows, verbs) {
+		t.Fatalf("rows taking --type %q, the verbs recording an intervention %q", rows, verbs)
+	}
+}

@@ -73,11 +73,12 @@ var sizeClause = regexp.MustCompile(`; lines (?:[0-9]+/[0-9]+|unmeasured|median 
 // without202 is a scorecard's output less what decision 202 added, for
 // the tests written before it: the size clauses (sizeClause) and the
 // Rounds by slice size and Throughput sections, each header and its
-// indented lines; the rest exactly as printed.
+// indented lines, after what decision 205 added (without205); the rest
+// exactly as printed.
 func without202(stdout string) string {
 	var kept []string
 	skipping := false
-	for _, l := range strings.SplitAfter(sizeClause.ReplaceAllString(stdout, ""), "\n") {
+	for _, l := range strings.SplitAfter(sizeClause.ReplaceAllString(without205(stdout), ""), "\n") {
 		switch {
 		case strings.HasPrefix(l, "Rounds by slice size, "), strings.HasPrefix(l, "Throughput, "):
 			skipping = true

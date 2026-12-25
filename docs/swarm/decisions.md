@@ -210,3 +210,4 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 202 | [Throughput measured from the records](decisions/0202-throughput-measured-from-the-records.md) | in force |
 | 203 | [The swarm tells its silent stops: health, stray containers, one hold released](decisions/0203-the-swarm-tells-its-silent-stops.md) | in force; amends [194](decisions/0194-the-platform-divided-by-max-members.md) (`--global` read from a sandbox) and [197](decisions/0197-a-closed-thread-read-when-it-changed.md) (its guard on `--global` too) |
 | 204 | [Plans and review by class in the scorecard](decisions/0204-plans-and-review-by-class-in-the-scorecard.md) | in force |
+| 205 | [Ledger readings in the scorecard](decisions/0205-ledger-readings-in-the-scorecard.md) | in force |

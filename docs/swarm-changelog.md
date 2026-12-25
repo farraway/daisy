@@ -2249,6 +2249,16 @@ they write.
   diagram draws T33 (sections 5, 7.4); decisions 15, 63, 144, 158, 159
   and 168 read their built amendments as history. Decision
   [204](swarm/decisions/0204-plans-and-review-by-class-in-the-scorecard.md).
+- 2026-12-25, ledger readings in the scorecard (the roadmap's rules
+  ledger, its reading half, records only): By role adds the median
+  bytes of the swarm's own text each role's measured runs read (the
+  persona, the prompt parts, the repositories' notes, from the runs'
+  `context` lines), and a Surface section reads the verbs recorded and
+  those that record an intervention with none in the window, the roles
+  declared against those built, and the swarm's labels the window's
+  issues carry against the eighteen. No figure is held to a threshold
+  or warns. Section 11 (The scorecard). Decision
+  [205](swarm/decisions/0205-ledger-readings-in-the-scorecard.md).
 
 ## Moved from the contract, 2026-12-15
 

@@ -1470,6 +1470,7 @@ func writeScorecard(out io.Writer, repo string, sc reconcile.Scorecard) {
 			fmt.Fprintf(out, "    %s: %s\n", dash(m.Model), roleFigures(m, sm.Merges))
 		}
 	}
+	writeSurface(out, window, sc.Surface)
 	writeRoundsBySize(out, window, sc.Slices)
 	writePlans(out, window, sc.Plans)
 	writeByClass(out, window, sc)
@@ -1704,7 +1705,7 @@ func roleFigures(rs reconcile.RoleScore, merges int) string {
 	if n := len(rs.Calls); n > 0 {
 		calls = fmt.Sprintf("calls median %d (%d of %d runs counted)", reconcile.MedianInt(rs.Calls), n, rs.Runs)
 	}
-	return fmt.Sprintf("runs %d; input %s tokens a run, %s per merge%s; %s; %s", rs.Runs, perRun, perMerge, without(rs.Runs-rs.WithUsage, "usage"), sizes, calls)
+	return fmt.Sprintf("runs %d; input %s tokens a run, %s per merge%s; %s%s; %s", rs.Runs, perRun, perMerge, without(rs.Runs-rs.WithUsage, "usage"), sizes, swarmTextFigures(rs), calls)
 }
 
 // blockingKinds is the window's blocking findings, `<kind> <k>, …` in
