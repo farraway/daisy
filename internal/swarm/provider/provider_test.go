@@ -123,6 +123,15 @@ func TestReport(t *testing.T) {
 `, Report{}},
 		{"grok success that mentions a login", "xai", `{"text":"Fixed the login form.","stopReason":"end_turn","num_turns":1,"usage":{"input_tokens":1,"output_tokens":2}}`,
 			Report{Known: true, InTokens: 1, CachedKnown: true, OutTokens: 2, Turns: 1}},
+		// A fault is read from the CLI's error alone: the member's reply
+		// and its commands' output quoting xAI's refusal are no fault.
+		{"claude success that quotes resource-exhausted", "anthropic", `{"type":"result","is_error":false,"result":"The test printed resource-exhausted."}`,
+			Report{}},
+		{"codex output that quotes resource-exhausted", "openai", `{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"resource-exhausted"}}
+{"type":"item.completed","item":{"type":"agent_message","text":"The test printed resource-exhausted."}}
+`, Report{}},
+		{"grok success that quotes resource-exhausted", "xai", `{"text":"The test printed resource-exhausted.","stopReason":"end_turn"}`,
+			Report{}},
 		{"grok no JSON", "xai", "Error: something\n", Report{}},
 	} {
 		if got := Providers[tc.provider].Adapter.Report([]byte(tc.stdout)); got != tc.want {
