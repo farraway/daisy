@@ -741,11 +741,24 @@ type slotOf struct {
 }
 
 // approvers fills each merged slice's Approvers from reviews, its newest
-// posted review of each reviewer role: the run, when its out.md approves
-// and its `start` line is the head merged (a run whose files are gone
-// approved nothing).
+// posted review of each reviewer role: the run, when its out.md approves,
+// or its request for changes stands as its approval would, overruled at
+// the round limit (overruledReviews), and its `start` line is the head merged (a
+// run whose files are gone approved nothing).
 func (s *Swarm) approvers(rows []SliceScore, reviews map[slotOf]scoreRecord) error {
 	fs := s.O.FS()
+	runs, err := Runs(fs, s.state())
+	if err != nil {
+		return err
+	}
+	issues := map[int]bool{}
+	for k := range reviews {
+		issues[rows[k.i].N] = true
+	}
+	over, err := overruledReviews(fs, slices.DeleteFunc(runs, func(o Run) bool { return !issues[o.N] }))
+	if err != nil {
+		return err
+	}
 	for k, r := range reviews {
 		i := k.i
 		run := Run{Dir: s.state().Run(r.Unit), N: r.n, K: runNumber(r.Unit), Role: declare.Role(r.Role)}
@@ -757,7 +770,7 @@ func (s *Swarm) approvers(rows []SliceScore, reviews map[slotOf]scoreRecord) err
 		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 			return err
 		}
-		if verdictOf(string(out)) == "approve" && res.Start() == rows[i].Head {
+		if (verdictOf(string(out)) == "approve" || over[r.Unit]) && res.Start() == rows[i].Head {
 			rows[i].Approvers = append(rows[i].Approvers, r.Unit)
 		}
 	}

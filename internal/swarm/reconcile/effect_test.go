@@ -86,3 +86,52 @@ func TestReviewEffects(t *testing.T) {
 		t.Errorf("being collected, stale: %+v, %v", effects, err)
 	}
 }
+
+// The claim (section 7.11, The round limit; T33): an adversary's request
+// for changes that the architect's OVERRULED: judged, the newest posted
+// adversary review of the issue ended before the architect's run that
+// moved the issue to review-1-in-progress started, reads as the approval
+// it stands as: its effect 0, and the review before it, on another head,
+// credited its findings. Another issue's overrule, and an architect run
+// that moved its issue elsewhere, overrule nothing.
+func TestEffectCountsAnOverruledApproval(t *testing.T) {
+	s := &Swarm{O: ops.Real(), Local: t.TempDir(), Cfg: declare.Config{Forge: declare.Forge{Kind: "gitea", API: "https://forge.example.net/api/v1", Repo: "acme/swarm-app"}}}
+	rc := func(n int) string {
+		return "VERDICT: request-changes\n\n" + strings.Repeat("[blocking] main.go:1 wrong.\n", n)
+	}
+	write := func(run, result, out string) {
+		dir := filepath.Join(string(s.state()), "runs", run)
+		os.MkdirAll(filepath.Join(dir, "io"), 0o755)
+		os.WriteFile(filepath.Join(dir, "result"), []byte(result), 0o644)
+		os.WriteFile(filepath.Join(dir, "io", "out.md"), []byte(out), 0o644)
+	}
+	review := func(round, head, end string) string {
+		return "start " + head + "\nround " + round + "\nstarted 2026-11-16T09:00:00Z\nexited 0 2026-11-16T" + end + ":00Z\nposted review\noutcome posted\ncollected\n"
+	}
+	architect := func(start, from, to string) string {
+		return "started 2026-11-16T" + start + ":00Z\nexited 0 2026-11-16T" + start + ":30Z\nrelabelled " + from + " " + to + "\noutcome posted\ncollected\n"
+	}
+	h1, h2 := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	write("5-adversary-1", review("1", h1, "10:00"), rc(2))
+	write("5-adversary-2", review("2", h2, "11:00"), rc(1))
+	write("5-architect-1", architect("11:30", "swarm:plan-0-posted", "swarm:review-1-in-progress"), "OVERRULED: none qualifies.\n")
+	write("6-adversary-1", review("1", h1, "10:00"), rc(1))
+	write("6-architect-1", architect("10:30", "swarm:plan-0-posted", "swarm:plan-1-accepted"), "## Research\n")
+	write("7-architect-1", architect("10:30", "swarm:plan-0-posted", "swarm:review-1-in-progress"), "OVERRULED: none qualifies.\n")
+	got := map[string]string{}
+	for _, r := range []Run{{N: 5, K: 1, Role: "adversary"}, {N: 6, K: 1, Role: "adversary"}} {
+		effects, err := s.reviewEffects(r, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range effects {
+			got[e.run] = e.effect
+		}
+	}
+	want := map[string]string{"5-adversary-1": "2", "5-adversary-2": "0", "6-adversary-1": ""}
+	for run, w := range want {
+		if got[run] != w {
+			t.Errorf("%s: effect %q, want %q (all: %v)", run, got[run], w, got)
+		}
+	}
+}

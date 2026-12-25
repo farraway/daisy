@@ -2234,6 +2234,20 @@ they write.
   review input per merge. Nothing new is recorded; no figure is held to
   a limit. Section 11 (The scorecard). Decision
   [204](swarm/decisions/0204-plans-and-review-by-class-in-the-scorecard.md).
+- 2026-12-24, the review work's deferred defects swept (no new rule): an
+  adversary's request for changes the architect overruled reads as the
+  approval it stands as in a review's `review_effect` and the
+  scorecard's approval that stood (section 7.6, section 11); the merge step and `swarm merge` file
+  the last slice's follow-up before the close, a failure leaving the
+  issue approved for the next pass or `merge again` (section 5, section
+  12); a collection retried after its `CreatePull` writes the `created
+  pull` line (section 2); the architect's `# Output` names `OVERRULED:`,
+  the round limit's first note reads `The architect judges the last
+  round's blocking findings, then overrules them or revises the plan.`
+  (a note in the old words still hands the issue on), section 5's
+  diagram draws T33 (sections 5, 7.4); decisions 15, 63, 144, 158, 159
+  and 168 read their built amendments as history. Decision
+  [204](swarm/decisions/0204-plans-and-review-by-class-in-the-scorecard.md).
 
 ## Moved from the contract, 2026-12-15
 

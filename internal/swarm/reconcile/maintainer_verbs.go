@@ -186,15 +186,20 @@ func (m Maintainer) Merge(n int) (string, error) {
 				return err
 			}
 		}
+		fu := &followUpsFiler{Outputs: outputs}
 		if s < S {
 			err = v.relabel("T13", lifecycle.ReviewApproved, lifecycle.PlanAccepted)
+		} else if err = fileMerged(v.f, owner(v.cfg), n, openers(v.swarm, v.cfg.Trusted), v.swarm, fu, v.out); err != nil {
+			// Filed before the close: no pass reads a closed issue, so a
+			// follow-up not filed then would be lost (section 7.11, rule 6).
+			return fmt.Errorf("Error: swarm: #%d: pull %s#%d is merged, but its follow-up could not be filed: %v; the issue stays at %s so that nothing is lost: run merge again", n, cur.Repo, cur.Number, err, lifecycle.ReviewApproved)
 		} else {
 			err = v.close(lifecycle.ReviewApproved, lifecycle.Done, " (last slice merged)")
 		}
 		if err != nil {
 			return err
 		}
-		v.listPulls(outputs)
+		v.listPulls(fu)
 		return nil
 	})
 }
@@ -276,10 +281,11 @@ func (m *maintainer) mergeChecked(cur forge.Pull, head string, state state.Dir) 
 // listPulls is the issue's pull requests listed in its body after the
 // verb's merge (listPulls), as a pass lists them, the merged one's
 // follow-up filed first (docs/swarm.md section 7.11, Follow-ups), under
-// the maintainer's token, since no pass reads the issue the verb closes;
-// a failure is a warning, the merge being made.
-func (m *maintainer) listPulls(outputs runOutputs) {
-	if err := listPulls(m.f, owner(m.cfg), m.is, openers(m.swarm, m.cfg.Trusted), m.swarm, &followUpsFiler{Outputs: outputs}, m.out); err != nil {
+// the maintainer's token, with fu, which filed it already before a close
+// (fileMerged), since no pass reads the issue the verb closes; a failure
+// is a warning, the merge being made.
+func (m *maintainer) listPulls(fu *followUpsFiler) {
+	if err := listPulls(m.f, owner(m.cfg), m.is, openers(m.swarm, m.cfg.Trusted), m.swarm, fu, m.out); err != nil {
 		fmt.Fprintf(m.Err, "⚠ #%d: pull requests: %v\n", m.n, err)
 	}
 }

@@ -163,7 +163,7 @@ func TestSwarmApplyRoundLimit(t *testing.T) {
 			if head := a.pulls(1)[0].HeadSHA; archHead != head {
 				t.Fatalf("the architect's swarm/1-1 is %q, app#1's head %q:\n%s", archHead, head, a.result("1-architect-2"))
 			}
-			first := mark("reconciler", 1) + "Review round 1 of 1 on [acme/app#1](https://forge.example.net/acme/app/pulls/1) requested changes (was swarm:review-1-in-progress). The architect revises the plan from the reviews."
+			first := mark("reconciler", 1) + "Review round 1 of 1 on [acme/app#1](https://forge.example.net/acme/app/pulls/1) requested changes (was swarm:review-1-in-progress). The architect judges the last round's blocking findings, then overrules them or revises the plan."
 			if b := a.bodies(1); len(b) != 3 || b[1] != first || !strings.HasPrefix(b[2], mark("architect", 2)) {
 				t.Fatalf("T11, first time: %q", b)
 			}

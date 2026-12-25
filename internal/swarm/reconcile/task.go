@@ -86,6 +86,7 @@ var roleOutputs = map[declare.Role]string{
 		"- `STANDS: <why>`, only when the Task asks you to revise an accepted plan or confirm it and its remaining slices stand;\n" +
 		"- `ANSWER: <your answer>`, or `QUESTION: <the question>` restated for the owner when the plan, the thread and the resources do not settle it: on a member's question, one of the two, or `AMENDMENT:` below, is the required first line;\n" +
 		"- `AMENDMENT: <the correction>`, on a member's question in place of `ANSWER:` when your answer changes the plan, and on the maintainer's amendment request, as the Task asks;\n" +
+		"- `OVERRULED: <why, finding by finding>`, only when the Task asks you to judge a pull request's last round at the review round limit and no blocking finding qualifies;\n" +
 		"- `BLOCKED: <your question>`, only when you cannot do the Task without an answer from the maintainer.",
 	declare.WorkerRole: "Your output is your report, which Daisy posts as the pull request's description or as your comment on it. Its first line is one of these only in the case the Task names for it, alone on its line, and none is required:\n\n" +
 		"- `NO CHANGE: <why>`, only when you answer a pull request's thread and no point needs a change to the code;\n" +

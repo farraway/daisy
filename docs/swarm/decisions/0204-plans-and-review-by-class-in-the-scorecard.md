@@ -78,4 +78,49 @@ and after, from the swarm's own records.
 baseline's figures reproduce within the window-edge and definition
 differences choices 3–5 name; the comparison is in the step's record.
 
-Section 11 (The scorecard).
+**The sweep of the review work's deferred defects (2026-12-24).** Built
+with the measuring half, records and fixes, no new rule:
+
+8. **An overruled request for changes is the approval it stands as, in
+   the runs' readers too.** Section 7.11 already reads the adversary's
+   request for changes the architect overruled at the round limit as
+   its approval wherever Daisy reads the pair from the forge; a review's
+   `review_effect` and the scorecard's approval that stood, read from
+   the runs, did not, so the overruled review's effect stayed unknown
+   and its head counted no approval. The overruled review is the newest
+   posted adversary review of the issue that ended before the start of
+   the architect's run whose collection moved the issue to
+   `review-1-in-progress` (T33's one move). Alternatives: credit the
+   architect's run with the approval (a reviewer configuration's balance
+   would lose a head its review let through); a result line recorded at
+   the overrule's collection (a new record; the runs already tell it).
+9. **The last slice's follow-up is filed before the close.** No pass
+   reads a closed issue, so a follow-up the listing after the close
+   failed to file was lost, against rule 6. The merge step and `swarm
+   merge` file it first; a failure leaves the issue approved, its pull
+   request merged, for the next pass or `merge again`, which find it
+   merged and go on; the listing after the close finds it filed. The
+   listing itself, a view, stays after the close and a warning.
+   Alternatives: the whole listing before the close (every write order
+   moves, the block naming a stage the issue is leaving); a pass reading
+   recently closed issues for an unfiled follow-up (a read per pass for
+   a rare failure).
+10. **A retried collection names the pull request it created.** A
+    worker's collection retried after its `CreatePull` finds the pull
+    request its marker opens and writes the `created pull <m>` line the
+    first try did not, which the scorecard reads a slice's pull request
+    from.
+11. **Words made true.** The architect's `# Output` names `OVERRULED:`;
+    the round limit's first note says the architect judges the last
+    round, then overrules or revises (a note in the old words still
+    hands the issue on); section 5's diagram draws T33.
+
+Left for the maintainer: an `OVERRULED:` whose limit note is no longer
+the issue's newest counted entry at the collection (a maintainer's
+comment during the run) is collected as plan text, as section 7.11
+specifies ("read again at the collection"); whether the overrule then
+stands (the thread as at the launch), the run fails, or the comment
+wins with the output discarded is a choice of behaviour, not a fix.
+
+Section 11 (The scorecard); for the sweep, sections 2, 5, 7.4, 7.6,
+7.11 and 12.

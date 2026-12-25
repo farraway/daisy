@@ -492,3 +492,32 @@ func TestScorecardBlockingByKind(t *testing.T) {
 // text, would read as a citation of decisions <f> and <p>
 // (TestCodeCitesExistingSpecSections).
 func followUpTotals(f, p int) string { return fmt.Sprintf("follow-up items %d, %d proved real", f, p) }
+
+// The claim (section 7.11, The round limit; The balance): the
+// adversary's request for changes the architect overruled stands as its
+// approval would in the scorecard too: its configuration's merged heads
+// approved count the head merged.
+func TestScorecardCountsAnOverruledApproval(t *testing.T) {
+	t.Parallel()
+	a := classWS(t)
+	head := ""
+	for _, l := range strings.Split(a.result("1-worker-1"), "\n") {
+		if h, ok := strings.CutPrefix(l, "pushed "); ok {
+			head = h
+		}
+	}
+	a.runResult("1-adversary-1", "start "+head+"\nround 3\nstarted 2026-11-06T10:30:00Z\nexited 0 2026-11-06T10:40:00Z\noutcome posted\ncollected\n", requestChanges)
+	a.runResult("1-architect-1", "started 2026-11-06T10:50:00Z\nexited 0 2026-11-06T10:55:00Z\nrelabelled swarm:plan-0-posted swarm:review-1-in-progress\noutcome posted\ncollected\n", "OVERRULED: none qualifies.\n")
+	a.appendCSV(csvRow(map[string]string{"when": "2026-11-06T10:41:00Z", "step_or_run": "1-adversary-1", "role": "adversary", "provider": "xai", "model": "grok-4.7", "effort": "high", "outcome": "posted", "review_rounds": "3", "notes": "#1"}) +
+		runRow("2026-11-06T10:56:00Z", "1-architect-1", "architect", "posted", ""))
+	a.setNow("2026-11-07T00:00:00Z")
+	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	if want := "  adversary xai grok-4.7 high, config unknown: runs 1;"; !strings.Contains(a.stdout.String(), want) {
+		t.Fatalf("stdout:\n%s\nwant within: %s", a.stdout.String(), want)
+	}
+	if want := "; merged heads approved 1, escaped 0;"; !strings.Contains(a.stdout.String(), want) {
+		t.Errorf("stdout:\n%s\nwant within: %s", a.stdout.String(), want)
+	}
+}

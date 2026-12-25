@@ -86,11 +86,12 @@ func blocks(m Mark, body string) bool {
 }
 
 // handsOn is the ends of the reconciler's notes that block nothing: the
-// round limit's first, which returns the issue to the architect (T11);
+// round limit's first, which returns the issue to the architect (T11),
+// in its words before 2026-12-24 too;
 // a note on an issue the maintainer moved during the run (notBlocked),
 // which T17 left as it was; and the note that rulings changed since the
 // plan, on which the architect runs (section 6).
-var handsOn = []string{architectRevises, notBlockedTail, rulingsTail}
+var handsOn = []string{architectJudges, architectRevisesBefore, notBlockedTail, rulingsTail}
 
 // blockingNote is the newest of the reconciler's notes on is that blocked
 // it (blocks); ok is false when there is none.

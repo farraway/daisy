@@ -464,3 +464,16 @@ func TestSpecQuotesTheOutputTexts(t *testing.T) {
 		}
 	}
 }
+
+// The claim (section 7.11, The round limit; 7.4): the architect's
+// # Output names `OVERRULED:`, the first line its Task asks for at the
+// round limit's first time when no blocking finding qualifies, beside the
+// other first lines it may begin with; no other role's names it.
+func TestArchitectOutputNamesOverruled(t *testing.T) {
+	has(t, "architect's # Output", Output(declare.ArchitectRole), []string{"- `" + overruled + " <why, finding by finding>`, only when the Task asks you to judge a pull request's last round at the review round limit and no blocking finding qualifies;\n"})
+	for _, role := range declare.AllRoles {
+		if role != declare.ArchitectRole && strings.Contains(Output(role), overruled) {
+			t.Errorf("%s's # Output names %s", role, overruled)
+		}
+	}
+}

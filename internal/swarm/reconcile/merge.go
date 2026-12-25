@@ -218,6 +218,13 @@ func (s *Swarm) mergeStep(merged map[string]bool) error {
 			}
 			continue
 		}
+		// The follow-up filed before the close (fileMerged): a failure
+		// leaves the issue approved, its pull request found merged by the
+		// next pass.
+		if err := s.fileMerged(n); err != nil {
+			fmt.Fprintf(s.Err, "⚠ #%d: %v; not closed, so that the next pass files it\n", n, err)
+			continue
+		}
 		if err := s.mover().Close(at, "T15", lifecycle.ReviewApproved, is.Labels, lifecycle.Done, " (last slice merged)"); err != nil {
 			return err
 		}

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -370,5 +371,33 @@ func TestSwarmCollectionRemovesAnUnreadableDirectory(t *testing.T) {
 		t.Error(err)
 	} else if fi.Mode().Perm() != 0 {
 		t.Errorf("the directory outside the run was opened through the link: %v", fi.Mode())
+	}
+}
+
+// A worker run's collection retried after its CreatePull, the apply gone
+// before the `created pull` line: the retry finds the pull request this
+// run created (its marker, its branch) and opens no other, and writes the
+// line naming it, which the scorecard reads a slice's pull request from
+// (section 2; 7.11, The balance).
+func TestCollectRetriedAfterCreatePullRecordsIt(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.planned(oneSlice)
+	head := a.orphanWorker("exited 0 2026-11-06T15:10:00Z")
+	a.gitRunIn(a.state("git/app"), "fetch", "-q", "--no-tags", a.state("runs/1-worker-1/work"), "+refs/heads/swarm/1-1:refs/swarm-runs/1-worker-1")
+	run := a.state("runs/1-worker-1")
+	os.WriteFile(filepath.Join(run, "io", "out.md"), []byte("v1\n\nNot established: none\n"), 0o644)
+	f, _ := os.OpenFile(filepath.Join(run, "result"), os.O_APPEND|os.O_WRONLY, 0)
+	f.WriteString("fetched " + head + "\n")
+	f.Close()
+	m, err := a.forge.CreatePull("app", "swarm/1-1", "main", "acme/swarm-app#1 slice 1: Drift check", mark("worker", 1)+"v1\n\nRefs acme/swarm-app#1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.runner.Script(1, "check", runner.Canned{Stdout: "ok 1 test\n"})
+	a.pass()
+	r := a.result("1-worker-1")
+	if !strings.Contains(r, "\ncreated pull "+strconv.Itoa(m)+"\n") || strings.Count(r, "\ncreated pull ") != 1 || len(a.pulls(1)) != 1 {
+		t.Errorf("pulls %+v\n%s", a.pulls(1), r)
 	}
 }

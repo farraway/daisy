@@ -1,17 +1,19 @@
 package reconcile
 
 import (
-	"daisy/internal/swarm/declare"
 	"errors"
 	"fmt"
 	iofs "io/fs"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"time"
 
 	"daisy/internal/env"
 	"daisy/internal/metrics"
 	"daisy/internal/ops"
+	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/lifecycle"
 )
 
 // A review's effect (7.6, The run's record; decision
@@ -27,7 +29,9 @@ import (
 // that review is on the same head (the findings answered, not fixed) or
 // requests changes again; unknown while no next review is collected, or
 // when the next is of a round not after its own (a re-plan counts the
-// rounds again; another pull request starts at 1).
+// rounds again; another pull request starts at 1). An adversary's request
+// for changes the architect overruled at the round limit reads as the
+// approval it stands as (overruledReviews; section 7.11, The round limit).
 
 // runEffect is a reviewer run's review_effect, "" for unknown.
 type runEffect struct {
@@ -53,7 +57,12 @@ func (s *Swarm) reviewEffects(r Run, outcome string) ([]runEffect, error) {
 	if err != nil {
 		return nil, err
 	}
-	runs = slices.DeleteFunc(runs, func(o Run) bool { return o.N != r.N || o.Role != r.Role })
+	runs = slices.DeleteFunc(runs, func(o Run) bool { return o.N != r.N })
+	over, err := overruledReviews(fs, runs)
+	if err != nil {
+		return nil, err
+	}
+	runs = slices.DeleteFunc(runs, func(o Run) bool { return o.Role != r.Role })
 	slices.SortFunc(runs, func(a, b Run) int { return a.K - b.K })
 	rs := make([]reviewRun, len(runs))
 	for i, o := range runs {
@@ -72,7 +81,7 @@ func (s *Swarm) reviewEffects(r Run, outcome string) ([]runEffect, error) {
 		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
 			return nil, err
 		}
-		rs[i].approves = verdictOf(string(out)) == "approve"
+		rs[i].approves = verdictOf(string(out)) == "approve" || over[filepath.Base(o.Dir)]
 		rs[i].blocking = len(blockingLines(string(out)))
 		rs[i].round, _ = strconv.Atoi(res.Round())
 		rs[i].head = res.Start()
@@ -80,6 +89,53 @@ func (s *Swarm) reviewEffects(r Run, outcome string) ([]runEffect, error) {
 	out := make([]runEffect, len(runs))
 	for i, o := range runs {
 		out[i] = runEffect{filepath.Base(o.Dir), o.K, effectOf(rs[i], rs[i+1:])}
+	}
+	return out, nil
+}
+
+// overruledReviews is the adversary runs among runs whose request for changes
+// stands as its approval would, an architect's OVERRULED: at the round
+// limit having judged it (section 7.11, The round limit; T33), by their
+// directories' names: for each architect run whose collection moved its
+// issue to review-1-in-progress, the overrule's one move, the newest
+// posted adversary run of that issue that ended before it started.
+func overruledReviews(fs ops.FS, runs []Run) (map[string]bool, error) {
+	type ended struct {
+		n    int
+		end  time.Time
+		name string
+	}
+	var reviews []ended
+	var overrules []Run
+	starts := map[string]time.Time{}
+	for _, o := range runs {
+		if o.Role != declare.AdversaryRole && o.Role != declare.ArchitectRole {
+			continue
+		}
+		res, err := o.Result(fs)
+		if err != nil {
+			return nil, err
+		}
+		from, to := res.Span()
+		switch {
+		case o.Role == declare.AdversaryRole && res.Outcome() == "posted":
+			reviews = append(reviews, ended{o.N, to, filepath.Base(o.Dir)})
+		case o.Role == declare.ArchitectRole && slices.ContainsFunc(res.Relabels(), func(m [2]string) bool { return m[1] == lifecycle.ReviewInProgress }):
+			overrules = append(overrules, o)
+			starts[o.Dir] = from
+		}
+	}
+	out := map[string]bool{}
+	for _, a := range overrules {
+		newest := -1
+		for i, r := range reviews {
+			if r.n == a.N && r.end.Before(starts[a.Dir]) && (newest < 0 || r.end.After(reviews[newest].end)) {
+				newest = i
+			}
+		}
+		if newest >= 0 {
+			out[reviews[newest].name] = true
+		}
 	}
 	return out, nil
 }

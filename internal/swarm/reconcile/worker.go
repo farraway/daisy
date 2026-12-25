@@ -313,6 +313,11 @@ func (c *collection) worker(out string, pull *forge.Pull) error {
 				created, pr = true, forge.Ref{Repo: p.Repo, N: p.Number}
 			}
 		}
+		if created {
+			if err := c.createdLine(pr.N); err != nil {
+				return err
+			}
+		}
 		if !created {
 			sl := strings.TrimPrefix(branch, fmt.Sprintf("swarm/%d-", c.r.N))
 			m, err := s.Forge.CreatePull(name, branch, s.Cfg.Base, fmt.Sprintf("%s slice %s: %s", issue, sl, c.is.Title), mark+posted+"\n\nRefs "+issue)
@@ -500,6 +505,9 @@ func (c *collection) onPull(p forge.Pull, l long) error {
 		return err
 	}
 	if strings.HasPrefix(p.Body, marker(declare.WorkerRole, c.r.K)) && strings.EqualFold(p.Author, c.s.SwarmLogin) {
+		if err := c.createdLine(p.Number); err != nil {
+			return err
+		}
 		_, more, err := c.prepare(l)
 		if err != nil {
 			return err
@@ -507,6 +515,17 @@ func (c *collection) onPull(p forge.Pull, l long) error {
 		return c.continued(ref, existing, l, more)
 	}
 	return c.sayLong(ref, existing, declare.WorkerRole, l)
+}
+
+// createdLine writes the run's `created pull <m>` line for pull request m
+// of its repository, which its marker shows it created, when its result
+// has none: a collection retried after its CreatePull, the line not yet
+// written (section 2; the scorecard reads a slice's pull request from it).
+func (c *collection) createdLine(m int) error {
+	if _, ok := c.res.CreatedPull(); ok {
+		return nil
+	}
+	return c.step(keyCreatedPR.line(strconv.Itoa(m)))
 }
 
 // review is a reviewer run's steps (section 7.6): its verdict read and
@@ -605,7 +624,7 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	}
 	on := pullLink(s.owner(), pull)
 	unlinked := unlinkedPull(pull)
-	first := fmt.Sprintf("Review round %d of %d on %s requested changes (was %s). "+architectRevises, rounds, s.Cfg.MaxRounds, on, lifecycle.ReviewInProgress)
+	first := fmt.Sprintf("Review round %d of %d on %s requested changes (was %s). "+architectJudges, rounds, s.Cfg.MaxRounds, on, lifecycle.ReviewInProgress)
 	second := fmt.Sprintf("Review round %d of %d on %s "+roundLimitAgain+" (at %s). Relabel the issue %s for one more fix round or %s to re-plan, then remove %s.",
 		rounds, s.Cfg.MaxRounds, on, lifecycle.ReviewInProgress, lifecycle.ChangesRequested, lifecycle.PlanPosted, lifecycle.Blocked) + s.mention()
 	own := []string{marker(reconciler, c.r.K) + first, marker(reconciler, c.r.K) + second}
@@ -646,9 +665,15 @@ func (c *collection) review(out string, pull forge.Pull, pulls []forge.Pull) err
 	return c.end("posted")
 }
 
-// architectRevises ends the round limit's first note (T11), the one
-// reconciler note that does not block the issue.
-const architectRevises = "The architect revises the plan from the reviews."
+// architectJudges ends the round limit's first note (T11), the one
+// reconciler note that does not block the issue: the architect judges the
+// last round, then overrules its blocking findings or revises the plan
+// (section 7.11, The round limit); architectRevisesBefore is its end in
+// a note posted before 2026-12-24.
+const (
+	architectJudges        = "The architect judges the last round's blocking findings, then overrules them or revises the plan."
+	architectRevisesBefore = "The architect revises the plan from the reviews."
+)
 
 // AtTheLimitsFirst: the newest counted entry of issue is's thread is the
 // round limit's first note on pull request p (T11), which the architect

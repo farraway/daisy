@@ -178,6 +178,39 @@ func listRead(f forge.Adapter, owner string, is forge.Issue, pulls []forge.Pull,
 	return nil
 }
 
+// fileMerged files, before issue n is closed, the follow-up of each of its
+// pull requests merged that its body does not yet show merged, as
+// listRead files them: no pass reads a closed issue, so a listing that
+// failed after the close would lose the follow-up (section 7.11, rule 6).
+// The listing after the close, with the same fu, finds it filed.
+func fileMerged(f forge.Adapter, owner string, n int, openers []string, swarmLogin string, fu *followUpsFiler, out io.Writer) error {
+	pulls, err := f.Pulls(n, openers)
+	if err != nil {
+		return err
+	}
+	is, err := f.Issue(n)
+	if err != nil {
+		return err
+	}
+	for _, p := range pulls {
+		if p.Merged && !shownMerged(is.Body, owner, p) {
+			if err := fu.file(f, owner, is, p, openers, swarmLogin, out); err != nil {
+				return fmt.Errorf("follow-up of %s/%s#%d: %w", owner, p.Repo, p.Number, err)
+			}
+		}
+	}
+	return nil
+}
+
+// fileMerged is fileMerged under the swarm's token, with the pass's
+// follow-ups: the merge step's before it closes an issue.
+func (s *Swarm) fileMerged(n int) error {
+	if s.followUps == nil {
+		s.followUps = &followUpsFiler{Outputs: s.outputs()}
+	}
+	return fileMerged(s.Forge, s.owner(), n, openers(s.SwarmLogin, s.Cfg.Trusted), s.SwarmLogin, s.followUps, s.Out)
+}
+
 // listPulls is pass step (8)'s block, and the merge step's on an issue it
 // closed: listPulls under the swarm's token, with the pass's follow-ups,
 // a failure a warning, the block being a view.

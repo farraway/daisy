@@ -1,6 +1,6 @@
 # 0158. The job's workspace is the memory
 
-From the 2026-11-19 swarm roadmap's phase "the job's workspace is the memory" (2026-11-19). Specified before its build: `docs/swarm.md` section 7.8, with the changes it makes marked in sections 1, 2, 7.1 to 7.6, 9 and 11. Built on 2026-11-19 and 2026-11-20 (section 7.8), but for `amendments/`, which the later amendments work builds (decision [191](0191-a-plans-correction-is-a-numbered-amendment.md)).
+From the 2026-11-19 swarm roadmap's phase "the job's workspace is the memory" (2026-11-19). Specified before its build: `docs/swarm.md` section 7.8, with the changes it makes marked in sections 1, 2, 7.1 to 7.6, 9 and 11. Built on 2026-11-19 and 2026-11-20 (section 7.8), but for `amendments/`, built on 2026-12-03 with the amendment (decision [191](0191-a-plans-correction-is-a-numbered-amendment.md)).
 
 **The principle, amended by the maintainer's ruling of 2026-11-19:**
 Members have no memory, but each job has a workspace Daisy keeps, and

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -501,5 +502,83 @@ func TestFollowUpMarksOutstanding(t *testing.T) {
 		"sympathetic run 1, round 2: [non-blocking] main.go:1: no doc comment")
 	if len(fus) != 1 || fus[0].Body != want || fus[0].Title != "3 findings left by #1: Drift check" {
 		t.Fatalf("the follow-up: %+v\nwant:\n%s\n%s", fus, want, a.stdout.String())
+	}
+}
+
+// refuseCreate is the forge refusing the next CreateIssue, as a forge's
+// 5xx does.
+type refuseCreate struct {
+	*forge.Fake
+	once bool
+}
+
+func (f *refuseCreate) CreateIssue(title, body string, labels []string) (int, error) {
+	if f.once {
+		f.once = false
+		return 0, errors.New("forge: POST /repos/acme/swarm-app/issues: 502 Bad Gateway")
+	}
+	return f.Fake.CreateIssue(title, body, labels)
+}
+
+// `swarm merge` of the last slice lists the issue's pull requests, its
+// follow-up filed, before it closes the issue (section 7.11, rule 6: no
+// non-blocking finding is lost): a listing that fails leaves the issue
+// open at review-2-approved, the pull request merged, the verb failing
+// with the way on; merge again finds it merged, files the follow-up and
+// closes the issue.
+func TestSwarmMergeKeepsTheFollowUpWhenListingFails(t *testing.T) {
+	t.Parallel()
+	m := newMaintainerWS(t)
+	m.forge.CreateIssue("Pin the corpus", mark("owner", 1)+"Brief: docs/briefs/m0.md — First\n", []string{lifecycle.PlanAccepted})
+	m.forge.Comment(m.ref(1), mark("architect", 1)+oneSlice)
+	pr := m.approvedPull(1, "c1")
+	m.forge.Push(pr, "c2")
+	m.forge.Review(pr, forge.Commented, mark("adversary", 2)+approveNoting)
+	m.forge.Review(pr, forge.Commented, mark("sympathetic", 2)+approveDocument)
+	refuse := &refuseCreate{once: true}
+	m.wrap = func(f *forge.Fake) forge.Adapter { refuse.Fake = f; return refuse }
+	err := m.verb(swarmMerge, "1")
+	if err == nil || !strings.Contains(err.Error(), "the issue stays at swarm:review-2-approved so that nothing is lost: run merge again") {
+		t.Fatalf("first merge: %v\n%s", err, m.stdout.String())
+	}
+	is, _ := m.forge.Issue(1)
+	if p, _ := m.forge.Pulls(1, []string{"swarm-bot"}); !is.Open || !slices.Contains(is.Labels, lifecycle.ReviewApproved) || len(p) != 1 || !p[0].Merged || len(followUps(t, m.forge)) != 0 {
+		t.Fatalf("after the failed listing: open %v, %v, pulls %+v, follow-ups %+v", is.Open, is.Labels, p, followUps(t, m.forge))
+	}
+	if err := m.verb(swarmMerge, "1"); err != nil {
+		t.Fatalf("merge again: %v\n%s", err, m.stderr.String())
+	}
+	is, _ = m.forge.Issue(1)
+	if fus := followUps(t, m.forge); len(fus) != 1 || is.Open || !slices.Contains(is.Labels, lifecycle.Done) || !strings.Contains(m.stdout.String(), "already merged") {
+		t.Errorf("merge again: open %v, %v, follow-ups %+v\n%s", is.Open, is.Labels, fus, m.stdout.String())
+	}
+}
+
+// The merge step files the last slice's follow-up before it closes the
+// issue (section 12, The follow-up; 7.11, rule 6): a filing that fails
+// leaves the issue open at review-2-approved with a warning, so the
+// pass's listing of the open issues (step 8) files it, and the next pass
+// finds the pull request merged and closes the issue (T15), the
+// follow-up filed once.
+func TestSwarmMergeStepKeepsTheFollowUpWhenFilingFails(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.edit(func(c *declare.Config) { c.Gates.Merge = false; c.Budget = &declare.Budget{PerDay: 10, Total: 100} })
+	a.approvedNoting(oneSlice)
+	f := &refuseCreate{Fake: a.forge, once: true}
+	if err := a.apply(f, "--once"); err != nil {
+		t.Fatalf("pass: %v\n%s", err, a.stderr.String())
+	}
+	is, _ := a.forge.Issue(1)
+	if !is.Open || !slices.Contains(is.Labels, lifecycle.ReviewApproved) || len(followUps(t, a.forge)) != 1 ||
+		!strings.Contains(a.stderr.String(), "⚠ #1: follow-up of acme/app#1: forge: POST /repos/acme/swarm-app/issues: 502 Bad Gateway; not closed, so that the next pass files it\n") {
+		t.Fatalf("after the failed filing: open %v, %v, follow-ups %+v\nstderr:\n%q", is.Open, is.Labels, followUps(t, a.forge), a.stderr.String())
+	}
+	if err := a.apply(f, "--once"); err != nil {
+		t.Fatalf("next pass: %v\n%s", err, a.stderr.String())
+	}
+	is, _ = a.forge.Issue(1)
+	if is.Open || !slices.Contains(is.Labels, lifecycle.Done) || len(followUps(t, a.forge)) != 1 {
+		t.Errorf("next pass: open %v, %v, follow-ups %+v\n%s", is.Open, is.Labels, followUps(t, a.forge), a.stdout.String())
 	}
 }
