@@ -142,17 +142,19 @@ type Ref struct {
 }
 
 type Issue struct {
-	Number    int
-	Title     string
-	Body      string
-	Author    string
-	Created   time.Time
-	Closed    time.Time // zero while open
-	Open      bool
-	Labels    []string
-	Milestone int64     // its milestone's id, 0 for none
-	Comments  []Comment // filled by Issue(n) only
-	Pull      bool      // a pull request: Issue(n) reads both, as the forges number them together
+	Number       int
+	Title        string
+	Body         string
+	Author       string
+	Created      time.Time
+	Closed       time.Time // zero while open
+	Updated      time.Time // its last change as the forge dates it (a comment added, a label, its text, its state); zero when the forge reports none
+	CommentCount int       // its comments, as the forge counts them in its listing
+	Open         bool
+	Labels       []string
+	Milestone    int64     // its milestone's id, 0 for none
+	Comments     []Comment // filled by Issue(n) only
+	Pull         bool      // a pull request: Issue(n) reads both, as the forges number them together
 }
 
 // Milestone is a milestone of forge.repo and its issues, open and closed,

@@ -688,3 +688,77 @@ func TestSwarmPassRecordsItsStep(t *testing.T) {
 		t.Errorf("<state>/pass left after the pass: %v", err)
 	}
 }
+
+// The owner's batch reads a closed issue's thread only when the issue
+// changed since the process last read it (section 7.3): in one apply
+// process, a second owner launch over 6 unchanged closed issues makes no
+// Issue(n) read of them, an issue the maintainer commented on between
+// the launches is read again, and the second prompt shows the new
+// comment as the first prompt showed the older word.
+func TestSwarmBatchReadsClosedThreadsOnlyWhenChanged(t *testing.T) {
+	t.Parallel()
+	a := newApplyWS(t)
+	a.closedWithPulls(6)
+	a.forge.Say(forge.Ref{Repo: "swarm-app", N: 1}, "jane", "Too broad.")
+	a.release()
+	a.edit(func(c *declare.Config) { c.Owner.MaxOpenProposals = 5 })
+	a.publish("proposals")
+	a.runner.Script(0, "owner", runner.Canned{Out: "## Next\nBrief: docs/briefs/a.md — M1 The drift\nNext.\n"})
+	var (
+		mu    sync.Mutex
+		reads []string
+	)
+	a.signals = make(chan os.Signal, 2)
+	waits := 0
+	a.after = func(time.Duration) <-chan time.Time {
+		mu.Lock()
+		defer mu.Unlock()
+		waits++
+		reads = append(reads, "--- pass")
+		c := make(chan time.Time, 1)
+		switch waits {
+		case 1: // owner run 1 launched; this pass collects it
+			c <- time.Time{}
+		case 2: // its proposal turned down, and a word on #3: owner run 2 is due
+			a.forge.CloseIssue(7)
+			a.forge.Say(forge.Ref{Repo: "swarm-app", N: 3}, "jane", "Now the edges.")
+			c <- time.Time{}
+		default:
+			a.signals <- os.Interrupt
+		}
+		return c
+	}
+	if err := a.apply(readLog{a.git(), &mu, &reads}); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	if !strings.Contains(a.stdout.String(), "owner run 2: launched") {
+		t.Fatalf("no second owner launch:\n%s", a.stdout.String())
+	}
+	threads := func(pass int) (ns []int) {
+		k := 0
+		for _, r := range reads {
+			var n int
+			switch {
+			case r == "--- pass":
+				k++
+			case k == pass:
+				if _, err := fmt.Sscanf(r, "Issue %d", &n); err == nil && n <= 6 && !slices.Contains(ns, n) {
+					ns = append(ns, n)
+				}
+			}
+		}
+		return ns
+	}
+	if got := threads(0); !reflect.DeepEqual(got, []int{1, 2, 3, 4, 5, 6}) {
+		t.Errorf("owner run 1's pass read the threads of %v, want every closed issue's", got)
+	}
+	if got := threads(2); !reflect.DeepEqual(got, []int{3}) {
+		t.Errorf("owner run 2's pass read the threads of %v, want only #3's, the one changed since run 1", got)
+	}
+	first, second := a.file("0-owner-1", "io/prompt.md"), a.file("0-owner-2", "io/prompt.md")
+	for _, w := range []struct{ prompt, word string }{{first, "Too broad."}, {second, "Too broad."}, {second, "Now the edges."}} {
+		if !strings.Contains(w.prompt, w.word) {
+			t.Errorf("a prompt lacks %q:\n%s", w.word, w.prompt)
+		}
+	}
+}

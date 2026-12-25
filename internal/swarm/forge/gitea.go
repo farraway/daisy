@@ -266,14 +266,16 @@ func (g *Gitea) Login() (Account, error) {
 }
 
 type giteaIssue struct {
-	Number  int        `json:"number"`
-	Title   string     `json:"title"`
-	Body    string     `json:"body"`
-	User    giteaUser  `json:"user"`
-	Created time.Time  `json:"created_at"`
-	Closed  *time.Time `json:"closed_at"`
-	State   string     `json:"state"`
-	Labels  []struct {
+	Number       int        `json:"number"`
+	Title        string     `json:"title"`
+	Body         string     `json:"body"`
+	User         giteaUser  `json:"user"`
+	Created      time.Time  `json:"created_at"`
+	Closed       *time.Time `json:"closed_at"`
+	Updated      time.Time  `json:"updated_at"`
+	CommentCount int        `json:"comments"`
+	State        string     `json:"state"`
+	Labels       []struct {
 		Name string `json:"name"`
 	} `json:"labels"`
 	Milestone *giteaMilestone `json:"milestone"`
@@ -281,7 +283,7 @@ type giteaIssue struct {
 }
 
 func (r giteaIssue) issue() Issue {
-	is := Issue{Number: r.Number, Title: r.Title, Body: r.Body, Author: r.User.Login, Created: r.Created, Open: r.State == "open", Pull: r.Pull != nil}
+	is := Issue{Number: r.Number, Title: r.Title, Body: r.Body, Author: r.User.Login, Created: r.Created, Updated: r.Updated, CommentCount: r.CommentCount, Open: r.State == "open", Pull: r.Pull != nil}
 	if r.Closed != nil {
 		is.Closed = *r.Closed
 	}

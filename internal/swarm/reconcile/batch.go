@@ -307,19 +307,53 @@ func (s *Swarm) recentlyClosed(active []brief.Brief) ([]Closed, error) {
 				c.Merged++
 			}
 		}
-		full, err := s.Forge.Issue(is.Number)
+		last, err := s.closedLast(is)
 		if err != nil {
 			return nil, err
 		}
-		for _, cm := range full.Comments {
-			e := commentEntry(cm)
-			if _, swarm := Swarms(e, s.SwarmLogin); !swarm && !isCommand(cm.Body) && slices.ContainsFunc(s.Cfg.Trusted, func(l string) bool { return strings.EqualFold(l, cm.Author) }) {
-				c.Last = cm.Body
-			}
-		}
+		c.Last = last
 		out = append(out, c)
 	}
 	return out, nil
+}
+
+// closedThread is what a closed issue's thread gave the closed list (its
+// newest counted comment not the swarm's), and what it was read under:
+// the issue's update time and comment count as the listing reported
+// them, and the trusted logins.
+type closedThread struct {
+	updated  time.Time
+	comments int
+	trusted  string
+	last     string
+}
+
+// closedLast is closed issue is's newest comment by a trusted login that
+// is neither the swarm's nor a command ("" for none), read with
+// Issue(n) only when the issue changed since this process last read it
+// (section 7.3): its listing's update time or comment count differs, or
+// the trusted logins do; an issue listed with no update time is read
+// every time.
+func (s *Swarm) closedLast(is forge.Issue) (string, error) {
+	key := closedThread{updated: is.Updated, comments: is.CommentCount, trusted: strings.Join(s.Cfg.Trusted, "\n")}
+	if seen, ok := s.closedSeen[is.Number]; ok && !is.Updated.IsZero() && seen.updated.Equal(key.updated) && seen.comments == key.comments && seen.trusted == key.trusted {
+		return seen.last, nil
+	}
+	full, err := s.Forge.Issue(is.Number)
+	if err != nil {
+		return "", err
+	}
+	for _, cm := range full.Comments {
+		e := commentEntry(cm)
+		if _, swarm := Swarms(e, s.SwarmLogin); !swarm && !isCommand(cm.Body) && slices.ContainsFunc(s.Cfg.Trusted, func(l string) bool { return strings.EqualFold(l, cm.Author) }) {
+			key.last = cm.Body
+		}
+	}
+	if s.closedSeen == nil {
+		s.closedSeen = map[int]closedThread{}
+	}
+	s.closedSeen[is.Number] = key
+	return key.last, nil
 }
 
 // Recent is closed split as the batch prompt's closed list reads it

@@ -25,6 +25,7 @@ type fakeFile struct {
 	Milestones  []string           `json:"milestones"`
 	Repository  *HeldRepository    `json:"repository"`
 	SSHURL      string             `json:"ssh_url"`
+	Seen        time.Time          `json:"seen,omitzero"` // the latest time the forge read from its clock
 	Statuses    []fileStatus       `json:"statuses"`
 	Protections []fileProtection   `json:"protections"`
 	Refuse      fileRefusals       `json:"refuse"`
@@ -47,6 +48,7 @@ type fileItem struct {
 	Author    string       `json:"author"`
 	Created   time.Time    `json:"created"`
 	Closed    time.Time    `json:"closed"`
+	Updated   time.Time    `json:"updated,omitzero"` // its last change (Fake.touch); absent from a hand-written file: none reported
 	Open      bool         `json:"open"`
 	Labels    []string     `json:"labels"`
 	Milestone int64        `json:"milestone"`
@@ -114,12 +116,12 @@ func LoadFake(o ops.Ops, path string, account Account) (*Fake, error) {
 // file is the state as fakeFile holds it; the caller holds f.mu.
 func (f *Fake) file() fakeFile {
 	file := fakeFile{Repo: f.owner + "/" + f.repo, Names: f.names, Labels: f.labels, Next: f.next, ReviewID: f.reviewID, CommentID: f.commentID,
-		Repository: f.repository, SSHURL: f.sshURL, Refuse: fileRefusals{f.refuse, f.refuseFiles, f.refuseMs, f.refuseRepo}, Tokens: f.tokens}
+		Repository: f.repository, SSHURL: f.sshURL, Seen: f.seen, Refuse: fileRefusals{f.refuse, f.refuseFiles, f.refuseMs, f.refuseRepo}, Tokens: f.tokens}
 	for _, m := range f.milestones {
 		file.Milestones = append(file.Milestones, m.title)
 	}
 	for at, it := range f.items {
-		fi := fileItem{Repo: at.Repo, N: at.N, Title: it.title, Body: it.body, Author: it.author, Created: it.created, Closed: it.closed, Open: it.open,
+		fi := fileItem{Repo: at.Repo, N: at.N, Title: it.title, Body: it.body, Author: it.author, Created: it.created, Closed: it.closed, Updated: it.updated, Open: it.open,
 			Labels: it.labels, Milestone: it.milestone, Comments: it.comments, Events: it.events, Files: it.files}
 		if p := it.pull; p != nil {
 			fi.Pull = &filePull{p.head, p.headSHA, p.base, p.mergeSHA, p.merged, p.refused, p.mergeable, p.reviews, p.lines}
@@ -145,7 +147,7 @@ func (f *Fake) file() fakeFile {
 
 // load sets the state file holds on a new Fake.
 func (f *Fake) load(file fakeFile) {
-	f.labels, f.reviewID, f.commentID, f.repository, f.sshURL = file.Labels, file.ReviewID, file.CommentID, file.Repository, file.SSHURL
+	f.labels, f.reviewID, f.commentID, f.repository, f.sshURL, f.seen = file.Labels, file.ReviewID, file.CommentID, file.Repository, file.SSHURL, file.Seen
 	f.refuse, f.refuseFiles, f.refuseMs, f.refuseRepo = file.Refuse.Labels, file.Refuse.Attachments, file.Refuse.Milestones, file.Refuse.Repository
 	f.tokens = file.Tokens
 	if file.Next != nil {
@@ -155,7 +157,7 @@ func (f *Fake) load(file fakeFile) {
 		f.milestones = append(f.milestones, fakeMilestone{t})
 	}
 	for _, fi := range file.Items {
-		it := &item{title: fi.Title, body: fi.Body, author: fi.Author, created: fi.Created, closed: fi.Closed, open: fi.Open,
+		it := &item{title: fi.Title, body: fi.Body, author: fi.Author, created: fi.Created, closed: fi.Closed, updated: fi.Updated, open: fi.Open,
 			labels: fi.Labels, milestone: fi.Milestone, comments: fi.Comments, events: fi.Events, files: fi.Files}
 		if p := fi.Pull; p != nil {
 			it.pull = &pullState{p.Head, p.HeadSHA, p.Base, p.MergeSHA, p.Merged, p.Refused, p.Mergeable, p.Reviews, p.Lines}

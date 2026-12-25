@@ -47,16 +47,17 @@ type Swarm struct {
 	Out, Err io.Writer
 
 	// What outlives a pass, for the process's life.
-	live       map[string]*live    // run directory → its container in flight
-	given      map[string][]string // run directory → the secrets its member was given
-	faulted    []string            // the runs this process collected in a fault since faultPause last looked
-	closedRead bool                // the milestone step has read the closed issues once
-	driftSeen  bool                // a pass has compared the configuration with the pushed head (drift)
-	drifting   []string            // the paths that drifted at the last comparison
-	unchecked  []string            // the warnings warnUnchecked printed last
-	qaLost     string              // the explored commit base no longer holds, warned of (explored)
-	ciTold     []string            // the lines warnCI printed last
-	passStart  time.Time           // when the running pass began: <state>/pass's time
+	live       map[string]*live     // run directory → its container in flight
+	given      map[string][]string  // run directory → the secrets its member was given
+	faulted    []string             // the runs this process collected in a fault since faultPause last looked
+	closedRead bool                 // the milestone step has read the closed issues once
+	driftSeen  bool                 // a pass has compared the configuration with the pushed head (drift)
+	drifting   []string             // the paths that drifted at the last comparison
+	unchecked  []string             // the warnings warnUnchecked printed last
+	qaLost     string               // the explored commit base no longer holds, warned of (explored)
+	ciTold     []string             // the lines warnCI printed last
+	passStart  time.Time            // when the running pass began: <state>/pass's time
+	closedSeen map[int]closedThread // closed issue → its thread's word for the batch's closed list, as last read (recentlyClosed)
 
 	pass // this pass's, made anew at each pass's start (newPass); a Swarm used outside a pass has the zero pass
 }

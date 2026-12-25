@@ -49,6 +49,7 @@ type fakeState struct {
 	refuseMs    bool
 	repository  *HeldRepository // forge.repo on the forge, nil while it holds none
 	sshURL      string          // forge.repo's ssh_url
+	seen        time.Time       // the latest time the Fake has read from its clock (now)
 	refuseRepo  bool
 	statuses    map[[2]string][]Check  // by {repository, commit}: each context's latest, in the order first reported
 	requires    map[[2]string]bool     // by {repository, branch}: its protection requires checks
@@ -73,6 +74,7 @@ type fakeMilestone struct{ title string }
 type item struct {
 	title, body, author string
 	created, closed     time.Time
+	updated             time.Time // its last change, as Gitea dates one (touch)
 	open                bool
 	labels              []string
 	milestone           int64
@@ -139,7 +141,7 @@ func (f *Fake) Clone(o ops.Ops) *Fake {
 	defer f.mu.Unlock()
 	c := fakeState{o: o, owner: f.owner, repo: f.repo, names: slices.Clone(f.names), labels: slices.Clone(f.labels), refuse: f.refuse, refuseFiles: f.refuseFiles,
 		items: make(map[Ref]*item, len(f.items)), next: maps.Clone(f.next), reviewID: f.reviewID, commentID: f.commentID,
-		milestones: slices.Clone(f.milestones), refuseMs: f.refuseMs, sshURL: f.sshURL, refuseRepo: f.refuseRepo,
+		milestones: slices.Clone(f.milestones), refuseMs: f.refuseMs, sshURL: f.sshURL, seen: f.seen, refuseRepo: f.refuseRepo,
 		statuses: make(map[[2]string][]Check, len(f.statuses)), requires: maps.Clone(f.requires), contexts: maps.Clone(f.contexts), tokens: maps.Clone(f.tokens)}
 	for at, it := range f.items {
 		cp := *it
@@ -180,9 +182,34 @@ func (f *Fake) Events(at Ref) []Event {
 	return slices.Clone(must(f.find(at)).events)
 }
 
-// record keeps a write on its timeline, made by this Fake's account.
+// record keeps a write on its timeline, made by this Fake's account,
+// and dates it as the item's last change (touch).
 func (f *Fake) record(it *item, what string) {
 	it.events = append(it.events, Event{f.account.Login, what})
+	f.touch(it)
+}
+
+// touch dates it's last change at the forge's latest time (now), as
+// Gitea moves an issue's updated_at: at a comment added, a label, a
+// milestone, a text or title replaced, a push, a review, a close or a
+// merge; never at a comment edited (EditComment), which Gitea dates on
+// the comment alone. A write that reads no time of its own takes the
+// latest the Fake has read, so that the clock a test gives is read no
+// more often than before.
+func (f *Fake) touch(it *item) {
+	if f.seen.After(it.updated) {
+		it.updated = f.seen
+	}
+}
+
+// now is the clock's time, kept as the latest the Fake has read (touch);
+// the caller holds f.mu.
+func (f *Fake) now() time.Time {
+	t := f.o.Now()
+	if t.After(f.seen) {
+		f.seen = t
+	}
+	return t
 }
 
 // RefuseLabels makes every later label rename and create be refused:
@@ -272,7 +299,7 @@ func (f *Fake) add(repo string, it *item) int {
 }
 
 func (it *item) issue(n int) Issue {
-	return Issue{Number: n, Title: it.title, Body: it.body, Author: it.author, Created: it.created, Closed: it.closed, Open: it.open, Labels: slices.Clone(it.labels), Milestone: it.milestone, Pull: it.pull != nil}
+	return Issue{Number: n, Title: it.title, Body: it.body, Author: it.author, Created: it.created, Closed: it.closed, Updated: it.updated, CommentCount: len(it.comments), Open: it.open, Labels: slices.Clone(it.labels), Milestone: it.milestone, Pull: it.pull != nil}
 }
 
 // Issues: forge.repo's issues in state carrying label, by number; pull
@@ -324,7 +351,8 @@ func (f *Fake) CreateIssue(title, body string, labels []string) (int, error) {
 			ls = append(ls, l)
 		}
 	}
-	return f.add(f.repo, &item{title: title, body: body, author: f.account.Login, created: f.o.Now(), open: true, labels: ls}), nil
+	now := f.now()
+	return f.add(f.repo, &item{title: title, body: body, author: f.account.Login, created: now, updated: now, open: true, labels: ls}), nil
 }
 
 // EditIssue replaces issue n's body; its creation time stays.
@@ -369,19 +397,21 @@ func (f *Fake) Comment(at Ref, body string) error {
 // comments, never edited.
 func (f *Fake) say(it *item, login, body string) {
 	f.commentID++
-	now := f.o.Now()
+	now := f.now()
 	it.comments = append(it.comments, Comment{Author: login, Body: body, Created: now, Updated: now, ID: f.commentID})
+	f.touch(it)
 }
 
 // EditComment replaces the body of the comment numbered id on the issue
 // or pull request at, as its author or a writer of the repository edits
-// it on the forge: its Updated moves to now.
+// it on the forge: its Updated moves to now; the item's own update time
+// stays, as Gitea's does (touch).
 func (f *Fake) EditComment(at Ref, id int64, body string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	it := must(f.find(at))
 	i := slices.IndexFunc(it.comments, func(c Comment) bool { return c.ID == id })
-	it.comments[i].Body, it.comments[i].Updated = body, f.o.Now()
+	it.comments[i].Body, it.comments[i].Updated = body, f.now()
 }
 
 // Say is a comment by login on an issue or a pull request.
@@ -396,7 +426,8 @@ func (f *Fake) SayOnLine(pr Ref, login, path string, line int, body string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	it := must(f.findPull(pr))
-	it.pull.lines = append(it.pull.lines, ReviewComment{Author: login, Body: body, Path: path, Commit: it.pull.headSHA, Line: line, Created: f.o.Now()})
+	it.pull.lines = append(it.pull.lines, ReviewComment{Author: login, Body: body, Path: path, Commit: it.pull.headSHA, Line: line, Created: f.now()})
+	f.touch(it)
 }
 
 // Relabel adds add, then removes remove ("" on either side changes
@@ -442,6 +473,7 @@ func (f *Fake) SetLabel(at Ref, label string) {
 	}
 	it.labels = slices.DeleteFunc(it.labels, lifecycle.IsStage)
 	it.labels = append(it.labels, label)
+	f.touch(it)
 }
 
 func (f *Fake) CloseIssue(n int) error {
@@ -452,7 +484,7 @@ func (f *Fake) CloseIssue(n int) error {
 		return err
 	}
 	if it.open {
-		it.open, it.closed = false, f.o.Now()
+		it.open, it.closed = false, f.now()
 		f.record(it, "closed")
 	}
 	return nil
@@ -465,7 +497,7 @@ func (f *Fake) ClosePull(pr Ref) {
 	defer f.mu.Unlock()
 	it := must(f.findPull(pr))
 	if it.open {
-		it.open, it.closed = false, f.o.Now()
+		it.open, it.closed = false, f.now()
 		f.record(it, "closed")
 	}
 }
@@ -476,7 +508,8 @@ func (f *Fake) ClosePull(pr Ref) {
 func (f *Fake) PullInIssues(head, title string) int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.add(f.repo, &item{title: title, author: f.account.Login, created: f.o.Now(), open: true, pull: &pullState{head: head, base: "main", mergeable: MergeableYes}})
+	now := f.now()
+	return f.add(f.repo, &item{title: title, author: f.account.Login, created: now, updated: now, open: true, pull: &pullState{head: head, base: "main", mergeable: MergeableYes}})
 }
 
 // CreatePull opens a pull request in the declared repository repo; its
@@ -494,7 +527,8 @@ func (f *Fake) CreatePull(repo, head, base, title, body string) (int, error) {
 			return 0, fmt.Errorf("forge: POST /repos/%s/%s/pulls: 409 pull request already exists for these targets", f.owner, repo)
 		}
 	}
-	it := &item{title: title, body: body, author: f.account.Login, created: f.o.Now(), open: true, pull: &pullState{head: head, base: base, mergeable: MergeableYes}}
+	now := f.now()
+	it := &item{title: title, body: body, author: f.account.Login, created: now, updated: now, open: true, pull: &pullState{head: head, base: base, mergeable: MergeableYes}}
 	return f.add(repo, it), nil
 }
 
@@ -533,7 +567,9 @@ func (f *Fake) Attachments(at Ref) []Attachment {
 func (f *Fake) Push(pr Ref, sha string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	must(f.findPull(pr)).pull.headSHA = sha
+	it := must(f.findPull(pr))
+	it.pull.headSHA = sha
+	f.touch(it)
 }
 
 // SetMergeable is the forge computing pr's mergeability as m, as it
@@ -708,7 +744,8 @@ func (f *Fake) Review(pr Ref, _ Verdict, body string) error {
 		return err
 	}
 	f.reviewID++
-	it.pull.reviews = append(it.pull.reviews, Review{ID: f.reviewID, Author: f.account.Login, Body: body, State: Commented, Commit: it.pull.headSHA, Submitted: f.o.Now()})
+	it.pull.reviews = append(it.pull.reviews, Review{ID: f.reviewID, Author: f.account.Login, Body: body, State: Commented, Commit: it.pull.headSHA, Submitted: f.now()})
+	f.touch(it)
 	return nil
 }
 
@@ -719,7 +756,8 @@ func (f *Fake) ReviewAs(pr Ref, login string, verdict Verdict, body string) {
 	defer f.mu.Unlock()
 	it := must(f.findPull(pr))
 	f.reviewID++
-	it.pull.reviews = append(it.pull.reviews, Review{ID: f.reviewID, Author: login, Body: body, State: verdict, Commit: it.pull.headSHA, Submitted: f.o.Now()})
+	it.pull.reviews = append(it.pull.reviews, Review{ID: f.reviewID, Author: login, Body: body, State: verdict, Commit: it.pull.headSHA, Submitted: f.now()})
+	f.touch(it)
 }
 
 // Approve is a formal approving review of pr at the commit head by this
@@ -736,7 +774,8 @@ func (f *Fake) Approve(pr Ref, head string) error {
 		return fmt.Errorf("forge: POST /repos/%s/%s/pulls/%d/reviews: 422 approve your own pull is not allowed", f.owner, pr.Repo, pr.N)
 	}
 	f.reviewID++
-	it.pull.reviews = append(it.pull.reviews, Review{ID: f.reviewID, Author: f.account.Login, State: Approve, Commit: head, Submitted: f.o.Now()})
+	it.pull.reviews = append(it.pull.reviews, Review{ID: f.reviewID, Author: f.account.Login, State: Approve, Commit: head, Submitted: f.now()})
+	f.touch(it)
 	return nil
 }
 
@@ -770,7 +809,7 @@ func (f *Fake) Merge(pr Ref, head string) error {
 	}
 	sum := sha1.Sum([]byte(fmt.Sprintf("merge %s#%d %s", pr.Repo, pr.N, head)))
 	it.pull.mergeSHA, it.pull.merged = hex.EncodeToString(sum[:]), true
-	it.open, it.closed = false, f.o.Now()
+	it.open, it.closed = false, f.now()
 	f.record(it, "merged")
 	return nil
 }
@@ -832,6 +871,7 @@ func (f *Fake) SetMilestone(n int, id int64) error {
 		return fmt.Errorf("forge: PATCH /repos/%s/%s/issues/%d: 422 milestone %d does not exist", f.owner, f.repo, n, id)
 	}
 	it.milestone = id
+	f.touch(it)
 	return nil
 }
 

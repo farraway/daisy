@@ -2091,6 +2091,12 @@ they write.
   Sections 2 (`<run>/result`), 7.6 (The input's size) and 11
   (Throughput, `daisy swarm metrics`, The scorecard). Decision
   [196](swarm/decisions/0196-context-measured-per-run.md), As built.
+- 2026-12-24, a closed thread read when it changed: the batch prompts'
+  closed list reads a closed issue's thread (`Issue(n)`) only when its
+  `Updated` or `CommentCount` as `Issues` lists it, or `trusted`,
+  changed since the `apply` process last read it; `forge.Issue` gains
+  both fields. Sections 7.3, 10 and 11 (A pass, step 7). Decision
+  [197](swarm/decisions/0197-a-closed-thread-read-when-it-changed.md).
 
 ## Moved from the contract, 2026-12-15
 

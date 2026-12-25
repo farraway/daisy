@@ -202,3 +202,4 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 194 | [The platform divided by max_members](decisions/0194-the-platform-divided-by-max-members.md) | supersedes [192](decisions/0192-the-project-and-the-swarm.md) in part |
 | 195 | [Pull requests listed once per read loop](decisions/0195-pull-requests-listed-once-per-read-loop.md) | amends [173](decisions/0173-a-trigger-that-cannot-launch-reads-nothing.md) |
 | 196 | [Context measured per run](decisions/0196-context-measured-per-run.md) | in force |
+| 197 | [A closed thread read when it changed](decisions/0197-a-closed-thread-read-when-it-changed.md) | follows [195](decisions/0195-pull-requests-listed-once-per-read-loop.md) |

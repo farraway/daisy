@@ -1310,3 +1310,62 @@ func TestGiteaDeclare(t *testing.T) {
 		t.Errorf("after app alone: %v", err)
 	}
 }
+
+// TestIssuesUpdated: an issue as Issues lists it carries its last change
+// and its comment count (section 10): Gitea's updated_at and comments,
+// and in the Fake the forge's latest time at every write to the issue,
+// a comment added among them, but not at a comment edited, which Gitea
+// dates on the comment alone.
+func TestIssuesUpdated(t *testing.T) {
+	path := "/repos/acme/app/issues?state=closed&type=issues&page=1&limit=50"
+	g, s := gitea(t, nil,
+		pair{"GET", path, "", 200, `[{"number":9,"title":"Done","body":"","user":{"login":"jane"},"state":"closed","created_at":"2026-10-30T09:00:00Z","updated_at":"2026-11-02T08:30:00Z","closed_at":"2026-10-31T09:00:00Z","comments":4,"labels":[]}]`},
+		lastPage(path))
+	got, err := g.Issues(Closed, "")
+	if err != nil || len(got) != 1 || !got[0].Updated.Equal(time.Date(2026, 11, 2, 8, 30, 0, 0, time.UTC)) || got[0].CommentCount != 4 {
+		t.Errorf("Gitea Issues = %+v, %v; want Updated 2026-11-02T08:30:00Z and 4 comments", got, err)
+	}
+	s.done()
+
+	now := at(2026, 11, 6, 9, 0)
+	f := NewFake(&ops.Fake{NowFn: func() time.Time { return now }}, "acme/app", []string{"app"}, Account{Login: "swarm-bot"})
+	f.AddLabels("bug")
+	n, _ := f.CreateIssue("A", "", nil)
+	listed := func() Issue {
+		t.Helper()
+		is, _ := f.Issues(Open, "")
+		return is[0]
+	}
+	if is := listed(); !is.Updated.Equal(now) {
+		t.Errorf("a new issue's update time is %v, want its creation's %v", is.Updated, now)
+	}
+	for _, w := range []struct {
+		what  string
+		write func()
+	}{
+		{"a comment", func() { f.Comment(Ref{"app", n}, "hello") }},
+		{"a maintainer's comment", func() { f.Say(Ref{"app", n}, "jane", "ok") }},
+		{"a label", func() { f.Relabel(Ref{"app", n}, "", "bug") }},
+		{"its text", func() { f.EditIssue(n, "new") }},
+		{"its title", func() { f.EditTitle(n, "B") }},
+		{"its close", func() { f.CloseIssue(n) }},
+	} {
+		now = now.Add(time.Minute)
+		f.CreatePull("app", now.Format("swarm/9-1504"), "main", "P", "Refs #9") // the forge reads its clock
+		w.write()
+		is, _ := f.Issue(n)
+		if !is.Updated.Equal(now) {
+			t.Errorf("after %s the Fake's update time is %v, want %v", w.what, is.Updated, now)
+		}
+	}
+	full, _ := f.Issue(n)
+	if full.CommentCount != 2 || len(full.Comments) != 2 {
+		t.Errorf("the Fake counts %d comments, want 2", full.CommentCount)
+	}
+	edited := now
+	now = now.Add(time.Minute)
+	f.EditComment(Ref{"app", n}, full.Comments[1].ID, "not ok")
+	if is, _ := f.Issue(n); !is.Updated.Equal(edited) || !is.Comments[1].Updated.Equal(now) {
+		t.Errorf("a comment edited: the issue's update time %v (want %v, Gitea's stays), the comment's %v (want %v)", is.Updated, edited, is.Comments[1].Updated, now)
+	}
+}
