@@ -301,19 +301,29 @@ func (l *Launch) startLine() string {
 }
 
 // sliceSentence is the worker's and the reviewers' Task text's direction
-// to their slice (section 7.4; decision 200): the slice is the run's
-// plan, read first; the builder plan and the plan are read by section,
-// where the slice or the Task names one, with the commands that list a
-// file's "## " sections and read one; "" when there is no slice file (no
-// plan).
+// to their slice (section 7.4; decision 200): with a builder plan the
+// slice is the run's plan, read first, and the builder plan and the plan
+// are read by section, where the slice or the Task names one; without
+// one the slice is the plan's step alone, and the plan's other sections
+// bear on it. Either way with the commands that list a file's "## "
+// sections and read one, and, for an amended plan, the command that reads
+// its amendments, which the slice may not hold; "" when there is no
+// slice file (no plan).
 func (l *Launch) sliceSentence() string {
 	if !l.mem.sliceFile {
 		return ""
 	}
-	slice := fmt.Sprintf("Read slice %d, %s/slices/%d/slice.md, first; it is this run's plan. ", l.mem.slice, MemoryMount, l.mem.slice)
-	by := `only by section, where the slice or this Task names one: "grep -n '^## ' <file>" lists a file's sections, and "sed -n '<first>,<last>p' <file>" reads one.`
+	slice := fmt.Sprintf("Read slice %d, %s/slices/%d/slice.md, first; ", l.mem.slice, MemoryMount, l.mem.slice)
+	plan := MemoryMount + "/plan.md"
+	commands := `"grep -n '^## ' <file>" lists a file's sections, and "sed -n '<first>,<last>p' <file>" reads one.`
+	var out string
 	if l.mem.hasBuilder {
-		return slice + "Read the builder plan, " + MemoryMount + "/builder.md, and the plan, " + MemoryMount + "/plan.md, " + by
+		out = slice + "it is this run's plan. Read the builder plan, " + MemoryMount + "/builder.md, and the plan, " + plan + ", only by section, where the slice or this Task names one: " + commands
+	} else {
+		out = slice + "it is this run's step of the plan. Read the plan's other sections that bear on it, in " + plan + ", by section: " + commands
 	}
-	return slice + "Read the plan, " + MemoryMount + "/plan.md, " + by
+	if text, _ := l.PlanText(); amendmentHeading.MatchString(text) {
+		out += ` The plan ends with its amendments, which the slice may not hold: read them all, "sed -n '/^## Amendment /,$p' ` + plan + `", and where one differs from the slice, the amendment holds.`
+	}
+	return out
 }

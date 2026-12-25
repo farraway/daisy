@@ -271,7 +271,7 @@ func TestTaskSendsToTheSlice(t *testing.T) {
 		t.Fatal(err)
 	}
 	sys, prompt := Render(j)
-	has(t, "system.md without a builder plan", sys, []string{sliceIsThePlan + ` Read the plan, /job/memory/plan.md, ` + bySection}, "builder.md")
+	has(t, "system.md without a builder plan", sys, []string{sliceIsTheStep}, "builder.md", "this run's plan")
 	has(t, "prompt.md without a builder plan", prompt, nil, "- Builder plan:")
 	f, at := fixture()
 	fast := job(f, at.N, "worker", "swarm:plan-1-accepted")
@@ -286,10 +286,13 @@ func TestTaskSendsToTheSlice(t *testing.T) {
 }
 
 // The slice sentence's parts (section 7.4; decision 200): the slice is
-// the run's plan, and the builder plan and the plan are read by section.
+// the run's plan, and the builder plan and the plan are read by section;
+// without a builder plan the slice is the plan's step alone.
 const (
 	sliceIsThePlan = `Read slice 1, /job/memory/slices/1/slice.md, first; it is this run's plan.`
 	bySection      = `only by section, where the slice or this Task names one: "grep -n '^## ' <file>" lists a file's sections, and "sed -n '<first>,<last>p' <file>" reads one.`
+	sliceIsTheStep = `Read slice 1, /job/memory/slices/1/slice.md, first; it is this run's step of the plan. Read the plan's other sections that bear on it, in /job/memory/plan.md, by section: "grep -n '^## ' <file>" lists a file's sections, and "sed -n '<first>,<last>p' <file>" reads one.`
+	readAmendments = ` The plan ends with its amendments, which the slice may not hold: read them all, "sed -n '/^## Amendment /,$p' /job/memory/plan.md", and where one differs from the slice, the amendment holds.`
 )
 
 // The worker's and the reviewers' Task, in each round and with or without
@@ -320,7 +323,29 @@ func TestTaskTextSliceIsThePlan(t *testing.T) {
 			t.Fatal(err)
 		}
 		task := taskOf(t, mustSys(j))
-		has(t, role+"'s Task without a builder plan", task, []string{sliceIsThePlan + ` Read the plan, /job/memory/plan.md, ` + bySection}, append(old, "builder.md")...)
+		has(t, role+"'s Task without a builder plan", task, []string{sliceIsTheStep}, append(old, "builder.md", "this run's plan", "amendments")...)
+	}
+}
+
+// An amended plan's amendments are in plan.md alone, not in the slice cut
+// from the accepted plan, so the worker and the reviewers are sent to
+// them (section 7.4; decision 200); a plan with none says nothing of them.
+func TestTaskTextSliceNamesTheAmendments(t *testing.T) {
+	for _, role := range []string{"worker", "adversary", "sympathetic"} {
+		label := "swarm:review-0-ready"
+		if role == "worker" {
+			label = "swarm:review-3-changes-requested"
+		}
+		j := memoryJob(t, role, label)
+		has(t, role+"'s Task before an amendment", taskOf(t, mustSys(j)), nil, "amendments")
+		jobFiles(t, j.Outputs.State, 1, map[string]string{"plan.md": archPlan + "\n## Amendment 1: architect run 2, 2026-11-06T15:00:00Z\n\nAMENDMENT: lib keeps its name.\n", "built": ""})
+		if err := j.readPlan(); err != nil {
+			t.Fatal(err)
+		}
+		if err := j.readMemory(); err != nil {
+			t.Fatal(err)
+		}
+		has(t, role+"'s Task after an amendment", taskOf(t, mustSys(j)), []string{bySection + readAmendments})
 	}
 }
 

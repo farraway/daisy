@@ -2157,7 +2157,10 @@ they write.
   slice's section to quote the Test Plan claims it meets with their
   numbers and to name by its `## ` heading any other section of the plan
   it relies on. No limit or check. Section 7.4 (the slice sentence, the
-  builder sentence). Decision
+  builder sentence). With no builder plan the slice
+  is called the run's step and the plan's other sections that bear on it
+  are read; for an amended plan the sentence sends the member to every
+  amendment, which holds over the slice. Decision
   [200](swarm/decisions/0200-the-slice-is-the-runs-plan.md), amending
   [159](swarm/decisions/0159-one-folder-per-run-and-the-builder-plan.md).
 

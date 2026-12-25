@@ -3698,12 +3698,18 @@ run's plan. Read the builder plan, /job/memory/builder.md, and the plan,
 /job/memory/plan.md, only by section, where the slice or this Task names
 one: "grep -n '^## ' <file>" lists a file's sections, and "sed -n
 '<first>,<last>p' <file>" reads one.`, or, when the job's workspace
-holds no builder plan, the same with `Read the plan,
-/job/memory/plan.md, only by section, …` for its second sentence, `<s>`
-the slice `# Job`'s Slice line names (7.8, The prompt); none when that
-line is left out (no plan, the fast lane). The slice is the run's plan
-because the builder sentence asks each slice's section to read without
-the plan (decision
+holds no builder plan, `Read slice <s>,
+/job/memory/slices/<s>/slice.md, first; it is this run's step of the
+plan. Read the plan's other sections that bear on it, in
+/job/memory/plan.md, by section: …`, with the same two commands. When
+the plan holds an amendment (section 6, The amendment), either is
+followed by `The plan ends with its amendments, which the slice may not
+hold: read them all, "sed -n '/^## Amendment /,$p'
+/job/memory/plan.md", and where one differs from the slice, the
+amendment holds.` `<s>` is the slice `# Job`'s Slice line names (7.8,
+The prompt); no sentence when that line is left out (no plan, the fast
+lane). The slice is the run's plan because the builder sentence asks
+each slice's section to read without the plan (decision
 [200](swarm/decisions/0200-the-slice-is-the-runs-plan.md)); `<file>`,
 `<first>` and `<last>` are written as shown, for the member to fill.
 

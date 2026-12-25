@@ -39,6 +39,16 @@ own; none named `plan.md` or a plan section by its heading.
    Alternative: drop `plan.md` and `builder.md` from the sentence
    altogether; rejected, a slice that names a section, or the Test Plan
    the Task names, must still be readable.
+   Two cases the slice does not cover have wording of their own. With no
+   builder plan `slice.md` is the plan's step alone, so the sentence calls
+   it the run's step and sends the member to the plan's other sections that
+   bear on it (2 of the 640 live jobs with a plan). An amendment is appended
+   to `plan.md`, while `slice.md` is cut from the plan as accepted, at most
+   with a builder section re-issued (decision
+   [191](0191-a-plans-correction-is-a-numbered-amendment.md)), so for an
+   amended plan (50 of the 640) the sentence adds the command that reads
+   every amendment and says that an amendment holds over the slice.
+
 2. **The builder sentence asks each slice's section for the Test Plan
    claims it meets, quoted with their numbers, and the `## ` heading of
    any other section of the plan it relies on.** The live slices cited
