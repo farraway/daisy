@@ -762,7 +762,7 @@ func TestWorkspaceReplayCutPlan(t *testing.T) {
 	if got, ok := a.jobFile(1, "slices/1/slice.md"); !ok || got != "1. app: change main.go.\n" {
 		t.Errorf("slices/1/slice.md (%v): %q", ok, got)
 	}
-	note := mark("reconciler", 1) + "The plan of 1-architect-1 is cut on the forge and runs/1-architect-1/io/out.md is gone, so its slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore the file and remove <state>/jobs/1, or relabel the issue swarm:proposal-accepted for a new plan; then comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"
+	note := mark("reconciler", 1) + "The plan of 1-architect-1 is cut on the forge and runs/1-architect-1/io/out.md is gone, so its slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore the file and remove <state>/jobs/1, or relabel the issue swarm:proposal-accepted for a new plan; then run `daisy swarm unblock 1 <comment>`, or, with no relabel, comment on this issue to resume.\n\ncc @jane"
 	is := a.issue(1)
 	if got := labels(is); !reflect.DeepEqual(got, []string{"swarm:plan-0-posted", "swarm:blocked", "swarm:gated"}) || !a.built(1) {
 		t.Errorf("after the replay: %v, built %v\n%s", got, a.built(1), a.stdout.String())

@@ -400,7 +400,7 @@ func (s *Swarm) startMerge(q queued, runs []Run, launch bool) (mergeStart, error
 	case errors.As(err, &u):
 		fmt.Fprintf(s.Err, "⚠ #%d: pull %s#%d's head %s not merged on the mirror (%s); blocked\n", n, name, q.cur.Number, gitx.Short(q.head), oneLine.Replace(err.Error()))
 		return mergeEnded, s.block(q.is, max(q.k, 1), fmt.Sprintf("The merge check of pull request %s cannot run: the mirror of %s cannot merge its approved head %s into %s at %s (at %s), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then %s",
-			pullLink(s.owner(), q.cur), name, gitx.Short(q.head), s.Cfg.Base, gitx.Short(base), lifecycle.ReviewApproved, resumeOf(q.is)))
+			pullLink(s.owner(), q.cur), name, gitx.Short(q.head), s.Cfg.Base, gitx.Short(base), lifecycle.ReviewApproved, resumeAfterRelabel(q.is)))
 	case err != nil:
 		return mergeWaits, err
 	case sha == "":

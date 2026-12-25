@@ -480,7 +480,7 @@ func (c *collection) replayedWork() error {
 func (s *Swarm) blockCut(is forge.Issue, run string) error {
 	r, _ := runOf(run)
 	return s.block(is, r.K, fmt.Sprintf("The plan of %s is cut on the forge and runs/%s/io/out.md is gone, so its slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore the file and remove <state>/jobs/%d, or relabel the issue %s for a new plan; then %s",
-		run, run, is.Number, lifecycle.ProposalAccepted, resumeOf(is)))
+		run, run, is.Number, lifecycle.ProposalAccepted, resumeAfterRelabel(is)))
 }
 
 // blockUnusable is T17 for a job one of whose files Daisy cannot use
@@ -507,6 +507,14 @@ func (s *Swarm) blockUnusable(is forge.Issue, err error) (blocked bool, _ error)
 func resumeOf(is forge.Issue) string {
 	stage, _ := StageOf(is)
 	return resumeWith(is.Number, answeredOn(stage), "comment", "comment")
+}
+
+// resumeAfterRelabel is resumeOf for a note that offers a relabel, which
+// may move the block to a stage whose role reads another thread: unblock
+// after either way out, the comment only with no relabel.
+func resumeAfterRelabel(is forge.Issue) string {
+	stage, _ := StageOf(is)
+	return fmt.Sprintf("run `daisy swarm unblock %d <comment>`, or, with no relabel, comment on %s to resume.", is.Number, answeredOn(stage))
 }
 
 // block is T17 by a pass, no run's (section 7.8, Rollout): the

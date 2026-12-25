@@ -440,7 +440,16 @@ func TestBlockingNotesNameTheWayToResume(t *testing.T) {
 		if got := a.bodies(1); len(got) != 1 || got[0] != want {
 			t.Errorf("the note:\n%q\nwant:\n%q", got, want)
 		}
-		decide := "Decide: make the relabel the note names, if it names one, then a comment on this issue, which resumes it, or `daisy swarm unblock 1 <comment>`; or `daisy swarm close 1`."
+		decide := "Decide: make the relabel the note names, if it names one, then `daisy swarm unblock 1 <comment>`, or, with no relabel, a comment on this issue, which resumes it; or `daisy swarm close 1`."
+		if got := a.gateNotes(1); len(got) != 1 || !strings.HasSuffix(got[0], decide) {
+			t.Errorf("the gate note:\n%q\nwant its end:\n%q", got, decide)
+		}
+	})
+	t.Run("the flag set by hand", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:proposal-accepted", "swarm:blocked"})
+		a.pass()
+		decide := "then `daisy swarm unblock 1 <comment>`; or `daisy swarm close 1`."
 		if got := a.gateNotes(1); len(got) != 1 || !strings.HasSuffix(got[0], decide) {
 			t.Errorf("the gate note:\n%q\nwant its end:\n%q", got, decide)
 		}
@@ -454,7 +463,7 @@ func TestBlockingNotesNameTheWayToResume(t *testing.T) {
 		if got := a.bodies(1); got[len(got)-1] != want {
 			t.Errorf("the note:\n%q\nwant:\n%q", got[len(got)-1], want)
 		}
-		decide := "then a comment on its pull request, which resumes it, or `daisy swarm unblock 1 <comment>`; or `daisy swarm close 1`."
+		decide := "then `daisy swarm unblock 1 <comment>`, or, with no relabel, a comment on its pull request, which resumes it; or `daisy swarm close 1`."
 		if got := a.gateNotes(1); len(got) == 0 || !strings.HasSuffix(got[len(got)-1], decide) {
 			t.Errorf("the gate note:\n%q\nwant its end:\n%q", got, decide)
 		}

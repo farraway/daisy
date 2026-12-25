@@ -2270,8 +2270,11 @@ they write.
   <thread> to resume, or run `daisy swarm unblock <n> <comment>`.`
   (`Answer … <answer>` for a block or a question), `<thread>` the
   pull request in the review stages and the issue otherwise, where
-  they said to remove `swarm:blocked`; the blocked gate's Decide line
-  names the comment beside `unblock`. Sections 5 (the gate note), 6 (The
+  they said to remove `swarm:blocked`. A note that offers a relabel
+  (the cut plan, the merge check that cannot run) and the blocked gate's
+  Decide line name `unblock` first and the comment only with no relabel,
+  which may move the block to a stage that reads another thread; the
+  Decide line names no comment for a flag set by hand. Sections 5 (the gate note), 6 (The
   question), 7.6, 7.7, 7.8 (Rollout) and 7.9. No decision: the ways a
   block is lifted are decision
   [132](swarm/decisions/0132-the-maintainers-word.md)'s, unchanged.

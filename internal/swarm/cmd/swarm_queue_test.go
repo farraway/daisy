@@ -256,7 +256,7 @@ func TestSwarmMergeCheckBlocksAnUnreadableHead(t *testing.T) {
 	}
 	zero := strings.Repeat("0", 40)
 	note := mark("reconciler", 1) + "The merge check of pull request [acme/app#1](https://forge.example.net/acme/app/pulls/1) cannot run: the mirror of app cannot merge its approved head 0000000 into main at " + base[:7] +
-		" (at swarm:review-2-approved), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then comment on this issue to resume, or run `daisy swarm unblock 1 <comment>`.\n\ncc @jane"
+		" (at swarm:review-2-approved), so it is not merged unchecked (docs/swarm.md section 12.1, The merge queue). Push the head again, or relabel the issue; then run `daisy swarm unblock 1 <comment>`, or, with no relabel, comment on this issue to resume.\n\ncc @jane"
 	if got := labels(a.issue(1)); !slices.Contains(got, lifecycle.Blocked) || !slices.Contains(got, lifecycle.ReviewApproved) || !slices.Contains(a.bodies(1), note) ||
 		a.pulls(1)[0].Merged || len(a.merges()) != 0 || !strings.Contains(a.stderr.String(), "⚠ #1: pull app#1's head "+zero[:7]+" not merged on the mirror (git merge-tree ") {
 		t.Errorf("%v %q\n%s\n%s", got, a.bodies(1), a.stdout.String(), a.stderr.String())

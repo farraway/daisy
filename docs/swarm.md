@@ -1170,12 +1170,13 @@ while the issue was not blocked, follows that note, that none is since
 its block was lifted, the flag set again by hand; the blocked gate's own
 notes tell nothing, one following that note and another when a verb
 clears the flag of an issue still blocked), deciding, after the relabel that
-note names, if it names one, a comment on the thread that lifts the
-block (section 6, The maintainer's word: `this issue`, or in a review
-stage `its pull request` while it is open, `this issue or its pull
-request` at a question passed to the maintainer, and none in a review
-stage with no open pull request but at a question), which resumes it,
-or `swarm unblock <n> <comment>`; or `swarm close <n>`. At
+note names, if it names one, `swarm unblock <n> <comment>`, or, with no
+relabel, a comment on the thread that lifts the block (section 6, The
+maintainer's word: `this issue`, or in a review stage `its pull
+request` while it is open, `this issue or its pull request` at a
+question passed to the maintainer; none in a review stage with no open
+pull request but at a question, and none when no note set the block),
+which resumes it; or `swarm close <n>`. At
 `swarm:proposal-posted` (triage): the brief and milestone its `Brief:`
 line names (or none), the other open swarm issues whose `Brief:` line
 names the same milestone, and each issue its body names (`#<m>`, open
@@ -5365,9 +5366,10 @@ reconciler's note, marked with the architect run's number, `The plan of
 <run> is cut on the forge and runs/<run>/io/out.md is gone, so its
 slices cannot be counted (docs/swarm.md section 7.8, Rollout). Restore
 the file and remove <state>/jobs/<n>, or relabel the issue
-swarm:proposal-accepted for a new plan; then comment on <thread> to
-resume, or run `daisy swarm unblock <n> <comment>`.` (`<thread>` as for
-a run's note, 7.6, from the stage the issue is at) and the
+swarm:proposal-accepted for a new plan; then run `daisy swarm unblock
+<n> <comment>`, or, with no relabel, comment on <thread> to resume.`
+(`<thread>` as for a run's note, 7.6, from the stage the issue is at;
+the merge check that cannot run, 12.1, ends the same) and the
 maintainer's mention, not posted again when the issue
 holds it; an earlier plan so taken, which a later plan replaced, blocks
 nothing. The block is a pass's, no run's: no metrics row, and so no

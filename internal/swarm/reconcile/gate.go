@@ -82,9 +82,14 @@ func (s *Swarm) gateText(is forge.Issue, open []forge.Issue) (text, decision str
 				where = ""
 			}
 		}
+		if _, noted := blockingNote(is, s.SwarmLogin); !noted {
+			where = "" // the flag set by hand, which no comment lifts
+		}
+		// unblock comes first: a relabel the note names may move the
+		// block to a stage whose role reads another thread.
 		then := fmt.Sprintf("`daisy swarm unblock %d <comment>`", n)
 		if where != "" {
-			then = "a comment on " + where + ", which resumes it, or " + then
+			then += ", or, with no relabel, a comment on " + where + ", which resumes it"
 		}
 		decide = fmt.Sprintf("make the relabel the note names, if it names one, then %s; or %s", then, verb("close"))
 	case stage == lifecycle.ProposalPosted:
