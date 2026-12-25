@@ -278,8 +278,9 @@ func (claude) Report(stdout []byte) Report {
 	return rep
 }
 
-// Reset: no message claude is known to send states its reset (section
-// 9).
+// Reset reads none: no live run has met a claude message whose reset it
+// could be read from (section 9; the spend limit's and the group budget's
+// in Claude Code's strings say `It resets …`, decision 170).
 func (claude) Reset(string, time.Time) (time.Time, bool) { return time.Time{}, false }
 
 type codex struct{}
