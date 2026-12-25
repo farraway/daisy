@@ -221,6 +221,14 @@ func checkRepos(c Config) *Error {
 				return fieldErr(fmt.Sprintf("%s.check[%d]", at, j), "empty argument")
 			}
 		}
+		if r.WorkerCheck != nil && len(r.WorkerCheck) == 0 {
+			return fieldErr(at+".worker_check", "no argument (at least one is required); remove it to run check")
+		}
+		for j, a := range r.WorkerCheck {
+			if a == "" {
+				return fieldErr(fmt.Sprintf("%s.worker_check[%d]", at, j), "empty argument")
+			}
+		}
 		if err := checkDeps(at, r); err != nil {
 			return err
 		}

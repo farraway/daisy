@@ -297,6 +297,40 @@ func TestRenderWorkerFastLane(t *testing.T) {
 	has(t, "prompt.md", prompt, []string{"\n- Plan: none: there is no plan.\n", "# Direction\n\n## jane at", "- Clone /job/work/app: acme/app, branch swarm/1-1,"}, "# Plan")
 }
 
+// The worker's own check (section 3, repos[].worker_check; decision
+// 199): declared, the check sentence names it, and only it, in place of
+// check, the gates sentence still naming check, the argv Daisy runs on
+// the pushed head; absent, or the same argv as check, system.md is byte
+// for byte check's. Declared with no check, the sentence names it and
+// the forge's gates sentence follows, with no "No check command".
+func TestRenderWorkerOwnCheck(t *testing.T) {
+	f, at := fixture()
+	render := func(check, own []string) string {
+		j := job(f, at.N, "worker", "swarm:plan-1-accepted")
+		j.Cfg.Repos[0].Check, j.Cfg.Repos[0].WorkerCheck = check, own
+		sys, _ := Render(j)
+		return sys
+	}
+	mk := []string{"make", "check"}
+	unset := render(mk, nil)
+	const daisys = `Daisy runs "make check" on the head you push`
+	has(t, "unset", unset, []string{`Run "make check" before you finish and quote its last result.`, daisys})
+	if same := render(mk, mk); same != unset {
+		t.Errorf("worker_check the same as check changed system.md:\n%s", same)
+	}
+	own := render(mk, []string{"make", "check", "test-quick"})
+	want := strings.Replace(unset, `Run "make check" before`, `Run "make check test-quick" before`, 1)
+	if own != want {
+		t.Errorf("with worker_check, system.md:\n%s\nwant:\n%s", own, want)
+	}
+	has(t, "worker_check", own, []string{daisys}, `Run "make check" before`)
+	alone := render([]string{}, []string{"make", "lint"})
+	has(t, "worker_check alone", alone, []string{
+		`Run "make lint" before you finish and quote its last result.`,
+		"The forge's required checks run before the merge: they are Daisy's gates"},
+		"No check command is declared", "Daisy runs \"")
+}
+
 // deltaTask is a delta review's text (section 7.4) for round r of
 // lib#1, slice 1 of issue #1, since prev, the previous round's findings
 // at findings, with what blocks (section 7.11); the verdict is the

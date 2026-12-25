@@ -251,6 +251,27 @@ func TestWizardKeepsTheFilesDeps(t *testing.T) {
 	}
 }
 
+// A file's worker_check is kept by the wizard, as its check is: it is
+// not asked (section 3, repos[].worker_check), and init's file writes it
+// back.
+func TestWizardKeepsTheFilesWorkerCheck(t *testing.T) {
+	_, clone := cloneFolder(t)
+	o, _ := scripted(make([]string, 40)...)
+	file := valid()
+	file.Repos[0].WorkerCheck = []string{"make", "check", "test-quick"}
+	w := &Wizard{Ops: o, Err: io.Discard, Place: Clone(clone), File: &file}
+	c, err := w.Ask()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(c.Repos[0].WorkerCheck, file.Repos[0].WorkerCheck) || c.Repos[1].WorkerCheck != nil {
+		t.Errorf("worker_check %q, %q", c.Repos[0].WorkerCheck, c.Repos[1].WorkerCheck)
+	}
+	if want := `"worker_check": ["make", "check", "test-quick"], "image": `; !strings.Contains(string(Format(c)), want) {
+		t.Errorf("init's file lacks %q:\n%s", want, Format(c))
+	}
+}
+
 // A file's resource notes are kept for the paths question 32's answer
 // keeps, and a path it adds has none: notes are not asked (section 11).
 func TestWizardKeepsTheFilesResourceNotes(t *testing.T) {

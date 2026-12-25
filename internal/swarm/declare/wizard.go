@@ -396,7 +396,7 @@ func (w *Wizard) named(answer string) ([]Repo, []Origin, *Error) {
 		if w.File != nil {
 			for _, f := range w.File.Repos {
 				if strings.EqualFold(f.Repo, a) {
-					r.Check, r.Deps, r.Services, r.Env, r.Image, r.Dockerfile, r.Protected, r.Rulings, r.SSHCommand = f.Check, f.Deps, f.Services, f.Env, f.Image, f.Dockerfile, f.Protected, f.Rulings, f.SSHCommand
+					r.Check, r.WorkerCheck, r.Deps, r.Services, r.Env, r.Image, r.Dockerfile, r.Protected, r.Rulings, r.SSHCommand = f.Check, f.WorkerCheck, f.Deps, f.Services, f.Env, f.Image, f.Dockerfile, f.Protected, f.Rulings, f.SSHCommand
 				}
 			}
 		}

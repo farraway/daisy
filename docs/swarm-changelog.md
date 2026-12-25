@@ -2138,6 +2138,16 @@ they write.
   tests' opt-in checks. Decision
   [198](swarm/decisions/0198-the-task-through-the-instructions-channel.md),
   amending section 9's reason for naming both files.
+- 2026-12-24, the worker's own check (a live swarm's report: every
+  slice ran the whole check at least twice, the worker's run read by no
+  gate, the machine's load at 40 to 76 on 16 cores): an optional
+  `repos[].worker_check`, one argv as `check` is, which the worker's
+  check sentence names in place of `check`; the gates sentence still
+  names `check`, and Daisy's check, the merge check and the check of
+  `base` run it unchanged. Absent, the worker's `system.md` is byte for
+  byte as before. Sections 3 (`repos[].worker_check`, `repos[].check`,
+  the error table), 7.4, 7.9 (The declaration), 7.11 (rule 9) and 11
+  (the wizard keeps the file's). Decision [199](swarm/decisions/0199-the-workers-own-check.md).
 
 ## Moved from the contract, 2026-12-15
 

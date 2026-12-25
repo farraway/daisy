@@ -352,11 +352,17 @@ func (l *Launch) task() string {
 			add(`%s of %s is red at %s since this job's merge: its check fails there, its output in /job/memory/checks/%s.log. Make your branch's first commit the fix, so that the check passes on %s, then go on with the slice.`, l.Cfg.Base, r.Name, gitx.Short(r.SHA), r.SHA, l.Cfg.Base)
 		}
 		add(`Commit with git; do not push. Never amend, rebase or reset a commit that is already on the branch; add commits.`)
-		if check := l.repo(repo).Check; len(check) > 0 {
-			add(`Run "%s" before you finish and quote its last result.`, declare.ShellLine(check))
-			para(fmt.Sprintf(`Daisy runs "%s" on the head you push, in the repository's declared check environment with its test services, and the forge's required checks run before the merge: those gates are Daisy's, and a failure of theirs comes back to you. A part of them your container cannot run (a service or a network it lacks) goes under "Not established:"; it is no reason to write BLOCKED:.`, declare.ShellLine(check)))
+		// The worker's own check, worker_check when declared, else check;
+		// Daisy's gate runs check alone (decision 199).
+		rp := l.repo(repo)
+		if own := rp.OwnCheck(); len(own) > 0 {
+			add(`Run "%s" before you finish and quote its last result.`, declare.ShellLine(own))
 		} else {
 			add(`No check command is declared; say how you tested.`)
+		}
+		if len(rp.Check) > 0 {
+			para(fmt.Sprintf(`Daisy runs "%s" on the head you push, in the repository's declared check environment with its test services, and the forge's required checks run before the merge: those gates are Daisy's, and a failure of theirs comes back to you. A part of them your container cannot run (a service or a network it lacks) goes under "Not established:"; it is no reason to write BLOCKED:.`, declare.ShellLine(rp.Check)))
+		} else {
 			para(`The forge's required checks run before the merge: they are Daisy's gates, and a failure of theirs comes back to you.`)
 		}
 		add(`End what you write with a line "Not established:" and list what you did not run or could not verify (live services, other platforms, behaviour that needs a network), or "none".`)

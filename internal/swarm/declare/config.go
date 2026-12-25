@@ -143,24 +143,37 @@ type Forge struct {
 
 // Repo is one declared repository: the forge repository <owner>/<Name>,
 // declared by Repo, `<owner>/<name>`, with an optional SSHCommand, an
-// optional dependency step run before its check, an optional test
+// optional WorkerCheck, the argv the worker's Task names in place of
+// Check, nil when absent (decision 199), an optional dependency step
+// run before its check, an optional test
 // services file (ServicesPath), protected by default (decision 166),
 // optional Env, the variables of its check
 // environment (EnvLines), an optional Dockerfile, the path of the file
 // that builds Image, protected by default (decision 162), and optional
 // Rulings, nil when absent, so that an explicit [] is kept (section 3).
 type Repo struct {
-	Name       string            `json:"name"`
-	Repo       string            `json:"repo,omitempty"`
-	SSHCommand *string           `json:"ssh_command,omitempty"`
-	Check      []string          `json:"check"`
-	Deps       *Deps             `json:"deps,omitempty"`
-	Services   *string           `json:"services,omitempty"`
-	Env        map[string]string `json:"env,omitempty"`
-	Image      string            `json:"image"`
-	Dockerfile *string           `json:"dockerfile,omitempty"`
-	Protected  []string          `json:"protected"`
-	Rulings    *[]string         `json:"rulings,omitempty"`
+	Name        string            `json:"name"`
+	Repo        string            `json:"repo,omitempty"`
+	SSHCommand  *string           `json:"ssh_command,omitempty"`
+	Check       []string          `json:"check"`
+	WorkerCheck []string          `json:"worker_check,omitempty"`
+	Deps        *Deps             `json:"deps,omitempty"`
+	Services    *string           `json:"services,omitempty"`
+	Env         map[string]string `json:"env,omitempty"`
+	Image       string            `json:"image"`
+	Dockerfile  *string           `json:"dockerfile,omitempty"`
+	Protected   []string          `json:"protected"`
+	Rulings     *[]string         `json:"rulings,omitempty"`
+}
+
+// OwnCheck is the argv the worker runs before it finishes, which its
+// Task names (section 7.4): WorkerCheck when declared, else Check
+// (decision 199). Daisy's own checks run Check alone.
+func (r Repo) OwnCheck() []string {
+	if len(r.WorkerCheck) > 0 {
+		return r.WorkerCheck
+	}
+	return r.Check
 }
 
 // EnvLines is the repository's env as `<name>=<value>` lines in name

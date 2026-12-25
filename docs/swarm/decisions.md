@@ -204,3 +204,4 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 196 | [Context measured per run](decisions/0196-context-measured-per-run.md) | in force |
 | 197 | [A closed thread read when it changed](decisions/0197-a-closed-thread-read-when-it-changed.md) | follows [195](decisions/0195-pull-requests-listed-once-per-read-loop.md) |
 | 198 | [The Task through the instructions channel](decisions/0198-the-task-through-the-instructions-channel.md) | in force |
+| 199 | [The worker's own check](decisions/0199-the-workers-own-check.md) | in force |

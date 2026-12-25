@@ -99,6 +99,8 @@ func TestValidateNamesTheField(t *testing.T) {
 		{`swarm.json: repos[1].name: "-lib" is not a repository name`, func(c *Config) { c.Repos[1].Name = "-lib" }},
 		{`swarm.json: repos[1].name: "app" is listed twice`, func(c *Config) { c.Repos[1].Name, c.Repos[1].Repo = "app", "acme/app" }},
 		{`swarm.json: repos[0].check[1]: empty argument`, func(c *Config) { c.Repos[0].Check = []string{"make", ""} }},
+		{`swarm.json: repos[0].worker_check[1]: empty argument`, func(c *Config) { c.Repos[0].WorkerCheck = []string{"make", ""} }},
+		{`swarm.json: repos[1].worker_check: no argument (at least one is required); remove it to run check`, func(c *Config) { c.Repos[1].WorkerCheck = []string{} }},
 		{`swarm.json: repos[0].deps.run: no argument (at least one is required)`, func(c *Config) { c.Repos[0].Deps = &Deps{Run: []string{}} }},
 		{`swarm.json: repos[0].deps.run[1]: empty argument`, func(c *Config) { c.Repos[0].Deps = &Deps{Run: []string{"go", ""}} }},
 		{`swarm.json: repos[0].deps.env.GO-FLAGS: "GO-FLAGS" is not a variable name`, func(c *Config) {
@@ -526,6 +528,50 @@ func TestFormatDeps(t *testing.T) {
 	}
 	if f := string(Format(valid())); strings.Contains(f, "deps") || strings.Contains(f, `"env": {`) || strings.Contains(f, "dockerfile") {
 		t.Errorf("deps, env or dockerfile written with none:\n%s", f)
+	}
+}
+
+// A repository's worker_check is written on its line after check and
+// read back, in a repository with no check too; absent, the line is as
+// before; "worker_check": [] read from the file is refused by Validate
+// (section 3, repos[].worker_check; decision 199).
+func TestFormatWorkerCheck(t *testing.T) {
+	c := valid()
+	before := string(Format(c))
+	if strings.Contains(before, "worker_check") {
+		t.Errorf("Format wrote a worker_check unset:\n%s", before)
+	}
+	c.Repos[0].WorkerCheck = []string{"make", "check", "test-quick"}
+	c.Repos[1].WorkerCheck = []string{"make", "lint"}
+	out := string(Format(c))
+	for _, want := range []string{
+		`"check": ["make", "check"], "worker_check": ["make", "check", "test-quick"], "image": `,
+		`"check": [], "worker_check": ["make", "lint"], "image": `,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("Format lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Count(out, "\n") != strings.Count(before, "\n") {
+		t.Errorf("worker_check took a line of its own:\n%s", out)
+	}
+	back, err := Parse([]byte(out))
+	if err != nil || !reflect.DeepEqual(back, c) {
+		t.Errorf("round trip: %v\n%+v", err, back.Repos)
+	}
+	if again := string(Format(back)); again != out {
+		t.Errorf("not byte for byte:\n%s\nthen\n%s", out, again)
+	}
+	_, clone := cloneFolder(t)
+	if err := Validate(ops.Real(), Clone(clone), back, 0); err != nil {
+		t.Errorf("valid worker_check: %v", err)
+	}
+	empty, err := Parse([]byte(strings.Replace(out, `"worker_check": ["make", "lint"]`, `"worker_check": []`, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := errText(Validate(ops.Real(), Clone(clone), empty, 0)); got != "swarm.json: repos[1].worker_check: no argument (at least one is required); remove it to run check" {
+		t.Errorf("worker_check [] from the file: %s", got)
 	}
 }
 
