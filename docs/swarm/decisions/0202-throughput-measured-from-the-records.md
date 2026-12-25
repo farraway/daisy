@@ -24,7 +24,9 @@ own records.
    its `started` line to its `exited` or `timeout` line; a check, a
    worker run's or a merge or main check's, from its dependency step's
    start (or its `check started`) to its `check exited`, as `stage
-   time` times it. Each is one member while it runs, as the pass counts
+   time` times it, and unlike it a rerun's check beside the one it runs
+   again and a check that timed out, to its `check timeout`. Each is one
+   member while it runs, as the pass counts
    the slots it fills (section 6, rule 4), so a worker's check and
    another run overlap as they ran. A run or a check with no end on
    record whose run is not collected is still running, to the window's
@@ -75,7 +77,8 @@ own records.
    decision's. The scorecard's `members` line and `status`'s line say
    what a reader would otherwise mistake: an unrecorded pause, or for
    `status`, which reads only the pause now in force, an ended one,
-   reads as time no member ran.
+   reads as time no member ran. The pause a swarm fault makes is
+   recorded no more than a bare one.
 5. **`max_members` as declared now.** The used share divides by
    swarm.json's `max_members` as it is when the scorecard runs; the
    header says so. A window across a change reads the share against the

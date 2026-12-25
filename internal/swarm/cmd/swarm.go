@@ -1501,7 +1501,7 @@ func writeScoreThroughput(out io.Writer, window string, sc reconcile.Scorecard) 
 		return fmt.Sprintf("%.0f%%", 100*part/whole)
 	}
 	un := t.Unpaused()
-	fmt.Fprintf(out, "  members: %.0f member-minutes of %d × %.0f unpaused minutes (%s), mean %.2f; no member %s of the time, max_members or more %s; paused %.0f minutes as recorded, dropped (a pause made without --type is not recorded: it reads as no member)\n",
+	fmt.Fprintf(out, "  members: %.0f member-minutes of %d × %.0f unpaused minutes (%s), mean %.2f; no member %s of the time, max_members or more %s; paused %.0f minutes as recorded, dropped (an ended pause that no --type recorded reads as no member)\n",
 		t.MemberMinutes, t.MaxMembers, un, pct(t.Used(), 1), t.MeanMembers(), pct(t.Zero, un), pct(t.AtMax, un), t.Paused)
 	kinds := slices.Collect(maps.Keys(t.ByKind))
 	slices.SortStableFunc(kinds, func(a, b string) int {
@@ -1534,7 +1534,7 @@ func writeScoreThroughput(out io.Writer, window string, sc reconcile.Scorecard) 
 	}
 	skipped := ""
 	if t.LeadSkipped > 0 {
-		skipped = fmt.Sprintf(" (%d more without an architect or worker run on record)", t.LeadSkipped)
+		skipped = fmt.Sprintf(" (%d more without an architect or worker run, or the plan's end, on record)", t.LeadSkipped)
 	}
 	fmt.Fprintf(out, "  lead time of %d first slices%s, hours, median (p25–p75): %s\n", len(t.Lead[0]), skipped, strings.Join(parts, "; "))
 	perProposal := "—"

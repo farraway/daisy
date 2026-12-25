@@ -159,7 +159,7 @@ func TestScorecardThroughputMemberMinutes(t *testing.T) {
 	// Unpaused 40 minutes; members 10 + 10 + 10 + 2 = 32 member-minutes;
 	// none 10:20–10:25 and 10:45–11:00, 20 minutes; two or more
 	// 10:05–10:15, 10 minutes.
-	want := "  members: 32 member-minutes of 2 × 40 unpaused minutes (40%), mean 0.80; no member 50% of the time, max_members or more 25%; paused 20 minutes as recorded, dropped (a pause made without --type is not recorded: it reads as no member)\n" +
+	want := "  members: 32 member-minutes of 2 × 40 unpaused minutes (40%), mean 0.80; no member 50% of the time, max_members or more 25%; paused 20 minutes as recorded, dropped (an ended pause that no --type recorded reads as no member)\n" +
 		"  member-minutes by kind: worker 62%, check 38%\n"
 	if got := throughputOf(a.stdout.String()); !strings.HasPrefix(got, want) {
 		t.Errorf("throughput:\n%s\nwant to start:\n%s", got, want)
@@ -200,7 +200,7 @@ func TestScorecardIdleByCause(t *testing.T) {
 	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}, Value{Flag: "--until", Value: "2026-11-06T10:07:00Z"}); err != nil {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
 	}
-	want := "  members: 1 member-minutes of 2 × 6 unpaused minutes (8%), mean 0.17; no member 83% of the time, max_members or more 0%; paused 1 minutes as recorded, dropped (a pause made without --type is not recorded: it reads as no member)\n" +
+	want := "  members: 1 member-minutes of 2 × 6 unpaused minutes (8%), mean 0.17; no member 83% of the time, max_members or more 0%; paused 1 minutes as recorded, dropped (an ended pause that no --type recorded reads as no member)\n" +
 		"  member-minutes by kind: worker 100%\n" +
 		"  no member, minutes by cause, the first that holds: owner held 1 (20%), held proposals 1 (20%), blocked 1 (20%), capacity 1 (20%), other 1 (20%)\n"
 	if got := throughputOf(a.stdout.String()); !strings.HasPrefix(got, want) {
@@ -332,6 +332,10 @@ func TestScorecardLeadTimeSegments(t *testing.T) {
 	a.forge.CreateIssue("One", "one", nil)
 	a.forge.CreateIssue("Two", "two", nil)
 	a.forge.CreateIssue("Three", "three", nil)
+	a.forge.CreateIssue("Four", "four", nil)
+	// #4: its posted architect run ended under another apply, no end of
+	// its own: nothing to time its plan by.
+	a.runResult("4-architect-1", "started 2026-11-06T09:00:00Z\nended 2026-11-06T09:20:00Z\noutcome posted\ncollected\n", "")
 	// #1: architect 09:00 (blocked 09:10), again 09:30–10:00 posted;
 	// worker 10:30; merged 12:00. #2: architect 08:30–08:45; worker
 	// 09:00; merged 13:00. #3: merged with no architect run on record.
@@ -342,6 +346,7 @@ func TestScorecardLeadTimeSegments(t *testing.T) {
 		{"1-worker-1", "started 2026-11-06T10:30:00Z\nexited 0 2026-11-06T10:40:00Z\n", "swarm/1-1", 1, 0, "2026-11-06T12:00:00Z"},
 		{"2-worker-1", "started 2026-11-06T09:00:00Z\nexited 0 2026-11-06T09:10:00Z\n", "swarm/2-1", 1, 0, "2026-11-06T13:00:00Z"},
 		{"3-worker-1", "", "swarm/3-1", 1, 0, "2026-11-06T14:00:00Z"},
+		{"4-worker-1", "started 2026-11-06T09:30:00Z\nexited 0 2026-11-06T09:40:00Z\n", "swarm/4-1", 1, 0, "2026-11-06T15:00:00Z"},
 	})
 	a.setNow("2026-11-07T00:00:00Z")
 	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T08:00:00Z"}); err != nil {
@@ -349,7 +354,7 @@ func TestScorecardLeadTimeSegments(t *testing.T) {
 	}
 	// opened → architect 1.00, 0.50; architect → planned 1.00, 0.25;
 	// planned → first worker 0.50, 0.25; first worker → merged 1.50, 4.00.
-	want := "  lead time of 2 first slices (1 more without an architect or worker run on record), hours, median (p25–p75): " +
+	want := "  lead time of 2 first slices (2 more without an architect or worker run, or the plan's end, on record), hours, median (p25–p75): " +
 		"opened → architect 0.75 (0.50–1.00); architect → planned 0.62 (0.25–1.00); planned → first worker 0.38 (0.25–0.50); first worker → merged 2.75 (1.50–4.00)\n"
 	if !strings.Contains(throughputOf(a.stdout.String()), want) {
 		t.Errorf("throughput:\n%s\nwant within:\n%s", throughputOf(a.stdout.String()), want)
@@ -457,5 +462,23 @@ func TestScorecardHeldProposalFreed(t *testing.T) {
 	}
 	if want := "owner held 0 (0%), held proposals 15 (25%), blocked 0 (0%), capacity 0 (0%), other 45 (75%)\n"; !strings.Contains(throughputOf(a.stdout.String()), want) {
 		t.Errorf("throughput:\n%s\nwant within: %s", throughputOf(a.stdout.String()), want)
+	}
+}
+
+// The claim (decision 202): each time a check ran is a member's: before
+// its rerun and the rerun, still running or not, and one that timed out.
+func TestScorecardCheckRerunAndTimeout(t *testing.T) {
+	t.Parallel()
+	a := throughputWS(t)
+	// 1-worker-1's check ran 10:00–10:10 and, again, from 10:20, still
+	// running: 10 + 40 minutes. 2-worker-1's timed out, 10:00–10:15.
+	a.runResult("1-worker-1", "check started 2026-11-06T10:00:00Z\ncheck exited 1 2026-11-06T10:10:00Z\ncheck rerun: untouched packages p\ncheck started 2026-11-06T10:20:00Z\n", "")
+	a.runResult("2-worker-1", "check started 2026-11-06T10:00:00Z\ncheck timeout 2026-11-06T10:15:00Z\noutcome blocked\ncollected\n", "")
+	a.setNow("2026-11-06T12:00:00Z")
+	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}, Value{Flag: "--until", Value: "2026-11-06T11:00:00Z"}); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	if want := "  members: 65 member-minutes of 2 × 60 unpaused minutes"; !strings.HasPrefix(throughputOf(a.stdout.String()), want) {
+		t.Errorf("throughput:\n%s\nwant to start: %s", throughputOf(a.stdout.String()), want)
 	}
 }

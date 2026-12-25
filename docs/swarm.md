@@ -8845,10 +8845,10 @@ Rounds by slice size, since <time> until <time> (lines added and removed; <k> of
   quartile <q>, <lo>–<hi> lines: <n> slices, review rounds <r> a slice, <o> merged in one round (<p>%)
   …        (or:   no slice measured)
 Throughput, since <time> until <time> (max_members <k> as swarm.json declares it now):
-  members: <mm> member-minutes of <k> × <u> unpaused minutes (<p>%), mean <x>; no member <z>% of the time, max_members or more <a>%; paused <q> minutes as recorded, dropped (a pause made without --type is not recorded: it reads as no member)
+  members: <mm> member-minutes of <k> × <u> unpaused minutes (<p>%), mean <x>; no member <z>% of the time, max_members or more <a>%; paused <q> minutes as recorded, dropped (an ended pause that no --type recorded reads as no member)
   member-minutes by kind: <kind> <p>%, …        (or: none)
   no member, minutes by cause, the first that holds: owner held <m> (<p>%), held proposals <m> (<p>%), blocked <m> (<p>%), capacity <m> (<p>%), other <m> (<p>%)
-  lead time of <n> first slices[ (<k> more without an architect or worker run on record)], hours, median (p25–p75): opened → architect <m> (<a>–<b>); architect → planned …; planned → first worker …; first worker → merged …
+  lead time of <n> first slices[ (<k> more without an architect or worker run, or the plan's end, on record)], hours, median (p25–p75): opened → architect <m> (<a>–<b>); architect → planned …; planned → first worker …; first worker → merged …
   owner: <r> runs, <p> proposals, <r/p> runs per proposal; held <h> times, <t> h        (or: Throughput's header, then   no time)
 ```
 
@@ -8997,7 +8997,9 @@ writes nothing; its heading names the window as the summary's does and
 `max_members` as swarm.json declares it when the scorecard runs. A
 *member* runs from a run's `started` line to its `exited` or `timeout`
 line, and a check (a worker run's, a merge or main check's) over the
-span `stage time` gives it (status, above): each one member while it
+span `stage time` gives it (status, above), a rerun's beside the check
+it runs again (7.9), one that timed out to its `check timeout`: each
+one member while it
 runs, overlapping as they ran, timed to the second; a run or a check
 with no end on record, its run not collected, is still running, to the
 window's end (one that ended without that line, abandoned or ended

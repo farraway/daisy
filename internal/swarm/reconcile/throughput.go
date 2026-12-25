@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"daisy/internal/ops"
@@ -102,20 +103,21 @@ func (t Throughput) LargestIdle() string {
 }
 
 // timedRun is a run as the timeline reads its record: its issue, its
-// word (a role, or merge or main for a check), its container's span and
-// its check's (zero for what it lacks), whether either is still running
-// (no end, the run not collected), its last outcome, whether it ended in
-// a capacity fault and the proposals it created.
+// word (a role, or merge or main for a check), its container's span (zero
+// for what it lacks), whether that is still running (no end, the run not
+// collected), its check's spans (a rerun's beside the first's; no end for
+// one still running), its last outcome, whether it ended in a capacity
+// fault and the proposals it created.
 type timedRun struct {
-	n            int
-	word         string
-	start, end   time.Time
-	cstart, cend time.Time
-	open, copen  bool
-	outcome      string
-	capacity     bool
-	proposed     int
-	launched     bool
+	n          int
+	word       string
+	start, end time.Time
+	checks     []Span
+	open       bool
+	outcome    string
+	capacity   bool
+	proposed   int
+	launched   bool
 }
 
 // collected is when the run's record was last written as far as its
@@ -123,10 +125,13 @@ type timedRun struct {
 // collection follows at the next pass (the collection-time
 // approximation, decision 202). Zero when neither ended.
 func (r timedRun) collected() time.Time {
-	if r.cend.After(r.end) {
-		return r.cend
+	at := r.end
+	for _, c := range r.checks {
+		if c.To.After(at) {
+			at = c.To
+		}
 	}
-	return r.end
+	return at
 }
 
 // readTimedRuns reads every run's record under state, members' and
@@ -160,16 +165,40 @@ func sortRuns(runs []timedRun) {
 func timedRunOf(r Run, res Result) timedRun {
 	t := timedRun{n: r.N, word: r.Word(), outcome: res.LastOutcome(), proposed: res.Proposed()}
 	t.start, t.end = res.Span()
-	t.cstart, t.cend = res.CheckSpan()
-	if !res.Collected() {
-		t.open = !t.start.IsZero() && t.end.IsZero() && !res.Ended()
-		t.copen = !t.cstart.IsZero() && t.cend.IsZero()
-	}
+	t.checks = checkSpans(res)
+	t.open = !res.Collected() && !t.start.IsZero() && t.end.IsZero() && !res.Ended()
 	if reason, ok := res.Fault(); ok && isCapacity(reason) {
 		t.capacity = true
 	}
 	t.launched = !t.start.IsZero()
 	return t
+}
+
+// checkSpans is each time the run's check ran: before its `check rerun`
+// and after it (section 7.9), each to its `check exited` or `check
+// timeout`; one with neither has no end while the run is not collected,
+// and is left out once it is.
+func checkSpans(res Result) []Span {
+	var out []Span
+	from := 0
+	for i := 0; i <= len(res); i++ {
+		if i < len(res) && !strings.HasPrefix(res[i], keyRerun.word+": ") {
+			continue
+		}
+		part := res[from:i]
+		from = i + 1
+		start, end := part.CheckSpan()
+		for _, l := range part {
+			if f := strings.Fields(l); len(f) == 3 && stepKey("check", "timeout").of(l) {
+				end, _ = time.Parse(time.RFC3339, f[2])
+			}
+		}
+		if start.IsZero() || end.IsZero() && res.Collected() {
+			continue
+		}
+		out = append(out, Span{start, end})
+	}
+	return out
 }
 
 // timeline is what Throughput is measured from: the window, max_members,
@@ -340,16 +369,18 @@ func (tl timeline) measure() Throughput {
 		if r.open {
 			r.end = tl.to // still running: it runs to the window's end
 		}
-		if r.copen {
-			r.cend = tl.to
-		}
 		if !r.start.IsZero() && r.end.After(r.start) && r.word != string(MergeCheck) && r.word != string(MainCheck) {
 			add(Span{r.start, r.end}, 0)
 			add(Span{r.start, r.end}, kindTrack(r.word))
 		}
-		if !r.cstart.IsZero() && r.cend.After(r.cstart) {
-			add(Span{r.cstart, r.cend}, 0)
-			add(Span{r.cstart, r.cend}, kindTrack("check"))
+		for _, c := range r.checks {
+			if c.To.IsZero() {
+				c.To = tl.to // still running
+			}
+			if c.To.After(c.From) {
+				add(c, 0)
+				add(c, kindTrack("check"))
+			}
 		}
 	}
 	for _, sp := range tl.paused {
