@@ -260,7 +260,7 @@ func TestRenderDirectionSinceStands(t *testing.T) {
 // architect's builder sentence says that Daisy gives each worker its
 // slice's step and section.
 func TestTaskSendsToTheSlice(t *testing.T) {
-	const withBuilder = `Read slice 1, /job/memory/slices/1/slice.md, first; then the builder plan, /job/memory/builder.md, and the plan, /job/memory/plan.md, as you need them.`
+	const withBuilder = sliceIsThePlan + ` Read the builder plan, /job/memory/builder.md, and the plan, /job/memory/plan.md, ` + bySection
 	for _, c := range []struct{ role, label string }{{"worker", "swarm:review-3-changes-requested"}, {"adversary", "swarm:review-0-ready"}, {"sympathetic", "swarm:review-0-ready"}} {
 		sys, _ := Render(memoryJob(t, c.role, c.label))
 		has(t, c.role+"'s system.md", sys, []string{withBuilder})
@@ -271,7 +271,7 @@ func TestTaskSendsToTheSlice(t *testing.T) {
 		t.Fatal(err)
 	}
 	sys, prompt := Render(j)
-	has(t, "system.md without a builder plan", sys, []string{`Read slice 1, /job/memory/slices/1/slice.md, first; then the plan, /job/memory/plan.md, as you need it.`}, "builder.md")
+	has(t, "system.md without a builder plan", sys, []string{sliceIsThePlan + ` Read the plan, /job/memory/plan.md, ` + bySection}, "builder.md")
 	has(t, "prompt.md without a builder plan", prompt, nil, "- Builder plan:")
 	f, at := fixture()
 	fast := job(f, at.N, "worker", "swarm:plan-1-accepted")
@@ -283,6 +283,68 @@ func TestTaskSendsToTheSlice(t *testing.T) {
 	has(t, "the fast lane's system.md", sys, nil, "/job/memory/slices")
 	sys, _ = Render(job(f, at.N, "architect", "swarm:proposal-accepted"))
 	has(t, "architect's system.md", sys, []string{`so that it reads without the plan. Daisy gives each worker its slice's step and section. Write it whole each time you write the plan.`})
+}
+
+// The slice sentence's parts (section 7.4; decision 200): the slice is
+// the run's plan, and the builder plan and the plan are read by section.
+const (
+	sliceIsThePlan = `Read slice 1, /job/memory/slices/1/slice.md, first; it is this run's plan.`
+	bySection      = `only by section, where the slice or this Task names one: "grep -n '^## ' <file>" lists a file's sections, and "sed -n '<first>,<last>p' <file>" reads one.`
+)
+
+// The worker's and the reviewers' Task, in each round and with or without
+// a builder plan, says that the slice is this run's plan and sends them to
+// the builder plan and the plan by section, never whole "as you need them"
+// (section 7.4; decision 200).
+func TestTaskTextSliceIsThePlan(t *testing.T) {
+	runs := map[string]*Launch{
+		"worker":                     memoryJob(t, "worker", "swarm:review-3-changes-requested"),
+		"adversary":                  memoryJob(t, "adversary", "swarm:review-0-ready"),
+		"sympathetic":                memoryJob(t, "sympathetic", "swarm:review-0-ready"),
+		"adversary, a delta round":   delta(t, "adversary"),
+		"sympathetic, a delta round": delta(t, "sympathetic"),
+	}
+	old := []string{"as you need them", "as you need it", "first; then the"}
+	for name, j := range runs {
+		task := taskOf(t, mustSys(j))
+		has(t, name+"'s Task", task, []string{sliceIsThePlan + ` Read the builder plan, /job/memory/builder.md, and the plan, /job/memory/plan.md, ` + bySection}, old...)
+	}
+	for _, role := range []string{"worker", "adversary", "sympathetic"} {
+		label := "swarm:review-0-ready"
+		if role == "worker" {
+			label = "swarm:review-3-changes-requested"
+		}
+		j := memoryJob(t, role, label)
+		os.Remove(filepath.Join(string(j.Outputs.State), "jobs", "1", "builder.md"))
+		if err := j.readMemory(); err != nil {
+			t.Fatal(err)
+		}
+		task := taskOf(t, mustSys(j))
+		has(t, role+"'s Task without a builder plan", task, []string{sliceIsThePlan + ` Read the plan, /job/memory/plan.md, ` + bySection}, append(old, "builder.md")...)
+	}
+}
+
+// mustSys is the run's rendered system.md.
+func mustSys(j *Launch) string {
+	sys, _ := Render(j)
+	return sys
+}
+
+// The architect's builder sentence asks each slice's section to quote the
+// Test Plan claims it meets with their numbers and to name by its heading
+// any other section of the plan it relies on, so that the worker's and the
+// reviewers' reads by section have a target (section 7.4; decision 200).
+func TestArchitectSliceCarriesItsClaims(t *testing.T) {
+	f, at := fixture()
+	for _, label := range []string{"swarm:proposal-accepted", "swarm:plan-0-posted"} {
+		if label == "swarm:plan-0-posted" {
+			f.Comment(at, marker("architect", 1)+archPlan)
+		}
+		sys, _ := Render(job(f, at.N, "architect", label))
+		has(t, label+": the architect's Task", taskOf(t, sys), []string{
+			`bears on it), with the Test Plan claims it meets, quoted with their numbers, and the "## " heading of any other section of the plan it relies on, so that it reads without the plan.`,
+		})
+	}
 }
 
 // A file of the workspace # Job reads that is there and cannot be read is

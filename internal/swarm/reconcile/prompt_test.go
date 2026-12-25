@@ -129,7 +129,7 @@ Write your output to /job/io/out.md, not in your final message.
 
 // wantBuilderSentence follows the plan's text in each architect Task text
 // that asks for a plan (section 7.4).
-const wantBuilderSentence = `Then write the builder plan to /job/io/builder.md, a document of its own, not posted: the plan consolidated for whoever builds it, one section "## Slice <s>" per slice under "## Steps", in their order, each holding all a builder needs for that slice (its files, types and signatures, claim and test, its tests' probes and its "Unsupported:" line, and what of the research, constraints and decisions bears on it), so that it reads without the plan. Daisy gives each worker its slice's step and section. Write it whole each time you write the plan.`
+const wantBuilderSentence = `Then write the builder plan to /job/io/builder.md, a document of its own, not posted: the plan consolidated for whoever builds it, one section "## Slice <s>" per slice under "## Steps", in their order, each holding all a builder needs for that slice (its files, types and signatures, claim and test, its tests' probes and its "Unsupported:" line, and what of the research, constraints and decisions bears on it), with the Test Plan claims it meets, quoted with their numbers, and the "## " heading of any other section of the plan it relies on, so that it reads without the plan. Daisy gives each worker its slice's step and section. Write it whole each time you write the plan.`
 
 const wantArchitectPrompt = `<!-- daisy-swarm prompt: acme/app#1 architect run 1, 2026-11-06T15:00:00Z -->
 

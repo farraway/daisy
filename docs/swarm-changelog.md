@@ -2148,6 +2148,18 @@ they write.
   byte as before. Sections 3 (`repos[].worker_check`, `repos[].check`,
   the error table), 7.4, 7.9 (The declaration), 7.11 (rule 9) and 11
   (the wizard keeps the file's). Decision [199](swarm/decisions/0199-the-workers-own-check.md).
+- 2026-12-24, the slice is the run's plan (the measured baseline: the
+  job's workspace was 28–32% of the `codex` worker's call context): the
+  worker's and the reviewers' slice sentence says their `slice.md` is
+  this run's plan and that `builder.md` and `plan.md` are read only by
+  section, where the slice or the Task names one, with the commands that
+  list and read a section; the architect's builder sentence asks each
+  slice's section to quote the Test Plan claims it meets with their
+  numbers and to name by its `## ` heading any other section of the plan
+  it relies on. No limit or check. Section 7.4 (the slice sentence, the
+  builder sentence). Decision
+  [200](swarm/decisions/0200-the-slice-is-the-runs-plan.md), amending
+  [159](swarm/decisions/0159-one-folder-per-run-and-the-builder-plan.md).
 
 ## Moved from the contract, 2026-12-15
 

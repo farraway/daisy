@@ -3672,7 +3672,9 @@ plan consolidated for whoever builds it, one section "## Slice <s>" per
 slice under "## Steps", in their order, each holding all a builder
 needs for that slice (its files, types and signatures, claim and test,
 its tests' probes and its "Unsupported:" line, and what of the research,
-constraints and decisions bears on it), so that it reads without the
+constraints and decisions bears on it), with the Test Plan claims it
+meets, quoted with their numbers, and the "## " heading of any other
+section of the plan it relies on, so that it reads without the
 plan. Daisy gives each worker its slice's step
 and section. Write it whole each time you write the plan.` The
 architect's answer to a question asks for none.
@@ -3691,13 +3693,19 @@ amended).
 The **slice sentence** follows the row's text (a reviewer's, its
 blocking sentence) in every worker text and
 every reviewer text whose job has a plan, before the additions below:
-`Read slice <s>, /job/memory/slices/<s>/slice.md, first; then the
-builder plan, /job/memory/builder.md, and the plan,
-/job/memory/plan.md, as you need them.`, or, when the job's workspace
-holds no builder plan, `Read slice <s>, /job/memory/slices/<s>/slice.md,
-first; then the plan, /job/memory/plan.md, as you need it.`, `<s>` the
-slice `# Job`'s Slice line names (7.8, The prompt); none when that line
-is left out (no plan, the fast lane).
+`Read slice <s>, /job/memory/slices/<s>/slice.md, first; it is this
+run's plan. Read the builder plan, /job/memory/builder.md, and the plan,
+/job/memory/plan.md, only by section, where the slice or this Task names
+one: "grep -n '^## ' <file>" lists a file's sections, and "sed -n
+'<first>,<last>p' <file>" reads one.`, or, when the job's workspace
+holds no builder plan, the same with `Read the plan,
+/job/memory/plan.md, only by section, …` for its second sentence, `<s>`
+the slice `# Job`'s Slice line names (7.8, The prompt); none when that
+line is left out (no plan, the fast lane). The slice is the run's plan
+because the builder sentence asks each slice's section to read without
+the plan (decision
+[200](swarm/decisions/0200-the-slice-is-the-runs-plan.md)); `<file>`,
+`<first>` and `<last>` are written as shown, for the member to fill.
 
 | Role, label | Task text (before the closing paragraph) |
 |---|---|

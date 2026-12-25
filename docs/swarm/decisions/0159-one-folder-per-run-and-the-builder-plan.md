@@ -127,3 +127,10 @@ attachment from the line was the alternative: the forge's record would
 then hold a second architect text after all, and GitHub's adapter
 attaches nothing (section 10), so the line would still need a host
 path there. Test: `TestPlanGateNoteNamesTheBuilderPlan`.
+
+**Amended by decision [200](0200-the-slice-is-the-runs-plan.md)
+(2026-12-24, built that day).** The worker and the reviewers read their
+`slice.md` as the run's plan, and `builder.md` and `plan.md` only by
+section, where the slice or their Task names one; the builder plan's
+section quotes the Test Plan claims it meets and names any other plan
+section it relies on by its heading.

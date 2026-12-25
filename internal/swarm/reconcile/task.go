@@ -30,8 +30,8 @@ func closingOf(readBack string) string {
 
 // builderSentence follows the plan's text in each architect Task text
 // that asks for a plan or a revised plan (section 7.4; 7.8, The builder
-// plan).
-const builderSentence = `Then write the builder plan to /job/io/builder.md, a document of its own, not posted: the plan consolidated for whoever builds it, one section "## Slice <s>" per slice under "## Steps", in their order, each holding all a builder needs for that slice (its files, types and signatures, claim and test, its tests' probes and its "Unsupported:" line, and what of the research, constraints and decisions bears on it), so that it reads without the plan. Daisy gives each worker its slice's step and section. Write it whole each time you write the plan.`
+// plan; decision 200).
+const builderSentence = `Then write the builder plan to /job/io/builder.md, a document of its own, not posted: the plan consolidated for whoever builds it, one section "## Slice <s>" per slice under "## Steps", in their order, each holding all a builder needs for that slice (its files, types and signatures, claim and test, its tests' probes and its "Unsupported:" line, and what of the research, constraints and decisions bears on it), with the Test Plan claims it meets, quoted with their numbers, and the "## " heading of any other section of the plan it relies on, so that it reads without the plan. Daisy gives each worker its slice's step and section. Write it whole each time you write the plan.`
 
 // reissueSentence follows the amendment's text in the architect's Task
 // text on a pending amendment request (section 7.4; 7.8, The builder

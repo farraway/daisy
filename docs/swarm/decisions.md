@@ -164,7 +164,7 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 156 | [A scorecard per merged slice, computed when read](decisions/0156-a-scorecard-per-merged-slice.md) | amended by [157](decisions/0157-the-scorecard-window-ends-at-until.md), [165](decisions/0165-a-configuration-hash.md), [171](decisions/0171-review-by-risk-with-an-end.md) |
 | 157 | [The scorecard's window ends at `--until`](decisions/0157-the-scorecard-window-ends-at-until.md) | amends [156](decisions/0156-a-scorecard-per-merged-slice.md) |
 | 158 | [The job's workspace is the memory](decisions/0158-the-jobs-workspace-is-the-memory.md) | amended by [159](decisions/0159-one-folder-per-run-and-the-builder-plan.md), [191](decisions/0191-a-plans-correction-is-a-numbered-amendment.md) |
-| 159 | [One folder per run, `/job`, and the builder plan](decisions/0159-one-folder-per-run-and-the-builder-plan.md) | amended by [160](decisions/0160-one-declared-check-environment.md), [191](decisions/0191-a-plans-correction-is-a-numbered-amendment.md) |
+| 159 | [One folder per run, `/job`, and the builder plan](decisions/0159-one-folder-per-run-and-the-builder-plan.md) | amended by [160](decisions/0160-one-declared-check-environment.md), [191](decisions/0191-a-plans-correction-is-a-numbered-amendment.md), [200](decisions/0200-the-slice-is-the-runs-plan.md) |
 | 160 | [One declared check environment](decisions/0160-one-declared-check-environment.md) | amended by [162](decisions/0162-ci-builds-the-declared-image.md), [166](decisions/0166-the-services-file-protected-and-the-credential-last.md) |
 | 161 | [A check failure classified before anyone sees it](decisions/0161-a-check-failure-classified-before-anyone-sees-it.md) | amended by [162](decisions/0162-ci-builds-the-declared-image.md), [166](decisions/0166-the-services-file-protected-and-the-credential-last.md) |
 | 162 | [CI builds the declared image, and a touched package's failure is the worker's](decisions/0162-ci-builds-the-declared-image.md) | amended by [166](decisions/0166-the-services-file-protected-and-the-credential-last.md) |
@@ -205,3 +205,4 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 197 | [A closed thread read when it changed](decisions/0197-a-closed-thread-read-when-it-changed.md) | follows [195](decisions/0195-pull-requests-listed-once-per-read-loop.md) |
 | 198 | [The Task through the instructions channel](decisions/0198-the-task-through-the-instructions-channel.md) | in force |
 | 199 | [The worker's own check](decisions/0199-the-workers-own-check.md) | in force |
+| 200 | [The slice is the run's plan](decisions/0200-the-slice-is-the-runs-plan.md) | amends [159](decisions/0159-one-folder-per-run-and-the-builder-plan.md) |
