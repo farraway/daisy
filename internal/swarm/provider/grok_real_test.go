@@ -50,8 +50,10 @@ func TestRealGrokTakesTheArgv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	argv := Providers["xai"].Adapter.Command(model, "high", w, filepath.Join(w, "io/system.md"), string(text), filepath.Join(w, "io/prompt.md"),
-		[]string{filepath.Join(w, "resources/docs"), t.TempDir()}).Words
+	a := Providers["xai"].Adapter.Command(model, "high", w, filepath.Join(w, "io/system.md"), string(text), filepath.Join(w, "io/prompt.md"),
+		[]string{filepath.Join(w, "resources/docs"), t.TempDir()})
+	writeFile(t, a.File.Dir, a.File) // under w, as the launch's mount is under /job
+	argv := a.Words
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = w
 	cmd.Env = append(os.Environ(), "GROK_HOME="+home)

@@ -145,8 +145,7 @@ type prepared struct {
 	newBranch                     bool
 	round                         []entry // a reviewer's round, which its record reads (section 7.6)
 	context                       []entry // the sizes system.md and prompt.md were rendered at (contextLines), then delivery file
-	system                        string  // system.md's text, which a CLI's instructions flag may carry (section 9)
-	argv                          provider.Argv
+	system                        string  // system.md's text, which a CLI's instructions file may hold (section 9)
 	notesSHA                      string
 	at                            time.Time // the run's start
 	timeout                       time.Duration
@@ -455,17 +454,34 @@ func (s *Swarm) buildSpec(l *Launch, r Run, p *prepared) error {
 	if workdir != JobMount {
 		reads = []string{JobMount}
 	}
-	// system.md's text through the CLI's instructions flag, or its file
-	// named, the text being no word the exec passes (section 9; decision
-	// 198): recorded, as the file is still what the record reads.
-	p.argv = provider.Providers[persona.Provider].Adapter.Command(persona.Model, persona.Effort, workdir, IOMount+"/system.md", p.system, IOMount+"/prompt.md", reads)
-	if p.argv.Read {
+	// system.md's text in the file the CLI reads its instructions from,
+	// <run>/instructions/<name> mounted read-only where the CLI looks,
+	// its mount point made first when it lies in /job; or the file named,
+	// the CLI unable to read the text as written: recorded, as system.md
+	// is still what the record reads (section 9; decision 198).
+	argv := provider.Providers[persona.Provider].Adapter.Command(persona.Model, persona.Effort, workdir, IOMount+"/system.md", p.system, IOMount+"/prompt.md", reads)
+	if argv.Read {
 		p.context = append(p.context, deliveryFileLine())
+	}
+	if f := argv.File; f.Dir != "" {
+		dir := filepath.Join(r.Dir, "instructions")
+		if err := fs.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		if err := fs.WriteFile(filepath.Join(dir, f.Name), []byte(f.Text), 0o644); err != nil {
+			return err
+		}
+		if rel, ok := strings.CutPrefix(f.Dir, JobMount+"/"); ok {
+			if err := fs.MkdirAll(filepath.Join(jobDir, filepath.FromSlash(rel)), 0o755); err != nil {
+				return err
+			}
+		}
+		mounts = append(mounts, runner.Mount{Src: dir, Dst: f.Dir, ReadOnly: true})
 	}
 	o, rp, _ := strings.Cut(s.Cfg.Forge.Repo, "/")
 	p.spec = runner.Spec{Name: s.containerName(l.N, string(l.Role), l.K), Label: fmt.Sprintf("%s/%s#%d/%s", o, rp, l.N, l.Role), User: s.User,
 		Mounts: mounts, Workdir: workdir, Image: p.image,
-		Argv: exitMarked(p.argv.Words),
+		Argv: exitMarked(argv.Words),
 		Env:  p.env}
 	if p.svc != nil {
 		// Its own network, not internal: the CLI reaches its API through
@@ -539,7 +555,7 @@ func (s *Swarm) credential(l *Launch, p *prepared, capacity []Unavailable, runni
 func (s *Swarm) startHolding(l *Launch, r Run, p *prepared, cred launchCredential, labels []entry) (runner.Container, error) {
 	defer cred.release()
 	fs := s.O.FS()
-	if err := fs.WriteFile(filepath.Join(r.Dir, "argv"), []byte(strings.Join(append([]string{"docker"}, p.recordedArgs()...), "\n")+"\n"), 0o644); err != nil {
+	if err := fs.WriteFile(filepath.Join(r.Dir, "argv"), []byte(strings.Join(append([]string{"docker"}, p.spec.Args()...), "\n")+"\n"), 0o644); err != nil {
 		return nil, kept{err}
 	}
 	lines := append(append(p.startLines, labels...), p.context...)
@@ -620,23 +636,6 @@ const attachedExitScript = `"$@"; s=$?; echo "$s" >` + IOMount + `/exit; exit "$
 // stepMarked is a step's argv run under stepScript.
 func stepMarked(argv []string) []string {
 	return append([]string{"sh", "-c", stepScript, "sh"}, argv...)
-}
-
-// recordedArgs is the docker run argv as <run>/argv records it, one
-// argument a line (section 2): the word that carries system.md's text,
-// when one does, mentions the file instead (provider.Argv.Recorded).
-func (p *prepared) recordedArgs() []string {
-	args := p.spec.Args()
-	if p.argv.Text == 0 {
-		return args
-	}
-	carried := p.argv.Words[p.argv.Text]
-	for i, a := range args {
-		if a == carried {
-			args[i] = p.argv.Recorded(IOMount + "/system.md")
-		}
-	}
-	return args
 }
 
 // exitMarked is argv run under exitScript.

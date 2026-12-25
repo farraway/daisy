@@ -88,11 +88,12 @@ func TestMemberArgvMountsTheRunsFolder(t *testing.T) {
 		addDir       []string // nil: grok, confined
 		notesRW      bool
 		slot         bool
+		instructions string // codex's and grok's instructions folder, mounted last (decision 198)
 	}{
 		{run: "1-architect-1", workdir: "/job/work/app", addDir: []string{"/job"}, notesRW: true},
 		{run: "1-worker-1", workdir: "/job/work/app", addDir: []string{"/job"}},
-		{run: "1-adversary-1", workdir: "/job/work/app", addDir: []string{"/job"}, slot: true},
-		{run: "1-sympathetic-1", workdir: "/job"},
+		{run: "1-adversary-1", workdir: "/job/work/app", addDir: []string{"/job"}, slot: true, instructions: "/etc/codex"},
+		{run: "1-sympathetic-1", workdir: "/job", instructions: "/job/.grok/rules"},
 	} {
 		i := slices.IndexFunc(a.runner.Launched, func(s runner.Spec) bool {
 			return s.Name == "daisy-swarm.acme."+a.iss()+"."+strings.ReplaceAll(tc.run, "-", ".")
@@ -105,6 +106,9 @@ func TestMemberArgvMountsTheRunsFolder(t *testing.T) {
 		want := []runner.Mount{{Src: run + "/job", Dst: "/job"}, {Src: run + "/work", Dst: "/job/work"}, {Src: run + "/io", Dst: "/job/io"},
 			{Src: run + "/notes", Dst: "/job/notes", ReadOnly: !tc.notesRW}, {Src: run + "/resources", Dst: "/job/resources", ReadOnly: true},
 			{Src: a.state("jobs/1"), Dst: "/job/memory", ReadOnly: true}}
+		if tc.instructions != "" {
+			want = append(want, runner.Mount{Src: run + "/instructions", Dst: tc.instructions, ReadOnly: true})
+		}
 		got := slices.DeleteFunc(slices.Clone(spec.Mounts), func(m runner.Mount) bool { return tc.slot && m.Dst == "/credential" })
 		if !reflect.DeepEqual(got, want) || spec.Workdir != tc.workdir {
 			t.Errorf("%s: mounts %+v in %s\nwant %+v in %s", tc.run, spec.Mounts, spec.Workdir, want, tc.workdir)
@@ -126,8 +130,12 @@ func TestMemberArgvMountsTheRunsFolder(t *testing.T) {
 			!strings.Contains(strings.Join(argv, " "), "/job/io/prompt.md") {
 			t.Errorf("%s: the io's paths in %q", tc.run, spec.Argv)
 		}
-		if seen[tc.run] != children {
-			t.Errorf("%s at its launch:\n%swant:\n%s", tc.run, seen[tc.run], children)
+		want2 := children
+		if tc.addDir == nil {
+			want2 = "job/.grok\n" + children // grok's rules mount point, job/.grok/rules
+		}
+		if seen[tc.run] != want2 {
+			t.Errorf("%s at its launch:\n%swant:\n%s", tc.run, seen[tc.run], want2)
 		}
 	}
 }

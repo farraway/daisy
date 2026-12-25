@@ -127,15 +127,18 @@ func TestSwarmNoServicesFile(t *testing.T) {
 	// sympathetic reviewer's env credential, and no --network or --env of
 	// their own.
 	slot := filepath.Join(a.local, "swarm", "credentials", "openai", "1")
-	for _, tc := range []struct{ role, credential string }{
-		{"adversary", "--label\ndaisy.credential=openai/1\n--mount\ntype=bind,src=" + slot + ",dst=/credential\n--env\nCODEX_HOME=/credential\n"},
-		{"sympathetic", "--env-file\n/dev/stdin\n"},
+	for _, tc := range []struct{ role, credential, instructions string }{
+		{"adversary", "--label\ndaisy.credential=openai/1\n--mount\ntype=bind,src=" + slot + ",dst=/credential\n--env\nCODEX_HOME=/credential\n", ",dst=/etc/codex,readonly\n"},
+		{"sympathetic", "--env-file\n/dev/stdin\n", ""},
 	} {
 		run, jobs := a.state("runs/1-"+tc.role+"-1"), a.state("jobs/1")
+		if tc.instructions != "" { // codex's instructions folder (decision 198)
+			tc.instructions = "--mount\ntype=bind,src=" + run + "/instructions" + tc.instructions
+		}
 		want := "docker\nrun\n--detach\n--rm\n--pull\nnever\n--name\ndaisy-swarm.acme.swarm-app.1." + tc.role + ".1\n--label\ndaisy.swarm=acme/swarm-app#1/" + tc.role +
 			"\n--user\n1000:1000\n--security-opt\nno-new-privileges\n--stop-timeout\n30\n" + tc.credential +
 			"--mount\ntype=bind,src=" + run + "/job,dst=/job\n--mount\ntype=bind,src=" + run + "/work,dst=/job/work\n--mount\ntype=bind,src=" + run + "/io,dst=/job/io\n" +
-			"--mount\ntype=bind,src=" + run + "/resources,dst=/job/resources,readonly\n--mount\ntype=bind,src=" + jobs + ",dst=/job/memory,readonly\n" +
+			"--mount\ntype=bind,src=" + run + "/resources,dst=/job/resources,readonly\n--mount\ntype=bind,src=" + jobs + ",dst=/job/memory,readonly\n" + tc.instructions +
 			"--workdir\n/job/work/app\ndaisy-member:1\nsh\n-c\n"
 		if argv := a.file("1-"+tc.role+"-1", "argv"); !strings.HasPrefix(argv, want) {
 			t.Errorf("the %s's argv:\n%s\nwant it to begin:\n%s", tc.role, argv, want)

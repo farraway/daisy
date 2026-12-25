@@ -61,7 +61,7 @@ var (
 	keyPersona    = key{word: "persona"}    // `persona <provider> <model> <effort>`
 	keyRound      = key{word: "round"}      // a reviewer's `round <r>`
 	keyContext    = key{word: "context"}    // `context system|prompt|<block> <bytes>`, the rendered files' sizes (contextLines)
-	keyDelivery   = key{word: "delivery"}   // `delivery file`: the CLI's instructions flag could not carry system.md's text (deliveryFileLine)
+	keyDelivery   = key{word: "delivery"}   // `delivery file`: the CLI's instructions file could not hold system.md's text (deliveryFileLine)
 	keyCost       = key{word: "cost"}       // `cost <usd> tokens <in>/<out> turns <t>[ cached <c>]` (costLine)
 	keyCalls      = key{word: "calls"}      // `calls <n>`, the member's tool calls as its CLI's output reports them
 	// The end lines, each ending with its time (section 2): `ended` a
@@ -166,10 +166,10 @@ func costLine(usd string, in, out, turns int, cached string) entry {
 // block's, `context <block> <bytes>` (section 2; Tally names them).
 func contextLine(name string, bytes int) entry { return keyContext.line(name, strconv.Itoa(bytes)) }
 
-// deliveryFileLine: the provider's CLI takes system.md's text through
-// its instructions flag, but the text was no word the exec passes whole
-// (over the platform's one-word limit), so its prompt named the file for
-// the member to read (section 9; decision 198).
+// deliveryFileLine: the provider's CLI takes system.md's text in an
+// instructions file of its own, but would not read the text as written
+// (not UTF-8; for grok a NUL or front matter), so its prompt named
+// system.md for the member to read (section 9; decision 198).
 func deliveryFileLine() entry { return keyDelivery.line("file") }
 
 // callsLine is the member's tool calls as its CLI's output counts them.
