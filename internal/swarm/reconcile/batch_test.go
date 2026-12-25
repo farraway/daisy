@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"daisy/internal/ops"
+	"daisy/internal/swarm/forge"
 )
 
 // A proposal's title is 1 to 200 characters, not bytes (section 7.5): 150
@@ -60,6 +61,31 @@ func TestWaitingOn(t *testing.T) {
 	} {
 		if got := WaitingOn(blocked); !slices.Equal(got, want) {
 			t.Errorf("WaitingOn(%q) = %v, want %v", blocked, got, want)
+		}
+	}
+}
+
+// A closed thread's word is kept while its issue is unchanged (section
+// 7.3), but not across a change of the trusted logins, which picks the
+// comment counted.
+func TestClosedLastFollowsTrusted(t *testing.T) {
+	t.Parallel()
+	f := forge.NewFake(clock(), "acme/app", []string{"app"}, forge.Account{Login: "swarm-bot"})
+	n, err := f.CreateIssue("Done", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Say(forge.Ref{Repo: "app", N: n}, "jane", "first")
+	f.Say(forge.Ref{Repo: "app", N: n}, "joe", "second")
+	is, err := f.Issue(n)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Swarm{Forge: f, SwarmLogin: "swarm-bot"}
+	for _, c := range []struct{ trusted, want string }{{"jane", "first"}, {"joe", "second"}} {
+		s.Cfg.Trusted = []string{c.trusted}
+		if got, err := s.closedLast(is); err != nil || got != c.want {
+			t.Errorf("trusted %s: %q, %v, want %q", c.trusted, got, err, c.want)
 		}
 	}
 }

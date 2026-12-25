@@ -416,8 +416,8 @@ func TestSwarmRetitledRetitlesTheFollowUp(t *testing.T) {
 		want := before[0]
 		want.Title = "The version is a literal in three places"
 		want.Updated = after[0].Updated // the retitle is the issue's last change
-		if !reflect.DeepEqual(after[0], want) {
-			t.Errorf("#1:\n got %+v\nwant %+v", after[0], want)
+		if !reflect.DeepEqual(after[0], want) || !after[0].Updated.After(before[0].Updated) {
+			t.Errorf("#1:\n got %+v\nwant %+v, updated after %v", after[0], want, before[0].Updated)
 		}
 		if !reflect.DeepEqual(after[1:], before[1:]) {
 			t.Errorf("another issue changed:\n got %+v\nwant %+v", after[1:], before[1:])
