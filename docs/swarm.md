@@ -1545,9 +1545,9 @@ the first pass that lists it, with no migration. `swarm merge` lists the
 issue's after its merge, under the maintainer's token, since no pass
 reads the issue it closes (section 11). A failure is a warning, `⚠
 #<n>: pull requests: <error>`: the block is a view, which no rule
-reads. The follow-up of the last slice, which the listing files, is
-filed before the close, by the merge step and by `swarm merge` alike
-(section 12, The follow-up): no pass reads a closed issue. **Every reader of an issue body leaves the block out**, with the
+reads. The follow-up of the last slice, which the listing files,
+`swarm merge` files before the close, and the merge step after it
+(section 12, The follow-up). **Every reader of an issue body leaves the block out**, with the
 empty line after it: the thread's first entry (section 6, the trigger
 rule and the marker's reading), the owner's `Brief:` and `Class:`
 lines, the triage gate note's issues named, and the issue body a member
@@ -6622,8 +6622,7 @@ review; `#<n> follow-up of <owner>/<name>#<m> filed as #<f>` on stdout.
 creates one, Daisy lists the issues carrying `swarm:follow-up`, open
 and closed, and creates none when one's marker line is the follow-up's
 and its second line links the pull request; a pass's lists read the
-flag's issues once, and again after a create that failed, which the
-forge may have made all the same.
+flag's issues once.
 
 The flag **`swarm:follow-up`** (section 5) marks the issue as a
 follow-up and is the only `swarm:*` label it carries: no stage, so no
@@ -9898,14 +9897,16 @@ Daisy's.
   request's reviews, each once, `CreateIssue` with `swarm:follow-up`;
   `swarm merge` files that of the pull request it merged, under the
   maintainer's token (7.11, Follow-ups). Filing it changes nothing of the
-  merge itself, its checks or its gates. For the last slice it is filed
-  before the close, since no pass reads a closed issue and a follow-up
-  not filed then would be lost (rule 6): a filing that fails leaves the
-  issue at `swarm:review-2-approved`, its pull request merged, the merge
-  step warning `⚠ #<n>: follow-up of <owner>/<name>#<m>: <error>; not
-  closed, so that the next pass files it` and finding the pull request
-  merged at its next pass, `swarm merge` failing with `run merge again`,
-  which finds it merged and goes on.
+  merge itself, its checks or its gates. For the last slice `swarm
+  merge` files it before the close, since no pass reads a closed issue
+  and a follow-up not filed then would be lost (rule 6): a filing that
+  fails leaves the issue at `swarm:review-2-approved`, its pull request
+  merged, the verb failing with `run merge again`, which finds it merged
+  and goes on. The merge step is unchanged, pending the maintainer's
+  ruling: it closes the issue and then files the follow-up in the
+  listing after the close, where a failure is a warning and the
+  follow-up is not filed; filing it first would hold the issue while
+  the filing fails.
 - **Two approvals are not evidence that the change is maintainable**: both
   reviewers are models, and the maintainer's reading at merge is the review
   that certifies it (with the merge gate off, no one's is, and a

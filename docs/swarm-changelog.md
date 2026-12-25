@@ -2237,10 +2237,11 @@ they write.
 - 2026-12-24, the review work's deferred defects swept (no new rule): an
   adversary's request for changes the architect overruled reads as the
   approval it stands as in a review's `review_effect` and the
-  scorecard's approval that stood (section 7.6, section 11); the merge step and `swarm merge` file
-  the last slice's follow-up before the close, a failure leaving the
-  issue approved for the next pass or `merge again` (section 5, section
-  12); a collection retried after its `CreatePull` writes the `created
+  scorecard's approval that stood (section 7.6, section 11); `swarm
+  merge` files the last slice's follow-up before the close, a failure
+  leaving the issue approved for `merge again`, the merge step unchanged
+  pending the maintainer's ruling (section 5, section 12); a
+  collection retried after its `CreatePull` writes the `created
   pull` line (section 2); the architect's `# Output` names `OVERRULED:`,
   the round limit's first note reads `The architect judges the last
   round's blocking findings, then overrules them or revises the plan.`

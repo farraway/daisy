@@ -95,17 +95,24 @@ with the measuring half, records and fixes, no new rule:
    architect's run with the approval (a reviewer configuration's balance
    would lose a head its review let through); a result line recorded at
    the overrule's collection (a new record; the runs already tell it).
-9. **The last slice's follow-up is filed before the close.** No pass
-   reads a closed issue, so a follow-up the listing after the close
-   failed to file was lost, against rule 6. The merge step and `swarm
-   merge` file it first; a failure leaves the issue approved, its pull
-   request merged, for the next pass or `merge again`, which find it
-   merged and go on; the listing after the close finds it filed. The
-   listing itself, a view, stays after the close and a warning.
-   Alternatives: the whole listing before the close (every write order
-   moves, the block naming a stage the issue is leaving); a pass reading
-   recently closed issues for an unfiled follow-up (a read per pass for
-   a rare failure).
+9. **`swarm merge` files the last slice's follow-up before the close.**
+   No pass reads a closed issue, so a follow-up the listing after the
+   close failed to file was lost, against rule 6. The verb files it
+   first; a failure leaves the issue approved, its pull request merged,
+   and `merge again` finds it merged and goes on (with the merge gate
+   off, the next pass's merge step may close it first, as below); the
+   listing after the close finds it filed. The listing itself, a view,
+   stays after the close and a warning. Alternatives: the whole listing
+   before the close (every write order moves, the block naming a stage
+   the issue is leaving); a pass reading recently closed issues for an
+   unfiled follow-up (a read per pass for a rare failure).
+
+   **The merge step is unchanged, pending the maintainer's ruling.** It
+   closes first, so a follow-up its listing fails to file is still lost.
+   Filing before its close would hold the issue at
+   `review-2-approved` while the filing fails, with a warning each pass
+   and no note or flag, for good on a permanent failure: a new hold,
+   which is the maintainer's to rule on.
 10. **A retried collection names the pull request it created.** A
     worker's collection retried after its `CreatePull` finds the pull
     request its marker opens and writes the `created pull <m>` line the

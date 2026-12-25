@@ -69,10 +69,6 @@ func (fu *followUpsFiler) file(f forge.Adapter, owner string, is forge.Issue, p 
 	}
 	k, err := f.CreateIssue(followUpTitle(len(findings), is), body, []string{lifecycle.FollowUp})
 	if err != nil {
-		// The forge may have made it, its answer lost: read them again
-		// before the next filing, which the same pass may try (the merge
-		// step's, then step 8's listing).
-		fu.read, fu.filed = false, nil
 		return err
 	}
 	fu.filed = append(fu.filed, forge.Issue{Number: k, Body: body, Open: true, Labels: []string{lifecycle.FollowUp}})
