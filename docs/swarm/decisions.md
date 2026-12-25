@@ -208,3 +208,4 @@ Status: *in force* is a decision no later one changes; *amended by* names the la
 | 200 | [The slice is the run's plan](decisions/0200-the-slice-is-the-runs-plan.md) | amends [159](decisions/0159-one-folder-per-run-and-the-builder-plan.md) |
 | 201 | [claude's usage from modelUsage](decisions/0201-claudes-usage-from-modelusage.md) | in force; amends [140](decisions/0140-every-providers-input-count-holds-its-cache.md) for `claude` |
 | 202 | [Throughput measured from the records](decisions/0202-throughput-measured-from-the-records.md) | in force |
+| 203 | [The swarm tells its silent stops: health, stray containers, one hold released](decisions/0203-the-swarm-tells-its-silent-stops.md) | in force |

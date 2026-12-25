@@ -43,6 +43,9 @@ func SwarmPause(c *Context) error {
 // swarm:paused cleared from issue n; without, the whole swarm resumed
 // (resumeSwarm); with --global, every swarm of the machine (holdGlobal).
 func SwarmResume(c *Context) error {
+	if len(releaseOnly(c)) > 0 && len(c.Args) > 0 {
+		return UsageError("--owner, --qa, --capacity and --main release a hold of the whole swarm's; an issue's resume clears its swarm:paused alone")
+	}
 	if c.Flag(GlobalFlag) {
 		return holdGlobal(c, false)
 	}

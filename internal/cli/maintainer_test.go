@@ -45,6 +45,7 @@ func TestMaintainerVerbsAreTheTables(t *testing.T) {
 		usage := strings.Replace(cmd.Usage, " [--type <type>]", "", 1)
 		if v.Name == "pause" || v.Name == "resume" {
 			usage = strings.Replace(strings.TrimSuffix(usage, " | --global"), "[<n>]", "<n>", 1)
+			usage = strings.Replace(usage, " [--owner] [--qa] [--capacity] [--main]", "", 1) // the whole swarm's holds, resume's alone
 		}
 		if want := "swarm " + v.Name + " <n>" + v.Args; usage != want {
 			t.Errorf("%s: Usage %q, the verb's %q", v.Name, cmd.Usage, want)

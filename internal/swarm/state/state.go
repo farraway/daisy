@@ -8,6 +8,7 @@ package state
 
 import (
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -141,9 +142,17 @@ var released = []string{"paused", "owner-held", "qa-held", "capacity", "main-unc
 // Release removes those of resume's files present (the pause, the
 // owner's and the QA's holds, the capacity, the unchecked bases), and is
 // the names of those it removed, in that order.
-func (d Dir) Release(fs ops.FS) ([]string, error) {
+func (d Dir) Release(fs ops.FS) ([]string, error) { return d.ReleaseOnly(fs, released) }
+
+// ReleaseOnly removes those of names present, each one of resume's files
+// (`swarm resume --owner` the owner's hold alone, decision 203), and is
+// the names of those it removed, in resume's order.
+func (d Dir) ReleaseOnly(fs ops.FS, names []string) ([]string, error) {
 	var removed []string
 	for _, name := range released {
+		if !slices.Contains(names, name) {
+			continue
+		}
 		path := d.join(name)
 		if _, err := fs.Lstat(path); err != nil {
 			continue

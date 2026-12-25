@@ -2193,6 +2193,13 @@ they write.
   review rounds and those merged in one round. No size is proposed as
   a limit. Section 11 (The scorecard). Decision
   [202](swarm/decisions/0202-throughput-measured-from-the-records.md).
+- 2026-12-24, `resume` releases one hold (the 12-16 case: a resume for
+  the owner's hold cleared a capacity mark before its reset): `--owner`,
+  `--qa`, `--capacity` and `--main` each remove their one file of
+  `<state>`, the pause and the others kept; the bare `resume` unchanged;
+  `--global` takes them. Sections 2 (the holds' rows) and 11 (`pause`
+  and `resume`). Decision
+  [203](swarm/decisions/0203-the-swarm-tells-its-silent-stops.md).
 
 ## Moved from the contract, 2026-12-15
 

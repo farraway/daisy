@@ -1149,18 +1149,59 @@ var released = map[string]string{
 	"main-unchecked": "Main checks released: each unchecked base is checked again at the next pass",
 }
 
+// The flags by which resume releases one hold alone (decision 203).
+const (
+	OwnerFlag    = "--owner"
+	QAFlag       = "--qa"
+	CapacityFlag = "--capacity"
+	MainFlag     = "--main"
+)
+
+// releaseFlags is each of resume's one-hold flags and the file it
+// removes, and what resume says when that file is not there.
+var releaseFlags = []struct{ flag, file, none string }{
+	{OwnerFlag, "owner-held", "Owner batch not held"},
+	{QAFlag, "qa-held", "QA not held"},
+	{CapacityFlag, "capacity", "No capacity line"},
+	{MainFlag, "main-unchecked", "No main check held"},
+}
+
+// releaseOnly is the files c's one-hold flags name, none without one.
+func releaseOnly(c *Context) []string {
+	var names []string
+	for _, f := range releaseFlags {
+		if c.Flag(f.flag) {
+			names = append(names, f.file)
+		}
+	}
+	return names
+}
+
 // resumeState removes state's files, as resume does: one swarm's, or each
-// of --global's.
+// of --global's; with --owner, --qa, --capacity or --main, the file each
+// names alone, the pause and the others kept.
 func resumeState(c *Context, state state.Dir) error {
-	removed, err := state.Release(c.Ops.FS())
+	only := releaseOnly(c)
+	var removed []string
+	var err error
+	if len(only) == 0 {
+		removed, err = state.Release(c.Ops.FS())
+	} else {
+		removed, err = state.ReleaseOnly(c.Ops.FS(), only)
+	}
 	if err != nil {
 		return fmt.Errorf("Error: swarm: %v", err)
 	}
 	for _, name := range removed {
 		fmt.Fprintln(c.Stdout, released[name])
 	}
-	if len(removed) == 0 {
+	if len(only) == 0 && len(removed) == 0 {
 		fmt.Fprintln(c.Stdout, "Not paused")
+	}
+	for _, f := range releaseFlags {
+		if slices.Contains(only, f.file) && !slices.Contains(removed, f.file) {
+			fmt.Fprintln(c.Stdout, f.none)
+		}
 	}
 	return nil
 }

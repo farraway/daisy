@@ -295,7 +295,7 @@ then replace the block below with the output of `daisy help --markdown`.
 | Swarm | `daisy swarm journal [--json] [--issue <n>] \| --mark <run>` | The journal since the line marked seen (--issue: one issue's lines); --mark moves the mark, its one write |
 | Swarm | `daisy swarm connect [--json]` | The connect briefing: journal by issue, waits with gate notes, questions, AUTHORITIES.md, metrics (read-only) |
 | Swarm | `daisy swarm pause [<n>] [--type <type>] \| --global` | Launch no new member until resumed (with <n>, as the maintainer, on that issue; --type: record the intervention; --global: every swarm on this machine) |
-| Swarm | `daisy swarm resume [<n>] [--type <type>] \| --global` | Launch members again and release the owner's held batch (with <n>, that issue; --type: record the intervention; --global: every swarm on this machine) |
+| Swarm | `daisy swarm resume [<n>] [--owner] [--qa] [--capacity] [--main] [--type <type>] \| --global` | Launch members again and release the owner's held batch (with <n>, that issue; --owner, --qa, --capacity, --main: release that one hold alone; --type: record the intervention; --global: every swarm on this machine) |
 | Swarm | `daisy swarm restart [--type <type>]` | Have the running apply re-execute itself, onto the installed build, after its next pass (--type: record the intervention) |
 | Swarm | `daisy swarm triage <n> [--type <type>]` | As the maintainer: triage a proposal, proposal-posted to proposal-accepted |
 | Swarm | `daisy swarm accept <n> [--type <type>]` | As the maintainer: accept the plan, plan-0-posted to plan-1-accepted |
