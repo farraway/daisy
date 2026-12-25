@@ -490,7 +490,11 @@ func readStatus(c *Context, open opener) (*statusReport, error) {
 	if err != nil {
 		return nil, fmt.Errorf("Error: swarm: %v", err)
 	}
-	notRunning(c.Ops.FS(), procDir, cfg.Forge.State(c.Env.Local), &s.State)
+	st := cfg.Forge.State(c.Env.Local)
+	notRunning(c.Ops.FS(), procDir, st, &s.State)
+	if s.State.Health, err = stateHealth(c.Ops.FS(), procDir, st, cfg); err != nil {
+		return nil, err
+	}
 	return &statusReport{Status: *s}, nil
 }
 
@@ -508,10 +512,7 @@ func notRunning(fs ops.FS, proc string, state state.Dir, s *reconcile.StatusStat
 	if p == nil {
 		return
 	}
-	if word, _, _ := applyHolds(fs, proc, state); word != stale {
-		return
-	}
-	if _, err := fs.Stat(state.Lock()); err == nil && !hostProcesses(fs, proc) {
+	if word, _, _ := liveness(fs, proc, state); word != stale {
 		return
 	}
 	s.ApplyNotRunning, s.PassBusy = p, nil
@@ -555,6 +556,7 @@ func openStatus(c *Context, open opener) (declare.Config, forge.Adapter, error) 
 func writeStatus(out io.Writer, r *statusReport) {
 	fmt.Fprintf(out, "Swarm: %s on %s (%s), repositories %s\n", r.Repository, r.Forge.Host, r.Forge.Kind, strings.Join(r.Repositories, ", "))
 	fmt.Fprintf(out, "State: %s%s\n", r.State.Path, stateNotes(r.State))
+	fmt.Fprintln(out, healthLine(r.State.Health))
 	fmt.Fprintf(out, "Gates: triage %s, plan %s, merge %s\n", onOff(r.Gates.Triage), onOff(r.Gates.Plan), onOff(r.Gates.Merge))
 	for _, l := range lifecycle.Stages {
 		ns := r.Stages[l]
@@ -608,6 +610,15 @@ func writeStatus(out io.Writer, r *statusReport) {
 	// the prompt after a long report.
 	fmt.Fprintln(out, waitingLine(r.Waiting))
 	fmt.Fprintln(out, heldLine(r.Held))
+}
+
+// healthLine is the Health line under State, `Health: ok` or the
+// tripped conditions' names (section 11, `daisy swarm health`).
+func healthLine(h *reconcile.Health) string {
+	if h == nil {
+		return "Health: not read"
+	}
+	return "Health: " + h.Line()
 }
 
 // waitingLine is the Waiting for you line: the gated issues by item, then

@@ -291,6 +291,7 @@ then replace the block below with the output of `daisy help --markdown`.
 | Swarm | `daisy swarm apply [--once]` | Reconcile the forge: launch members, post their output, move labels |
 | Swarm | `daisy swarm metrics --backfill \| --reprice [--dry-run] \| --scorecard [--since <time>] [--until <time>]` | Write each collected run's missing metrics row (--backfill), supersede a row its output now reads otherwise (--reprice), or print a scorecard row per merged slice (--scorecard) |
 | Swarm | `daisy swarm status [--json] [--waiting \| --global]` | Stages, gates, running members, what waits for you (--waiting: that alone; --global: every swarm on this machine, from anywhere) (read-only) |
+| Swarm | `daisy swarm health [--json] [--global]` | The swarm's silent stops: no apply, a run not collected, a hold only resume releases, no model left, a fault's pause; exit 1 on one, no forge call (--global: every swarm on this machine, from anywhere) (read-only) |
 | Swarm | `daisy swarm list [--json]` | The swarms this machine runs: clone, home, pause; from anywhere (read-only) |
 | Swarm | `daisy swarm journal [--json] [--issue <n>] \| --mark <run>` | The journal since the line marked seen (--issue: one issue's lines); --mark moves the mark, its one write |
 | Swarm | `daisy swarm connect [--json]` | The connect briefing: journal by issue, waits with gate notes, questions, AUTHORITIES.md, metrics (read-only) |

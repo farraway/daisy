@@ -34,9 +34,9 @@ const procDir = "/proc"
 
 // The three words a swarm's liveness takes.
 const (
-	live    = "live"
-	stale   = "stale"
-	unknown = "unknown"
+	live    = reconcile.ApplyLive
+	stale   = reconcile.ApplyStale
+	unknown = reconcile.ApplyUnknown
 )
 
 // machine is env.Machine in c, the verb's start when it finds no swarm.
@@ -137,7 +137,7 @@ func readPlatform(c *Context, proc string) (*platformReport, error) {
 		host, repo, _ := strings.Cut(filepath.ToSlash(rel), "/")
 		s := platformSwarm{Repository: repo, Host: host, State: string(st), Waits: []string{}}
 		var holder, why string
-		s.Apply, holder, why = applyHolds(fs, proc, st)
+		s.Apply, holder, why = liveness(fs, proc, st)
 		if holder != "" {
 			s.Holder = &holder
 		}

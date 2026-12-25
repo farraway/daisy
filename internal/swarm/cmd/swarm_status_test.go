@@ -146,6 +146,7 @@ func TestSwarmStatusAfterInit(t *testing.T) {
 	}
 	want := `Swarm: acme/swarm-app on forge.example.net (gitea), repositories app, lib
 State: ` + s.state("") + ` — owner batch held: no brief is active
+Health: no apply
 Gates: triage on, plan on, merge on
   proposal-posted            0
   proposal-accepted          0
@@ -247,6 +248,7 @@ func TestSwarmStatusStages(t *testing.T) {
 	}
 	want := `Swarm: acme/swarm-app on forge.example.net (gitea), repositories app, lib
 State: ` + s.state("") + ` — paused since 2026-11-06T10:00:00Z: swarm fault: docker: no such image — owner batch held: proposed nothing
+Health: no apply, owner held, fault pause
 Gates: triage on, plan on, merge on
   proposal-posted            2  #1 #2
   proposal-accepted          2  #12 #13
@@ -320,7 +322,9 @@ func TestSwarmStatusJSON(t *testing.T) {
 		"repository":   `"acme/swarm-app"`,
 		"forge":        `{"host":"forge.example.net","kind":"gitea"}`,
 		"repositories": `["app","lib"]`,
-		"state": `{"apply_not_running":null,"no_active_brief":false,"owner_held":{"reason":"waits on the jobs","since":"2026-11-06T09:00:00Z","waits":[1,2]},"pass_busy":null,"path":"` + s.state("") +
+		"state": `{"apply_not_running":null,"health":{"reports":[{"detail":"since 2026-11-06T09:00:00Z: waits on the jobs; released once #1 #2 are closed","name":"owner held"},{"detail":"at 2026-11-06T11:00:00Z","name":"restart requested"}],` +
+			`"trips":[{"detail":"no apply holds ` + s.state("lock") + `","name":"no apply"},{"detail":"since 2026-11-06T09:30:00Z: blocked: no browser; only ` + "`swarm resume --qa`" + ` releases it","name":"qa held"},` +
+			`{"detail":"paused since 2026-11-06T10:00:00Z: swarm fault: docker: no such image; ` + "`swarm resume`" + ` lifts it","name":"fault pause"}]},"no_active_brief":false,"owner_held":{"reason":"waits on the jobs","since":"2026-11-06T09:00:00Z","waits":[1,2]},"pass_busy":null,"path":"` + s.state("") +
 			`","paused":{"reason":"swarm fault: docker: no such image","since":"2026-11-06T10:00:00Z"},"qa_held":{"reason":"blocked: no browser","since":"2026-11-06T09:30:00Z","waits":[]},"restart_requested_at":"2026-11-06T11:00:00Z"}`,
 		"gates": `{"merge":true,"plan":true,"triage":true}`,
 		"stages": `{"swarm:plan-0-posted":[3,4,5],"swarm:plan-1-accepted":[7,11],"swarm:plan-2-in-progress":[],"swarm:proposal-accepted":[12,13],"swarm:proposal-posted":[1,2],` +

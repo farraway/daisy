@@ -152,11 +152,17 @@ func TestSwarmStatusGlobal(t *testing.T) {
 	if err := p.run(SwarmStatus, true, elsewhere, []string{GlobalFlag}, nil); err != nil {
 		t.Fatalf("%v\n%s", err, p.stderr.String())
 	}
+	// swarm-old's lock names a process gone: stale as read in the host's
+	// process namespace, and from a sandbox's not to be told (decision 203).
+	oldApply, oldWord := "stale (no apply holds its lock)", stale
+	if !hostProcesses(ops.Real().FS(), procDir) {
+		oldApply, oldWord = "unknown whether an apply runs (this process namespace is not the host's ("+filepath.Join(procDir, "2", "comm")+" is not kthreadd), so a live apply's pid is not seen)", unknown
+	}
 	want := "Platform: " + sw + "\n" +
 		"  acme/app on example.com:3000: stale (no apply holds its lock); reserves unknown (clone not recorded); running 0; not paused\n" +
 		"  acme/swarm-app on forge.example.net: live (" + appHolder + "); reserves 3; running 2: #1 worker, #2 check; not paused\n" +
 		"    waits: qa held: test; unavailable anthropic/env claude-fable-5-1 until resume: out of credits; main unchecked app 0123abc\n" +
-		"  acme/swarm-old on forge.example.net: stale (no apply holds its lock); reserves 5; running 1: #5 adversary; paused since 2026-11-09T00:38:18Z\n" +
+		"  acme/swarm-old on forge.example.net: " + oldApply + "; reserves 5; running 1: #5 adversary; paused since 2026-11-09T00:38:18Z\n" +
 		"  acme/swarm-zed on forge.example.net: live (" + zedHolder + "); reserves unknown (clone " + s.ws + " is not a clone of it now); running 0; not paused\n" +
 		"Reserved: 3 by 1 live swarm, and 1 live swarm's reservation unknown; running 4 (1 of no swarm listed)\n" +
 		"Credentials:\n" +
@@ -182,7 +188,7 @@ func TestSwarmStatusGlobal(t *testing.T) {
 		t.Fatalf("%v\n%s", err, p.stdout.String())
 	}
 	if len(r.Swarms) != 4 || r.Swarms[1].Apply != live || *r.Swarms[1].Holder != appHolder || *r.Swarms[1].Reservation != 3 ||
-		r.Swarms[2].Apply != stale || *r.Swarms[2].Reservation != 5 || r.Swarms[2].Paused.Since != "2026-11-09T00:38:18Z" ||
+		r.Swarms[2].Apply != oldWord || *r.Swarms[2].Reservation != 5 || r.Swarms[2].Paused.Since != "2026-11-09T00:38:18Z" ||
 		r.Reserved != 3 || r.ReservedBy != 1 || r.ReservedUnknown != 1 || *r.Running != 4 || r.Unlisted != 1 ||
 		len(r.Credentials) != 3 || !*r.Credentials[0].Busy || *r.Credentials[0].By != "acme/swarm-app#1/worker" || !r.Credentials[1].NoLogin || *r.Credentials[1].Busy {
 		t.Errorf("json: %s", p.stdout.String())

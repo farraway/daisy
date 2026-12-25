@@ -2200,6 +2200,20 @@ they write.
   `--global` takes them. Sections 2 (the holds' rows) and 11 (`pause`
   and `resume`). Decision
   [203](swarm/decisions/0203-the-swarm-tells-its-silent-stops.md).
+- 2026-12-24, the swarm tells its silent stops (the maintainer's
+  direction of 2026-12-14, a live swarm's request of 2026-12-24):
+  `daisy swarm health [--global]` reads `<state>` and the declaration,
+  with no forge call, and exits 1 on a condition that needs no
+  threshold and never clears by itself (no apply holding the lock, read
+  in the host's namespace; a run not collected by a pass past its
+  collection; an owner hold with no `waits`, a QA hold; a role with no
+  model left; a fault's pause); `status` and `connect` show `Health:`;
+  `status --global` from a sandbox reads a lock it cannot tell as
+  unknown, not stale. Section 11 (`daisy swarm health`, `status`,
+  `connect`, The platform view). Decision
+  [203](swarm/decisions/0203-the-swarm-tells-its-silent-stops.md),
+  amending [194](swarm/decisions/0194-the-platform-divided-by-max-members.md)
+  and [197](swarm/decisions/0197-a-closed-thread-read-when-it-changed.md).
 
 ## Moved from the contract, 2026-12-15
 

@@ -550,6 +550,9 @@ func readConnect(c *Context, open opener) (*connectReport, error) {
 	if err != nil {
 		return nil, err
 	}
+	if s.State.Health, err = stateHealth(c.Ops.FS(), procDir, cfg.Forge.State(c.Env.Local), cfg); err != nil {
+		return nil, err
+	}
 	r := &connectReport{Repository: s.Repository, Host: s.Forge.Host, Clone: c.Swarm.Root, State: s.State, Running: s.Running,
 		Journal: byIssue(j), Held: s.Held, Runs: s.Throughput.Runs, Questions: b.Questions}
 	r.Waiting = connectWaiting{Issues: []connectWait{}, Notes: s.Waiting.Notes, NoCheck: s.Waiting.NoCheck, CIDiffers: s.Waiting.CIDiffers}
@@ -715,6 +718,7 @@ func connectModels(s metrics.Summary) []connectModel {
 func writeConnect(out io.Writer, r *connectReport) {
 	fmt.Fprintf(out, "Swarm: %s on %s, clone %s\n", r.Repository, r.Host, r.Clone)
 	fmt.Fprintf(out, "State: %s%s\n", r.State.Path, stateNotes(r.State))
+	fmt.Fprintln(out, healthLine(r.State.Health))
 	fmt.Fprintf(out, "Running: %s\n", runningLine(r.Running))
 
 	j := r.Journal

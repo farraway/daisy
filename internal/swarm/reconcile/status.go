@@ -56,6 +56,7 @@ type StatusState struct {
 	OwnerHeld          *StatusHold  `json:"owner_held"`           // <state>/owner-held
 	NoActiveBrief      bool         `json:"no_active_brief"`      // the owner's batch held for one
 	QAHeld             *StatusHold  `json:"qa_held"`              // <state>/qa-held
+	Health             *Health      `json:"health"`               // the swarm's health, as `swarm health` reads it without docker (section 11)
 }
 
 // StatusSince is a note's time and its reason, "" when it gives none.

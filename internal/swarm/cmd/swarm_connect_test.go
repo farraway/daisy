@@ -266,10 +266,14 @@ func TestSwarmConnect(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
 	}
 	out := a.stdout.String()
+	health := "Health: owner held\n" // the lock apply --once left, read from a sandbox: whether an apply runs cannot be told
+	if hostProcesses(ops.Real().FS(), procDir) {
+		health = "Health: no apply, owner held\n"
+	}
 	for _, want := range []string{
 		"Swarm: acme/swarm-app on forge.example.net, clone " + a.ws + "\n" +
 			"State: " + a.state("") + " — owner batch held: test — owner batch held: no brief is active\n" +
-			"Running: none\n",
+			health + "Running: none\n",
 		"\nSince the last connect: Journal of acme/swarm-app, 2026-11-06 (no line marked seen): 4 lines\n  #1\n    2026-11-06 - 1501 1-architect-1: posted; ",
 		"\n    2026-11-06 - 1502 1-worker-1: question; ",
 		"\n  #2\n    2026-11-06 - 1502 2-architect-1: posted; ",
