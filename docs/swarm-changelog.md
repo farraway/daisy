@@ -2214,6 +2214,13 @@ they write.
   [203](swarm/decisions/0203-the-swarm-tells-its-silent-stops.md),
   amending [194](swarm/decisions/0194-the-platform-divided-by-max-members.md)
   and [197](swarm/decisions/0197-a-closed-thread-read-when-it-changed.md).
+- 2026-12-24, stray member containers (the maintainer's request of
+  2026-12-15): `apply` warns of a running container of a declared
+  member image, any tag, that carries no `daisy.swarm` label, at its
+  first pass and when the set changes; `health` reports it, tripping
+  nothing until the maintainer rules. Section 11 (A pass, step 2;
+  Stderr; `daisy swarm health`). Decision
+  [203](swarm/decisions/0203-the-swarm-tells-its-silent-stops.md).
 
 ## Moved from the contract, 2026-12-15
 

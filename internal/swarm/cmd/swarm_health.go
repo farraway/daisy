@@ -9,14 +9,15 @@ import (
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/reconcile"
+	"daisy/internal/swarm/runner"
 	"daisy/internal/swarm/state"
 	"daisy/internal/verb"
 )
 
 // `daisy swarm health [--global] [--json]` (docs/swarm.md section 11,
 // `daisy swarm health`; decision 203): a swarm's conditions read from
-// its <state> and its declaration, with no forge call and no secret;
-// exit 1 when one trips.
+// its <state>, its declaration and the host's docker, with no forge
+// call and no secret; exit 1 when one trips.
 
 // healthReport is health's report for one swarm.
 type healthReport struct {
@@ -116,11 +117,25 @@ func swarmHealthGlobal(c *Context, proc string) error {
 
 // readHealth reads st's health (reconcile.ReadHealth): whether an apply
 // holds its lock (liveness), the declaration cfg (nil, why it is not
-// read).
+// read), and the stray containers of its member images.
 func readHealth(c *Context, proc string, st state.Dir, repo string, cfg *declare.Config, why string) (reconcile.Health, error) {
 	fs := c.Ops.FS()
 	in := reconcile.HealthIn{Repo: repo, Config: cfg, ConfigWhy: why}
 	in.Apply, _, in.Why = liveness(fs, proc, st)
+	if cfg != nil {
+		if images := reconcile.MemberImages(*cfg); len(images) > 0 {
+			in.Looked = true
+			dir, err := c.Ops.Getwd()
+			if err != nil {
+				dir = c.Env.Local
+			}
+			cs, err := runner.Docker{O: c.Ops, Dir: dir}.ByImage(images)
+			if err != nil {
+				in.StraysWhy = err.Error()
+			}
+			in.Strays = reconcile.Strays(cs)
+		}
+	}
 	h, err := reconcile.ReadHealth(fs, st, in)
 	if err != nil {
 		return h, fmt.Errorf("Error: swarm: %s: %v", st, err)

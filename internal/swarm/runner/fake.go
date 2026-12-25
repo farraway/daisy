@@ -55,6 +55,9 @@ type Fake struct {
 	mu       sync.Mutex
 	Launched []Spec
 	Others   []Running
+	// Imaged is every running container ByImage reads, of any image,
+	// labelled or not.
+	Imaged   []Imaged
 	Stopped  []string
 	StartErr error
 	Ups      []Services
@@ -173,6 +176,13 @@ func (f *Fake) Running() ([]Running, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append(append([]Running(nil), f.Others...), f.running...), nil
+}
+
+// ByImage is those of Imaged whose image is one of images (OfImages).
+func (f *Fake) ByImage(images []string) ([]Imaged, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return OfImages(f.Imaged, images), nil
 }
 
 // Stop records the name and takes the container out of the running set.

@@ -10,6 +10,7 @@ import (
 
 	"daisy/internal/ops"
 	"daisy/internal/swarm/declare"
+	"daisy/internal/swarm/runner"
 	"daisy/internal/swarm/state"
 )
 
@@ -77,12 +78,17 @@ func (h *Health) report(name, detail string) {
 // HealthIn is what ReadHealth is given beside <state>, read by its
 // caller: whether an apply holds the swarm's lock (Apply, one of the
 // Apply words, Why when unknown), the declaration (nil, with ConfigWhy,
-// when it cannot be read).
+// when it cannot be read), and the running containers of its member
+// images that carry no daisy.swarm label (Strays; StraysWhy when docker
+// could not be read; Looked false when they were not looked for).
 type HealthIn struct {
 	Repo       string // the swarm's <owner>/<repo>
 	Apply, Why string
 	Config     *declare.Config
 	ConfigWhy  string
+	Looked     bool
+	Strays     []runner.Imaged
+	StraysWhy  string
 }
 
 // ReadHealth reads a swarm's health from <state> and in. It trips on: no
@@ -94,7 +100,8 @@ type HealthIn struct {
 // a role whose every entry is marked out of capacity on every
 // credential it may take; a pause the swarm took on its faults. It
 // reports: the maintainer's pause, an owner hold that waits on issues, a
-// restart asked for, each capacity line, and what it could not read.
+// restart asked for, each capacity line, each stray container, and what
+// it could not read.
 func ReadHealth(fs ops.FS, st state.Dir, in HealthIn) (Health, error) {
 	h := Health{Trips: []HealthCondition{}, Reports: []HealthCondition{}}
 	pass := PassRecord(fs, st)
@@ -150,6 +157,15 @@ func ReadHealth(fs ops.FS, st state.Dir, in HealthIn) (Health, error) {
 	}
 	if in.Config == nil && in.ConfigWhy != "" {
 		h.report("roles not read", in.ConfigWhy)
+	}
+	switch {
+	case !in.Looked:
+	case in.StraysWhy != "":
+		h.report("containers not read", in.StraysWhy)
+	default:
+		for _, c := range in.Strays {
+			h.report("stray container", StrayLine(c, in.Repo))
+		}
 	}
 	return h, nil
 }

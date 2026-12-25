@@ -5,7 +5,8 @@ and unreported for 2.3 days) and a live swarm's request of 2026-12-24
 (a forge-free health check). Built on 2026-12-24, before the
 maintainer's rulings on the thresholds: the parts that need no number.
 `docs/swarm.md` sections 2 (the holds' rows) and 11 (`daisy swarm
-health`, `status`'s Health line, `connect`, The platform view, `resume`'s flags).
+health`, `status`'s Health line, `connect`, The platform view, A pass
+step 2 and Stderr, `resume`'s flags).
 
 **Why.** Every silent stop of December was found by a person: eleven
 stops (one of them fifteen gaps of 20 to 30 minutes), a median of about
@@ -20,7 +21,7 @@ read `status`, grepped the journal and ran `systemctl is-active` every
 two hours; half its December entries were "no change".
 
 **`daisy swarm health [--global] [--json]`** reads `<state>`, the
-declaration, and nothing else: no forge call, no
+declaration and `docker ps`, and nothing else: no forge call, no
 secret, no model, so it costs nothing to run every few minutes. It
 exits 1 when a condition *trips*, 0 otherwise, 2 on usage. A condition
 trips when it needs no threshold and never clears by itself:
@@ -47,13 +48,14 @@ trips when it needs no threshold and never clears by itself:
 - *fault pause*: the pause `apply` writes at its second swarm fault.
 
 Reported, never tripping: the maintainer's own pause, a restart asked
-for, each capacity line, an owner hold that waits on issues, and what
-could not be read (the declaration,
+for, each capacity line, an owner hold that waits on issues, a stray
+container (below), and what could not be read (the declaration, docker,
 whether an apply runs).
 
 **`status` and `connect`** print `Health: ok` or `Health: <the tripped
 conditions' names>` under the State line, and `--json` carries it as
-`state.health`.
+`state.health`. They read it without docker, so a stray container,
+reported only, changes nothing there.
 
 **The platform view no longer calls a live swarm stale from a sandbox.**
 On 2026-12-25 `status --global` run from an agent's sandbox read both
@@ -62,6 +64,20 @@ record said it was at step (5): the guard decision 197 gave
 single-swarm `status` was not on `--global`'s path. It is now: such a
 swarm reads `unknown whether an apply runs (this process namespace is
 not the host's …)`.
+
+**Stray member containers** (the maintainer's request of 2026-12-15:
+"swarm apply should warn each pass about a running container from one
+of the swarm's member images that no run of its own matches"). `apply`
+reads `docker ps` once at step 2 for the running containers whose image
+is a declared `repos[].image`, any tag, and warns of each that carries
+no `daisy.swarm` label, `⚠ container <id> (<image>, up <age>) runs a
+member image and no run of <owner>/<repo>`, at the process's first pass
+and again when the set changes, as the `no check` warning. A labelled
+container is its swarm's, whichever swarm (two swarms may share an
+image); the platform view already counts a labelled one no listed swarm
+owns. `health` lists the same containers, reported only until the
+maintainer rules whether they trip. A warning, never a stop: Daisy
+stops no container it did not start.
 
 **`resume` releases one hold** (the 12-16 case: a `resume` for the
 owner's hold also cleared a Fable capacity mark before its reset).
@@ -77,7 +93,7 @@ stop's `<state>` rebuilt from its record and read by `ReadHealth`, the
 swarm's `swarm.json` as it stood then). Three owner holds with no
 `waits` (S4, the 2.3 days; S6; S11) trip `owner held`, and S2's Fable
 line trips `no model` for the owner and the architect, whose chains
-were Fable alone that day.
+were Fable alone that day. S5's container is listed, reported only.
 S10's hold does not trip: its `BLOCKED:` named seven open issues, so it
 waits on them and is reported (its release when the brief changes is
 another step's). The four uncollected runs the table names (S1, S3, S7,
@@ -86,10 +102,10 @@ next pass collected it, so no pass ever ended its collection with the
 run uncollected. What those four share is the stalled pass, which
 needs the threshold the maintainer is asked for; S9's repeating error
 needs the count. So the facts built here catch four of the eleven
-stops at once; the ages would catch the rest.
+stops at once, and list a fifth; the ages would catch the rest.
 
 **Not built here** (each waits on a ruling): a stalled pass, no pass
 ended and a repeating error (a threshold and a count); telling the
 conditions through `notify`, a health timer and a pass watchdog (a
-channel and a cadence); the watch prompts
+channel and a cadence); stray containers tripping; the watch prompts
 rewritten.

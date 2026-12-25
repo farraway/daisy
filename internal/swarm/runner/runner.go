@@ -115,6 +115,38 @@ type Warning struct {
 // Running is one container of `docker ps`: its name and its two labels.
 type Running struct{ Name, Swarm, Credential string }
 
+// Imaged is a running container of a member image (ByImage): its id,
+// its image as docker names it, its daisy.swarm label ("" when it has
+// none) and how long it has run, docker's words (`3 days ago`).
+type Imaged struct{ ID, Image, Swarm, Up string }
+
+// ImageName is image without its tag or digest: `daisy-member-example:9`
+// and `daisy-member-example@sha256:…` are both `daisy-member-example`,
+// and a registry's port (`host:5000/x:1`) is kept.
+func ImageName(image string) string {
+	image, _, _ = strings.Cut(image, "@")
+	if i := strings.LastIndex(image, ":"); i > strings.LastIndex(image, "/") {
+		image = image[:i]
+	}
+	return image
+}
+
+// OfImages is those of all whose image is one of images, any tag
+// (ImageName), in all's order.
+func OfImages(all []Imaged, images []string) []Imaged {
+	names := map[string]bool{}
+	for _, im := range images {
+		names[ImageName(im)] = true
+	}
+	var out []Imaged
+	for _, c := range all {
+		if names[ImageName(c.Image)] {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 // Services is a step's private network and a product's test services on
 // it (section 7.2): Network names the network, which is the name of the
 // container it is made for, and prefixes each service's container,
@@ -183,6 +215,9 @@ type Runner interface {
 	// Down removes the network's services and the network, whatever of
 	// them exists (an apply's that died included); none is no error.
 	Down(network string) error
+	// ByImage is every running container whose image is one of images,
+	// any tag, labelled or not (section 11, A pass, step 2).
+	ByImage(images []string) ([]Imaged, error)
 }
 
 // Docker is the runner over the docker CLI.
@@ -330,6 +365,30 @@ func (d Docker) docker(args ...string) (string, error) {
 
 // psFormat is the running set's columns: name, daisy.swarm, daisy.credential.
 const psFormat = `{{.Names}} {{.Label "daisy.swarm"}} {{.Label "daisy.credential"}}`
+
+// imagedFormat is ByImage's columns, tab-separated: id, image,
+// daisy.swarm, running for.
+const imagedFormat = "{{.ID}}\t{{.Image}}\t{{.Label \"daisy.swarm\"}}\t{{.RunningFor}}"
+
+// ByImage is `docker ps` of every running container, read for those
+// whose image is one of images, any tag (OfImages): one docker call
+// whatever the images, where `--filter ancestor=` takes one image and
+// its tag; a failure carries docker's first line of error.
+func (d Docker) ByImage(images []string) ([]Imaged, error) {
+	stdout, err := d.docker("ps", "--format", imagedFormat)
+	if err != nil {
+		return nil, fmt.Errorf("docker: %v", err)
+	}
+	var all []Imaged
+	for _, line := range strings.Split(stdout, "\n") {
+		f := strings.Split(line, "\t")
+		if len(f) < 4 || f[0] == "" {
+			continue
+		}
+		all = append(all, Imaged{ID: f[0], Image: f[1], Swarm: f[2], Up: f[3]})
+	}
+	return OfImages(all, images), nil
+}
 
 // Running is `docker ps --filter label=daisy.swarm` (section 11, apply's
 // pass, step 3); a failure carries docker's first line of error.
