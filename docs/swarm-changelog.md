@@ -2108,6 +2108,12 @@ they write.
   capacity …`) is a capacity fault naming no reset, no longer
   `failed: exit 1`. Section 9. Decision
   [170](swarm/decisions/0170-capacity.md), As built.
+- 2026-12-24, wording only: the reviewers' `# Output` says that a claim
+  outside the slice takes a `[checked]` line of its own and that a line
+  naming several claims accounts for none, as the check reads it.
+  Section 7.4. Decision
+  [172](swarm/decisions/0172-an-approval-accounts-for-its-slice.md), As
+  built.
 
 ## Moved from the contract, 2026-12-15
 

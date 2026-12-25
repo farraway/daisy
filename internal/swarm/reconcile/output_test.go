@@ -125,6 +125,25 @@ func TestRenderReviewerOutputContractFirst(t *testing.T) {
 	}
 }
 
+// A reviewer's account of a claim outside its slice is a line of its own
+// (section 7.5; decision 172): both reviewers' # Output says so and
+// names the range on one line that the check reads as no claim's line,
+// and the line it names, `[checked] claims 6-18: …`, is indeed the
+// account of none of claims 6 to 18 (four live reviews, 2026-12-09 to
+// 2026-12-23, failed on such a line).
+func TestReviewerOutputAsksALinePerClaimOutsideTheSlice(t *testing.T) {
+	const asked = "(a claim not in this slice too, on a line of its own: say so and how you know; a line naming several claims, such as `[checked] claims 6-18: not in this slice`, accounts for none of them)"
+	for _, role := range []string{"adversary", "sympathetic"} {
+		has(t, role+"'s # Output", Output(declare.Role(role)), []string{asked})
+	}
+	_, line, _ := strings.Cut(asked, "such as `")
+	line, _, _ = strings.Cut(line, "`")
+	want := []int{6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18}
+	if got := unchecked(want, "VERDICT: approve\n"+line+"\n"); !slices.Equal(got, want) {
+		t.Errorf("%q accounts for claims: unchecked %v, want %v", line, got, want)
+	}
+}
+
 // Decision 172's first claim: both reviewers' # Output asks an approval
 // for a `[checked] claim <n>:` line per claim of the Test Plan and,
 // from round 2, a `[closed]` line per earlier blocking finding it

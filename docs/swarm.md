@@ -3567,8 +3567,10 @@ adversary's and the sympathetic reviewer's) reads:
 > otherwise. An approval accounts for what you checked, after its verdict
 > line: one line `[checked] claim <n>: <how it was checked; the probe and
 > what it showed>` for each claim of the plan's Test Plan, `<n>` its
-> number there (for a claim not in this slice, say so and how you know),
-> and, from round 2, one line `[closed] <the earlier blocking finding's
+> number there (a claim not in this slice too, on a line of its own: say
+> so and how you know; a line naming several claims, such as `[checked]
+> claims 6-18: not in this slice`, accounts for none of them), and, from
+> round 2, one line `[closed] <the earlier blocking finding's
 > file:line or kind>: <how its reproduction now passes>` for each
 > blocking finding of the previous round, or of your last review, that
 > you judge closed. Daisy reads the verdict from the first line alone, so

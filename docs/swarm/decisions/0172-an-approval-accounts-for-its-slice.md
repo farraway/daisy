@@ -113,3 +113,14 @@ Only a request for changes can hold such a line, an approval with a
 line as the run's result holds it, on one line, so the note shows the
 maintainer what the reviewer wrote. Test:
 `TestSwarmBlockingLineWithoutAKindFails`.
+
+**As built: a line per claim outside the slice (2026-12-24).** The
+`# Output`'s parenthesis on a claim not in the slice now says that such
+a claim takes a line of its own too, and that a line naming several
+claims (`[checked] claims 6-18: not in this slice`) accounts for none of
+them, as the check reads it. Four live approvals from 2026-12-09 to
+2026-12-23 had failed `bad verdict: no [checked] line for claim …` on
+such a range, the parenthesis read as leave to sum up the claims of
+other slices. The check is unchanged; the text says what it already
+reads. `prompt_hash` changes for both reviewers. Test:
+`TestReviewerOutputAsksALinePerClaimOutsideTheSlice`.
