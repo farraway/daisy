@@ -144,6 +144,24 @@ func TestReviewerOutputAsksALinePerClaimOutsideTheSlice(t *testing.T) {
 	}
 }
 
+// The batch roles' # Output names the title limit where it names the
+// `## <title>` line (section 7.4), the limit Proposals reads (7.5): a
+// title of 200 characters starts a job and one of 201 starts none. Ten
+// owner batches from 2026-12-01 to 2026-12-24, on both swarms, were held
+// on "title over 200 characters", the limit stated only inside the
+// Task's long paragraph.
+func TestBatchOutputNamesTheTitleLimit(t *testing.T) {
+	const limit = "its title one line of at most 200 characters, the detail in the body: a longer title starts no job"
+	for _, role := range []string{"owner", "qa"} {
+		has(t, role+"'s # Output", Output(declare.Role(role)), []string{"`## <title>`, " + limit})
+	}
+	for n, jobs := range map[int]int{200: 1, 201: 0} {
+		if _, _, _, ps := Proposals("## " + strings.Repeat("t", n) + "\nBody.\n"); len(ps) != jobs {
+			t.Errorf("a title of %d characters: %d jobs, want %d", n, len(ps), jobs)
+		}
+	}
+}
+
 // Decision 172's first claim: both reviewers' # Output asks an approval
 // for a `[checked] claim <n>:` line per claim of the Test Plan and,
 // from round 2, a `[closed]` line per earlier blocking finding it

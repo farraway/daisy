@@ -3602,7 +3602,8 @@ Every role's begins with that first paragraph, the same for every role.
 After it, the owner's names, each only where its Task asks for it,
 `ANSWER: <your answer>` or `QUESTION: <the question>` (on a question
 passed to it, one of the two required), a proposal run's `Met: <path>` lines and its jobs
-from `## <title>`, or `BLOCKED: <why>` as the only line after any
+from `## <title>` (the title at most 200 characters, 7.5, the block
+saying that a longer one starts no job), or `BLOCKED: <why>` as the only line after any
 `Met:` lines, and `BLOCKED: <your question>`; the architect's `STANDS:
 <why>` (an accepted plan's revision or confirmation), `ANSWER: <your
 answer>` or `QUESTION: <the question>` (on a member's question, one of
@@ -3611,7 +3612,8 @@ member's question in place of `ANSWER:` when the answer changes the
 plan, and on the maintainer's amendment request; section 6, The
 amendment) and `BLOCKED: <your question>`; the worker's, none
 required, `NO CHANGE: <why>`, `QUESTION: <one question>` and `BLOCKED:
-<why, or your question>`; the QA's one of three, its jobs from `## <title>`,
+<why, or your question>`; the QA's one of three, its jobs from `## <title>`
+(the title's limit as the owner's),
 `NO FAILURE: <the routes you drove>` or `BLOCKED: <why, or your
 question>`, the last two as the only line. The texts are `outputFile`,
 `roleOutputs` and `reviewerOutput` in

@@ -80,7 +80,7 @@ const (
 var roleOutputs = map[declare.Role]string{
 	declare.OwnerRole: "Your output is what the Task asks for, and its first line is one of these only where the Task asks for it, alone on its line:\n\n" +
 		"- `ANSWER: <your answer>`, or `QUESTION: <the question>` when only the maintainer can settle it: on a question passed to you, one of the two is the required first line;\n" +
-		"- in a proposal run, any lines `Met: <path>` first, then each job from its line `## <title>`; or `BLOCKED: <why>` as the only line after any `Met:` lines;\n" +
+		"- in a proposal run, any lines `Met: <path>` first, then each job from its line `## <title>`, its title one line of at most 200 characters, the detail in the body: a longer title starts no job; or `BLOCKED: <why>` as the only line after any `Met:` lines;\n" +
 		"- `BLOCKED: <your question>`, only when you cannot do the Task without an answer from the maintainer.",
 	declare.ArchitectRole: "Your output is what the Task asks for, and its first line is one of these only where the Task asks for it, alone on its line:\n\n" +
 		"- `STANDS: <why>`, only when the Task asks you to revise an accepted plan or confirm it and its remaining slices stand;\n" +
@@ -92,7 +92,7 @@ var roleOutputs = map[declare.Role]string{
 		"- `QUESTION: <one question>`, only when the plan, the issue and its thread leave open something your work depends on;\n" +
 		"- `BLOCKED: <why, or your question>`, only when you cannot go on without the maintainer, as the Task says.",
 	declare.QARole: "Your output's first line is one of these three, as the Task says:\n\n" +
-		"- each failure's job from its line `## <title>`;\n" +
+		"- each failure's job from its line `## <title>`, its title one line of at most 200 characters, the detail in the body: a longer title starts no job;\n" +
 		"- `NO FAILURE: <the routes you drove>` as the only line, when nothing fails;\n" +
 		"- `BLOCKED: <why, or your question>` as the only line, when you cannot start or drive the app.",
 }

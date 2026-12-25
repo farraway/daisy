@@ -2114,6 +2114,11 @@ they write.
   Section 7.4. Decision
   [172](swarm/decisions/0172-an-approval-accounts-for-its-slice.md), As
   built.
+- 2026-12-24, wording only: the owner's and the QA's `# Output` name
+  the title's limit where they name the `## <title>` line, one line of
+  at most 200 characters with the detail in the body, a longer title
+  starting no job (7.5). Section 7.4. No decision: the limit and the
+  failure's path are unchanged.
 
 ## Moved from the contract, 2026-12-15
 
