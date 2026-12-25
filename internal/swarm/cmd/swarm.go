@@ -1341,10 +1341,10 @@ func writeScorecard(out io.Writer, repo string, sc reconcile.Scorecard) {
 		if r.FromOpening {
 			from = "the issue's opening"
 		}
-		fmt.Fprintf(out, "  #%d slice %d in %s, merged %s, %s after %s: runs %s; tokens %d uncached, %d cached, %d out%s; estimated $%.2f at list price%s; review rounds %d; stops %s; interventions %s; escapes %s; follow-up %s\n",
+		fmt.Fprintf(out, "  #%d slice %d in %s, merged %s, %s after %s: runs %s; tokens %d uncached, %d cached, %d out%s; estimated $%.2f at list price%s; review rounds %d; %s; stops %s; interventions %s; escapes %s; follow-up %s\n",
 			r.N, r.Slice, r.Repo, r.At.Format(time.RFC3339), r.At.Sub(r.From).Round(time.Second), from,
 			roleCounts(r.Runs), r.Uncached, r.Cached, r.Output, without(r.NoUsage, "usage"), r.Cost, without(r.Unpriced, "an estimate"),
-			r.Rounds, keyCounts(r.Stops), keyCounts(r.Interventions), escapeParts(r.Escapes), followUpItems(r))
+			r.Rounds, sliceLines(r), keyCounts(r.Stops), keyCounts(r.Interventions), escapeParts(r.Escapes), followUpItems(r))
 	}
 	var bounds []string
 	if !sc.Since.IsZero() {
@@ -1400,9 +1400,9 @@ func writeScorecard(out io.Writer, repo string, sc reconcile.Scorecard) {
 			effect = fmt.Sprintf("; review effect %d (%d of %d runs known); merged heads approved %d, escaped %d; follow-up items raised %d, %d proved real",
 				g.Effect, g.Known, g.Runs, g.Approved, g.Escaped, g.Raised, g.RaisedReal)
 		}
-		fmt.Fprintf(out, "  %s %s %s %s, config %s: runs %d; tokens %d uncached, %d cached, %d out%s; estimated $%.2f at list price%s; stops %d%s\n",
+		fmt.Fprintf(out, "  %s %s %s %s, config %s: runs %d; tokens %d uncached, %d cached, %d out%s; estimated $%.2f at list price%s; stops %d%s%s\n",
 			g.Role, dash(g.Provider), dash(g.Model), dash(g.Effort), hash, g.Runs, g.Uncached, g.Cached, g.Output, without(g.NoUsage, "usage"),
-			g.Cost, without(g.Unpriced, "an estimate"), g.Stops, effect)
+			g.Cost, without(g.Unpriced, "an estimate"), g.Stops, effect, configLines(g))
 	}
 	fmt.Fprintf(out, "By role, %s:\n", window)
 	if len(sc.Roles) == 0 {
@@ -1418,7 +1418,71 @@ func writeScorecard(out io.Writer, repo string, sc reconcile.Scorecard) {
 			fmt.Fprintf(out, "    %s: %s\n", dash(m.Model), roleFigures(m, sm.Merges))
 		}
 	}
+	writeRoundsBySize(out, window, sc.Slices)
 	writeScoreThroughput(out, window, sc)
+}
+
+// sliceLines is a slice row's size (decision 202): `lines <added>/<removed>`,
+// `lines unmeasured` when its merge could not be measured.
+func sliceLines(r reconcile.SliceScore) string {
+	a, d, ok := r.Size()
+	if !ok {
+		return "lines unmeasured"
+	}
+	return fmt.Sprintf("lines %d/%d", a, d)
+}
+
+// configLines is a By configuration row's size clause (decision 202):
+// `; lines median <a>/<r> over <k> merged slices`, the unmeasured named;
+// "" when its runs were on no slice merged in the window.
+func configLines(g reconcile.ConfigScore) string {
+	if g.Merged == 0 {
+		return ""
+	}
+	if len(g.Added) == 0 {
+		return fmt.Sprintf("; lines unmeasured over %d merged slices", g.Merged)
+	}
+	un := ""
+	if k := g.Merged - len(g.Added); k > 0 {
+		un = fmt.Sprintf(" (%d unmeasured)", k)
+	}
+	return fmt.Sprintf("; lines median %d/%d over %d merged slices%s", reconcile.MedianInt(g.Added), reconcile.MedianInt(g.Removed), g.Merged, un)
+}
+
+// writeRoundsBySize writes the rounds by slice size (docs/swarm.md
+// section 11, The scorecard; decision 202): the window's measured slices
+// in their size's order (lines added and removed), cut in four groups of
+// as near equal a count as can be, each with its range of sizes, its
+// slices, its mean review rounds and those merged in one round.
+func writeRoundsBySize(out io.Writer, window string, rows []reconcile.SliceScore) {
+	type sized struct{ size, rounds int }
+	var ss []sized
+	for _, r := range rows {
+		if a, d, ok := r.Size(); ok {
+			ss = append(ss, sized{a + d, r.Rounds})
+		}
+	}
+	fmt.Fprintf(out, "Rounds by slice size, %s (lines added and removed; %d of %d merged slices measured):\n", window, len(ss), len(rows))
+	if len(ss) == 0 {
+		fmt.Fprintln(out, "  no slice measured")
+		return
+	}
+	slices.SortStableFunc(ss, func(a, b sized) int { return a.size - b.size })
+	for q := range 4 {
+		group := ss[q*len(ss)/4 : (q+1)*len(ss)/4]
+		if len(group) == 0 {
+			continue
+		}
+		rounds, one := 0, 0
+		for _, g := range group {
+			rounds += g.rounds
+			if g.rounds == 1 {
+				one++
+			}
+		}
+		fmt.Fprintf(out, "  quartile %d, %d–%d lines: %d slices, review rounds %.2f a slice, %d merged in one round (%.0f%%)\n",
+			q+1, group[0].size, group[len(group)-1].size, len(group), float64(rounds)/float64(len(group)), one, 100*float64(one)/float64(len(group)))
+	}
 }
 
 // writeScoreThroughput writes the scorecard's Throughput (docs/swarm.md

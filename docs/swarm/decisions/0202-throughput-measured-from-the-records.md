@@ -5,7 +5,8 @@ From the roadmap's throughput part (R10, the maintainer's order of
 which found the swarm idle most of the time with capacity rarely the
 cause: the measuring half, before any rule changes how work is paced or
 ordered. Built on 2026-12-25: `docs/swarm.md` section 11 (`daisy swarm
-status`, Throughput; The scorecard, Throughput). Records only: nothing
+status`, Throughput; The scorecard, Throughput, slice size and Rounds
+by slice size). Records only: nothing
 new is recorded, nothing a member reads changes, and no figure is held
 to a threshold.
 
@@ -87,6 +88,27 @@ own records.
    left out for a swarm with no run on record. No threshold: the line
    is a figure, never a warning.
 
+8. **Slice size from the merge commit** (the roadmap's slice sizing,
+   its measuring half). A merged slice's size is its merge commit's
+   diff against its first parent, counted as the metrics CSV's line
+   columns count a range (code, tests and prose; binary files aside):
+   what the merge brought to `base`, every round's commits and a
+   rebase's included, read from the mirror as its last fetch left it;
+   `lines unmeasured` when the mirror cannot give it. A configuration's
+   row reads the median over the window's merged slices its runs were
+   on, so a reviewer's reads the slices it reviewed. Alternatives: the
+   worker runs' line cells (per push, so a slice revised over three
+   rounds counts its lines up to three times); files changed (a file
+   count says little of a review's load).
+9. **Rounds by size in four groups by count.** The window's measured
+   slices in their size's order, cut into four groups of as near equal
+   a count as can be, each with its size range, its mean review rounds
+   and those merged in one round. Whether the architect sizes slices
+   to one round waits on this table and on the maintainer; no size is
+   proposed as a limit. Alternatives: fixed size bands (a band's edge
+   would be a proposed limit); one correlation figure (it hides where
+   rounds rise).
+
 **Measured against the baseline** (read-only, the live run records
 copied to a scratch state, a fake forge holding the issues' openings
 and the owner's `Depends:` lines; the baseline's windows): the busier swarm's
@@ -97,7 +119,13 @@ baseline's 98%, owner runs per proposal 1.14 / 0.89 / 0.80 exactly,
 lead time's segments within 0.04 h of its medians but planned (0.11
 against 0.15 h, the collection read at the run's end); since
 2026-12-15 only with the unrecorded pause added by hand (choice 4).
+Rounds by slice size, the four groups smallest to largest: the
+baseline 0.97, 1.19, 1.44, 1.45 rounds a slice (merged in one round
+55% to 34%), the week of 2026-12-06 1.41 to 1.70 (73% to 48%), since
+2026-12-15 1.24, then 1.43 to 1.57 (81%, then 57%): rounds rise with
+size, most from the smallest group to the next.
 
 **Status.** In force. Reads `<state>/runs/*/result`, the metrics CSV's
-interventions, `<state>/paused` and the issues the scorecard and status
-already read; writes nothing.
+interventions, `<state>/paused`, the issues the scorecard and status
+already read and, for each merged slice in the window, one `git diff
+--numstat` in its mirror; writes nothing.

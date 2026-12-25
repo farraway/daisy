@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	iofs "io/fs"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -118,6 +119,11 @@ type ConfigScore struct {
 	Stops         int
 	Effect, Known int
 	Balance
+	// The window's merged slices with a run of this configuration's, and
+	// the lines added and removed of those measured (SliceScore.Lines;
+	// decision 202).
+	Merged         int
+	Added, Removed []int
 }
 
 // Balance is a reviewer configuration's side of the balance (section
@@ -152,6 +158,17 @@ type SliceScore struct {
 	FollowUp      int            // its follow-up's issue, 0 for none
 	Items         []FollowUpItem // the follow-up's items, in its order
 	Approvers     []string       // the reviewer runs whose approval of its head stood
+	Lines         *metrics.Lines // its merge commit's lines against base's first parent, nil when unmeasured (decision 202)
+}
+
+// Size is the slice's lines added and removed, code, tests and prose
+// (binary files aside); ok false when unmeasured.
+func (sc SliceScore) Size() (added, removed int, ok bool) {
+	if sc.Lines == nil {
+		return 0, 0, false
+	}
+	l := sc.Lines
+	return l.CodeAdded + l.TestsAdded + l.ProseAdded, l.CodeRemoved + l.TestsRemoved + l.ProseRemoved, true
 }
 
 // FollowUpItem is an item of a merged slice's follow-up (section 7.11,
@@ -307,6 +324,7 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 	roles := map[string]int{}           // a role's index in c.Roles
 	configs := map[string]int{}         // a configuration's index in c.Configs
 	ofRun := map[string]int{}           // a window's run's configuration, by its index
+	merged := map[int]map[int]bool{}    // a configuration's merged slices, by their indexes in merges
 	reviews := map[slotOf]scoreRecord{} // a slice's newest posted review of a role
 	for _, r := range recs {
 		if i, ok := sliceOfRecord(r, merges, byIssue[r.n]); ok {
@@ -334,6 +352,12 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 			}
 			c.Configs[i].add(r)
 			ofRun[r.Unit] = i
+			if j, ok := sliceOfRecord(r, merges, byIssue[r.n]); ok && !merges[j].At.Before(since) {
+				if merged[i] == nil {
+					merged[i] = map[int]bool{}
+				}
+				merged[i][j] = true
+			}
 			if err := s.byRole(&c, roles, r); err != nil {
 				return c, err
 			}
@@ -366,6 +390,26 @@ func (s *Swarm) Scorecard(since, until time.Time) (Scorecard, error) {
 				if it.Real {
 					c.Configs[i].RaisedReal++
 				}
+			}
+		}
+	}
+	// The window's merged slices measured (decision 202), each
+	// configuration's sizes from those its runs were on.
+	g := mirror.Git{O: s.O, State: s.state()}
+	for i, m := range merges {
+		if m.At.Before(since) || m.SHA == "" {
+			continue
+		}
+		if l, err := metrics.Measure(s.O, g.Mirror(m.Repo), m.SHA+"^1.."+m.SHA); err == nil {
+			rows[i].Lines = &l
+		}
+	}
+	for i := range c.Configs {
+		for _, j := range slices.Sorted(maps.Keys(merged[i])) {
+			c.Configs[i].Merged++
+			if a, r, ok := rows[j].Size(); ok {
+				c.Configs[i].Added = append(c.Configs[i].Added, a)
+				c.Configs[i].Removed = append(c.Configs[i].Removed, r)
 			}
 		}
 	}

@@ -5,6 +5,7 @@ import (
 	"os"
 	osexec "os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -62,15 +63,22 @@ func (a *applyWS) appendCSV(rows string) {
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
+// sizeClause is a scorecard row's size clause (decision 202): a slice
+// row's `; lines <a>/<r>` or `; lines unmeasured`, a configuration's
+// `; lines median <a>/<r> over <k> merged slices[ (<u> unmeasured)]` or
+// `; lines unmeasured over <k> merged slices`.
+var sizeClause = regexp.MustCompile(`; lines (?:[0-9]+/[0-9]+|unmeasured|median [0-9]+/[0-9]+ over [0-9]+ merged slices(?: \([0-9]+ unmeasured\))?|unmeasured over [0-9]+ merged slices)`)
+
 // without202 is a scorecard's output less what decision 202 added, for
-// the tests written before it: the Throughput section, its header and
-// its indented lines; the rest exactly as printed.
+// the tests written before it: the size clauses (sizeClause) and the
+// Rounds by slice size and Throughput sections, each header and its
+// indented lines; the rest exactly as printed.
 func without202(stdout string) string {
 	var kept []string
 	skipping := false
-	for _, l := range strings.SplitAfter(stdout, "\n") {
+	for _, l := range strings.SplitAfter(sizeClause.ReplaceAllString(stdout, ""), "\n") {
 		switch {
-		case strings.HasPrefix(l, "Throughput, "):
+		case strings.HasPrefix(l, "Rounds by slice size, "), strings.HasPrefix(l, "Throughput, "):
 			skipping = true
 			continue
 		case skipping && strings.HasPrefix(l, "  "):
@@ -239,6 +247,76 @@ type sizedSlice struct {
 	run, lines, branch string
 	added, removed     int
 	at                 string
+}
+
+// The claim (section 11, The scorecard, slice size; decision 202): a
+// slice's row names its merge commit's lines added and removed against
+// base's first parent, beside its review rounds; a configuration's row,
+// the median of those of the merged slices its runs were on and how many.
+func TestScorecardSliceSize(t *testing.T) {
+	t.Parallel()
+	a := throughputWS(t)
+	a.setNow("2026-11-06T10:00:00Z")
+	a.forge.CreateIssue("One", "one", nil)
+	a.forge.CreateIssue("Two", "two", nil)
+	a.sizedMerges([]sizedSlice{
+		{"1-worker-1", "", "swarm/1-1", 12, 3, "2026-11-06T12:00:00Z"},
+		{"2-worker-1", "", "swarm/2-1", 40, 0, "2026-11-06T13:00:00Z"},
+	})
+	a.appendCSV(runRow("2026-11-06T11:00:00Z", "1-worker-1", "worker", "posted", "") +
+		runRow("2026-11-06T11:30:00Z", "2-worker-1", "worker", "posted", "") +
+		runRow("2026-11-06T11:40:00Z", "1-adversary-1", "adversary", "posted", "1"))
+	a.setNow("2026-11-07T00:00:00Z")
+	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	out := a.stdout.String()
+	for _, want := range []string{
+		"  #1 slice 1 in app, merged 2026-11-06T12:00:00Z, 2h0m0s after the issue's opening: runs 2 (worker 1, adversary 1); tokens 0 uncached, 0 cached, 0 out (2 runs without usage); estimated $0.00 at list price (2 runs without an estimate); review rounds 1; lines 12/3; stops none;",
+		"  #2 slice 1 in app, merged 2026-11-06T13:00:00Z, 3h0m0s after the issue's opening: runs 1 (worker 1); tokens 0 uncached, 0 cached, 0 out (1 run without usage); estimated $0.00 at list price (1 run without an estimate); review rounds 0; lines 40/0; stops none;",
+		"  worker — — —, config unknown: runs 2; tokens 0 uncached, 0 cached, 0 out (2 runs without usage); estimated $0.00 at list price (2 runs without an estimate); stops 0; lines median 26/1 over 2 merged slices\n",
+		"; follow-up items raised 0, 0 proved real; lines median 12/3 over 1 merged slices\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("stdout:\n%s\nwant within:\n%s", out, want)
+		}
+	}
+}
+
+// The claim (decision 202, rounds by size): the window's measured slices
+// in their size's order cut in four groups of as near equal a count as
+// can be, each with its range, its count, its mean review rounds and
+// those merged in one round.
+func TestScorecardRoundsBySize(t *testing.T) {
+	t.Parallel()
+	a := throughputWS(t)
+	a.setNow("2026-11-06T10:00:00Z")
+	var ss []sizedSlice
+	var csv strings.Builder
+	// Eight slices, sizes 1..8 × 10 lines, the larger with more rounds.
+	rounds := []int{1, 1, 1, 2, 1, 2, 3, 4}
+	for i := range 8 {
+		n := i + 1
+		a.forge.CreateIssue("Job", "job", nil)
+		run := itoa(n) + "-worker-1"
+		ss = append(ss, sizedSlice{run, "", "swarm/" + itoa(n) + "-1", 10 * n, 0, "2026-11-06T1" + itoa(i) + ":30:00Z"})
+		csv.WriteString(runRow("2026-11-06T1"+itoa(i)+":10:00Z", run, "worker", "posted", ""))
+		csv.WriteString(runRow("2026-11-06T1"+itoa(i)+":20:00Z", itoa(n)+"-adversary-1", "adversary", "posted", itoa(rounds[i])))
+	}
+	a.sizedMerges(ss)
+	a.appendCSV(csv.String())
+	a.setNow("2026-11-07T00:00:00Z")
+	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}); err != nil {
+		t.Fatalf("%v\n%s", err, a.stderr.String())
+	}
+	want := "Rounds by slice size, since 2026-11-06T10:00:00Z (lines added and removed; 8 of 8 merged slices measured):\n" +
+		"  quartile 1, 10–20 lines: 2 slices, review rounds 1.00 a slice, 2 merged in one round (100%)\n" +
+		"  quartile 2, 30–40 lines: 2 slices, review rounds 1.50 a slice, 1 merged in one round (50%)\n" +
+		"  quartile 3, 50–60 lines: 2 slices, review rounds 1.50 a slice, 1 merged in one round (50%)\n" +
+		"  quartile 4, 70–80 lines: 2 slices, review rounds 3.50 a slice, 0 merged in one round (0%)\n"
+	if !strings.Contains(a.stdout.String(), want) {
+		t.Errorf("stdout:\n%s\nwant within:\n%s", a.stdout.String(), want)
+	}
 }
 
 // The claim (decision 202, lead time): each first slice's time from its

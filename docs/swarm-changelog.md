@@ -2184,6 +2184,15 @@ they write.
   recorded; no figure is held to a threshold. Section 11 (`daisy swarm
   status`, The scorecard). Decision
   [202](swarm/decisions/0202-throughput-measured-from-the-records.md).
+- 2026-12-25, slice size beside rounds (the roadmap's slice sizing, its
+  measuring half, records only): a merged slice's line names its merge
+  commit's lines added and removed against its first parent, By
+  configuration each configuration's median over the window's merged
+  slices its runs were on, and a Rounds by slice size section reads
+  the window's slices in four groups by size, each with its mean
+  review rounds and those merged in one round. No size is proposed as
+  a limit. Section 11 (The scorecard). Decision
+  [202](swarm/decisions/0202-throughput-measured-from-the-records.md).
 
 ## Moved from the contract, 2026-12-15
 

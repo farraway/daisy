@@ -8828,17 +8828,20 @@ it) and not after `--until`, in the order of the merges:
 
 ```
 Scorecard of <owner>/<repo>: runs and interventions from <csv>, merges from the mirrors as last fetched, <time>        (or: no mirror fetched)
-  #<n> slice <s> in <name>, merged <time>, <wall> after the issue's opening: runs <r> (<role> <k>, …); tokens <u> uncached, <c> cached, <o> out[ (<k> runs without usage)]; estimated $<e> at list price[ (<k> runs without an estimate)]; review rounds <d>; stops <cause> <k>, …; interventions <type> <k>, …; escapes <e>[ (reverted, <b> filed, <h> fixed by hand)]; follow-up <k> items, <p> proved real
+  #<n> slice <s> in <name>, merged <time>, <wall> after the issue's opening: runs <r> (<role> <k>, …); tokens <u> uncached, <c> cached, <o> out[ (<k> runs without usage)]; estimated $<e> at list price[ (<k> runs without an estimate)]; review rounds <d>; lines <a>/<r>; stops <cause> <k>, …; interventions <type> <k>, …; escapes <e>[ (reverted, <b> filed, <h> fixed by hand)]; follow-up <k> items, <p> proved real
   …        (or:   no slice merged)
 Summary, since <time> until <time> (<d> days): <m> slices merged; <r> runs, <r/m> per merge; input <i/m> tokens per merge; worker stop rate <p>% (<s> of <w> worker runs); <v> interventions, <v/d> a day; escapes <e> on <m> merged slices (<rv> reverted, <b> filed, <h> fixed by hand); follow-up items <f>, <p> proved real; blocking findings by kind <kind> <k>, …
 By configuration, since <time> until <time>:
-  <role> <provider> <model> <effort>, config <hash>: runs <r>; tokens <u> uncached, <c> cached, <o> out[ (<k> runs without usage)]; estimated $<e> at list price[ (<k> runs without an estimate)]; stops <s>[; review effect <f> (<k> of <r> runs known); merged heads approved <a>, escaped <e>; follow-up items raised <f>, <p> proved real]
+  <role> <provider> <model> <effort>, config <hash>: runs <r>; tokens <u> uncached, <c> cached, <o> out[ (<k> runs without usage)]; estimated $<e> at list price[ (<k> runs without an estimate)]; stops <s>[; review effect <f> (<k> of <r> runs known); merged heads approved <a>, escaped <e>; follow-up items raised <f>, <p> proved real][; lines median <a>/<r> over <k> merged slices[ (<u> unmeasured)]]
   …        (or:   no run)
 By role, since <time> until <time>:
   <role>, <model>: runs <r>; input <i/r> tokens a run, <i/m> per merge[ (<k> runs without usage)]; system.md median <s> bytes, prompt.md median <p> bytes (<n> of <r> runs measured); calls median <c> (<n> of <r> runs counted)
   <role>: <the same figures>        (a role whose runs ran on more than one model)
     <model>: <the same figures>
   …        (or:   no run)
+Rounds by slice size, since <time> until <time> (lines added and removed; <k> of <m> merged slices measured):
+  quartile <q>, <lo>–<hi> lines: <n> slices, review rounds <r> a slice, <o> merged in one round (<p>%)
+  …        (or:   no slice measured)
 Throughput, since <time> until <time> (max_members <k> as swarm.json declares it now):
   members: <mm> member-minutes of <k> × <u> unpaused minutes (<p>%), mean <x>; no member <z>% of the time, max_members or more <a>%; paused <q> minutes, dropped
   member-minutes by kind: <kind> <p>%, …        (or: none)
@@ -8865,6 +8868,13 @@ Throughput, since <time> until <time> (max_members <k> as swarm.json declares it
   a record with none counted as $0 and named `without an estimate`;
 - **review rounds**, the highest `review_rounds` of the slice's
   records, 0 for none;
+- **lines** (decision
+  [202](swarm/decisions/0202-throughput-measured-from-the-records.md)),
+  the slice's size: its merge commit's diff against its first parent
+  (`git diff --numstat <merge>^1..<merge>` in the mirror as its last
+  fetch left it), the lines added `<a>` and removed `<r>` of code,
+  tests and prose as the metrics CSV's line columns count them, binary
+  files aside; `lines unmeasured` when the mirror cannot give it;
 - **stops**, the records whose `outcome` is `blocked` or `question` (a
   member's stop) or whose `cause` is set (Daisy's own, 7.5), by
   `cause` in its order, a stop without one under `none` (`none <k>`),
@@ -8932,7 +8942,12 @@ head stood, the newest posted review of its role on that slice
 approving the head merged (its `<run>/io/out.md`'s verdict, its
 `start` line the merge's second parent), **escaped** `<e>` those slices'
 escapes summed, and **follow-up items raised** `<f>` the items of the
-slices' follow-ups its runs raised, `<p>` of them proved real. A change to Daisy's own
+slices' follow-ups its runs raised, `<p>` of them proved real; and
+**lines median** the median of the `lines` of the slices merged in the
+window that a run of its in the window is a record of, `<k>` those
+slices, `<u>` of them unmeasured (the clause left out when its runs
+are on no such slice; decision
+[202](swarm/decisions/0202-throughput-measured-from-the-records.md)). A change to Daisy's own
 Task texts, as the delta review, or to a role's `# Output` (the verdict fix),
 changes no `config_hash`, which covers the persona and its parts alone: its before and after are read as two
 windows, `--until` and `--since` the time its build was installed, each
@@ -8961,6 +8976,16 @@ none: a `claude` or `grok` run counts no call). The role's input per
 merge is what the roadmap's input per merged pull request splits into,
 so a change to one role's input reads in its own line between two
 windows. No figure is held to a limit.
+
+**Rounds by slice size** (decision
+[202](swarm/decisions/0202-throughput-measured-from-the-records.md))
+sets the window's merged slices whose `lines` are measured in the order
+of their size, lines added and removed, and cuts them into four groups
+of as near equal a count as can be, the quartiles by rank (a group left
+empty with fewer than four slices is not printed): each with its
+smallest and largest size, its slices, their mean `review rounds` to
+two decimals, and those whose `review rounds` is 1, merged in one
+round, with their share. No size is held to a limit.
 
 **Throughput** (decision
 [202](swarm/decisions/0202-throughput-measured-from-the-records.md))
