@@ -468,6 +468,51 @@ func TestBlockingNotesNameTheWayToResume(t *testing.T) {
 			t.Errorf("the gate note:\n%q\nwant its end:\n%q", got, decide)
 		}
 	})
+	t.Run("a reviewer blocked", func(t *testing.T) {
+		a := newApplyWS(t)
+		a.inReview(oneSlice)
+		a.runner.Script(1, "adversary", runner.Canned{Out: "BLOCKED: the plan names no test for v1.\n"})
+		a.pass()
+		want := mark("reconciler", 1) + "adversary run 1 is blocked (at swarm:review-0-ready). Answer on its pull request to resume.\n\ncc @jane"
+		if got := a.bodies(1); got[len(got)-1] != want {
+			t.Errorf("the note:\n%q\nwant:\n%q", got[len(got)-1], want)
+		}
+	})
+	// The Decide line's thread in a review stage, by whether the pull
+	// request is open and the block a question.
+	const asked = "owner run 1 passed a question to the maintainer (at swarm:review-0-ready): v1?"
+	const failed = "adversary run 1 failed: no output (at swarm:review-0-ready)."
+	for _, tc := range []struct {
+		name, note, comment string
+		open                bool
+	}{
+		{"a question with the pull request open", asked, "this issue or its pull request", true},
+		{"a question with no pull request", asked, "this issue", false},
+		{"a block with no pull request", failed, "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newApplyWS(t)
+			if tc.open {
+				a.inReview(oneSlice)
+			} else {
+				a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:review-0-ready"})
+			}
+			if err := a.forge.Comment(issue1, mark("reconciler", 1)+tc.note); err != nil {
+				t.Fatal(err)
+			}
+			if err := a.forge.Relabel(issue1, "", lifecycle.Blocked); err != nil {
+				t.Fatal(err)
+			}
+			a.pass()
+			decide := "then `daisy swarm unblock 1 <comment>`; or `daisy swarm close 1`."
+			if tc.comment != "" {
+				decide = "then `daisy swarm unblock 1 <comment>`, or, with no relabel, a comment on " + tc.comment + ", which resumes it; or `daisy swarm close 1`."
+			}
+			if got := a.gateNotes(1); len(got) == 0 || !strings.HasSuffix(got[len(got)-1], decide) {
+				t.Errorf("the gate note:\n%q\nwant its end:\n%q", got, decide)
+			}
+		})
+	}
 }
 
 // The architect's failures (section 7.7): BLOCKED: posts its text, the

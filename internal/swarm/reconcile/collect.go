@@ -715,7 +715,11 @@ func (c *collection) blocked(text string, pull *forge.Pull) error {
 	if err != nil {
 		return err
 	}
-	return c.note(fmt.Sprintf("%s run %d is blocked (at %s).", c.r.Role, c.r.K, c.home()), resumeWith(c.is.Number, answeredOn(c.home()), "Answer", "answer"), kept, "blocked")
+	resume := resumeWith(c.is.Number, answeredOn(c.home()), "Answer", "answer")
+	if c.r.Role.Reviews() {
+		resume = "Answer on its pull request to resume." // unblock posts on the issue, which a reviewer does not read
+	}
+	return c.note(fmt.Sprintf("%s run %d is blocked (at %s).", c.r.Role, c.r.K, c.home()), resume, kept, "blocked")
 }
 
 // keptNote keeps a worker run's commits (section 7.6, step 2) and is the

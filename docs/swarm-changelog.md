@@ -2270,7 +2270,8 @@ they write.
   <thread> to resume, or run `daisy swarm unblock <n> <comment>`.`
   (`Answer … <answer>` for a block or a question), `<thread>` the
   pull request in the review stages and the issue otherwise, where
-  they said to remove `swarm:blocked`. A note that offers a relabel
+  they said to remove `swarm:blocked`; a reviewer's `BLOCKED:` note names
+  its pull request alone, `unblock`'s comment not reaching a reviewer. A note that offers a relabel
   (the cut plan, the merge check that cannot run) and the blocked gate's
   Decide line name `unblock` first and the comment only with no relabel,
   which may move the block to a stage that reads another thread; the

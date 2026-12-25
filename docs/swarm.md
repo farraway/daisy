@@ -4552,7 +4552,9 @@ unblock <n> <answer>`.``, `<thread>` the thread whose maintainer's
 comment lifts the block (section 6, The maintainer's word): `its pull
 request` when `<label>` is `swarm:review-0-ready`,
 `swarm:review-1-in-progress` or `swarm:review-3-changes-requested`,
-else `this issue` (a note posted before 2026-12-24 ends `Remove
+else `this issue`; a reviewer's `BLOCKED:` note ends `Answer on its
+pull request to resume.`, `unblock` posting on the issue, which a
+reviewer does not read (a note posted before 2026-12-24 ends `Remove
 swarm:blocked to resume.` or `Answer, then remove swarm:blocked to
 resume.`), `Review
 round <r> of <max_rounds> on <pull link> requested changes (was
