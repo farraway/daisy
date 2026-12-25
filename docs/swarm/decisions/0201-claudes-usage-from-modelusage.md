@@ -26,7 +26,8 @@ tokens, its estimate $0.10 against $1.93 reported; `modelUsage` gives
 **The adapter adds every model's `inputTokens`,
 `cacheCreationInputTokens` and `cacheReadInputTokens` (`InTokens`, the
 last `CachedTokens`) and `outputTokens`**, as decision 140 adds `usage`'s
-three; a result without `modelUsage` is read from `usage` as before.
+three; a result without `modelUsage`, or with one that counts no token,
+is read from `usage` as before.
 The estimate prices every token at the row's model, so a second
 model's tokens (a subagent's on a cheaper model) are priced at the
 persona's rate; its `costUSD` is in `total_cost_usd`, which the row

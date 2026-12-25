@@ -7245,7 +7245,8 @@ provider's `tokens_in` compares with another's (decision [140](swarm/decisions/0
 apart, `cache_creation_input_tokens` and `cache_read_input_tokens`,
 which the adapter adds to it, the cache's reads its cached part.
 `claude`'s are read from `modelUsage`, every model's added, which counts
-the whole session: its `usage` and `num_turns` count the last query
+the whole session (`usage` where it is absent or counts no token): its
+`usage` and `num_turns` count the last query
 alone, so a run resumed by a background task's notification
 (`result_index` above 0) or one whose session ran a second model or a
 compaction reported less than its `total_cost_usd` paid for (decision [201](swarm/decisions/0201-claudes-usage-from-modelusage.md)).

@@ -9,7 +9,8 @@ import "testing"
 // notification (result_index 1), an architect whose session ran two
 // models, and one whose usage leaves out tokens of the same model. The
 // input and output are modelUsage's, every model's added; the turns
-// num_turns, the last query's.
+// num_turns, the last query's. A result whose modelUsage is absent,
+// empty or all zero is read from usage, and a cut one reports nothing.
 func TestClaudeReportWholeSession(t *testing.T) {
 	claude := Providers["anthropic"].Adapter
 	for _, tc := range []struct {
@@ -34,6 +35,18 @@ func TestClaudeReportWholeSession(t *testing.T) {
 				`"usage":{"input_tokens":78,"cache_creation_input_tokens":243697,"cache_read_input_tokens":3561763,"output_tokens":51929},` +
 				`"modelUsage":{"claude-fable-5-2":{"inputTokens":5726,"outputTokens":62529,"cacheReadInputTokens":3725526,"cacheCreationInputTokens":243697,"costUSD":1.9840826000000003}},"result_index":0}`,
 			Report{Known: true, CostKnown: true, CostUSD: 1.9840826000000003, InTokens: 5726 + 3725526 + 243697, CachedKnown: true, CachedTokens: 3725526, OutTokens: 62529, Turns: 49}},
+		{"no modelUsage",
+			`{"type":"result","is_error":false,"num_turns":2,"total_cost_usd":0.5,"usage":{"input_tokens":3,"cache_read_input_tokens":40,"output_tokens":5}}`,
+			Report{Known: true, CostKnown: true, CostUSD: 0.5, InTokens: 43, CachedKnown: true, CachedTokens: 40, OutTokens: 5, Turns: 2}},
+		{"empty modelUsage",
+			`{"type":"result","is_error":true,"num_turns":1,"total_cost_usd":0,"usage":{"input_tokens":3,"output_tokens":5},"modelUsage":{}}`,
+			Report{Known: true, CostKnown: true, InTokens: 3, CachedKnown: true, OutTokens: 5, Turns: 1}},
+		{"zero modelUsage",
+			`{"type":"result","is_error":true,"num_turns":1,"total_cost_usd":0,"usage":{"input_tokens":3,"output_tokens":5},"modelUsage":{"claude-opus-5-5":{"inputTokens":0,"outputTokens":0}}}`,
+			Report{Known: true, CostKnown: true, InTokens: 3, CachedKnown: true, OutTokens: 5, Turns: 1}},
+		{"cut short",
+			`{"type":"result","is_error":false,"num_turns":2,"total_cost_usd":0.5,"usage":{"input_tokens":3},"modelUsage":{"claude-opus-5-5":{"inputTok`,
+			Report{}},
 	} {
 		if got := claude.Report([]byte(tc.stdout)); got != tc.want {
 			t.Errorf("%s: %+v, want %+v", tc.name, got, tc.want)

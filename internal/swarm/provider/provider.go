@@ -246,7 +246,7 @@ type modelUsage struct {
 
 // Report reads claude's JSON result: its cost, its usage, every model's
 // of modelUsage added (usage, which holds the last query's alone, when
-// the result has none), and its turns, and an is_error result whose
+// the result has none, or one that counts no token), and its turns, and an is_error result whose
 // message names a provider fault. num_turns is the last query's: a run
 // resumed by a background task's notification counts those after it.
 func (claude) Report(stdout []byte) Report {
@@ -261,14 +261,14 @@ func (claude) Report(stdout []byte) Report {
 	if json.Unmarshal(bytes.TrimSpace(stdout), &r) != nil {
 		return Report{}
 	}
-	if len(r.ModelUsage) > 0 {
-		var u usage
-		for _, m := range r.ModelUsage {
-			u.In += m.In
-			u.CacheWrite += m.CacheWrite
-			u.CacheRead += m.CacheRead
-			u.Out += m.Out
-		}
+	var u usage
+	for _, m := range r.ModelUsage {
+		u.In += m.In
+		u.CacheWrite += m.CacheWrite
+		u.CacheRead += m.CacheRead
+		u.Out += m.Out
+	}
+	if u != (usage{}) {
 		r.Usage = &u
 	}
 	rep := r.Usage.report(r.Cost, r.Turns)
