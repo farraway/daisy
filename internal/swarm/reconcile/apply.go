@@ -407,7 +407,8 @@ func (s *Swarm) collectAll(running []runner.Running, adopt bool) error {
 		}
 		res, err := r.Result(fs)
 		if err != nil {
-			return err
+			errs = append(errs, err) // the pass's error; the runs after it collected all the same
+			continue
 		}
 		if res.Collected() {
 			continue

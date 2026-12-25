@@ -2259,6 +2259,10 @@ they write.
   issues carry against the eighteen. No figure is held to a threshold
   or warns. Section 11 (The scorecard). Decision
   [205](swarm/decisions/0205-ledger-readings-in-the-scorecard.md).
+- 2026-12-24, a collection past an unreadable `result` (a kept defect,
+  no new rule): a run whose `result` cannot be read is the pass's error
+  as before, and the runs after it are collected in the same pass where
+  they had waited behind it. Section 11 (A pass). No decision.
 
 ## Moved from the contract, 2026-12-15
 

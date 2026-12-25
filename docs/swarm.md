@@ -8384,7 +8384,9 @@ the launch's last call, after the container has started and `launched`
 is printed; a refused write is the pass's error and ends its launching,
 the container left running for `--once`'s drain or a later pass to collect. An
 abandoned run is collected by the same code as any other, its end line
-written first, so a refused T22 leaves it uncollected and retried. Every
+written first, so a refused T22 leaves it uncollected and retried. A
+run whose `result` cannot be read is the pass's error (`--once` exits
+1), and the runs after it are collected all the same. Every
 relabel a collection makes, T22's included, first reads the issue again
 and moves it from the stage of the run it carries, the in-progress stage
 or the stage the run was launched on; a run recorded before 2026-11-07,

@@ -20,6 +20,7 @@ import (
 	"daisy/internal/swarm/lifecycle"
 	"daisy/internal/swarm/reconcile"
 	"daisy/internal/swarm/runner"
+	"daisy/internal/testenv"
 )
 
 // applyWS is a swarm initialised with --defaults over app and lib, each
@@ -387,6 +388,40 @@ func TestSwarmApplyFindsTheLabelMoved(t *testing.T) {
 	}
 	if a.stderr.Len() != 0 || len(a.bodies(1)) != 1 || len(a.runner.Launched) != 0 || !strings.HasSuffix(a.result("1-architect-1"), "posted comment\nrecorded\noutcome posted\ncollected\n") {
 		t.Errorf("stderr %q, comments %d, launched %d\n%s", a.stderr.String(), len(a.bodies(1)), len(a.runner.Launched), a.result("1-architect-1"))
+	}
+}
+
+// A run whose result cannot be read stalls no other run's collection
+// (section 7.6, step 3): it is the pass's error, told as before, and the
+// runs after it are collected all the same.
+func TestSwarmApplyUnreadableResultCollectsTheRest(t *testing.T) {
+	testenv.SkipAsRoot(t)
+	t.Parallel()
+	a := newApplyWS(t)
+	a.forge.CreateIssue("Drift check", "Check the drift.", []string{"swarm:proposal-accepted"})
+	a.forge.CreateIssue("Notes", "Add notes.", []string{"swarm:proposal-accepted"})
+	issue2 := forge.Ref{Repo: issue1.Repo, N: 2}
+	a.forge.Comment(issue2, "<!-- daisy-swarm role=architect run=1 -->\n**architect:**\n\n"+archPlan)
+	a.forge.SetLabel(issue2, "swarm:plan-0-posted")
+	for n, result := range map[int]string{
+		1: "label swarm:proposal-accepted\nstarted 2026-11-06T14:00:00Z\n",
+		2: "label swarm:proposal-accepted\nstarted 2026-11-06T14:00:00Z\ncredential anthropic env CLAUDE_CODE_OAUTH_TOKEN\nexited 0 2026-11-06T14:10:00Z\nposted comment\n",
+	} {
+		run := a.state(fmt.Sprintf("runs/%d-architect-1", n))
+		os.MkdirAll(filepath.Join(run, "io"), 0o755)
+		os.WriteFile(filepath.Join(run, "io", "out.md"), []byte(archPlan), 0o644)
+		os.WriteFile(filepath.Join(run, "result"), []byte(result), 0o644)
+	}
+	unreadable := a.state("runs/1-architect-1/result")
+	if err := os.Chmod(unreadable, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(unreadable, 0o644) })
+	if err := a.apply(a.forge, "--once"); err == nil || !strings.Contains(err.Error(), "permission denied") {
+		t.Errorf("apply: %v", err)
+	}
+	if r := a.result("2-architect-1"); !strings.HasSuffix(r, "outcome posted\ncollected\n") {
+		t.Errorf("the run after the unreadable one was not collected:\n%s\n%s", r, a.stderr.String())
 	}
 }
 
