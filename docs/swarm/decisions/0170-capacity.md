@@ -450,3 +450,13 @@ refused naming the cause, `<provider>'s credential is env, which has no
 slots`, where it was `<provider> takes no slot`, the words of
 `keys.<provider>.slots` for a provider whose adapter takes none, which
 stay. Tests: `TestSwarmStatusCapacity`, `TestValidateNamesTheField`.
+
+**As built: xAI's resource-exhausted (2026-12-24).** `grok`'s error
+object `resource-exhausted: The model is currently at capacity due to
+high demand. …` is a capacity fault naming no reset, read by the word
+`resource-exhausted` among `limitWords`. Two adversary runs on
+`grok-4.7` (2026-12-10 on one swarm, 2026-12-16 on another) had ended
+`failed: exit 1` and blocked their issues, each released by hand with
+`unblock`; they now fall back to the role's next entry, the line in
+`<state>/capacity` held until `resume` as for every fault stating no
+reset. Test: `TestGrokResourceExhausted`.

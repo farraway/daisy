@@ -2104,6 +2104,10 @@ they write.
   file, only from the host's process namespace). Sections 2 and
   11 (`daisy swarm status`). Decision
   [197](swarm/decisions/0197-a-closed-thread-read-when-it-changed.md).
+- 2026-12-24: xAI's `resource-exhausted` (`The model is currently at
+  capacity …`) is a capacity fault naming no reset, no longer
+  `failed: exit 1`. Section 9. Decision
+  [170](swarm/decisions/0170-capacity.md), As built.
 
 ## Moved from the contract, 2026-12-15
 

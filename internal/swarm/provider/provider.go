@@ -374,10 +374,13 @@ func (grok) Report(stdout []byte) Report {
 // in.", "You hit your weekly limit.", "out of credits or over your
 // spending limit", "usage balance exhausted"), and "out of usage credits"
 // claude's ("You're out of usage credits. Switch to another model …"),
-// whose 429 is a field of its result, not of its message.
+// whose 429 is a field of its result, not of its message; "resource-exhausted"
+// xAI's when the model has no capacity ("resource-exhausted: The model is
+// currently at capacity due to high demand.", grok's error object on two
+// live runs, 2026-12-10 and 2026-12-16).
 var (
 	signInWords = []string{"authentication", "unauthorized", "api key", "oauth", "login", "401", "403", "not signed in"}
-	limitWords  = []string{"quota", "rate limit", "rate_limit", "usage limit", "429", "credit balance", "weekly limit", "out of credits", "spending limit", "usage balance", "out of usage credits"}
+	limitWords  = []string{"quota", "rate limit", "rate_limit", "usage limit", "429", "credit balance", "weekly limit", "out of credits", "spending limit", "usage balance", "out of usage credits", "resource-exhausted"}
 )
 
 func isFault(msg string) bool { return names(msg, signInWords) || Capacity(msg) }

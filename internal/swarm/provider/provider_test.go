@@ -159,6 +159,27 @@ func TestClaudeOutOfUsageCredits(t *testing.T) {
 	}
 }
 
+// grok's reply when xAI has no capacity for the model reads as a capacity
+// fault naming no reset (section 9 and section 7.10, rule 1), not as a
+// failure of the work: the error object is the live output of two
+// adversary runs (2026-12-10 and 2026-12-16, grok-4.7), its message cut
+// short by grok itself; every field beside the message is theirs.
+func TestGrokResourceExhausted(t *testing.T) {
+	grok := Providers["xai"].Adapter
+	msg := "resource-exhausted: The model is currently at capacity due to high demand. Please try again in a f...e tier for priority processing: https://docs.x.ai/developers/advanced-api-usage/priority-processing"
+	rep := grok.Report([]byte(`{"type":"error","message":"` + msg + `","cwd":"/job","usage":{"input_tokens":4191,"cache_read_input_tokens":9344,"cache_creation_input_tokens":0,"output_tokens":75,"reasoning_tokens":23,"total_tokens":13610},"num_turns":1,"total_cost_usd":0.013504,"total_cost_usd_ticks":135040000,"modelUsage":{"grok-4.7-build":{"inputTokens":4191,"outputTokens":75,"cacheReadInputTokens":9344,"cacheCreationInputTokens":0,"modelCalls":1,"costUSD":0.013504}}}
+`))
+	if want := (Report{Known: true, CostKnown: true, CostUSD: 0.013504, InTokens: 13535, CachedKnown: true, CachedTokens: 9344, OutTokens: 75, Turns: 1, Fault: msg}); rep != want {
+		t.Errorf("Report %+v, want %+v", rep, want)
+	}
+	if !Capacity(rep.Fault) {
+		t.Errorf("fault %q is no capacity fault", rep.Fault)
+	}
+	if at, ok := grok.Reset(rep.Fault, time.Date(2026, 12, 16, 19, 27, 32, 0, time.UTC)); ok {
+		t.Errorf("fault %q states the reset %v", rep.Fault, at)
+	}
+}
+
 // The slot form (section 8): openai and xai take a slot, each naming its
 // CLI's home and the login that fills it; anthropic takes none.
 func TestSlots(t *testing.T) {

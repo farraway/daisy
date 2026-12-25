@@ -7072,7 +7072,12 @@ authentication, `unauthorized`, an API key, OAuth, a login, a quota, a
 usage or rate limit (`rate_limit` too), a credit balance, or the status
 401, 403 or 429, or carries one of `grok`
 1.0.70's own messages (`Not signed in`, a weekly limit, out of credits, a
-spending limit, a usage balance exhausted: its binary's strings), or
+spending limit, a usage balance exhausted: its binary's strings),
+xAI's `resource-exhausted` (`resource-exhausted: The model is currently
+at capacity due to high demand. …`, the error object of two live
+adversary runs on `grok-4.7`, 2026-12-10 and 2026-12-16, which had
+ended `failed: exit 1` and blocked their issues; a capacity fault
+naming no reset), or
 `claude`'s `out of usage credits` (`You're out of usage credits.
 Switch to another model …`, a 429 whose status and code,
 `model_requires_usage_credits`, are fields of the result that `Report`
@@ -7080,8 +7085,9 @@ does not read, a capacity fault naming no reset; its shape, read from
 Claude Code 2.1.328's binary, confirmed on four live runs' output on
 2026-11-22, decision 170); any
 other error result is the work's (its exit code decides, 7.7). The words
-are *to confirm* on a real fault, and for `grok` also that the fault
-reaches the JSON error object, not only its standard error. For 7.10's
+are *to confirm* on a real fault; for `grok` the fault reaches the
+JSON error object (its `resource-exhausted`, 2026-12-16), not only its
+standard error. For 7.10's
 rule 1 the adapter has `Reset(fault string, at time.Time)
 (time.Time, bool)`, the reset a capacity fault's message states:
 `codex`'s `try again at <h>:<mm> <AM|PM>` read as the first such time
