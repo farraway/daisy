@@ -18,6 +18,7 @@ func TestApplyWarnsStraysOnChange(t *testing.T) {
 	s := &Swarm{Cfg: declare.Config{Forge: declare.Forge{Repo: "acme/swarm-app"}, Repos: []declare.Repo{{Name: "app", Image: "daisy-member-example:9"}}}, Runner: f, Err: &errb}
 	count := func() int { return strings.Count(errb.String(), "runs a member image") }
 	s.warnStrays()
+	f.Imaged[0].Up = "7 days ago" // docker's age words move between passes; the set does not
 	s.warnStrays()
 	if count() != 1 {
 		t.Errorf("the same set warned %d times:\n%s", count(), errb.String())

@@ -16,20 +16,22 @@ import (
 // changes, as warnUnchecked warns; a docker failure is warned of the
 // same way. A warning only: Daisy stops no container it did not start.
 func (s *Swarm) warnStrays() {
-	var lines []string
+	var lines, set []string // set is what the lines tell of, less each one's age
 	if images := MemberImages(s.Cfg); len(images) > 0 {
 		cs, err := s.Runner.ByImage(images)
 		if err != nil {
 			lines = []string{"member containers not read: " + err.Error()}
+			set = lines
 		}
 		for _, c := range Strays(cs) {
 			lines = append(lines, StrayLine(c, s.Cfg.Forge.Repo))
+			set = append(set, c.ID+" "+c.Image)
 		}
 	}
-	if slices.Equal(lines, s.strays) {
+	if slices.Equal(set, s.strays) {
 		return
 	}
-	s.strays = lines
+	s.strays = set
 	for _, l := range lines {
 		fmt.Fprintln(s.Err, "⚠ "+l)
 	}

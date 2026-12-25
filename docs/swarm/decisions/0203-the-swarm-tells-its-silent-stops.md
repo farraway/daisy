@@ -74,7 +74,8 @@ reads `docker ps` once at step 2 for the running containers whose image
 is a declared `repos[].image`, any tag, and warns of each that carries
 no `daisy.swarm` label, `⚠ container <id> (<image>, up <age>) runs a
 member image and no run of <owner>/<repo>`, at the process's first pass
-and again when the set changes, as the `no check` warning. A labelled
+and again when the set of containers changes (not as their ages do), as
+the `no check` warning. A labelled
 container is its swarm's, whichever swarm (two swarms may share an
 image); the platform view already counts a labelled one no listed swarm
 owns. `health` lists the same containers, reported only until the

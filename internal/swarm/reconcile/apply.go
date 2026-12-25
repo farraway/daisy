@@ -54,7 +54,7 @@ type Swarm struct {
 	driftSeen  bool                 // a pass has compared the configuration with the pushed head (drift)
 	drifting   []string             // the paths that drifted at the last comparison
 	unchecked  []string             // the warnings warnUnchecked printed last
-	strays     []string             // the warnings warnStrays printed last
+	strays     []string             // the stray containers warnStrays warned of last
 	qaLost     string               // the explored commit base no longer holds, warned of (explored)
 	ciTold     []string             // the lines warnCI printed last
 	passStart  time.Time            // when the running pass began: <state>/pass's time
