@@ -2097,6 +2097,12 @@ they write.
   changed since the `apply` process last read it; `forge.Issue` gains
   both fields. Sections 7.3, 10 and 11 (A pass, step 7). Decision
   [197](swarm/decisions/0197-a-closed-thread-read-when-it-changed.md).
+- 2026-12-24, a dead `apply` told from a busy one: `status` shows ` —
+  apply not running (its last pass, since <time>, stopped at <step>)`
+  in place of ` — pass busy` when `<state>/pass` is left and no
+  `apply` holds the lock, read as `--global` reads it. Sections 2 and
+  11 (`daisy swarm status`). Decision
+  [197](swarm/decisions/0197-a-closed-thread-read-when-it-changed.md).
 
 ## Moved from the contract, 2026-12-15
 

@@ -51,6 +51,7 @@ type StatusState struct {
 	Path               string       `json:"path"`
 	Paused             *StatusSince `json:"paused"`               // <state>/paused
 	PassBusy           *StatusSince `json:"pass_busy"`            // <state>/pass, once the pass has outlived interval: since when, at which step
+	ApplyNotRunning    *StatusSince `json:"apply_not_running"`    // <state>/pass left by an apply that no longer holds the lock: its pass's since and step (pass_busy then null)
 	RestartRequestedAt *string      `json:"restart_requested_at"` // <state>/restart
 	OwnerHeld          *StatusHold  `json:"owner_held"`           // <state>/owner-held
 	NoActiveBrief      bool         `json:"no_active_brief"`      // the owner's batch held for one
@@ -637,14 +638,24 @@ func readStateNotes(fs ops.FS, state state.Dir, noBrief bool) StatusState {
 // as busy, not as idle (section 11, status); nil without the file or
 // while the pass is younger. A time it cannot read is shown as written.
 func PassBusy(fs ops.FS, state state.Dir, now time.Time, interval time.Duration) *StatusSince {
+	p := PassRecord(fs, state)
+	if p == nil {
+		return nil
+	}
+	if at, err := time.Parse(time.RFC3339, p.Since); err == nil && now.Sub(at) <= interval {
+		return nil
+	}
+	return p
+}
+
+// PassRecord is <state>/pass as written, since when its pass ran and the
+// step it was at, whatever its age; nil without the file.
+func PassRecord(fs ops.FS, state state.Dir) *StatusSince {
 	b, err := fs.ReadFile(state.Pass())
 	if err != nil {
 		return nil
 	}
 	since, step, _ := strings.Cut(strings.TrimPrefix(FirstLine(b), "since "), ": ")
-	if at, err := time.Parse(time.RFC3339, since); err == nil && now.Sub(at) <= interval {
-		return nil
-	}
 	return &StatusSince{since, step}
 }
 

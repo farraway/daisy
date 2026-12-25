@@ -489,7 +489,24 @@ func readStatus(c *Context, open opener) (*statusReport, error) {
 	if err != nil {
 		return nil, fmt.Errorf("Error: swarm: %v", err)
 	}
+	notRunning(c.Ops.FS(), procDir, cfg.Forge.State(c.Env.Local), &s.State)
 	return &statusReport{Status: *s}, nil
+}
+
+// notRunning tells a dead apply from a busy one (docs/swarm.md section
+// 11, status): when <state>/pass is there and no apply holds the
+// swarm's lock (applyHolds, as --global reads it: stale), the pass it
+// records is no longer running, so the State line says the apply is not
+// running, with that record, in place of "pass busy". A lock held, or
+// one whose holder cannot be told (unknown), leaves the note as it was.
+func notRunning(fs ops.FS, proc string, state state.Dir, s *reconcile.StatusState) {
+	p := reconcile.PassRecord(fs, state)
+	if p == nil {
+		return
+	}
+	if word, _, _ := applyHolds(fs, proc, state); word == stale {
+		s.ApplyNotRunning, s.PassBusy = p, nil
+	}
 }
 
 // openStatus is what status reads before the forge, and the forge: the
@@ -709,6 +726,9 @@ func stateNotes(s reconcile.StatusState) string {
 	}
 	if s.PassBusy != nil {
 		notes += " — pass busy since " + s.PassBusy.Since + ": " + s.PassBusy.Reason
+	}
+	if s.ApplyNotRunning != nil {
+		notes += " — apply not running (its last pass, since " + s.ApplyNotRunning.Since + ", stopped at " + s.ApplyNotRunning.Reason + ")"
 	}
 	if s.RestartRequestedAt != nil {
 		notes += " — restart requested at " + *s.RestartRequestedAt

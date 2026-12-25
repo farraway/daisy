@@ -5,7 +5,9 @@ The follow-up to decision
 live swarm's reports of 2026-12-24. Built on 2026-12-24:
 `docs/swarm.md` sections 7.3 (`# Recently closed`), 10 (`Issue`'s
 `Updated` and `CommentCount`; An issue's update time; the `Issues` rows
-of Gitea and GitHub) and 11 (A pass, step 7).
+of Gitea and GitHub) and 11 (A pass, step 7); with it, `status`'s
+dead `apply` told from a busy one (sections 2, `<state>/pass`, and 11,
+`daisy swarm status`), below.
 
 **Why.** After decision 195 the owner's batch still read, at each
 launch, every closed issue on its closed list with `Issue(n)`: the
@@ -76,3 +78,26 @@ between them, and its prompt shows the new comment) and
 at each write and not at a comment edited). `TestSwarmRetitledRetitlesTheFollowUp`
 compares a whole issue before and after its retitle, and now expects
 its `Updated` moved.
+
+**A dead apply told from a busy one.** Decision 195's `<state>/pass`
+is left behind by an `apply` killed mid-pass, and `status` then showed
+` — pass busy since <time>: <step>` for a pass nobody runs. `status`
+now reads whether an `apply` holds the swarm's lock, as `status
+--global` reads it (the lock file's pid holding the file open, decision
+[194](0194-the-platform-divided-by-max-members.md)): with the record
+there and the lock stale, the State line says ` — apply not running
+(its last pass, since <time>, stopped at <step>)` in place of the busy
+note, whatever the record's age; a lock held, or one whose holder
+cannot be told, leaves the busy note as it was. No new threshold: the
+lock is the existing fact for "an `apply` runs".
+
+**As built: the dead apply (2026-12-24).** `reconcile.PassRecord`
+(which `PassBusy` now reads through); `notRunning` in `swarm status`,
+over `applyHolds`; `StatusState.ApplyNotRunning`, `apply_not_running`.
+Tests: `TestSwarmStatusApplyNotRunning` (no lock file, and a lock
+naming a process gone: the line, never "pass busy", and in `--json`),
+`TestSwarmStatusPassHolderUnknown` (no `<proc>/self/fd`: the busy note
+kept). `TestSwarmStatusPassBusy` now holds the lock, as the `apply`
+running the pass does; `TestSwarmStatusJSON`,
+`TestSwarmStatusJSONThroughGitea` and `TestSwarmConnectThroughGitea`
+pin `state`'s keys and now hold `apply_not_running`.

@@ -15,6 +15,8 @@ import (
 	"daisy/internal/swarm/declare"
 	"daisy/internal/swarm/forge"
 	"daisy/internal/swarm/lifecycle"
+	"daisy/internal/swarm/reconcile"
+	"daisy/internal/swarm/state"
 	"daisy/internal/verb"
 )
 
@@ -318,7 +320,7 @@ func TestSwarmStatusJSON(t *testing.T) {
 		"repository":   `"acme/swarm-app"`,
 		"forge":        `{"host":"forge.example.net","kind":"gitea"}`,
 		"repositories": `["app","lib"]`,
-		"state": `{"no_active_brief":false,"owner_held":{"reason":"waits on the jobs","since":"2026-11-06T09:00:00Z","waits":[1,2]},"pass_busy":null,"path":"` + s.state("") +
+		"state": `{"apply_not_running":null,"no_active_brief":false,"owner_held":{"reason":"waits on the jobs","since":"2026-11-06T09:00:00Z","waits":[1,2]},"pass_busy":null,"path":"` + s.state("") +
 			`","paused":{"reason":"swarm fault: docker: no such image","since":"2026-11-06T10:00:00Z"},"qa_held":{"reason":"blocked: no browser","since":"2026-11-06T09:30:00Z","waits":[]},"restart_requested_at":"2026-11-06T11:00:00Z"}`,
 		"gates": `{"merge":true,"plan":true,"triage":true}`,
 		"stages": `{"swarm:plan-0-posted":[3,4,5],"swarm:plan-1-accepted":[7,11],"swarm:plan-2-in-progress":[],"swarm:proposal-accepted":[12,13],"swarm:proposal-posted":[1,2],` +
@@ -811,6 +813,7 @@ func TestSwarmStatusPassBusy(t *testing.T) {
 	s := newStatusWS(t)
 	s.edit(func(c *declare.Config) { c.Interval = "5m" })
 	os.MkdirAll(s.state(""), 0o755)
+	hold(t, s.state("")) // an apply runs the pass
 	// The clock reads 2026-11-06 15:00 UTC.
 	os.WriteFile(s.state("pass"), []byte("since 2026-11-06T14:54:59Z: (7) owner batch\n"), 0o644)
 	if err := s.status(s.forge); err != nil || !strings.Contains(s.stdout.String(), "\nState: "+s.state("")+" — pass busy since 2026-11-06T14:54:59Z: (7) owner batch — ") {
@@ -824,5 +827,60 @@ func TestSwarmStatusPassBusy(t *testing.T) {
 	os.WriteFile(s.state("pass"), []byte("since 2026-11-06T14:55:00Z: (7) owner batch\n"), 0o644)
 	if err := s.status(s.forge); err != nil || strings.Contains(s.stdout.String(), "pass busy") {
 		t.Errorf("a pass within interval: %v\n%s", err, s.stdout.String())
+	}
+}
+
+// status tells a dead apply from a busy one (section 11, status): with
+// <state>/pass left and no apply holding the swarm's lock, no lock file
+// or one naming a process gone, the State line says the apply is not
+// running, with the pass's record, whatever its age, and never "pass
+// busy"; --json gives it as apply_not_running, pass_busy null.
+func TestSwarmStatusApplyNotRunning(t *testing.T) {
+	t.Parallel()
+	s := newStatusWS(t)
+	s.edit(func(c *declare.Config) { c.Interval = "5m" })
+	os.MkdirAll(s.state(""), 0o755)
+	want := " — apply not running (its last pass, since 2026-11-06T14:00:00Z, stopped at (7) owner batch) — "
+	for _, c := range []struct{ name, pass string }{
+		{"no lock file", "since 2026-11-06T14:00:00Z: (7) owner batch\n"},
+		{"its holder gone", "since 2026-11-06T14:00:00Z: (7) owner batch\n"},
+	} {
+		if c.name == "its holder gone" {
+			os.WriteFile(s.state("lock"), []byte(fmt.Sprintf("apply since 2026-11-06T13:00:00Z pid %d\n", deadPid(t))), 0o644)
+		}
+		os.WriteFile(s.state("pass"), []byte(c.pass), 0o644)
+		out := ""
+		if err := s.status(s.forge); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		out = s.stdout.String()
+		if !strings.Contains(out, "\nState: "+s.state("")+want) || strings.Contains(out, "pass busy") {
+			t.Errorf("%s:\n%s", c.name, out)
+		}
+	}
+	s.flags = []string{"--json"}
+	if err := s.status(s.forge); err != nil || !strings.Contains(s.stdout.String(), `"apply_not_running": {`) || !strings.Contains(s.stdout.String(), `"pass_busy": null`) {
+		t.Errorf("--json: %v\n%s", err, s.stdout.String())
+	}
+	s.flags = nil
+	os.Remove(s.state("pass"))
+	if err := s.status(s.forge); err != nil || strings.Contains(s.stdout.String(), "apply not running") {
+		t.Errorf("no pass record: %v\n%s", err, s.stdout.String())
+	}
+}
+
+// A lock whose holder cannot be told (no <proc>/self/fd: unknown, as
+// --global reads it) leaves status's pass note as it was: busy, not
+// "apply not running" (section 11, status).
+func TestSwarmStatusPassHolderUnknown(t *testing.T) {
+	t.Parallel()
+	st := state.Dir(t.TempDir())
+	writeFile(t, st.Pass(), "since 2026-11-06T14:00:00Z: (7) owner batch\n")
+	writeFile(t, st.Lock(), fmt.Sprintf("apply since 2026-11-06T13:00:00Z pid %d\n", os.Getpid()))
+	busy := &reconcile.StatusSince{Since: "2026-11-06T14:00:00Z", Reason: "(7) owner batch"}
+	s := reconcile.StatusState{PassBusy: busy}
+	notRunning(ops.Real().FS(), t.TempDir(), st, &s)
+	if s.PassBusy != busy || s.ApplyNotRunning != nil {
+		t.Errorf("holder unknown: pass busy %v, apply not running %v", s.PassBusy, s.ApplyNotRunning)
 	}
 }
