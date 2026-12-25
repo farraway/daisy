@@ -60,8 +60,8 @@ text. The Task read once, whole, in the model's instructions is what
    word over `MAX_ARG_STRLEN` (32 pages, 131072 bytes with its NUL), and
    none holding a NUL; the CLIs read the text as UTF-8. A word that
    cannot be passed is not passed: the prompt line names `system.md` as
-   before and the result records `delivery file` (section 2), so the
-   scorecard can tell such runs apart. The limit is the platform's, not
+   before and the result records `delivery file` (section 2), which
+   tells such a run apart (the scorecard does not read the line). The limit is the platform's, not
    a budget of Daisy's: no size is chosen here. Alternative: failing the
    run (the maintainer may prefer it; R7's Question 1 asks). The largest
    `system.md` measured was 62 KB, the architect's.
@@ -73,10 +73,13 @@ text. The Task read once, whole, in the model's instructions is what
    record holds no second copy of the text and no word spans lines.
 
 **What it changes for a live swarm.** After a restart onto this build,
-every `codex` and `grok` member's `prompt_hash` is unchanged (the file is
-the same) but its argv differs; the reading to watch is the worker's
-`system.md` re-reads (expected near none), its calls per run and its
-input per run, by window (decision 196's By role).
+every `codex` and `grok` member's argv differs, and neither recorded
+hash shows it: both are read from `system.md`, which the delivery does
+not change (`config_hash` as before; `prompt_hash` is each run's own,
+its header naming the run). The reading is therefore by window, before
+and after the restart (a row's `root_sha` naming the root): the
+worker's `system.md` re-reads (expected near none), its calls per run
+and its input per run.
 
 **Not run here.** The opt-in tests `TestRealCodexTakesInstructions` and
 `TestRealGrokTakesRules` (`internal/swarm/provider`) run the real CLIs
