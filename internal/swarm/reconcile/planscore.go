@@ -20,7 +20,7 @@ var StopWords = map[string]string{"question": "QUESTION:", "blocked": "BLOCKED:"
 // PlanScore is the window's Plans: of the worker runs dated in it, those
 // that stopped (outcome blocked or question, the summary's worker stops)
 // by their cause ("none" for none); the stops with cause plan by their
-// first word (StopWords), each with the hours from its collection (its
+// first word (StopWords), each with the hours from its end (its
 // record's time) to its issue's next run's start, by that run's word (a
 // role, or a check's kind), and those whose issue has no run started
 // after it within the window; and each issue's first posted architect
@@ -42,7 +42,7 @@ func newPlanScore() PlanScore {
 }
 
 // planStop is a worker stop with cause plan as Plans reads it: its
-// issue, its record's time (its collection) and its first word.
+// issue, its record's time (the run's end) and its first word.
 type planStop struct {
 	n    int
 	at   time.Time
@@ -84,8 +84,8 @@ func (p *PlanScore) firstPlan(r scoreRecord) {
 }
 
 // waits fills each plan stop's wait from runs (in the order of their
-// starts): the first launched run of its issue started after the stop's
-// collection and not after end.
+// starts): the first launched run of its issue started after the stop (the
+// stopped run's end) and not after end.
 func (p *PlanScore) waits(stops []planStop, runs []timedRun, end time.Time) {
 	for _, st := range stops {
 		i := slices.IndexFunc(runs, func(r timedRun) bool {

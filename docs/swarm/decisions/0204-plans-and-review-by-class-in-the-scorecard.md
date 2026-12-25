@@ -32,16 +32,15 @@ and after, from the swarm's own records.
    (7.4), so the first word needs no read of `out.md`. Only the plan
    stops are split, the part a plan can answer.
 3. **The wait is to the issue's next run, by that run's role.** From
-   the stop's collection (its record's `when`, the time the CSV row is
-   written) to the first run of its issue started after it and not
+   the stop (its record's `when`, the stopped run's end, so the wait
+   holds the time to its collection) to the first run of its issue started after it and not
    after the window's end, named by its word: the architect's run is an
    answer or an amendment, a worker's the run after the maintainer's
    unblock. The median and the sum are printed: the sum is the waiting
    a rule would remove. A stop whose issue has no such run is counted
    apart. Alternatives: the time to the issue's next record (dated by
-   the run's end, not its start); the stop's run's end from its result
-   (the collection follows it within `interval`, decision 202's
-   approximation, where the record's own time is exact).
+   the run's end, not its start); the time from the stop's collection,
+   which only the journal line records.
 4. **A first plan is an issue's first posted architect run.** Of every
    record up to `--until`, so a first plan made before `--since` is not
    the window's and a re-plan is never a first; a failed run before it

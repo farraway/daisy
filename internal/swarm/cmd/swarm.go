@@ -1518,7 +1518,7 @@ func writePlans(out io.Writer, window string, p reconcile.PlanScore) {
 		}
 		words = append(words, fmt.Sprintf("%s %d (next run: %s)", w, p.ByWord[w], strings.Join(waits, "; ")))
 	}
-	fmt.Fprintf(out, "  plan stops by first word, the issue's next run after the stop's collection by its role: %s\n", strings.Join(words, "; "))
+	fmt.Fprintf(out, "  plan stops by first word, the issue's next run after the stop by its role: %s\n", strings.Join(words, "; "))
 	first := "no first plan"
 	if p.FirstPlans > 0 {
 		first = fmt.Sprintf("%d first plans; tokens median %d in, %d out%s", p.FirstPlans, reconcile.MedianInt(p.FirstIn), reconcile.MedianInt(p.FirstOut), without(p.FirstPlans-len(p.FirstIn), "usage"))

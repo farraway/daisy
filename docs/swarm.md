@@ -8923,7 +8923,7 @@ Rounds by slice size, since <time> until <time> (lines added and removed; <k> of
   …        (or:   no slice measured)
 Plans, since <time> until <time>:
   worker stops: <s> of <w> worker runs (<p>%); by cause, of the worker runs: <cause> <k> (<p>%), …        (or: none)
-  plan stops by first word, the issue's next run after the stop's collection by its role: QUESTION: <q> (next run: <role> <k>, median <h> h, <t> h in all; …; no next run <u>); BLOCKED: <b> (next run: …)        (or: next run: none)
+  plan stops by first word, the issue's next run after the stop by its role: QUESTION: <q> (next run: <role> <k>, median <h> h, <t> h in all; …; no next run <u>); BLOCKED: <b> (next run: …)        (or: next run: none)
   architect, each issue's first posted run: <f> first plans; tokens median <i> in, <o> out[ (<k> runs without usage)]        (or: no first plan)
 By class, since <time> until <time> (the slices merged in it, each by its issue's class as it reads now; max_rounds <n>):
   routine: <m> merged slices, <k> reviewed; review rounds <r> a reviewed slice, <l> reaching max_rounds (<p>%); request-changes of the posted reviews: adversary <a> of <v> (<p>%), sympathetic <b> of <w> (<p>%); review input <i/m> tokens per merge (adversary <x>, sympathetic <y>)
@@ -9086,10 +9086,11 @@ word**: the worker stops whose `cause` is `plan`, split by the first
 word of the run's output that its `outcome` records (`QUESTION:` for
 `question`, which routes to the architect; `BLOCKED:` for `blocked`,
 to the maintainer; 7.4); for each, the issue's next run, the first of
-its runs whose `started` is after the stop's collection (its record's
-`when`) and not after the window's end, by that run's word (a role, or
-a check's `merge`), with its count, the median hours from the stop's
-collection to its start (two decimals) and their sum (one decimal);
+its runs whose `started` is after the stop (its record's `when`, the
+stopped run's end, so the wait holds the time to its collection) and
+not after the window's end, by that run's word (a role, or a check's
+`merge`), with its count, the median hours from the stop to its start
+(two decimals) and their sum (one decimal);
 `no next run <u>` the stops with none, `none` for no stop of the word.
 **architect**: each issue's first architect run whose `outcome` is
 `posted`, its first plan, of every record up to `--until`, counted

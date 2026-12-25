@@ -71,7 +71,7 @@ func TestScorecardPlanStopsByFirstWord(t *testing.T) {
 	}
 	want := "Plans, since 2026-11-06T10:00:00Z:\n" +
 		"  worker stops: 5 of 7 worker runs (71%); by cause, of the worker runs: env 1 (14%), none 1 (14%), plan 3 (43%)\n" +
-		"  plan stops by first word, the issue's next run after the stop's collection by its role: QUESTION: 1 (next run: no next run 1); BLOCKED: 2 (next run: no next run 2)\n" +
+		"  plan stops by first word, the issue's next run after the stop by its role: QUESTION: 1 (next run: no next run 1); BLOCKED: 2 (next run: no next run 2)\n" +
 		"  architect, each issue's first posted run: 2 first plans; tokens median 1500000 in, 20000 out\n"
 	if got := sectionOf(a.stdout.String(), "Plans, "); got != want {
 		t.Errorf("plans:\n%s\nwant:\n%s", got, want)
@@ -104,7 +104,7 @@ func TestScorecardStopWaitByAnsweringRole(t *testing.T) {
 	if err := a.scorecard(Value{Flag: "--since", Value: "2026-11-06T10:00:00Z"}, Value{Flag: "--until", Value: "2026-11-06T13:00:00Z"}); err != nil {
 		t.Fatalf("%v\n%s", err, a.stderr.String())
 	}
-	want := "  plan stops by first word, the issue's next run after the stop's collection by its role: " +
+	want := "  plan stops by first word, the issue's next run after the stop by its role: " +
 		"QUESTION: 1 (next run: architect 1, median 0.01 h, 0.0 h in all); " +
 		"BLOCKED: 5 (next run: architect 1, median 0.50 h, 0.5 h in all; worker 2, median 2.00 h, 4.0 h in all; no next run 2)\n"
 	if got := sectionOf(a.stdout.String(), "Plans, "); !strings.Contains(got, want) {
