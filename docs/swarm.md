@@ -6020,7 +6020,8 @@ list of entries, each a persona's provider, model and effort, tried after the pe
 itself in order; every provider an entry names has a credential in
 `keys`. A **capacity fault** is a provider's fault whose message names a
 limit, a quota or the credit (section 9, `Capacity`; its cause
-`capacity`, 7.5): its collection writes a line to `<state>/capacity`
+`capacity`, 7.5; xAI's `resource-exhausted`, a model refused for high
+demand, is read as a limit): its collection writes a line to `<state>/capacity`
 (section 2), `<provider>/<credential> <model> until <time>: <reason>`,
 `<credential>` `env` or the slot's number as the run's `credential`
 line names it, `<model>` its `persona` line's, `<time>` the reset its

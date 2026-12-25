@@ -459,4 +459,9 @@ high demand. …` is a capacity fault naming no reset, read by the word
 `failed: exit 1` and blocked their issues, each released by hand with
 `unblock`; they now fall back to the role's next entry, the line in
 `<state>/capacity` held until `resume` as for every fault stating no
-reset. Test: `TestGrokResourceExhausted`.
+reset. The refusal is for high demand, not a spent balance: its message
+asks to try again and states no time, and the next xAI run of each of
+the two swarms succeeded within 25 minutes. The line stays all the same,
+on that slot alone, so a spike that refuses a run on each slot keeps both
+reviewers off the model until `resume`. Test:
+`TestGrokResourceExhausted`.
